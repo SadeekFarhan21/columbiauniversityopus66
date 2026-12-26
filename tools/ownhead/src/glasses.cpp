@@ -65,9 +65,6 @@ void findGlasses(Person& s) {
     parts(s, g, f, wl, wr);
     through(s, g); g.on = true; Vec<double> lo(g.w.begin(), g.w.end()); tell("glasses: rings %.2f %.2f %.2f mean %.2f%s, over the nose %.2f, plane %.1f mm, %.1f aside, %.0f crooked, bent %.1f; wide %.0f high %.0f thick %.1f %.1f %.1f", g.side[0], g.side[1], both, g.mean, g.filled ? " filled" : "", g.nose, g.d * 1000, g.yc * 1000, g.roll / DEG, g.wrap, (g.r[0] + g.r[NA / 2]) * 1000, (g.r[NA / 4] + g.r[NA * 3 / 4]) * 1000, middle(lo, 10) * 1000, middle(lo) * 1000, middle(lo, 90) * 1000); g.E = f;
 }
-#ifdef LABDBG
-#include "/work/fuzz/glasses_dbg.inc"
-#endif
 static void sheetOver(Img& o, const V3& a, const V3& b, const V3& c, const V3& d) { auto put = [&](int x, int y, double, double, double) { o.at(x, y) = 1; }; fillTriangle(o.w, o.h, &a.x, &b.x, &c.x, put); fillTriangle(o.w, o.h, &a.x, &c.x, &d.x, put); }
 Img glassMask(Person& s) {
     findGlasses(s); Specs& g = s.specs; int N = s.N; Img o(N, N); if (!g.on) return o; auto px = [&](double y, double z) { return s.cam.to(g.at(y, z)); }; const double m = .0013;
@@ -106,9 +103,6 @@ static Vec<double> stations(const Specs& g, int K) {      // where the corners o
 }
 void makeGlasses(Person& s, Thing& t) {
     if (!s.specs.on) findGlasses(s);
-#ifdef LABDBG
-    show(s, s.specs);
-#endif
     Specs& g = s.specs; if (!g.on) return; t = Thing(); t.on = true; auto E = [&](V3 p) { return toEngine(p, s.nodded); }; auto at = [&](double y, double z, double o = 0) { return E(g.at(y, z, o)); };
     // which half is seen better, and the colours along it
     V3 e = unit(s.cam.eye() - g.O); double side = dot(e, g.A) / std::max(.2, dot(e, g.F)); Img In = s.lin; for (size_t i = 0; i < In.n(); i++) for (int k = 0; k < 3; k++) In.a[i * 3 + k] *= (float)std::exp(s.hgain[k]); auto look = [&](double y, double z, float* c) { V3 u = s.cam.to(g.at(y, z)); sample(In, u.x, u.y, c); }; auto lum = [](const float* c) -> double { return std::log(std::max((c[0] + c[1] + c[2]) / 3, .002f)); };
@@ -133,7 +127,7 @@ void makeGlasses(Person& s, Thing& t) {
     { V3 a0 = col; if (!g.metal) { Vec<float> h[3]; for (int y = 4; y < 12; y++) for (int x = W / 50; x < W / 6; x++) for (int j = 0; j < 3; j++) h[j].push_back(C.at(x, y, j)); for (int j = 0; j < 3; j++) a0[j] = middle(h[j]); } Vec<float> u[3]; const Vec<V3>& o = arm[best]; for (size_t i = 5; i < o.size() * 6 / 10; i++) for (int dz = -2; dz <= 2; dz++) { V3 p = s.view.to(o[i] + V3(0, 0, dz * .0015), s.N); if (sample(s.mask, p.x, p.y, 5) > .55) { float q[3]; sample(In, p.x, p.y, q); for (int j = 0; j < 3; j++) u[j].push_back(q[j]); } } if (u[0].size() > 25 && !g.metal) for (int j = 0; j < 3; j++) a0[j] = middle(u[j], 40); for (int y = 24; y < H; y++) for (int x = 0; x < W; x++) for (int j = 0; j < 3; j++) C.at(x, y, j) = (float)a0[j]; }
     // the meshes
     V3 fw = unit(toEngine(g.F, s.nodded) - toEngine({0, 0, 0}, s.nodded)), up(0, 0, 1); for (int r = 0; r < 3; r++) {
-        Mesh& m = t.r[r]; const int K[3] = {g.metal ? 44 : 36, 12, 8}, J[3] = {g.metal ? 5 : 6, 3, 0}; const double least[3] = {.0011, .0015, .0026}, deep = g.metal ? 0 : .0036; Vec<double> st = stations(g, K[r]); Vec<Cut> sec = r < 2 ? section(J[r], !g.metal) : Vec<Cut>(); for (int q = 0; q < 2; q++) { int sd = q ? -1 : 1;
+        Mesh& m = t.r[r]; const int K[3] = {g.metal ? 44 : 36, 12, 8}, J[3] = {g.metal ? 5 : 6, 3, 0}; const double least[3] = {.0011, .0036, .0070} /* from 2.4 and from 8 m a thinner one falls between the pixels and breaks into dots */, deep = g.metal ? 0 : .0036; Vec<double> st = stations(g, K[r]); Vec<Cut> sec = r < 2 ? section(J[r], !g.metal) : Vec<Cut>(); for (int q = 0; q < 2; q++) { int sd = q ? -1 : 1;
             Vec<Bar3> line; for (int i = 0; i <= K[r]; i++) { double k = i == K[r] ? NA + st[0] : st[i]; int k0 = (int)k % NA; double f = k - (int)k; V3 p, n, p1, n1; across(g, k0, p, n); across(g, (k0 + 1) % NA, p1, n1); p = mix(p, p1, f); n = unit(mix(n, n1, f)); double w = std::max(least[r], (g.w[k0] + (g.w[(k0 + 1) % NA] - g.w[k0]) * f)) * SCALE; V3 P0 = at(sd * p.x, p.y), a = unit(at(sd * (p.x + n.x * .001), p.y + n.y * .001) - P0), b = unit(fw - a * dot(fw, a)); line.push_back({P0, a, b, w, g.metal ? w : std::max(w * .8, deep), k / NA}); }
             bool thin = g.filled && r == 2; if (r < 2) bar(m, line, sec, 0, .5, false, sk); else if (!thin) for (int i = 0; i < K[r]; i++) { u32 b0 = (u32)m.p.size(); for (int j = 0; j < 2; j++) for (int e2 = -1; e2 < 2; e2 += 2) put(m, line[i + j].p + line[i + j].a * (e2 * line[i + j].wa / 2), line[i + j].b, line[i + j].a, line[i + j].u, .25, 2, sk); tri(m, b0, b0 + 1, b0 + 3, fw); tri(m, b0, b0 + 3, b0 + 2, fw); }
             // the lens, bent like a watch glass
