@@ -254,7 +254,7 @@ So four guesses were tested on pictures, and none explains the word. What is lef
 
 ### The third try: everything joined, against what is online
 
-Eyes and brows, the neck, grown hair with the photograph's own light and dark, all eight kinds of hair, and the hair farther off. The same twelve made-up people, the online state against this one in blind pairs, four fresh viewers: mark 5.2 to 6.3, **+1.1 ± .25**, better for ten of twelve, one level, one lower by .3 (bald, already 8 of 10). The net's sameness .533 to .555 (± .018, so not proven by itself). The hair is the first word 11 times instead of 17, the shape of the face 9 instead of 1: what is left to do is the fit.
+Eyes and brows, the neck, grown hair with the photograph's own light and dark, all eight kinds of hair, and the hair farther off. The same twelve made-up people, the online state against this one in blind pairs, four fresh viewers: mark 5.2 to 6.3, **+1.1 ± .25**, better for ten of twelve, one level, one lower by .3 (bald, already 8 of 10). The net's sameness .533 to .555 (± .018, so not proven by itself). The hair is the first word 8 times instead of 17, the shape of the face 11 instead of 1: what is left to do is the fit.
 
 - From behind at 3.2 m, eight people, three ready styles and four kinds of clothes: no bare crown, neck or ear any more; online shows them on four of six people with hair.
 - Five heads at once cost what they cost online: longest frame 1.35 s in software drawing (1.33), 14.1 MB (14.1).
