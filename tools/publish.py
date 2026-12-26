@@ -81,7 +81,8 @@ size = lambda d, fs: sum(os.path.getsize(f'{d}/{f}') for f in fs); mb = lambda n
 print(f'site   {SITE}\n       {len(S)} files, {mb(size(SITE, S))}, of which this version ({here}) {len(page) + 1} files, {mb(sum(map(len, page.values())) + len(index))}; {len(kept)} version(s)')
 print(f'data   {DATA}\n       {len(D)} files, {mb(size(DATA, D))}, of which this version {len(now)} files, {mb(size(DATA, now))}; {len(older)} version(s); the largest has {os.path.getsize(f"{DATA}/{most}") / (1 << 20):.1f} MiB')
 part = lambda s: sum(q[1] for q in world['sets'][s]['parts'])
-for t in tiers: print(f'tier {t}: {mb(sum(part(s) for s in world["tiers"][t]) + engine["size"])} before one enters, {mb(part(f"more{t}"))} while one walks, {mb(part(f"near{t}"))} for who walks everywhere')
+near = lambda t: (lambda s, at: sum(s["parts"][at[n]][1] for n in world.get("gate", {}).get(t, [])))(world["sets"][f"near{t}"], {f[0]: f[1] for f in world["sets"][f"near{t}"]["files"]})      # the pieces that the first picture shows
+for t in tiers: print(f'tier {t}: {mb(sum(part(s) for s in world["tiers"][t]) + engine["size"] + near(t))} before one enters (the light of the hour comes to it), {mb(part(f"more{t}"))} while one walks, {mb(part(f"near{t}"))} for who walks everywhere')
 if os.path.getsize(f'{DATA}/{most}') > MOST: bad = True; print(f'TOO LARGE: Cloudflare takes at most 25 MiB in one file, {most} has more')
 if a.kv: print(f'For the key-value store: {len(D)} keys (the free plan lets one write 1000 a day), {size(DATA, D) / STORE * 100:.0f} % of the free {STORE / 1e9:.0f} GB' + (': TOO MUCH, leave out a tier (--tiers) or older versions (--keep 0)' if size(DATA, D) > STORE else ''))
 elif len(D) > FILES: bad = True; print(f'TOO MANY: the free plan takes {FILES} files, the paid one 100000; --keep 0 leaves out the older versions')
