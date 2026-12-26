@@ -8,6 +8,7 @@
 // 3. JOINTS. Lines of joints laid on a coping that do not stand square to it.
 #include "world.h"
 #include "bvh.h"
+#include "stoneends.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -41,34 +42,34 @@ int stoneCheck(const MeshBuilder& b, const std::function<std::string(size_t)>& s
     auto down = [&](vec2 p, float z0, float len, Bvh::Hit& h) { h = {}; return B.trace({p.x, p.y, z0}, {0, 0, -1}, len, h); };
     std::vector<Find> F; std::map<std::string, int> cnt[2]; std::map<std::string, std::map<std::string, int>> bySrc;
     auto put = [&](Find f) { const int c = !std::strcmp(kindOfPlace(f.p), "campus") ? 0 : 1; cnt[c][f.kind]++; F.push_back(std::move(f)); };
-    for (auto& g : G) {
-        const vec3 n0 = N[g.second[0]]; const vec2 n = normalize(vec2{n0.x, n0.y}), a{-n.y, n.x}; float u0 = 1e9f, u1 = -1e9f, z0 = 1e9f, z1 = -1e9f, off = 0; for (uint32_t t : g.second) for (int k = 0; k < 3; k++) { const vec3 p = P(t, k); const float u = dot(vec2{p.x, p.y}, a); u0 = std::min(u0, u); u1 = std::max(u1, u); z0 = std::min(z0, p.z); z1 = std::max(z1, p.z); off = dot(vec2{p.x, p.y}, n); }
-        const float w = u1 - u0; if (w < .004f || w > .70f || z1 - z0 < .012f) continue; const vec2 c = a * ((u0 + u1) / 2) + n * off; const float gr = ground(c.x, c.y); float zt = z1;
-        // the ground before it, as drawn
-        Bvh::Hit h; float zg = gr; { float lo = 1e9f; for (float s : {.03f, .10f}) for (float q : {-.3f, .3f}) if (down(c + n * s + a * (w * q), z1 + .05f, 3, h)) lo = std::min(lo, z1 + .05f - h.t); if (lo < 1e8f) zg = std::max(lo, gr - .3f); }
-        const float rise = zt - zg; if (rise < .004f || zt - gr > 1.6f || zt - gr < -.5f) continue;
-        // a run behind it: a top at the same height for at least 30 cm, and lower ground on one side of it at least
-        bool run = true; const uint32_t me = piece(g.second[0]); for (float s : {.05f, .16f, .30f}) { bool ok = false; for (float q : {-.25f, 0.f, .25f}) if (down(c - n * s + a * (w * q), zt + .06f, .16f, h) && stoneMat(b.v[b.i[size_t(h.id) * 3]].mat) && std::fabs(zt + .06f - h.t - zt) < .035f + s * .12f) ok = true; run = run && ok; } if (!run) continue;
-        int low = 0; for (float e : {-1.f, 1.f}) { int l = 0; for (float s : {.10f, .22f}) if (!down(c - n * s + a * (e * (w / 2 + .035f)), zt + .30f, .31f + std::min(.012f, rise * .4f), h)) l++; low += l == 2; } if (!low) continue;
-        // what lies before it: 5 x 3 lines from the face outwards
-        int near = 0, mid = 0, freeN = 0, all = 0, in = 0; float gap = 0; uint32_t hit = ~0u; std::vector<float> du; const float zb = std::max(z0, zg + .15f * rise);
-        for (int i = 0; i < 5; i++) for (int j = 0; j < 3; j++) { const vec2 q = c + a * (w * (i - 2) * .22f); const float z = mixf(zb, zt, .12f + .34f * j); Bvh::Hit x; all++; if (!B.trace({q.x + n.x * .0006f, q.y + n.y * .0006f, z}, {n.x, n.y, 0}, .30f, x)) { freeN++; continue; } if (x.back) { in++; hit = x.id; continue; } if (x.t < .012f) { near++; hit = x.id; } else if (x.t < .14f) { mid++; gap += x.t; if (hit == ~0u) hit = x.id; } else freeN++; }
-        if (mid) gap /= float(mid); std::string kind; float g2 = mid ? gap : 0; const std::string own = srcOf(g.second[0]);
-        // height of what it meets
-        float over = 0; bool met = false; for (float s : {.03f, .07f, .11f}) if (down(c + n * (gap + s), zt + .5f, .5f + rise + .1f, h)) { over = .5f - h.t; met = true; if (std::fabs(over) < .012f) break; }
+    // what lies before an end: c middle of its face, n outwards, w broad, its top at zt, its foot at z0, the ground before it at zg
+    auto probe = [&](Find f, vec2 c, vec2 n, float w, float zt, float z0, float zg, float back) {
+        const vec2 a{-n.y, n.x}; const float rise = zt - zg; Bvh::Hit h; int near = 0, mid = 0, freeN = 0, all = 0, in = 0; float gap = 0; uint32_t hit = ~0u; const float zb = std::max(z0, zg + .15f * rise);
+        for (int i = 0; i < 5; i++) for (int j = 0; j < 3; j++) { const vec2 q = c + a * (w * (i - 2) * .22f); const float z = mixf(zb, zt, .12f + .34f * j); Bvh::Hit x; all++; if (!B.trace({q.x + n.x * back, q.y + n.y * back, z}, {n.x, n.y, 0}, .30f, x)) { freeN++; continue; } if (x.back) { in++; hit = x.id; continue; } if (x.t < .012f + std::max(0.f, -back)) { near++; hit = x.id; } else if (x.t < .14f) { mid++; gap += x.t; if (hit == ~0u) hit = x.id; } else freeN++; }
+        if (mid) gap /= float(mid); std::string kind; float g2 = mid ? gap : 0; float over = 0; bool met = false; for (float s : {.03f, .07f, .11f}) if (down(c + n * (gap + s), zt + .5f, .5f + rise + .1f, h)) { over = .5f - h.t; met = true; if (std::fabs(over) < .012f) break; }
         const int cov = near + in; if (cov >= all * 4 / 5) { if (met && over < -.012f && over > -.06f && rise + over > .01f) kind = "jump"; else if (met && over > .012f && over < .06f) { bool step = false; Bvh::Hit y; for (float s : {.20f, .35f}) if (down(c + n * s, zt + .5f, 1.f, y) && .5f - y.t > .06f) step = true; kind = step ? "into" : "jump"; } else kind = met && std::fabs(over) <= .012f ? "joined" : "into"; g2 = over; }
-        else if (cov + mid >= all * 4 / 5 && mid > cov) kind = "short"; else if (cov >= all / 5 && freeN >= all / 5) { kind = "beside"; }
+        else if (cov + mid >= all * 4 / 5 && mid > cov) kind = "short"; else if (cov >= all / 5 && freeN >= all / 5) kind = "beside";
         else { const float foot = z0 - zg; bool hang = false; if (foot > .006f) { Bvh::Hit y; hang = !B.trace({c.x + n.x * .02f, c.y + n.y * .02f, z0 - std::min(foot * .5f, .02f)}, {-n.x, -n.y, 0}, .05f, y); } if (hang) { kind = "air"; g2 = foot; } else if (w < .04f || rise < .012f) kind = "sliver"; else kind = "own"; }
-        const float sc = rise * std::min(w, .4f); put({kind, {c.x, c.y, zt}, {n.x, n.y, 0}, w, rise, g2, own, hit == ~0u ? "-" : srcOf(hit), sc}); (void)me;
-    }
+        f.kind = kind; f.p = {c.x, c.y, zt}; f.n = {n.x, n.y, 0}; f.w = w; f.h = rise; f.gap = g2; f.other = hit == ~0u ? "-" : srcOf(hit); f.score = rise * std::min(w, .4f); put(f); };
+    auto before = [&](vec2 c, vec2 n, float w, float z1, float gr) { const vec2 a{-n.y, n.x}; Bvh::Hit h; float lo = 1e9f; for (float s : {.03f, .10f}) for (float q : {-.3f, .3f}) if (down(c + n * s + a * (w * q), z1 + .05f, 3, h)) lo = std::min(lo, z1 + .05f - h.t); return lo < 1e8f ? std::max(lo, gr - .3f) : gr; };
+    // every end of a kerb that was laid as a run (area_edging.cpp)
+    for (auto& e : stoneEnds()) { const float gr = ground(e.p.x, e.p.y); Find f{}; f.own = e.what; const vec2 c = e.p + e.in * (e.w / 2); probe(f, c, e.d, e.w, gr + e.h, gr - .10f, gr, -.004f); }
+    for (auto& g : G) {
+        const vec3 n0 = N[g.second[0]]; const std::string own = srcOf(g.second[0]); if (own.compare(0, 8, "Sweeping") == 0) continue; /* the rims of borders.cpp */ const vec2 n = normalize(vec2{n0.x, n0.y}), a{-n.y, n.x}; float u0 = 1e9f, u1 = -1e9f, z0 = 1e9f, z1 = -1e9f, off = 0; for (uint32_t t : g.second) for (int k = 0; k < 3; k++) { const vec3 p = P(t, k); const float u = dot(vec2{p.x, p.y}, a); u0 = std::min(u0, u); u1 = std::max(u1, u); z0 = std::min(z0, p.z); z1 = std::max(z1, p.z); off = dot(vec2{p.x, p.y}, n); }
+        const float w = u1 - u0; if (w < .004f || w > .70f || z1 - z0 < .02f) continue; const vec2 c = a * ((u0 + u1) / 2) + n * off; const float gr = ground(c.x, c.y), zt = z1, zg = before(c, n, w, z1, gr); const int mat = b.v[b.i[size_t(g.second[0]) * 3]].mat; if (mat == M_KERB) continue;      // the stones of kerbs() are looked at as runs, above
+        const float rise = zt - zg; if (rise < .02f || zt - gr > 1.6f || zt - gr < -.5f) continue; Bvh::Hit h;
+        // a run behind it: a top at the same height for at least 30 cm, and lower ground beside it, on both sides if it is thin
+        bool run = true; for (float s : {.05f, .16f, .30f}) { bool ok = false; for (float q : {-.25f, 0.f, .25f}) if (down(c - n * s + a * (w * q), zt + .06f, .16f, h) && stoneMat(b.v[b.i[size_t(h.id) * 3]].mat) && std::fabs(zt + .06f - h.t - zt) < .035f + s * .12f) ok = true; run = run && ok; } if (!run) continue;
+        int low = 0; for (float e : {-1.f, 1.f}) { int l = 0; for (float s : {.10f, .22f}) if (!down(c - n * s + a * (e * (w / 2 + .035f)), zt + .30f, .31f + std::min(.012f, rise * .4f), h)) l++; low += l == 2; } if (low < (w < .08f ? 2 : 1)) continue;
+        Find f{}; f.own = own; probe(f, c, n, w, zt, z0, zg, .0006f); }
     // --- arrises that pass through another piece and come out again ---
-    { std::unordered_map<uint64_t, int> seen; for (size_t t = 0; t < nt; t++) { if (!use[t] || vid[b.i[t * 3]] == ~0u || dot(N[t], N[t]) < .5f) continue; for (int k = 0; k < 3; k++) { const vec3 A = P(t, k), C = P(t, (k + 1) % 3); const float L = length(C - A); if (L < .20f) continue; uint64_t va = vid[b.i[t * 3 + size_t(k)]], vc = vid[b.i[t * 3 + size_t(k + 1) % 3]]; if (va == vc) continue; if (va > vc) std::swap(va, vc); if (!seen.emplace(va << 32 | vc, 1).second) continue;
+    { std::unordered_map<uint64_t, int> seen; for (size_t t = 0; t < nt; t++) { if (!use[t] || vid[b.i[t * 3]] == ~0u || dot(N[t], N[t]) < .5f) continue; for (int k = 0; k < 3; k++) { const vec3 A = P(t, k), C = P(t, (k + 1) % 3); const float L = length(C - A); if (L < .30f) continue; uint64_t va = vid[b.i[t * 3 + size_t(k)]], vc = vid[b.i[t * 3 + size_t(k + 1) % 3]]; if (va == vc) continue; if (va > vc) std::swap(va, vc); if (!seen.emplace(va << 32 | vc, 1).second) continue;
               if (A.z - ground(A.x, A.y) > 3 || A.z < ground(A.x, A.y) - .02f) continue; const vec3 mid = (A + C) * .5f; (void)mid;
-              for (int e = 0; e < 2; e++) { const vec3 T = e ? C : A, d = (e ? A - C : C - A) * (1 / L), o = T + N[t] * .0006f; Bvh::Hit h; if (!B.trace(o, d, std::min(.15f, L), h) || h.back || h.t < .004f) continue; if (!stoneMat(b.v[b.i[size_t(h.id) * 3]].mat) || piece(h.id) == piece(t) || std::fabs(dot(N[h.id], d)) < .25f) continue; Bvh::Hit y; const vec3 q = o + d * (h.t + .0008f); if (!B.trace(q, d, std::max(.02f, L - h.t - .001f), y) || !y.back || y.t < .008f) continue;
+              for (int e = 0; e < 2; e++) { const vec3 T = e ? C : A, d = (e ? A - C : C - A) * (1 / L), o = T + N[t] * .0006f; Bvh::Hit h; if (!B.trace(o, d, std::min(.15f, L), h) || h.back || h.t < .012f) continue; if (!stoneMat(b.v[b.i[size_t(h.id) * 3]].mat) || piece(h.id) == piece(t) || std::fabs(dot(N[h.id], d)) < .25f) continue; Bvh::Hit y; const vec3 q = o + d * (h.t + .0008f); if (!B.trace(q, d, std::max(.02f, L - h.t - .001f), y) || !y.back || y.t < .008f) continue;
                   // the tip must be in the open: seen from outside along the face's own normal
                   Bvh::Hit s; if (B.trace(o + N[t] * .001f - d * .001f, N[t], .10f, s)) continue; put({"stub", T, d * -1.f, h.t, T.z - ground(T.x, T.y), y.t, srcOf(t), srcOf(h.id), h.t * std::min(1.f, L)}); } } } }
     // --- joints that lie askew on their stone ---
-    { for (size_t t = 0; t + 1 < nt; t += 1) { if (!use[t] || N[t].z < .97f || vid[b.i[t * 3]] == ~0u || t + 1 >= nt) continue; vec3 e[3]; float l[3]; int m = 0; for (int k = 0; k < 3; k++) { e[k] = P(t, (k + 1) % 3) - P(t, k); l[k] = length(e[k]); if (l[k] < l[m]) m = k; } if (l[m] > .0181f || l[m] < .0017f || l[(m + 1) % 3] < .10f || l[(m + 1) % 3] > 1.4f) continue; const vec3 d = normalize(e[(m + 1) % 3]), c = (P(t, 0) + P(t, 1) + P(t, 2)) * (1 / 3.f);
+    { for (size_t t = 0; t + 1 < nt; t += 1) { if (!use[t] || N[t].z < .97f || P(t, 0).z < ground(P(t, 0).x, P(t, 0).y) + .06f || vid[b.i[t * 3]] == ~0u || t + 1 >= nt) continue; vec3 e[3]; float l[3]; int m = 0; for (int k = 0; k < 3; k++) { e[k] = P(t, (k + 1) % 3) - P(t, k); l[k] = length(e[k]); if (l[k] < l[m]) m = k; } if (l[m] > .0181f || l[m] < .0017f || l[(m + 1) % 3] < .10f || l[(m + 1) % 3] > 1.4f) continue; const vec3 d = normalize(e[(m + 1) % 3]), c = (P(t, 0) + P(t, 1) + P(t, 2)) * (1 / 3.f);
           Bvh::Hit h; if (!B.trace(c - vec3{0, 0, .0004f}, {0, 0, -1}, .012f, h) || !stoneMat(b.v[b.i[size_t(h.id) * 3]].mat)) continue; const vec2 s{-d.y, d.x}; float best = 0; vec3 T{0, 0, 0}; bool sq = false; for (int k = 0; k < 3; k++) { const vec3 x = P(h.id, (k + 1) % 3) - P(h.id, k); const float L = std::hypot(x.x, x.y); if (L < .12f) continue; const float q = std::fabs(x.x * s.x + x.y * s.y) / L; if (q > .9986f) sq = true; if (L > best) { best = L; T = x; } } if (sq || best < .3f) continue;
           const float q = std::fabs(T.x * s.x + T.y * s.y) / std::hypot(T.x, T.y); if (q < .70f) continue; put({"askew", c, d, l[(m + 1) % 3], std::acos(std::min(1.f, q)) * 57.3f, 0, srcOf(t), srcOf(h.id), .02f}); } }
     std::sort(F.begin(), F.end(), [](const Find& x, const Find& y) { return x.kind != y.kind ? x.kind < y.kind : x.score > y.score; });
@@ -86,6 +87,7 @@ int stoneTest(World& w, const std::string& file) {
             for (int e = 0; e < 3; e++) { uint32_t& t = to[m.i[i + size_t(e)]]; if (t == ~0u) { t = uint32_t(V.size()); V.push_back(*q[e]); } I.push_back(t); } S.push_back(it->second); }
         const uint32_t n[2] = {uint32_t(V.size()), uint32_t(I.size())}; fwrite(n, 4, 2, f); fwrite(V.data(), sizeof(Vtx), V.size(), f); fwrite(I.data(), 4, I.size(), f); fwrite(S.data(), 4, S.size(), f);
         const int GX = 1400, GY = 1520; std::vector<float> g(size_t(GX) * GY); for (int y = 0; y < GY; y++) for (int x = 0; x < GX; x++) g[size_t(y) * GX + x] = w.groundZ(-350 + x * .5f, -425 + y * .5f); fwrite(g.data(), 4, g.size(), f);      // heights of the ground every half metre
+        fclose(f); f = fopen((std::string(d) + ".ends").c_str(), "w"); for (auto& e : stoneEnds()) fprintf(f, "%.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %s\n", e.p.x, e.p.y, e.in.x, e.in.y, e.d.x, e.d.y, e.w, e.h, e.what.c_str());
         fclose(f); f = fopen((std::string(d) + ".names").c_str(), "w"); for (auto& e : id) fprintf(f, "%d %s\n", int(e.second), e.first.c_str()); fclose(f); fprintf(stderr, "stone: %zu triangles written\n", S.size());
     }
     return stoneCheck(w.st, [](size_t t) { return std::string(madeWhere(t * 3)); }, [&](float x, float y) { return w.groundZ(x, y); }, file);

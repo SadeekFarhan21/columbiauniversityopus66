@@ -170,6 +170,7 @@ static void stringer(MeshBuilder& b, float xa, float xc, const std::vector<vec2>
 void landingSlabs(const World& w, const std::function<void(float, float, float, float)>& f) {
     for (auto& s : w.stairR) { const float d = bondOf(s.r[0], s.r[1]).deep - .025f; if (d < .05f) continue; if (s.d == 'N') f(s.r[0], s.r[3], s.r[2], s.r[3] + d); else if (s.d == 'S') f(s.r[0], s.r[1] - d, s.r[2], s.r[1]); else if (s.d == 'E') f(s.r[2], s.r[1], s.r[2] + d, s.r[3]); else f(s.r[0] - d, s.r[1], s.r[0], s.r[3]); }
     f(-20.8f, -56.495f, 20.2f, -54.345f); f(-20.8f, -50.264f, 20.2f, -48.45f);
+    f(-105.3f, 70.0f, -99.12f, 71.05f);      // the three steps to Havemeyer's west door (area_mathcourt.cpp): strips of the plan lay on the treads, and their bed ran down past the end of the lowest one like a ramp (the owner's flag b12)
     for (auto& s : w.stairR) if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .3f && s.r[2] - s.r[0] > 40) { f(s.r[0], s.r[3], s.r[2], s.r[3] + 1.002f); f(s.r[0] - 2.4f, -120.50f, s.r[0], s.r[3] + 1.002f); f(s.r[2], -120.50f, s.r[2] + 2.4f, s.r[3] + 1.002f); } else if (s.d == 'N' && std::fabs(s.r[1] + 87.9f) < .1f && s.r[2] - s.r[0] > 60) f(s.r[0], -88.92f, s.r[2], -87.90f);
 }
 void stepSlabs(World& w) {
