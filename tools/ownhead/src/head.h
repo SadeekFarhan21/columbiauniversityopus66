@@ -64,6 +64,7 @@ Places normals(const Places& V); void spread(Vec<double>& x, int c, const Vec<do
 extern const int LIDS[2][16], RINGS[2][5], INNER[20], OUTER[20], BROWS[2][10];
 Img region(const Person& s, const int* list, int n, bool hull);      // a piece of the face in the framed picture
 // sides.cpp
+struct SideShape { Mat S /* how surely it knows each number of the shape, without what is known of people beforehand */; Vec<double> c /* the numbers as it has them */, Sc /* S times what they would be without the pull to the usual head */; }; Vec<SideShape>& sideShapes();      // one shape out of several pictures
 void sidesNone(); int sidesMany(); int sidesHow(int i); void sideKeep(const Img& l, const Img& w, const Img& cs); void sidesJoin(Img& l, Img& w, Img cs);
 // segment.cpp
 void segments(Person& s, const Img& m1, const Img& m2, int x0, int y0, int x1, int y1);
