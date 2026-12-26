@@ -9,12 +9,12 @@ static double noiseAt(const Img& c, const Img& ins, const double (*p)[3], float 
     if (last < 0) return 0; for (int k = last + 1; k < 8; k++) at[k] = at[last]; return most / all;
 }
 // Each place becomes the mean of those near by whose surroundings look the same but for the noise (non-local means), so that lids, lips and strands keep their edges
-double quieten(Vec<u8>& rgba, int N, const Img& ins, const double (*p)[3]) {
-    Img c(N, N, 3); for (size_t i = 0; i < c.n(); i++) for (int k = 0; k < 3; k++) c.a[i * 3 + k] = rgba[i * 4 + k] / 255.f; float at[8]; double most = noiseAt(c, ins, p, at); tell("noise: %.4f", most); const double from = .0078; if (most < from) return most; const float much = (float)smooth(from, from * 1.55, most);
+bool quieten(Vec<u8>& rgba, int N, const Img& ins, const double (*p)[3]) {
+    Img c(N, N, 3); for (size_t i = 0; i < c.n(); i++) for (int k = 0; k < 3; k++) c.a[i * 3 + k] = rgba[i * 4 + k] / 255.f; float at[8]; double most = noiseAt(c, ins, p, at); tell("noise: %.4f", most); const double from = .0078; if (most < from) return false; const float much = (float)smooth(from, from * 1.55, most);
     Img lum = gauss(c, 3), s2(N, N); for (size_t i = 0; i < s2.n(); i++) { double l = clamp((lum.a[i * 3] + lum.a[i * 3 + 1] + lum.a[i * 3 + 2]) / 3 * 8 - .5, 0., 7.); int b = std::min(6, (int)l); double s = mix(at[b], at[b + 1], (float)(l - b)) * 1.4 /* the calmest parts told it: elsewhere it is more */; s2.a[i] = (float)(s * s * 3); }
     Img sum(N, N, 3), w(N, N, 1, 1.f), d(N, N); sum = c; for (int dy = 0; dy <= 9; dy += 3) for (int dx = -9; dx <= 9; dx += 3) {
         if (!dy && dx <= 0) continue; std::fill(d.a.begin(), d.a.end(), 9.f); const int x0 = std::max(0, -dx), x1 = std::min(N, N - dx); for (int y = 0; y + dy < N; y++) { const float *p = c.row(y), *q = c.row(y + dy) + dx * 3; float* o = d.row(y); for (int x = x0; x < x1; x++) { float a = p[x * 3] - q[x * 3], b = p[x * 3 + 1] - q[x * 3 + 1], e = p[x * 3 + 2] - q[x * 3 + 2]; o[x] = a * a + b * b + e * e; } }
         Img m = box(d, 7); for (int y = 0; y + dy < N; y++) { const float *p = c.row(y), *q = c.row(y + dy) + dx * 3, *o = m.row(y), *s = s2.row(y); float *A = sum.row(y), *B = sum.row(y + dy) + dx * 3, *u = w.row(y), *v = w.row(y + dy) + dx; for (int x = x0; x < x1; x++) { float t = std::max(0.f, o[x] / s[x] - 2.f); if (t > 4) continue; float g = std::exp(-t * 1.6f); for (int k = 0; k < 3; k++) A[x * 3 + k] += g * q[x * 3 + k], B[x * 3 + k] += g * p[x * 3 + k]; u[x] += g; v[x] += g; } }
     }
-    for (size_t i = 0; i < c.n(); i++) for (int k = 0; k < 3; k++) rgba[i * 4 + k] = toByte(mix(c.a[i * 3 + k], sum.a[i * 3 + k] / w.a[i], much)); return most;
+    for (size_t i = 0; i < c.n(); i++) for (int k = 0; k < 3; k++) rgba[i * 4 + k] = toByte(mix(c.a[i * 3 + k], sum.a[i * 3 + k] / w.a[i], much)); return true;
 }
