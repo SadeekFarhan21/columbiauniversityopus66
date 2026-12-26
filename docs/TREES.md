@@ -138,3 +138,25 @@ From the open data of iNaturalist, winter, round New York. None of them is in th
 - Prunus serrulata, 2020-01-11, CC0: https://www.inaturalist.org/photos/59479063
 - Prunus serrulata, 2018-03-13, CC-BY-NC: https://www.inaturalist.org/photos/14125518
 - Prunus serrulata, 2020-02-21, CC-BY-NC: https://www.inaturalist.org/photos/61906248
+
+## Dusk, night, rain and snow
+
+![Before and after: snow on elms, hedges and College Walk; elms at night](trees/night_snow.jpg)
+
+| What the photographs show | What was wrong | Where it is mended |
+|---|---|---|
+| By night a trunk is bright beside a lamp only, the crown is lost in the dark | every tree on sloping ground lit itself as if it wore a string of lamps | one line in `gbuffer.frag` |
+| After a snowfall a closed white ridge lies on every limb, twigs are white, trunks are plastered on the windward side | a rule for steep roofs took the snow off everything above 12 m, and twigs counted as a roof over the limbs | `onWood()` in `soak.frag`; limbs are marked by .985 in the last channel, only in wet or snow |
+| Hedges wear a smooth thick cap with a soft rim, ivy lies buried | white flakes with holes | up to 30 m a body of its own (`snowOn()` in `area_hedges.cpp`, `Proto::snowy`: drawn only above 4.5 cm of snow), farther off and on beds `capOf()` in `soak.frag` |
+| A day later twigs are bare, lawns and hedges still white | | all of it goes by `SNOWFALL`, which falls off after the snow has stopped; the cap sinks in `gbuffer.vert` |
+| Trees on lawns grow out of the grass | fenced pits on lawns | `area_pits.cpp` |
+
+Known: a faint line on the cap where a row meets its end; what the snow costs on a real graphics card is not measured. Dusk and rain were looked at and left as they are; there were few good photographs of rain.
+
+Photographs (Flickr, looked at only, none is in the repository):
+
+- the courts and College Walk in snow: https://live.staticflickr.com/395/32063822634_fb394cdb59.jpg https://live.staticflickr.com/504/32063812114_196f3071d0.jpg https://live.staticflickr.com/564/32063813604_6a163bc784.jpg https://live.staticflickr.com/3788/32063817894_54a19a3c03.jpg
+- a hedge after a snowfall: https://live.staticflickr.com/4119/4744437120_7c492beafc.jpg
+- a street in Brooklyn: https://live.staticflickr.com/3357/3209185705_2c70c5ab8f.jpg
+- College Walk at night: https://live.staticflickr.com/416/31444458530_e17c4c8b84.jpg
+- a park under lamps: https://live.staticflickr.com/7434/10880614716_c9e944719c.jpg
