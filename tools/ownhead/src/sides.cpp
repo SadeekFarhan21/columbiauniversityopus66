@@ -2,7 +2,8 @@
 #include "head.h"
 #include "light.h"
 struct Side { Img l /* log, the light taken out */, w /* how well it is seen */, cs /* how squarely */; }; static Vec<Side> aside; static Vec<int> how;      // for each: 0 used, 1 hardly any skin seen by both, 2 another light altogether, 3 not the same face
-void sidesNone() { aside.clear(); }
+Vec<SideShape>& sideShapes() { static Vec<SideShape> v; return v; }
+void sidesNone() { aside.clear(); sideShapes().clear(); }
 int sidesMany() { return (int)aside.size(); } int sidesHow(int i) { return i >= 0 && i < (int)how.size() ? how[i] : -1; }
 void sideKeep(const Img& l, const Img& w, const Img& cs) { if (aside.size() < 4) aside.push_back({l, w, cs}); }
 void sidesJoin(Img& l, Img& w, Img cs) {
