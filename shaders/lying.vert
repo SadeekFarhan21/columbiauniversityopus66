@@ -6,7 +6,7 @@ out vec3 vN; out float vT; out vec3 vW;
 layout(location = 0) in vec2 aSquare;
 #endif
 // height of the ground, thickness of the snow. The same sum stands in src/prints.cpp, lies(): shoes are set on it
-vec2 at(vec2 p) { vec2 u = (p - uSiltR.xy) * uSiltR.zw, o = .27 * uSiltR.zw, t = .25 * (textureLod(uThick, u + o, 0.).rg + textureLod(uThick, u - o, 0.).rg + textureLod(uThick, u + vec2(o.x, -o.y), 0.).rg + textureLod(uThick, u - vec2(o.x, -o.y), 0.).rg); float lump = (vnoise(p * .33 + 5.) - .5) * .34 + (vnoise(p * .83) - .5) * .14; float bank = max(t.g - 1., 0.) * (1. - .75 * sat(SNOWFALL)), chunk = 1. + 1.1 * (vnoise(p * 1.9 + 31.) - .5) + .7 * (vnoise(p * 4.3 + 2.) - .5); return vec2(t.r, uFall.w * (min(t.g, 1.) * (1. + lump) + bank * chunk)); }
+vec2 at(vec2 p) { vec2 u = (p - uSiltR.xy) * uSiltR.zw, o = .27 * uSiltR.zw; vec3 q = .25 * (textureLod(uThick, u + o, 0.).rgb + textureLod(uThick, u - o, 0.).rgb + textureLod(uThick, u + vec2(o.x, -o.y), 0.).rgb + textureLod(uThick, u - vec2(o.x, -o.y), 0.).rgb); vec2 t = vec2(q.r + q.b, q.g); float lump = (vnoise(p * .33 + 5.) - .5) * .34 + (vnoise(p * .83) - .5) * .14; float bank = max(t.g - 1., 0.) * (1. - .75 * sat(SNOWFALL)), chunk = 1. + 1.1 * (vnoise(p * 1.9 + 31.) - .5) + .7 * (vnoise(p * 4.3 + 2.) - .5); return vec2(t.r, uFall.w * (min(t.g, 1.) * (1. + lump) + bank * chunk)); }
 void main() {
     float s = uNet.z, n = abs(uNet.w);
 #ifdef PRINTS

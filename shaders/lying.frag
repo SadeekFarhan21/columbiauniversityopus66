@@ -19,7 +19,7 @@ void main() {
 void main() {
     if (vT < .012 + .030 * vnoise(vW.xy * 13.) + .015 * vnoise(vW.xy * 47.)) discard; vec3 N = normalize(vN); float ao = 1., deep = 0.;
     if (uPrintAt.w > 0.) {
-        if (uNet.w > 0.) { vec2 s = vW.xy / .6, f = fract(s); if (min(min(f.x, f.y), min(1. - f.x, 1. - f.y)) > .002 && texelFetch(uMask, ivec2(floor(s)) & 63, 0).r > .5) discard; }      // drawn by itself, see above
+        if (uNet.w > 0.) { vec2 s = vW.xy / .6, f = fract(s); if (texelFetch(uMask, ivec2(floor(s)) & 63, 0).r > .5 && (min(min(f.x, f.y), min(1. - f.x, 1. - f.y)) > .002 || abs(printAt(vW.xy, 1.)) > .004)) discard; }      // drawn by itself, see above
         else { float lod = printLod(vW.xy, .02); if (lod >= 0.) { float e = mix(.03, .08, lod - 1.), h = printHeight(printAt(vW.xy, lod), vT); vec2 dh = vec2(printHeight(printAt(vW.xy + vec2(e, 0.), lod), vT) - printHeight(printAt(vW.xy - vec2(e, 0.), lod), vT), printHeight(printAt(vW.xy + vec2(0., e), lod), vT) - printHeight(printAt(vW.xy - vec2(0., e), lod), vT)) / (2. * e); N = normalize(vec3(N.xy / N.z - dh, 1.)); deep = sat(-h / .07); ao = 1. - .45 * deep; } }
     }
     write(N, ao, deep, 1.);
