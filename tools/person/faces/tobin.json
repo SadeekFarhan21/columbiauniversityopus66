@@ -47,6 +47,7 @@
   "style": "fade",
   "length": 0.042,
   "colour": "light",
+  "tip": [0.112, 0.08, 0.053],
   "mm": 3,
   "recede": 3
  },

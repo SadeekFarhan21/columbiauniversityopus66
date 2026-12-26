@@ -55,6 +55,8 @@
  "hair": {
   "style": "straight",
   "part": 0.022,
+  "gap": 0.002,
+  "end": 1.502,
   "colour": "dark",
   "mm": 3.5,
   "recede": -1
