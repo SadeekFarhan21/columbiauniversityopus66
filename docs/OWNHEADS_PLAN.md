@@ -206,3 +206,48 @@ Already agreed (their answer of 09:3x): finished corners, own pictures for each 
 A real card, Edge, telephones; the blind test (I cannot start fresh viewers and have seen the answers); two browsers; the browser build of the engine's branch; the C++ hair (not pushed); heads on bodies other than the player's own; night, rain, rooms. Hair, beard and glasses in my pictures went through a converter of mine (`plan/conv.py`, throw-away) with two shades for the locks and no tint: colours at the sides and the glasses are therefore worse than they will be.
 
 **[H] Since then looked at:** the seven other bodies, from the side, from behind, jogging, evening, the game's own camera, Microsoft's compiler for all eight programs, sizes on the card, very dark skin, afro, headscarf, a camera that moves past long hair (stays soft, no dots). **Still not:** a real card, Edge, telephones, two browsers, the browser build, the C++ hair (all heads in the pictures came through `conv.py`, so glasses are wrong and grey hair is bluer than it may be), night by lamps, rain, rooms, forty heads at once, a turning head as a film, any poor or webcam picture, any person outside the 25 that the prototype was tuned on.
+
+## What costs the most likeness (26 December, page 5420ccb1 with engine bfa383e6, hair as cards)
+
+Twelve made-up people, one metre away under a covered sky, Standard. In the drawn picture one part at a time was taken out of the photograph, bent to the same pose. "Same person", 0 to 10: eight fresh viewers, each saw every person once and nobody was told what was changed, so 12 marks a row; the gain has the viewers' own level taken off, with its standard error. Sameness: the face recognition program SFace, 1 is the same picture.
+
+| Right out of the photograph | Mark | Gain | Better, worse of 12 | Sameness | Gain |
+|---|---|---|---|---|---|
+| nothing, as it is drawn | 4.9 | | | .52 | |
+| hair and beard | 6.0 | +1.1 ± .4 | 9, 1 | .55 | +.03 |
+| eyes and brows | 6.0 | +1.1 ± .4 | 9, 1 | .64 | +.12 |
+| mouth | 5.2 | +.2 ± .2 | 6, 1 | .53 | +.01 |
+| fine detail of the skin | 5.1 | +.1 ± .2 | 4, 4 | .54 | +.02 |
+| shape of the face, seen in the same pose | 4.9 | .0 ± .1 | 4, 4 | .53 | +.01 |
+| colour and brightness of the skin | 4.8 | -.1 ± .2 | 4, 6 | .52 | .00 |
+| the whole head | 9.6 | +4.7 ± .4 | 12, 0 | .97 | +.45 |
+
+One upon the other, sameness only: hair with eyes .67, with mouth and detail .71, with the tone of the skin .71, with the shape .75; the whole face of the photograph on the drawn shape .82; the photograph itself .97. So shape and pose count once hair and eyes are right, and what is left between .75 and .82 is how light and shade model the face.
+
+What viewers named first that gave it away, as it is drawn: hair 8 of 12, eyes 2, beard 1, shape 1. With the right hair: the shape of the face 7 of 12 ("wider"). With the right eyes: hair 10 of 12.
+
+Limits: these twelve are the ones the page was tuned on; the viewers are programs that look at pictures, not people; the whole head has the photograph's own light and pose, so 9.6 is no goal that a drawing can reach in other light.
+
+### Eyes and brows, and what they brought
+
+Where they were lost, measured from the photograph to the campus: brows while the head is made (in the file half as dark as in the photograph, on the logarithmic scale), eyes in the engine (the upper third of the ball nearly black, whites two and a half times too dark). Mended: `colour.cpp` gives each brow and the line of the lashes the darkness that they have in the photograph against the skin round them; `lidsEven()` in `shape.cpp` sets the edges of the lids by the points of the picture; `underLids()` in `src/headmath.cpp` makes the shade of the lid shallower; `src/owneyes.h` lets the roots of the lashes stand close; `shaders/skinlight.glsl` lifts the white most on dark skin and light eyes little, since lifted like the others they stare.
+
+| The twelve, native, same pose, 1.1 m, cloud | Sameness | Mark, four fresh viewers |
+|---|---|---|
+| before (cards as hair) | .533 | 5.4 |
+| eyes and brows, first try: light eyes stared | .563 | +.2 ± .2, dark faces +1.2 and +1.8 |
+| eyes and brows, no stare | .561 | |
+| with the newest page, engine and grown hair | .555 | 6.4; +1.0 ± .2, better for 11 of 12 |
+
+Named first before: hair, 18 of 24. Now: the shape of the face 10, hair 9 of 24. "Wider" is the word for it.
+
+### Why faces look wide
+
+Viewers say "wider" of ten in twelve. Measured on photograph and drawing with one net of points: cheekbones, corners of the jaw and chin against the height from brow to chin are within two per cent. So it is not the bones. Two things were tried and measured:
+
+- **Neck and shade under the jaw.** The neck was as wide as the face (photographs: three quarters), half as dark as in photographs, and no line of the jaw stood out. Mended (`neckOf()` in `shape.cpp`, read from the photograph where skin is seen below the chin; `underJaw()` in `src/headmath.cpp`, which only says how open to the sky the neck lies): darkness and step under the jaw are right now, the width beside the jaw hardly changed. Four fresh viewers: mark +.0 ± .1, "wide" from .96 to .79 ± .13 (0 same, 1 wider, 2 much wider). It is right, but it was not the cause.
+- **The hairline.** From hairline to brow the drawn forehead is 10 % lower than in the photograph (`tools/person/own/trial/hairline.py`), 5 % with the old cards; the heads in the photographs are bowed by some five degrees more, which may be that first half. It goes with what viewers call wide (r = .67 over eleven people), but it is not the cause either: with the hairline painted up to where the photograph has it, four fresh viewers gave +.0 ± .1, and "wide" went from 1.15 to 1.05 ± .06.
+- **Light and dark in the large.** The hollows of the cheeks are a quarter too light (natural logarithm), on one person ten tenths. With the soft shading of the photograph painted on, the same on both sides: mark +.2 ± .2, "wide" .96 to .92 ± .12. Perhaps worth a little where cheeks are hollow (three people gained nearly one mark), not proven.
+- **Distance and tilt of the camera.** The same twelve drawn from where the photograph was taken (fitted distance .5 to 1.0 m, tilt and field of view matched) instead of one metre straight ahead. Four fresh viewers: mark +.2 ± .1, "wide" 1.04 to .88 ± .09; from the photograph's own camera twenty of twenty-four answers still say wider. "Much wider" became rarer (four to one) and the shape of the face is the first word five times instead of thirteen, the hair twelve times instead of five. So perspective adds a little and is not the cause.
+
+So four guesses were tested on pictures, and none explains the word. What is left is the fitted shape itself, person by person, and the tilt of the head. The next to test is the fit with Google's own points.
