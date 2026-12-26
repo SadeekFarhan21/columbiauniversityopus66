@@ -206,3 +206,24 @@ Already agreed (their answer of 09:3x): finished corners, own pictures for each 
 A real card, Edge, telephones; the blind test (I cannot start fresh viewers and have seen the answers); two browsers; the browser build of the engine's branch; the C++ hair (not pushed); heads on bodies other than the player's own; night, rain, rooms. Hair, beard and glasses in my pictures went through a converter of mine (`plan/conv.py`, throw-away) with two shades for the locks and no tint: colours at the sides and the glasses are therefore worse than they will be.
 
 **[H] Since then looked at:** the seven other bodies, from the side, from behind, jogging, evening, the game's own camera, Microsoft's compiler for all eight programs, sizes on the card, very dark skin, afro, headscarf, a camera that moves past long hair (stays soft, no dots). **Still not:** a real card, Edge, telephones, two browsers, the browser build, the C++ hair (all heads in the pictures came through `conv.py`, so glasses are wrong and grey hair is bluer than it may be), night by lamps, rain, rooms, forty heads at once, a turning head as a film, any poor or webcam picture, any person outside the 25 that the prototype was tuned on.
+
+## What costs the most likeness (26 December, page 5420ccb1 with engine bfa383e6, hair as cards)
+
+Twelve made-up people, one metre away under a covered sky, Standard. In the drawn picture one part at a time was taken out of the photograph, bent to the same pose. "Same person", 0 to 10: eight fresh viewers, each saw every person once and nobody was told what was changed, so 12 marks a row; the gain has the viewers' own level taken off, with its standard error. Sameness: the face recognition program SFace, 1 is the same picture.
+
+| Right out of the photograph | Mark | Gain | Better, worse of 12 | Sameness | Gain |
+|---|---|---|---|---|---|
+| nothing, as it is drawn | 4.9 | | | .52 | |
+| hair and beard | 6.0 | +1.1 ± .4 | 9, 1 | .55 | +.03 |
+| eyes and brows | 6.0 | +1.1 ± .4 | 9, 1 | .64 | +.12 |
+| mouth | 5.2 | +.2 ± .2 | 6, 1 | .53 | +.01 |
+| fine detail of the skin | 5.1 | +.1 ± .2 | 4, 4 | .54 | +.02 |
+| shape of the face, seen in the same pose | 4.9 | .0 ± .1 | 4, 4 | .53 | +.01 |
+| colour and brightness of the skin | 4.8 | -.1 ± .2 | 4, 6 | .52 | .00 |
+| the whole head | 9.6 | +4.7 ± .4 | 12, 0 | .97 | +.45 |
+
+One upon the other, sameness only: hair with eyes .67, with mouth and detail .71, with the tone of the skin .71, with the shape .75; the whole face of the photograph on the drawn shape .82; the photograph itself .97. So shape and pose count once hair and eyes are right, and what is left between .75 and .82 is how light and shade model the face.
+
+What viewers named first that gave it away, as it is drawn: hair 8 of 12, eyes 2, beard 1, shape 1. With the right hair: the shape of the face 7 of 12 ("wider"). With the right eyes: hair 10 of 12.
+
+Limits: these twelve are the ones the page was tuned on; the viewers are programs that look at pictures, not people; the whole head has the photograph's own light and pose, so 9.6 is no goal that a drawing can reach in other light.
