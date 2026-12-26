@@ -21,6 +21,6 @@ void main() {
 #ifdef FIRST
     o = vec4(s, c.a);
 #else
-    o = vec4(s * max(texelFetch(uG0, at0, 0).rgb, .02) + top, k.y);      // the other half of the colour of the skin, so that pores and freckles stay sharp
+    o = vec4(s * pow(max(texelFetch(uG0, at0, 0).rgb, .02), vec3(1.7)) + top, k.y);      // light spreads, the skin's own drawing hardly: with half of its colour in the spreading fine lines had half their strength
 #endif
 }
