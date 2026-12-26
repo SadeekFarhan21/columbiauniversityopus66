@@ -23,6 +23,7 @@ static Img imgOf(const float* a, int w, int h, int c) { Img o(w, h, c); memcpy(o
 OUT void own_masks(const float* m1, int w1, int h1, const float* m2, int w2, int h2, int x0, int y0, int x1, int y1) { segments(*P, imgOf(m1, w1, h1, 6), imgOf(m2, w2, h2, 6), x0, y0, x1, y1); }
 OUT void own_beard(int on) { P->shaven = !on; beard_ = Thing(); }      // 0: the beard off, in the skin's picture too
 OUT void own_smile(int on) { P->wish = on; P->smile = on < 0 ? smiles(*P) : on; }      // 1 the picture's smile with its teeth, 0 the lips closed, -1 (also if nobody asks) as the picture has it
+OUT void own_coarse(int on) { P->coarse = on != 0; }      // after own_begin()
 OUT void own_choose(double lighter, int style, int body, int tied) { P->body = body; P->wantTied = tied; P->lighter = clamp(lighter, -1., 1.); P->style = style; hair_ = beard_ = glasses_ = Thing(); }      // then the steps from the colour (2) on once more
 // further pictures: own_sides(0) before the first of them; for each as for the main one, then own_sides(1) and the steps 0 to 2. The main one comes last
 OUT int own_sides_many() { return sidesMany(); } OUT int own_sides_how(int i) { return sidesHow(i); }      // after step 2: what became of each (sides.cpp)
