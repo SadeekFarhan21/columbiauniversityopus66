@@ -301,7 +301,7 @@ void main() {
 #endif
 #if KIND == 1 && defined(INST)
     if (uKind == 1 && vMat == PLASTIC) {      // snow on a hedge near by (snowOn in area_hedges.cpp). It ends in a ragged rim
-        float dist0 = length(uCam.xyz - vP); if (vE.y < .004 + .010 * (vnoise(vP.xy * 23. + vP.z * 11.) - .5)) discard;      // vE.y: what is left of it (gbuffer.vert)
+        float dist0 = length(uCam.xyz - vP); if (vE.y < -.040 + .020 * vnoise(vP.xy * 23. + vP.z * 11.)) discard;      // vE.y: what is left of it (gbuffer.vert)
         vec2 q = vP.xy * 9. + vP.z * 5., e = vec2(.4, 0.); vec3 n = normalize(normalize(vN) + .16 * vec3(vnoise(q) - vnoise(q + e.xy), vnoise(q) - vnoise(q + e.yx), 0.) + .22 * smoothstep(14., 5., dist0) * vec3(vnoise(q * 6.) - vnoise(q * 6. + e.xy), vnoise(q * 6.) - vnoise(q * 6. + e.yx), 0.)); o0 = vec4(sqrt(vec3(.82, .84, .87)), 1.); o1 = vec4(octEnc(n), .8, 0.); o2 = vec4(0., 0., 0., 1.); return; }
 #endif
     float dist = length(uCam.xyz - vP) * NEARER; vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;

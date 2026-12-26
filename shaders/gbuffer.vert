@@ -59,6 +59,12 @@ float stirred(vec3 p, vec3 a, float v) {
     float k = smoothstep(.4, 9., v), up = step(.5, a.z), s = mix(dot(p.xy, vec2(-a.y, a.x)), dot(p.xy, vec2(.7)), up), z = mix(p.z, dot(p.xy, vec2(-.7, .7)), up);
     return .09 * k * mix(dot(uWind.xy, a.xy) / max(length(uWind.xy), .01), .25, up) + (.006 + .05 * k) * mix(1., .4, up) * (.65 * sin(s * 2.1 + z * 2.7 - WINDT * 4.1) + .35 * sin(s * 4.3 - z * 3.1 - WINDT * 7.3)); }
 #endif
+#if defined(INST) && KIND == 1
+// How thick the snow lies at the place q on a hedge where an even one would have the thickness t: humps and hollows of half a metre to a metre, bites where some has slid off. Once the snowfall is over it sinks, soonest in some places, until the shoots stand through it
+float capLeft(vec2 q, float t) {
+    float w = smoothstep(0., .072, t), a = vnoise(q * 1.45), b = vnoise(q * 3.3 + 7.), c = vnoise(q * 7.9 + 3.), old = 1. - sat(SNOWFALL * 2.);
+    return t + mix(.055 * (b - .5) + .030 * (c - .5), .150 * (a - .5) + .050 * (b - .5) + .014 * (c - .5), w) - .10 * smoothstep(.60, .82, vnoise(q * 1.15 + 23.) + .16 * (b - .5) + .07 * (c - .5)) - old * (.012 + .075 * smoothstep(.40, .74, vnoise(q * 1.9 + 3.) * .7 + .3 * c)) - .12 * smoothstep(.10, .045, uFall.w); }
+#endif
 void main() {
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1., lens = -1.; bool gone = false;
 #ifdef SPRIG
@@ -100,8 +106,8 @@ void main() {
   #endif
     p += iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
   #if KIND == 1
-    float left = 0.; if (mat == PLASTIC) {      // snow on a hedge near by (area_hedges.cpp; aE.x: how thick it fell). Once the snowfall is over it sinks, soonest at the rim and in some places, until the shoots stand through it
-        float t = aE.x * .1275, old = 1. - sat(SNOWFALL * 2.); vec2 q = p.xy; left = t - old * (.010 + .075 * smoothstep(.40, .74, vnoise(q * 1.9 + 3.) * .7 + .3 * vnoise(q * 6.))) - .12 * smoothstep(.10, .045, uFall.w); p -= n * (min(t - left, t + .03) * (1. + mix(iS.x, iS.y, abs(n.z))) * iS.z); }
+    float left = 0.; if (mat == PLASTIC) {      // snow on a hedge near by (area_hedges.cpp; aE.x: how thick an even snow would lie)
+        float t = aE.x * .1275, k = (1. + mix(iS.x, iS.y, abs(n.z))) * iS.z; vec2 q = p.xy + p.z * vec2(.37, .29), e = vec2(.05, 0.); left = capLeft(q, t); vec2 g = vec2(capLeft(q + e.xy, t), capLeft(q + e.yx, t)) - left; p += n * (max(left - t, -t - .045) * k); n = normalize(n - vec3(g / e.x * k * max(n.z, 0.), 0.)); }
   #endif
   #if KIND == 0
     if (mat == FABRICM && aE.w > .861 && aE.w < .916) {      // aE.x: how loose; the valance of an awning, whose aE.x is taken, is quite loose

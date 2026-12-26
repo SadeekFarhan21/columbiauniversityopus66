@@ -151,7 +151,7 @@ From the open data of iNaturalist, winter, round New York. None of them is in th
 | A day later twigs are bare, lawns and hedges still white | | all of it goes by `SNOWFALL`, which falls off after the snow has stopped; the cap sinks in `gbuffer.vert` |
 | Trees on lawns grow out of the grass | fenced pits on lawns | `area_pits.cpp` |
 
-Known: a faint line on the cap where a row meets its end; what the snow costs on a real graphics card is not measured. Dusk and rain were looked at and left as they are; there were few good photographs of rain.
+The humps, hollows and bites of the cap come from the place in the world (`capLeft()` in `gbuffer.vert`), so that they run on over the joints of a row. Known: what the snow costs on a real graphics card is not measured. Dusk and rain were looked at and left as they are; there were few good photographs of rain.
 
 Photographs (Flickr, looked at only, none is in the repository):
 
