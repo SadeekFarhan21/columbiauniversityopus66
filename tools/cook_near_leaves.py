@@ -85,6 +85,26 @@ def planeleaf(k=0):
     v = np.zeros((M, M), np.float32); f = (0, FOOT); line(v, [f, (0, .55), (0, .75), (0, .97)], .014, .004)
     A = [q((0, 0), (.40, .42), (.94, .66)), q((0, 0), (.42, .06), (.78, -.07)), q((0, 0), (0, .72), (0, 1.44))]; twigs(v, A, [(k, t, F(*e)) for k, t, e in ((2, .22, (.38, .78)), (2, .42, (.39, 1.07)), (2, .66, (.18, 1.22)), (0, .30, (.72, .20)), (0, .48, (.88, .29)), (0, .70, (.90, .47)), (0, .42, (.42, .62)), (0, .62, (.66, .69)), (1, .30, (.33, -.28)), (1, .55, (.56, -.21)), (1, .50, (.68, .10)))], .8)
     return m, v
+def toothed(f, wide, teeth, deep, pairs, rise, bend=.3, double=0., heart=0., lop=0., tip=.0, seed=1):
+    """a blade with teeth that point forward; f: half width along the margin, double: small teeth on the back of the large ones, heart: how deep the foot is cut in, lop: how much lower one half begins, tip: share of the length that is drawn out thin"""
+    m = np.zeros((M, M), np.uint8); r = np.random.default_rng(seed); at = {}
+    for S in (-1, 1):
+        k = wide * (1 + S * lop * .9); y0 = heart + (lop if S > 0 else 0); s = np.linspace(0, 1, 400); body = s / (1 - .62 * tip); x = np.maximum(k * f(np.clip(body, 1e-4, 1 - 1e-4)) * (body < 1), .17 * np.clip((1 - s) / max(tip, 1e-3), 0, 1) ** .8 * (s > .5)); y = y0 + s * (.985 - y0) - heart * 1.75 * np.sin(math.pi * np.clip(s / .52, 0, 1) ** .72) ** 1.15
+        at[S] = (x, y); P = [(0., y0)]
+        for j in range(teeth):
+            a, b = (j + .10) / teeth, (j + 1.02) / teeth; i0, i1 = int(a * 399), min(399, int(b * 399)); T = np.array((x[i1] - x[i0], y[i1] - y[i0])); g = float(np.hypot(*T)) + 1e-6; N_ = np.array((T[1], -T[0])) / g; h = deep * r.uniform(.75, 1.2) * math.sin(math.pi * min(1, (j + .8) / teeth)) ** .4; n = 3 if double else 1
+            P.append((x[i0], y[i0]))
+            for e in range(n): t = (e + .92) / n; i = int(i0 + (i1 - i0) * t); q = h * (1 if e == n - 1 else double * (e + 1)); P.append((x[i] + N_[0] * q + T[0] / g * q * .35, y[i] + N_[1] * q + T[1] / g * q * .35)); P.append((x[min(399, i + 5)] + N_[0] * q * .15, y[min(399, i + 5)] + N_[1] * q * .15))
+        P += [(0., .988), (-.01, .988), (-.01, y0)]; q = np.array(P); q[:, 0] = np.clip(q[:, 0], -.02, .985) * S; cv2.fillPoly(m, [np.stack([(q[:, 0] + 1) / 2 * M, (1 - q[:, 1]) * M], 1).round().astype(np.int32)], 1)
+    v = np.zeros((M, M), np.float32); line(v, [(0, 0), (0, .3), (0, .6), (0, .97)], .017, .004)
+    for S in (-1, 1):
+        x, y = at[S]
+        for k in range(pairs):
+            a = heart + (lop if S > 0 else 0) * .7 + .01 + (.80 - heart) * ((k + .10 + (.22 if S > 0 else 0)) / pairs) ** .97; Y1 = np.maximum.accumulate(y); e = a
+            E = np.linspace(a, .97, 200); X1 = np.interp(E, Y1, x); hit = np.where(a + rise * X1 * .5 * (1 - .25 * a) <= E)[0]; e = float(E[hit[0]]) if len(hit) else 1.; w = float(np.interp(e, Y1, x))      # where the rib meets the margin
+            if e < .95: line(v, [(S * w * t, a + (e - a) * t * (1 - bend + bend * t)) for t in np.linspace(0, .97, 8)], .0085, .003, .85)
+            if k < 1 and heart: line(v, [(S * w * t, a - .075 * math.sin(t * 2.2)) for t in np.linspace(0, .80, 6)], .0075, .0025, .75)
+    return m > 0, v
 def pinnate():
     m = np.zeros((M, M), bool); v = np.zeros((M, M), np.float32); line(v, [(0, 0), (0, .5), (0, .97)], .016, .007)
     for k in range(10):
@@ -97,14 +117,14 @@ def fan():
     line(v, [(0, 0), (0, .13)], .018, .014); return m | (v > .7), v
 P5 = lambda k=1.: [(0, 1.42 * k, .80 * k, PLOBE), (.86, 1.18 * k, .71 * k, PLOBE), (-.86, 1.18 * k, .71 * k, PLOBE), (1.85, .74 * k, .57 * k, PLOBE), (-1.85, .74 * k, .57 * k, PLOBE)]
 SHAPES = [("plane", planeleaf), ("jmaple", lambda: lobes([(0, 1.42, .34, NLOBE), (.62, 1.28, .32, NLOBE), (-.62, 1.28, .32, NLOBE), (1.25, .98, .26, NLOBE), (-1.25, .98, .26, NLOBE), (2.0, .52, .16, NLOBE), (-2.0, .52, .16, NLOBE)], .10)), ("maple", lambda: lobes([(0, 1.40, .72, MLOBE), (.80, 1.12, .58, MLOBE), (-.80, 1.12, .58, MLOBE), (1.75, .60, .42, MLOBE), (-1.75, .60, .42, MLOBE)], .20)),
-    ("elm", lambda: simple(POINTED, .96, 17, .10, 13, .95, .15, .03)), ("cherry", lambda: simple(CHERRY, .96, 30, .07, 8, .62, .55, 0)), ("broad", lambda: simple(OVAL, .94, 26, .035, 7, .60, .5)), ("oak", pinoak), ("linden", lambda: simple(LINDEN, .90, 24, .075, 6, .80, .35, 0, heart=.075)),
-    ("pinnate", pinnate), ("magnolia", lambda: simple(OBOVATE, .94, 0, 0, 10, .55, .5)), ("ginkgo", fan), ("plane2", lambda: planeleaf(1)), ("cherry2", lambda: simple(CHERRY, .96, 30, .07, 8, .62, .55, 0)), ("linden2", lambda: simple(LINDEN, .90, 24, .075, 6, .80, .35, 0, heart=.075)), ("elm2", lambda: simple(POINTED, .96, 17, .10, 13, .95, .15, .03)), ("bark", None)]
+    ("elm", lambda: toothed(lambda u: np.sin(math.pi * u ** .80) ** .84, .90, 17, .045, 14, .95, .22, .45, 0., .055, .13, 3)), ("cherry", lambda: toothed(lambda u: np.sin(math.pi * u ** .86) ** .80, .92, 30, .036, 9, .80, .35, 0., 0., .012, .17, 2)), ("broad", lambda: simple(OVAL, .94, 26, .035, 7, .60, .5)), ("oak", pinoak), ("linden", lambda: toothed(lambda u: np.sin(math.pi * u ** .72) ** .72, .94, 26, .032, 6, .95, .22, 0., .095, .030, .13, 4)),
+    ("pinnate", pinnate), ("magnolia", lambda: simple(OBOVATE, .94, 0, 0, 10, .55, .5)), ("ginkgo", fan), ("plane2", lambda: planeleaf(1)), ("cherry2", lambda: toothed(lambda u: np.sin(math.pi * u ** .86) ** .80, .92, 30, .036, 9, .80, .35, 0., 0., .012, .17, 5)), ("linden2", lambda: toothed(lambda u: np.sin(math.pi * u ** .72) ** .72, .94, 26, .032, 6, .95, .22, 0., .095, .030, .13, 7)), ("elm2", lambda: toothed(lambda u: np.sin(math.pi * u ** .80) ** .84, .90, 17, .045, 14, .95, .22, .45, 0., .055, .13, 6)), ("bark", None)]
 def cook(name, make, k):
     if make is None:
         n = noise(6, 5, 4) * .5 + cv2.resize(np.random.default_rng(3).random((8, 200)).astype(np.float32), (M, M), interpolation=cv2.INTER_CUBIC) * .8 - .4; c = np.clip(1 + .22 * n, .4, 1.6)[..., None] * np.array((1.02, 1., .95)); return np.clip(c / 2, 0, 1) ** .5, np.ones((M, M)), np.full((M, M), .5), np.full((M, M), .5), np.full((M, M), .8), np.zeros((M, M))
     m, v = make(); m = m.astype(np.float32); hurt = name.endswith("2"); inside = dist(m > .5); rim = np.exp(-inside / .012); net = cells(1500, k + 40) if name != "pinnate" else np.zeros((M, M), np.float32); spot = noise(7, k + 60, 4); fine = noise(60, k + 80, 2); vs = cv2.GaussianBlur(v, (0, 0), 1.5); near = cv2.GaussianBlur(v, (0, 0), 14)
     # upper face: veins a little paler and yellower, the blade between them deeper towards the middle, mottled; margin thin
-    base = 1 + .035 * spot + .03 * fine - .06 * net - .16 * np.clip(near * 2, 0, 1); c = base[..., None] * np.ones(3); c = c * (1 - vs[..., None]) + vs[..., None] * np.array((1.55, 1.38, 1.30)); c *= (1 + rim * .10)[..., None]
+    wide = noise(3, k + 90, 2); base = 1 + .060 * spot + .035 * fine - .07 * net - .24 * np.clip(near * 2, 0, 1); c = base[..., None] * (1 + wide[..., None] * np.array((.075, .015, -.05))); c = c * (1 - vs[..., None]) + vs[..., None] * np.array((1.55, 1.38, 1.30)); c *= (1 + rim * .10)[..., None]
     thin = np.clip(1.02 - .80 * vs - .16 * net * (1 - vs) + .035 * spot + .03 * fine + .12 * rim, .05, 1.25) / 1.25; brown = np.zeros((M, M), np.float32)
     if hurt:      # a few holes with a brown edge, a dry tip, rusty spots
         r = np.random.default_rng(k * 7 + 1); ys, xs = np.where(inside > .02)
@@ -113,7 +133,8 @@ def cook(name, make, k):
         brown = np.maximum(brown, np.clip((Y + .05 * spot - .84) / .05, 0, 1)); brown = np.maximum(brown, np.clip(rim * 1.6 - .7 + .2 * spot, 0, 1) * .5)
     else: brown = np.clip(rim * 1.1 - 1.0 + .15 * spot, 0, 1) * .6
     c = c * (1 - brown[..., None]) + brown[..., None] * np.array((2.3, 1.0, .9)) * (.8 + .2 * fine[..., None].clip(-1, 1)); thin = thin * (1 - .72 * brown)
-    h = -.9 * vs + .35 * np.clip(near * 2, 0, 1) - .10 * net + .10 * cv2.GaussianBlur(spot, (0, 0), 6); gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0, ksize=5) / 16, cv2.Sobel(h, cv2.CV_32F, 0, 1, ksize=5) / 16; s = 2.2; nx, ny = -gx * s, gy * s; q = np.sqrt(1 + nx * nx + ny * ny); rough = np.clip(.40 + .05 * spot + .10 * vs + .25 * brown, .2, .9)
+    off = cv2.distanceTransform((v < .3).astype(np.uint8), cv2.DIST_L2, 5) / M; quilt = {'elm': 1., 'cherry': .8, 'linden': .55, 'plane': .35, 'oak': .25}.get(name.rstrip('2'), .2) * cv2.GaussianBlur(np.sqrt(np.clip(off / .028, 0, 1)), (0, 0), 7)      # the blade rises between its ribs
+    h = 1.9 * quilt - .9 * vs + .35 * np.clip(near * 2, 0, 1) - .10 * net + .10 * cv2.GaussianBlur(spot, (0, 0), 6); gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0, ksize=5) / 16, cv2.Sobel(h, cv2.CV_32F, 0, 1, ksize=5) / 16; s = 2.2; nx, ny = -gx * s, gy * s; q = np.sqrt(1 + nx * nx + ny * ny); rough = np.clip(.38 + .07 * spot + .05 * wide + .10 * vs + .25 * brown, .2, .9)
     return np.clip(c / 2, 0, 1) ** .5, m, nx / q * .5 + .5, ny / q * .5 + .5, rough, thin
 if __name__ == "__main__":
     C, T = np.zeros((4 * N, 4 * N, 4), np.uint8), np.zeros((4 * N, 4 * N, 4), np.uint8)

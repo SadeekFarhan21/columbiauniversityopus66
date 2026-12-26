@@ -192,3 +192,8 @@ Photographs (looked at only, none is in the repository):
 - Ulmus americana, 2020-07-29, CC-BY-NC: https://www.inaturalist.org/photos/87257685
 - Ulmus americana, 2017-08-31, CC-BY-NC: https://www.inaturalist.org/photos/10144566
 - Ulmus americana, 2019-08-02, CC-BY-NC: https://www.inaturalist.org/photos/46943404
+
+![Before and after: folds, relief and light on cherry and plane](trees/summer_folds.jpg)
+
+- Elm, cherry and linden: teeth that point forward (double on the elm), a lopsided foot, a tip that is drawn out, ribs that end in the margin, the blade rising between them (`toothed()` in `cook_near_leaves.py`).
+- No single leaf is flat (`src/sprigs.cpp`): folded, arched, wavy at the margin, twisted, falling over at the tip, each by its own number; most of the curve lies in the normals, so that a cherry seen from inside its crown has 7 % more triangles, not 75. Against the sun the ribs are darker than the blade.
