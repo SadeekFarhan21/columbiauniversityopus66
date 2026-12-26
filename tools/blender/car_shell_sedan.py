@@ -1,20 +1,8 @@
 """The sedan: its finished shape (car_sedan_shape.npz: skin, curves, junctions; our own drawing, metres), what is pressed into the skin, and which panels lie between the curves.
 python3 car_shell_sedan.py out.pkl builds it; python3 car_check.py out.pkl builds and checks it. The skin comes from car_skin.fair()."""
-import sys,os,pickle,numpy as np; from car_shell import *; from car_skin import Skin, nm, ss; from car_mesh import *; from car_form import *
-A=np.array; YZ=(1,2)
+from car_body import *
 HUB=(-1.3885,1.4185); HANDLES=((.140,.848),(1.182,.892))      # front and rear axle; middle of the door handles (y,z)
-SHAPE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'car_sedan_shape.npz')
-def through(*ps): return np.concatenate([np.atleast_2d(np.asarray(p,float)) for p in ps])
-def save(f,S,c,g,div):
-    """the finished shape: nodes of the skin, and every curve as places (u,v) on it"""
-    np.savez_compressed(f,X=S.G.astype(np.float32),names=np.array(list(c)),info=np.array([[x.gap,x.mid,x.flange] for x in c.values()]),count=np.array([len(x.sp.x) for x in c.values()]),q=np.concatenate([x.sp(x.sp.x) for x in c.values()]).round(6),places=np.array(list(g)),place=np.array([float(v) for v in g.values()]),div=np.round(div,5))
-def load(f=SHAPE):
-    z=np.load(f); X=z['X'].astype(float); S=Skin(X.reshape(-1,3).copy(),*X.shape[:2]); forms(S); c={}; o=np.r_[0,np.cumsum(z['count'])]
-    for n,(gap,mid,fl),a,b in zip(z['names'],z['info'],o[:-1],o[1:]): x=Curve.__new__(Curve); x.S,x.name,x.gap,x.mid,x.flange=S,str(n),gap,bool(mid),fl; x.set(z['q'][a:b]); c[str(n)]=x
-    g=dict(zip([str(n) for n in z['places']],z['place'].tolist())); g['div']=z['div']; return S,c,g
-def S_side(S,yz):
-    """points on the left flank with these y,z (start for the search)"""
-    yz=np.asarray(yz,float); X=S.G.reshape(-1,3); k=X[:,0]>.45; X=X[k]; return np.c_[X[cKDTree(X[:,1:]).query(yz)[1]][:,0],yz]
+SHAPE=shape_of('car_sedan_shape.npz'); TRACK=(.7915,.7865); RIMS='five'      # middle of the tyres from the middle of the car
 def forms(S):
     """what is pressed into the skin. Every part takes it from the skin, so nothing gets out of line. Own lines, given as a few points each"""
     step=lambda x,a,b:ss((x-a)/(b-a)); at=lambda P:S.ev(S.find(np.asarray(P,float))); flank=lambda yz:S.ev(S.find(S_side(S,np.asarray(yz,float)),YZ))
@@ -56,16 +44,7 @@ def panels(S,c,g,only=None):
     pan('tail outer',RED,[r(c['tailT'],G.tt1,0),s('tailB',0,G.tt2),r(c['boot'],G.tg2,G.tg1)],h=.009,flange=.005); pan('tail inner',LAMP,[s('tailT',G.tt1),s('tailI'),r(c['tailB'],None,G.tt2),r(c['boot'],G.tg2,G.tg1)],h=.009,flange=.005)
     pan('bumper rear',BODY,[s('lidB'),r(c['boot'],None,G.tg2),r(c['tailB'],G.tt2,G.t14),r(c['bump']),s('archR',G.ta3),r(c['val']),r(c['m_bump'])],holes=[c['refl']],tight={('bump','archR'):.0022}); pan('reflector',RED,[c['refl']],h=.009,flange=.005)
     pan('valance',DARK,[s('val',0,G.tv),s('valE'),r(c['valB']),r(c['m_val'])],sink=.012,flange=.006); k1,k2=[Curve(S,n+'+',c[n].p(np.linspace(0,c[n].len,120)),.002,flange=.010) for n in ('cornO','cornI')]; pan('corner lamp',LAMP,[Seg(k1),r(k2)],sink=.014,h=.009,flange=.005)
-    # ---- windows: frame with glass set in, all from the same belt, pillar and opening curves
-    def pane(n,parts):
-        K=[Curve(S,x.c.name+'+',x.c.p(np.linspace(x.a,x.b,max(8,int(abs(x.b-x.a)/.01)))),2*(w-R)) for x,w in parts]; o=Panel.__new__(Panel); o.S,o.name,o.rho,o.warn=S,n,{},[]; j=o.outline.__func__; q=j(o,[Seg(x) for x in K],False)['q']; W=o.warn; q=S.at(np.r_[q,q[:1]]); e=Curve(S,n,q,.0006,flange=.006); return e
-    div=g['div']; dv=Curve(S,'div',np.r_[div[:1]+(div[:1]-div[4:5])*.3,div,div[-1:]+(div[-1:]-div[-5:-4])*.3],0.); 
-    def cross(a,b): ta,tb=np.linspace(0,a.len,3000),np.linspace(0,b.len,3000); d,i=cKDTree(b.p(tb)).query(a.p(ta)); k=d.argmin(); return ta[k],tb[i[k]]
-    d0,b0=cross(dv,c['belt']); d1,o1=cross(dv,c['door']); w1,w2,w3=.024,.052,.016
-    sv=Curve(S,'corner',S.ev(S.find(S_side(S,A([[-.6835,1.20],[-.6675,1.06],[-.656,.92]])),YZ)),0.,k=1); a0,b1=cross(sv,c['dlo']); a1,b2=cross(sv,c['belt']); p1=pane('glass front',[(s('belt',b2,G.tbb),w3),(r(c['pilB'],G.tpb,0),w2),(r(c['dlo'],G.to7,b1),w1),(Seg(sv,a0,a1),.010)]); p2=pane('glass rear',[(s('belt',G.tbb,b0),w3),(Seg(dv,d0,d1),.010),(s('door',o1),w1),(r(c['dlo'],G.to9,G.to7),w1),(s('pilB',0,G.tpb),w2)]); p3=pane('glass small',[(s('belt',b0,G.tb8),w3),(s('door',G.td8,o1),w1),(Seg(dv,d1,d0),.010)])
-    pan('frame front',DARK,[s('belt',0,G.tbb),r(c['pilB'],G.tpb,0),r(c['dlo'],G.to7,0)],holes=[p1],sink=.0015); pan('frame rear',DARK,[s('belt',G.tbb,G.tb8),s('door',G.td8),r(c['dlo'],G.to9,G.to7),s('pilB',0,G.tpb)],holes=[p2,p3],sink=.0015)
-    [pan(x.name,GLASS,[x],sink=.0045,h=.012,glass=Glass(x.p(np.linspace(0,x.len,300)),'side')) for x in (p1,p2,p3)]
-    pan('pane rear',DARK,[r(c['dlo'],None,G.to9),r(c['door'],None,G.td8)],sink=.0015); return P
+    windows(S,c,g,pan,[[-.6835,1.20],[-.6675,1.06],[-.656,.92]]); return P
 def lamps(S,c,P):
     """what lies behind the lamp covers"""
     from car_lamp import Room; from shapely.geometry import Polygon,LineString; D={p.name:p for p in P}; o=[]; near=lambda X,n:cKDTree(c[n].p(np.linspace(0,c[n].len,300))).query(X)[0]
@@ -90,44 +69,10 @@ def fittings(S,c,g,P):
     mouth=lambda a,s,l:np.r_[c[a].p(np.linspace(0,c[a].len,80)),c[s].p(np.linspace(0,c[s].len,30)),c[l].p(np.linspace(c[l].len,0,80))][:,[0,2]]; o+=[honey(S,mouth('mouthT','mouthS','mouthB')),honey(S,mouth('bonF','lampI','slotB'),back=.040,cell=.0125,wall=.0026,grow=.004)]
     zb=c['belt'].p(np.linspace(0,c['belt'].len,200)); o+=lining(S,[D[n] for n in ('roof','side','door front','door rear','frame front','frame rear','pane rear')],lambda X:.022+.045*ss((np.interp(X[:,1],zb[:,1],zb[:,2])-.012-X[:,2])/.10)*(np.abs(X[:,1]-.2)<1.17)); m=S.at(S.find([[0,2.37,.776]],(0,2)))[0]; n=S.nrm(S.find([[0,2.37,.776]],(0,2)))[0]; one+=plate_us(m+n*.0045,n); f=S.at(S.find([[x,-2.4,z] for x in (0,.07,.145) for z in np.linspace(.495,.640,9)],(0,2)))[:,1].min(); one+=plate_us(A([0,f-.012,.568]),[0,-1,.0]); one.append((DARK,rbox([0,f+.008,.568],[.26,.036,.11],.2))); one.append(fin(S,.93))
     d=dict(I.SEDAN,front=HUB[0],back=HUB[1]); a,b=I.cabin(d); u,v=I.under(d); return o+a+u,one+b+v
-def flat(S,pts,h=.02,sink=0.):
-    """mesh inside a closed line on the skin"""
-    e=Curve(S,'x',through(pts,pts[:1]),0); p=Panel(S,'x',BLACK,[e],h=h); return p
 def behind(S,c,g):
-    """dark boxes behind the openings, arch liners, floor, the valance"""
-    o=[]; line=lambda n,a,b,k=60:c[n].p(np.linspace(a,b,k))
-    def rim(n,a,b,k,mid_,deep=.026,out=.003):
-        """edge of an opening, set back behind the turned edge and a little outwards"""
-        P,T_,N,B_=c[n].frame(np.linspace(a,b,k)); sg=np.sign(((P-mid_)*B_).sum(1)); X=P-N*deep+B_*(sg*out)[:,None]; return X
-    def box(U,D,back,mirror=True):
-        """U, D: rows of rims from the middle (or one end) outwards"""
-        W=np.stack([U,U+back,.5*(U+D)+back*1.02,D+back,D],1)
-        if mirror: W[0,:,0]=0
-        o.append((BLACK,grid_(W,inward=.5*(U+D)+A(back)*.5)))
-    def pair(up,side_,lo,back=0,k=60):
-        m=.5*(c[up].p(c[up].len*.6)+c[lo].p(c[lo].len*.6)); l=c[side_].len; U=np.r_[rim(up,0,c[up].len,k,m),rim(side_,0,l*.5,16,m)[1:]]; D=np.r_[rim(lo,0,c[lo].len,k,m),rim(side_,l,l*.5,16,m)[1:]]; box(U,D,A([0,.11,0]))
-    pair('bonF','lampI','slotB',0); pair('mouthT','mouthS','mouthB',0)
-    m=.5*(c['cornO'].p(c['cornO'].len/2)+c['cornI'].p(c['cornI'].len/2)); box(rim('cornO',0,c['cornO'].len,50,m),rim('cornI',0,c['cornI'].len,50,m),A([-.02,.06,0]),False)
-    def bar(up,side_,lo,t,h,deep,thick,k=110):
-        """a bar from wall to wall of an opening, t of the way down, its face deep under the skin; it ends on the turned edge"""
-        x=np.linspace(0,1,k); x=1-(1-x)**1.4; a,b,e=c[up],c[lo],c[side_]; M=(1-t)*a.p(x*a.len)+t*b.p(x*b.len); M=M+(x**6)[:,None]*(e.p(t*e.len)-M[-1]); q=S.find(M); q[0,1]=0; P,N=S.at(q),S.nrm(q); C=P-N*(deep+thick/2); T_=nm(np.gradient(C,axis=0)); T_[0]=[1,0,0]; Up=nm(np.cross(T_,N)); Up*=np.sign(Up[:,2:]); a_=np.linspace(0,2*np.pi,29); f=lambda v:np.sign(v)*np.abs(v)**.55; G=C[:,None]+N[:,None]*(thick/2*f(np.cos(a_)))[None,:,None]+Up[:,None]*(h/2*f(np.sin(a_)))[None,:,None]; G[0,:,0]=0; X,n,T2=grid_(G,inward=C); w=lambda v:v.reshape(G.shape); n=-n; T2=T2[:,::-1]; n=n.reshape(G.shape); n[0,:,0]=0; m_=nm(n[:,0]+n[:,-1]); n[:,0]=n[:,-1]=m_; o.append((BAR,(X,nm(n).reshape(-1,3),T2)))
-    for t in (.24,.52,.80): bar('mouthT','mouthS','mouthB',t,.026,.008,.018)
-    for t in (.36,.70): bar('bonF','lampI','slotB',t,.011,.006,.014)
-    for n,y in (('archF',HUB[0]),('archR',HUB[1])):
-        P=line(n,0,c[n].len,90); r=P-A([0,y,.36]); r[:,0]=0; r=nm(r); r[P[:,2]<.36]*=A([0,1,0]); r=nm(r); q=P+r*.010; q[:,2]=np.maximum(q[:,2],P[:,2].min()+.03); xs=np.linspace(0,1,8); W=np.stack([np.c_[(P[:,0]-.016)*(1-t)+.52*t,q[:,1:]] for t in xs],1); o.append((BLACK,grid_(W,inward=A([.7,y,.36])))); cap=np.stack([W[:,-1],np.c_[np.full(90,.52),np.full(90,y),np.full(90,.30)]],1); o.append((BLACK,grid_(cap,inward=A([.7,y,.36]))))
-    from car_parts import handle,mirror; h,one=handle(S,*HANDLES[0],lock=True); o+=h+handle(S,*HANDLES[1])+mirror(S,[.80,-.775,1.000])
-    return o,one
-def grid_(W,inward):
-    """grid as a mesh whose normals look at a point or a line of points"""
-    W=np.asarray(W,float); N=nm(gnorm(W)); I=np.broadcast_to(np.asarray(inward)[...,None,:] if np.ndim(inward)==2 else inward,W.shape); f=np.sign(((I-W)*N).sum(-1).sum()); N=N*f; X=W.reshape(-1,3); n=N.reshape(-1,3); T=tri(*W.shape[:2]).copy(); g=np.cross(X[T[:,1]]-X[T[:,0]],X[T[:,2]]-X[T[:,0]]); b=(g*n[T].mean(1)).sum(1)<0; T[b]=T[b][:,::-1]; return X,n,T.astype(np.int32)
-def main(out=None,shape=SHAPE):
-    import time; t=time.time(); S,c,g=load(shape); tie_rows(S,c); P=panels(S,c,g); [print('!',w) for p in P for w in p.warn]; m=[]
-    for p in P:
-        a=merge(p.mesh()); m+=[(p.tag,a),(p.tag,(a[0]*[-1,1,1],a[1]*[-1,1,1],a[2][:,::-1]))]
-    for n,x in c.items():
-        if x.gap>0 and not x.mid: a=channel(x,skip=.007 if n=='lampB' else 0.); m+=[(BLACK,a),(BLACK,(a[0]*[-1,1,1],a[1]*[-1,1,1],a[2][:,::-1]))]
-    o,one=behind(S,c,g); o+=lamps(S,c,P); a,b=fittings(S,c,g,P); o+=a; one+=b
-    for t_,a in o: m+=[(t_,a),(t_,(a[0]*[-1,1,1],a[1]*[-1,1,1],a[2][:,::-1]))]
-    import car_wheel as K; wheels=dict(wheel=K.wheel('five'),front=K.brake(True),rear=K.brake(False),places=[('front',.7915,HUB[0]),('rear',.7865,HUB[1])],z=.3225)
-    print('panels',len(P),'triangles',sum(len(x[1][2]) for x in m),'%.0f s'%(time.time()-t)); out and pickle.dump((m,one,wheels),open(out,'wb')); return S,c,g,P,m
-if __name__=='__main__': main(*sys.argv[1:])
+    """dark boxes behind the openings, bars, wheel houses, handles, mirrors: (pairs, single parts)"""
+    from car_parts import handle,mirror; O=Openings(S,c); O.pair('bonF','lampI','slotB'); O.pair('mouthT','mouthS','mouthB'); O.lens('cornO','cornI',[-.02,.06,0])
+    for t in (.24,.52,.80): O.bar('mouthT','mouthS','mouthB',t,.026,.008,.018)
+    for t in (.36,.70): O.bar('bonF','lampI','slotB',t,.011,.006,.014)
+    O.arch('archF',HUB[0]); O.arch('archR',HUB[1]); h,one=handle(S,*HANDLES[0],lock=True); return O.o+h+handle(S,*HANDLES[1])+mirror(S,[.80,-.775,1.000]),one
+if __name__=='__main__': build(sys.modules[__name__],*sys.argv[1:])

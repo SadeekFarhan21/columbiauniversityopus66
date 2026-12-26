@@ -2,7 +2,7 @@
 gap, at the same places along it, so they face each other point for point. The moved curve is part of the mesh, nothing is clipped."""
 import numpy as np, shapely; from shapely.geometry import LineString, Polygon; from scipy.spatial import Delaunay, cKDTree; from scipy.interpolate import CubicSpline
 from car_skin import nm, ss; from car_mesh import tri
-BODY,GLASS,DARK,RIM,LAMP,BAR,BLACK,TYRE,CHROME,RED,GUIDE,STEEL,FABRIC,PLASTIC,MIRROR,FRIT,AMBER,LENS,GLOWRED,PLATE=range(1,21);      # materials
+BODY,GLASS,DARK,RIM,LAMP,BAR,BLACK,TYRE,CHROME,RED,GUIDE,STEEL,FABRIC,PLASTIC,MIRROR,FRIT,AMBER,LENS,GLOWRED,PLATE,LINER=range(1,22);      # materials
 R=.00175; STEP=.006; RHO=.0045      # radius of the turned edge, spacing along edges, corner radius
 def sm(P,k):
     """few-knot smooth line through points, ends kept"""

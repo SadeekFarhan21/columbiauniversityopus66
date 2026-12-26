@@ -37,7 +37,7 @@ def honey(S,line,back=.045,cell=.0185,wall=.0034,grow=.006,tag=DARK,deep=.010):
 def lining(S,panels,depth):
     """inner trim: the panels again, further in, seen from inside. depth(X) in metres"""
     o=[]
-    for p in panels: n0=S.nrm0(p.q); m0=np.abs(p.q[:,1])<1e-9; n0[m0,0]=0; n0=nm(n0); X=S.ev(p.q)-n0*depth(p.X)[:,None]; X[m0,0]=0; k=(np.abs(p.X[p.T][:,:,1]-.40)<1.52).all(1)&(p.X[p.T][:,:,2]>.27).all(1); o.append((PLASTIC,(X,-n0,p.T[k][:,::-1])))
+    for p in panels: n0=S.nrm0(p.q); m0=np.abs(p.q[:,1])<1e-9; n0[m0,0]=0; n0=nm(n0); X=S.ev(p.q)-n0*depth(p.X)[:,None]; X[m0,0]=0; k=(np.abs(p.X[p.T][:,:,1]-.40)<1.52).all(1)&(p.X[p.T][:,:,2]>.27).all(1); o.append((PLASTIC if p.name[:4]=='door' else LINER,(X,-n0,p.T[k][:,::-1])))
     return o
 def plate_us(c,normal,up=(0,0,1),frame=True):
     """number plate 12 x 6 inches with embossed rim, four holes and screws; its letters come later"""

@@ -18,7 +18,7 @@ def check(S,c,P,tol=.0003,clear=.024):
             for p2,e2,k2 in ed[i+1:]:
                 Y=e2['mouth'][k2,-2]; t2=e2['t'][k2]; P2,_,_,B2=x.frame(t2)
                 if np.sign(((e2['mouth'][k2,0]-P2)*B2).sum(1).mean())==sa: continue
-                lo,hi=max(t.min(),t2.min())+clear,min(t.max(),t2.max())-clear; o=np.argsort(t); o2=np.argsort(t2); g=np.arange(lo,hi,.010)
+                lo,hi=max(t.min(),t2.min())+clear,min(t.max(),t2.max())-clear; o=np.argsort(t); o2=np.argsort(t2); g=np.arange(lo,hi,.010); far=lambda T:np.abs(g[:,None]-T[None]).min(1)>.008; g=g[~(far(t)|far(t2))] if len(g) else g      # only where both really have an edge
                 if len(g)<2: continue
                 at=lambda V,tt,oo:np.stack([np.interp(g,tt[oo],V[oo][:,j]) for j in range(3)],1); Pg,Tg,Ng,Bg=x.frame(g); d=at(X,t,o)-at(Y,t2,o2); d=d-(d*Tg).sum(1,keepdims=True)*Tg; d=d-(d*Ng).sum(1,keepdims=True)*Ng;      # across the surface only
                 w.append(np.linalg.norm(d,axis=1))
@@ -52,4 +52,4 @@ def mirrored(m):
     """parts come in pairs left, right: largest difference in metres"""
     return max(np.abs(a[1][0]*[-1,1,1]-b[1][0]).max() for a,b in zip(m[::2],m[1::2]))
 if __name__=='__main__':
-    import sys,pickle,car_shell_sedan as M; S,c,g,P,m=M.main(*sys.argv[1:2]); ok,txt,rows=check(S,c,P); d=mirrored(m); txt.append(('ok    ' if d<1e-9 else 'FAILS ')+'left equals right (largest difference %.1e mm)'%(d*1e3)); print('\n'.join(table(rows)+txt)); pickle.dump((ok and d<1e-9,txt,rows),open('check.pkl','wb')); print('ALL PASS' if ok and d<1e-9 else 'NOT PASSED')
+    import sys,pickle,importlib; from car_body import build; M=importlib.import_module('car_shell_'+(sys.argv[2] if len(sys.argv)>2 else 'sedan')); S,c,g,P,m=build(M,*sys.argv[1:2]); ok,txt,rows=check(S,c,P); d=mirrored(m); txt.append(('ok    ' if d<1e-9 else 'FAILS ')+'left equals right (largest difference %.1e mm)'%(d*1e3)); print('\n'.join(table(rows)+txt)); pickle.dump((ok and d<1e-9,txt,rows),open(sys.argv[3] if len(sys.argv)>3 else 'check.pkl','wb')); print('ALL PASS' if ok and d<1e-9 else 'NOT PASSED')
