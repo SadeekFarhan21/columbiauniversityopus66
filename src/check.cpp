@@ -63,7 +63,7 @@ void step(Player& me, Camera& aim, Camera& shown, Renderer& r, float dt) {
     shown = camera(now, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt);      // the walker comes along, so that cars, birds and sounds go by where the camera is
 }
 static float numbers[12];
-static float share(std::vector<float>& v, float k) { if (v.empty()) return 0; const size_t n = std::min(v.size() - 1, size_t(k * float(v.size()))); std::nth_element(v.begin(), v.begin() + long(n), v.end()); return v[n]; }
+static float share(std::vector<float>& v, float k);
 // What holds a device up: at each place what the page itself worked and what the card needed, first on the way, then with nothing left out and every pixel (full), at last at the slowest place with a quarter of the pixels:
 // if that is no quicker the pixels are not what is slow, and that can be told without a clock in the card.
 struct Work { std::vector<float> ms; double page = 0, card = 0, lines = 0, draws = 0, tris = 0; int n = 0, timed = 0, left = 0, goal = 60; };
@@ -92,6 +92,7 @@ void note(const Renderer& r, double worked) {
     if (!walking) return; const double t = nowSeconds(), d = last > 0 ? t - last : 0; last = t; if (skip > 0) { skip--; return; } if (d <= 0 || d > 2) return;      // longer than that: the page was hidden
     const int p = placeAt(now), left = h.work + (h.goal < 60 ? 4 : 0); for (int k : {0, p}) { Row& q = row[k]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); if (!p) break; }
 }
+static float share(std::vector<float>& v, float k) { if (v.empty()) return 0; const size_t n = std::min(v.size() - 1, size_t(k * float(v.size()))); std::nth_element(v.begin(), v.begin() + long(n), v.end()); return v[n]; }
 int run(Player& me, Renderer& r, World& w, const std::string& dir, float each) {
     struct Sum { double tris = 0, draws = 0, ms = 0; long mostT = 0, mostD = 0; double mostMs = 0; int n = 0; } sum[PLACES + 1]; back = {0, -98, 90}; if (!r.frameNo) r.setPreset(0); begin(me); r.forget(); r.accum = -1; int hits = 0, still = 0; const float dt = 1 / 30.f; FILE* o = fopen((dir + "/check.csv").c_str(), "wb"); if (o) fprintf(o, "seconds,x,y,z,yaw,place,triangles,draws,ms\n");
     for (float t = 0; t < LONG; t += each) {
