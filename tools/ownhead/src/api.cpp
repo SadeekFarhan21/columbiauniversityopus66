@@ -17,13 +17,13 @@ static Vec<u8> raw; OUT void own_begin(int N, const u8* rgba, double x0, double 
     delete P; P = new Person; hair_ = beard_ = glasses_ = Thing(); P->N = N; P->code = Img(N, N, 3); P->ins = Img(N, N); for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { P->ins.at(x, y) = (float)(clamp(std::min(x + 1., x1) - std::max<double>(x, x0), 0., 1.) * clamp(std::min(y + 1., y1) - std::max<double>(y, y0), 0., 1.)); }
     raw.assign(rgba, rgba + (size_t)N * N * 4);
 }
-OUT void own_points(const double* p) { memcpy(P->p, p, sizeof P->p); const int N = P->N; quieten(raw, N, P->ins, P->p); P->lin = srgbToLinear(raw.data(), N, N, 4); for (size_t i = 0; i < P->code.n(); i++) for (int k = 0; k < 3; k++) P->code.a[i * 3 + k] = raw[i * 4 + k] / 255.f; raw = Vec<u8>(); }
+OUT void own_points(const double* p) { memcpy(P->p, p, sizeof P->p); const int N = P->N; P->noise = quieten(raw, N, P->ins, P->p); P->lin = srgbToLinear(raw.data(), N, N, 4); for (size_t i = 0; i < P->code.n(); i++) for (int k = 0; k < 3; k++) P->code.a[i * 3 + k] = raw[i * 4 + k] / 255.f; raw = Vec<u8>(); }
 static Img imgOf(const float* a, int w, int h, int c) { Img o(w, h, c); memcpy(o.a.data(), a, o.a.size() * 4); return o; }
 // what the segmenter saw in the whole frame and in the head alone (x0, y0 to x1, y1): 6 numbers a place
 OUT void own_masks(const float* m1, int w1, int h1, const float* m2, int w2, int h2, int x0, int y0, int x1, int y1) { segments(*P, imgOf(m1, w1, h1, 6), imgOf(m2, w2, h2, 6), x0, y0, x1, y1); }
 OUT void own_beard(int on) { P->shaven = !on; beard_ = Thing(); }      // 0: the beard off, in the skin's picture too
 OUT void own_smile(int on) { P->wish = on; P->smile = on < 0 ? smiles(*P) : on; }      // 1 the picture's smile with its teeth, 0 the lips closed, -1 (also if nobody asks) as the picture has it
-OUT void own_coarse(int on) { P->coarse = on != 0; }      // after own_begin()
+OUT void own_coarse(double root) { P->coarse = root; }      // after own_begin()
 OUT void own_choose(double lighter, int style, int body, int tied) { P->body = body; P->wantTied = tied; P->lighter = clamp(lighter, -1., 1.); P->style = style; hair_ = beard_ = glasses_ = Thing(); }      // then the steps from the colour (2) on once more
 // further pictures: own_sides(0) before the first of them; for each as for the main one, then own_sides(1) and the steps 0 to 2. The main one comes last
 OUT int own_sides_many() { return sidesMany(); } OUT int own_sides_how(int i) { return sidesHow(i); }      // after step 2: what became of each (sides.cpp)

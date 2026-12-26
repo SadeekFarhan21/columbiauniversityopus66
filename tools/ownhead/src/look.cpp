@@ -11,9 +11,9 @@ double hairMatch(Person& s, const Thing& t) {
     for (int y = 0; y < std::min<double>(W, low); y++) for (int x = 0; x < W; x++) { if (ins.at(x, y) < .95 || bz.at(x, y) > .3) continue; bool a = yes(hair, x, y), b = yes(got, x, y) || a && zh.at(x, y) < 1e8; if (!a && !b) continue; all++; if (a != b && !near(a ? got : hair, x, y)) wrong++; } return all > 250 ? 1 - wrong / all : NAN;
 }
 // Its own hair, unless that has gone wrong beyond doubt and a ready one comes clearly nearer to the outline: then that one, in the measured colour. Gives which, or -1.
-// In a coarse picture noise passes for curls and strands: a ready one that fits about as well is the better guess
+// In a coarse picture with much noise for its brightness, noise passes for curls and strands: a ready one that fits about as well is the better guess
 int hairAsSeen(Person& s, Thing& t) {
     Img skin = s.l, scalp = s.scalpU; auto clean = [&] { s.l = skin; s.scalpU = scalp; };      // roots() paints on them
-    makeHair(s, t); if (s.style != -1 || s.what != "hair" || !t.on) return -1; double have = hairMatch(s, t); s.match = have; if (!(have < (s.coarse ? .9 : .6))) return -1; int best = -1; Thing o = std::move(t); Img ownSkin = s.l, ownScalp = s.scalpU; double mark = s.coarse ? have - .05 : have + .12;
+    makeHair(s, t); if (s.style != -1 || s.what != "hair" || !t.on) return -1; double have = hairMatch(s, t); s.match = have; const bool poor = s.coarse > 0 && s.noise > .0235 * s.coarse;  if (!(have < (poor ? .9 : .6))) return -1; int best = -1; Thing o = std::move(t); Img ownSkin = s.l, ownScalp = s.scalpU; double mark = poor ? have - .05 : have + .12;
     for (int i = 0; i < readyCount(); i++) { t = Thing(); clean(); readyHair(s, t, i); double m = hairMatch(s, t); if (m > mark) mark = m, best = i; } tell("hair: only %.2f of the outline, ready one %d has %.2f", have, best, mark); if (best < 0) { t = std::move(o); s.l = ownSkin; s.scalpU = ownScalp; return -1; } t = Thing(); clean(); readyHair(s, t, best); s.match = mark; return best;
 }
