@@ -54,6 +54,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
     Dogs on a lead beside those who walk in the parks: done (r4-birds). Open: their bark and the jingle of the collar, two dogs that meet, a dog run, breeds with other shapes (bulldog, dachshund, greyhound), an open mouth with a tongue.
 
 - People, seen by side B on 25 December 2026 (side A mends them with the new faces and clothes): the player's own trousers are white and blotched; small holes at the neckline of the pullover; scarves and hoods angular; the mouths of the bodies droop; one woman's lips do not quite close.
+- Hair one by one, still open (side A, 26 December): in low sun a cropped side keeps faint pale and dark patches, and the hair on top is drier and sandier than under cloud; at 3 m through a long lens the short hairs still dot a little; very dark skin: eyes nearly black at 4 m, the lashes of the darkest head are lost.
 
 ## Places to go into
 38. St Paul's Chapel: the inside is in the film (film 1115).

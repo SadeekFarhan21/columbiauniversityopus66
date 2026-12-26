@@ -10,7 +10,8 @@ void main() {
 #else
     float px = vX.w, r = .5 * uThick * uShow.x * mix(1., .45, smoothstep(.75, 1., along)), left = 1., best = 0.; int count = 1 + int(own * uHairs * .999); tone = 1.; white = 0.;
     for (int k = 0; k < 6; k++) { if (k >= count) break; vec2 q = hash22(vec2(vSeed * .37 + 1.7, float(k) * 7.1 + 2.3)); float x = count == 1 ? 0. : vX.z * ((q.x * 2. - 1.) * .82 + .30 * sin(along * (2.5 + 5. * q.y) + 40. * q.x)); float c = clamp((min(x + r, vUV.x + .5 * px) - max(x - r, vUV.x - .5 * px)) / px, 0., 1.); float hit = c * left; left -= hit; if (hit > best * (.5 + chance)) best = hit, tone = q.y, white = step(1. - uGrey, fract(q.x * 13.7 + own)); }      // each hair takes of the pixel what lies in it and is not taken yet; the tone is that of one of them
-    if (1. - left < .015 + .97 * chance) discard; T = normalize(T + N * (.13 * (tone - .5) + .09 * (own - .5))); tone = .70 + .60 * tone;      // no two hairs lie, or carry their scales, at quite the same slope: the gleam falls apart into threads
+    if (1. - left < .015 + .97 * chance) discard; float seen = clamp(2.2 * uThick * uShow.x / px, .25, 1.); T = normalize(T + N * (seen * (.13 * (tone - .5) + .09 * (own - .5)))); tone = 1. + .60 * seen * (tone - .5);      // hairs much thinner than a pixel show as their mean, or they make dots
+         // no two hairs lie, or carry their scales, at quite the same slope: the gleam falls apart into threads
 #endif
     vec3 c = mix(uRoot, uTip, smoothstep(.05, .95, along)) * tone * (.90 + .20 * hash11(vSeed + 11.)) * vLock * up; c = mix(c, vec3(.33, .315, .29), white);
     N = normalize(N - T * dot(N, T) + 1e-5); vec3 X = normalize(abs(N.z) < .95 ? cross(vec3(0., 0., 1.), N) : cross(vec3(1., 0., 0.), N)), Y = cross(N, X); float an = atan(dot(T, Y), dot(T, X)) / (2. * PI) + .5, deep = floor(clamp(n / 4.2, 0., 1.) * 14. + ign(gl_FragCoord.yx + 5.588238 * mod(FRAME, 64.)) * .999) / 14.;

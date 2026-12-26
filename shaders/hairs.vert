@@ -6,7 +6,7 @@ uniform highp usampler2D uPlaces; uniform vec3 uGroup; uniform vec3 uLo, uSpan; 
 #endif
 uniform highp sampler2D uBones; uniform int uRow;
 uniform highp sampler3D uCrossed; uniform vec4 uNet;      // how many hairs a line crosses from here outwards: log(1 + n), mean and slope along x, y, z; where the grid begins, one over its size below
-uniform vec3 uNetBy;
+uniform vec3 uNetBy, uShow;      // uShow.y: the sides are cropped (lines of four places)
 out vec3 vN, vT; out vec4 vNow, vWas; out vec2 vUV; out vec4 vX; flat out float vSeed; out float vLock;      // vUV: hairs: metres from the middle of the ribbon, how far along; vX: light from the sky, log(1 + hairs) towards the sun, half the ribbon, a pixel (both metres); cards: as in face.vert
 void main() {
     vec3 at = texelFetch(uBones, ivec2(264, uRow), 0).xyz; vec4 A = vec4(0.), B = A, C = A, a = A, b = A, c = A;
@@ -23,7 +23,8 @@ void main() {
 #ifdef CARDS
     vN = normalize(R * aN.xyz); vUV = aUV; vX = vec4(aX.y / 255., n, 0., 0.); vSeed = aX.w; vLock = 1.;
 #else
-    vec3 V = uCam.xyz - P; float dist = length(V), px = 2. * dist / (uProj[1][1] * uRes.y), wide = float(q.w >> 8) * .5e-5, half_ = wide + .75 * px, s = (gl_VertexID & 1) == 0 ? -half_ : half_; P += normalize(cross(vT, V) + 1e-9) * s; vUV = vec2(s, float(k) / float(m - 1)); float low = float(q.w >> 4 & 15) / 15.; vX = vec4(float(q.w & 15) / 15. * low, n + 1.7 * (1. - low), wide, px); vSeed = float((line + int(uGroup.z)) % 65521); j0 = int(uGroup.x) + line * m; vec3 r = uSpan * vec3(texelFetch(uPlaces, ivec2(j0 & 2047, j0 >> 11), 0).xyz) / 65535. * 95.; vLock = mix(.5, 1., low) * (.76 + .48 * vnoise(r.xy + r.z * vec2(.83, -.61) + 7.));      // low: how deep it lies between the ridges of the locks. Neighbours grow into one lock: no two locks are quite as dark
+    vec3 V = uCam.xyz - P; float dist = length(V), px = 2. * dist / (uProj[1][1] * uRes.y), wide = float(q.w >> 8) * .5e-5, half_ = wide + .75 * px, s = (gl_VertexID & 1) == 0 ? -half_ : half_; P += normalize(cross(vT, V) + 1e-9) * s; vUV = vec2(s, float(k) / float(m - 1)); float low = float(q.w >> 4 & 15) / 15.; vX = vec4(float(q.w & 15) / 15. * low, n + 1.7 * (1. - low), wide, px); vSeed = float((line + int(uGroup.z)) % 65521); j0 = int(uGroup.x) + line * m; vec3 r = uSpan * vec3(texelFetch(uPlaces, ivec2(j0 & 2047, j0 >> 11), 0).xyz) / 65535. * 95.; bool crop = uShow.y > 0. && uGroup.y < 4.5; if (crop) vX.y = .75 + 2.4 * smoothstep(.25, -.40, dot(vN, uSunDir.xyz)); else vX.y += .22 * uShow.y;      // cropped hair has no locks and no depth of its own: shaded by the way the head turns there, the grid drew patches on it
+    vLock = mix(.5, 1., low) * (crop ? 1. : .76 + .48 * vnoise(r.xy + r.z * vec2(.83, -.61) + 7.));      // low: how deep it lies between the ridges of the locks. Neighbours grow into one lock: no two locks are quite as dark
 #endif
     gl_Position = seat(P, 0.);
 }

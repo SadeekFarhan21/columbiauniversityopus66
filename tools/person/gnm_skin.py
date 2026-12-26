@@ -310,7 +310,8 @@ def person(g, S, K, src, H, uv, far, Q, pit, mean_hue, c, out):
     else: cov = np.zeros((size,) * 2, np.float32); soft_ = cov
     if ha.get('colour') == 'salt': white = strokes(S, g, r('white hair'), 170000, dens, grow, mmh * .001, .95)
     else: white = None
-    fill = np.clip((.96 - 1.3 * hairy[0] ** .5) * soft_ * (.95 * soft_ if ha.get('style') == 'fade' else 1) * min(1, mmh / 2.5), 0, .85).astype(np.float32); a = 1 - (1 - cov * .92) * (1 - fill); im = im * (1 - a[..., None]) + hairy * (.75 + .5 * cov[..., None]) * a[..., None]; im = im if white is None else im * (1 - .6 * white[..., None]) + F(.33, .312, .285) * .6 * white[..., None]
+    fill = np.clip((.96 - 1.3 * hairy[0] ** .5) * soft_ * (.95 * soft_ if ha.get('style') == 'fade' else 1) * min(1, mmh / 2.5), 0, .85).astype(np.float32); a = 1 - (1 - cov * .92) * (1 - fill); im = im * (1 - a[..., None]) + hairy * (.75 + .5 * cov[..., None]) * a[..., None]; q_ = to_engine(p)[:, 2] - EYE_E[2] - ha.get('low', .018) if ha.get('style') == 'fade' else None; im = im if q_ is None else im + (F(*ha.get('tip', hairy)) - im) * (.40 * S.picture((smooth(-.002, .014, hairline(p, rec, wave)) * smooth(-.050, -.010, q_) * smooth(.060, .030, q_)).astype(np.float32)))[..., None]      # the cropped sides are as dark as the hair above them
+    im = im if white is None else im * (1 - .6 * white[..., None]) + F(.33, .312, .285) * .6 * white[..., None]
     fh = c.get('facial_hair', {}); bd = fh.get('stubble', 0); bcov = np.zeros_like(cov)
     if bd:
         way = lambda q_: np.stack([np.sign(q_[:, 0]) * .25, -np.ones(len(q_)), np.zeros(len(q_))], 1); lipc = cKDTree(p[K['lip'] > .35][::7])
