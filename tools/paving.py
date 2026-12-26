@@ -8,7 +8,7 @@ every arm at its re-entrant corners; what is left are plain strips and fields, a
 the bend, so the panels are wedges. Sidewalks take one grid of five foot flags for a whole block, stretched by a percent or less so that it starts at the kerb on all sides.
 PLAN holds what the drone films and the aerial show for single places; everything else follows the rules.
 """
-import math, os, struct, sys
+import math, os, re, struct, sys
 import numpy as np, shapely
 from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union, polygonize, linemerge
@@ -202,6 +202,7 @@ def lay(P, L=FLAG, W=2.3, mouth=3.6, both=3.2, ring=None, joints=None, only=Fals
     return out
 
 # ---- sidewalks ----------------------------------------------------------------------------------------------------------------
+YARDS = Polygon()
 WALKS = (-752, -1312, 792, 1192)      # as far as the table of src/paving_slabs.cpp reaches
 def askew(P, deg=1.6):
     """how much of the outline does not follow the two directions of the piece"""
@@ -284,15 +285,21 @@ def bent(P):
             q = q.intersection(P); out += [g for g in getattr(q, "geoms", [q]) if g.geom_type == "Polygon" and g.area > 1e-3]
     u = unary_union([o.buffer(.001, join_style=2) for o in out]); rest = P.difference(u)
     rest = rest.buffer(-.004, join_style=2).buffer(.004, join_style=2); return out, [g for g in getattr(rest, "geoms", [rest]) if g.geom_type == "Polygon" and g.area > .01]
+def courts(src="src/area_p3ground.cpp"):
+    """yards that the program lays with flags to the back (p3Ground() turns them into pavement when it starts): there the grid of the street goes on through the passages. Read from the source, so that there is one list only"""
+    try: t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", src)).read()
+    except OSError: return Polygon()
+    m = re.search(r"const vec4 R\[\] = \{(.*?)\};", t, re.S)
+    return unary_union([box(*(float(v.strip().rstrip("f")) for v in q.split(","))) for q in re.findall(r"\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", m[1]))]) if m else Polygon()
 def fronts(G, A, deep=9.0, thin=1.6):
     """the ground between the pavement and the houses. The survey keeps it as another surface; on the street it is one with the pavement. Strips narrower than `thin` that lie along it say where the house line is"""
     T = G.get("yard")
     if T is None or not len(T): return [], []
-    tri = shapely.polygons(T[..., :2]); Y = regions(T[np.unique(STRtree(A).query(tri, "dwithin", deep)[0])], WALKS); t = STRtree(A); slim = []; wide = []
+    tri = shapely.polygons(T[..., :2]); Y = regions(T[np.union1d(STRtree(A).query(tri, "dwithin", deep)[0], np.nonzero(shapely.intersects(tri, YARDS))[0])], WALKS); t = STRtree(A); slim = []; wide = []
     for p in Y:
         k = t.query(p, "dwithin", .05)
-        if not len(k): continue
-        near = unary_union([A[i].intersection(p.buffer(deep + 1)) for i in k]); q = p.intersection(near.buffer(deep, join_style=2)); core = q.buffer(-thin / 2, join_style=2).buffer(thin / 2 + .01, join_style=2)
+        if not len(k): wide += polys(p.intersection(YARDS)); continue
+        near = unary_union([A[i].intersection(p.buffer(deep + 1)) for i in k]); q = p.intersection(near.buffer(deep, join_style=2).union(YARDS)); core = q.buffer(-thin / 2, join_style=2).buffer(thin / 2 + .01, join_style=2)
         for g in polys(q.difference(core)):
             (slim if g.area > .05 and g.buffer(.05).intersection(near).area / .05 > max(.5, .25 * g.length) else wide).append(g)
         wide += polys(q.intersection(core))
@@ -306,7 +313,7 @@ def walks(G):
     S = STRtree(J); todo = [(-g.buffer(.05).intersection(J[k]).area, int(k), i) for i, g in enumerate(wide) for k in S.query(g, "dwithin", .05)]; left = dict(enumerate(wide)); add = {}
     for _, k, i in sorted(todo):
         if i not in left: continue
-        q = left[i].intersection(J[k].buffer(9.0, join_style=2)); left[i] = left[i].difference(q.buffer(.001)); add.setdefault(k, []).append(q)
+        q = left[i].intersection(J[k].buffer(9.0, join_style=2).union(YARDS)); left[i] = left[i].difference(q.buffer(.001)); add.setdefault(k, []).append(q)
     for k, B in enumerate(J):
         E = unary_union([g.buffer(.02, join_style=2) for g in [B] + [p for q in add.get(k, ()) for p in polys(q) if p.area > .02]]).buffer(-.02, join_style=2) if k in add else None
         if askew(B) < .17: full, g, cut = flags(B, E); R.append((B if E is None else E, full, g, cut)); continue
@@ -442,7 +449,7 @@ def draw(out, x0, y0, x1, y1, s, R, G, walk=()):
     cv2.imwrite(out, im)
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; d = a.pop(0) if a and not a[0].startswith("--") else "assets/world"; G = load(d + "/ground.bin"); G.update({k: city_walks.surface(d, k) for k in ("sidewalk", "yard")}); G["sidewalk"] = np.concatenate([G["sidewalk"], city_walks.drive(d)]); G["curb"] = city_walks.surface(d, "curb"); KERB = STRtree(shapely.polygons(G["curb"][..., :2])); RAMPS = d + "/ramps.bin"; R = build(G); W = walks(G); bad = check(R, W)
+    a = sys.argv[1:]; d = a.pop(0) if a and not a[0].startswith("--") else "assets/world"; G = load(d + "/ground.bin"); G.update({k: city_walks.surface(d, k) for k in ("sidewalk", "yard")}); G["sidewalk"] = np.concatenate([G["sidewalk"], city_walks.drive(d)]); G["curb"] = city_walks.surface(d, "curb"); KERB = STRtree(shapely.polygons(G["curb"][..., :2])); RAMPS = d + "/ramps.bin"; YARDS = courts(); R = build(G); W = walks(G); bad = check(R, W)
     for k, s, p, q in bad: print(f"{k:8s} {s:10s} at {p.x:8.2f} {p.y:8.2f}  {q:.3f} m2")
     print(f"{len(R)} regions, {sum(len(r[2]) for r in R)} slabs, {sum(len(w[1]) + len(w[3]) for w in W)} flags, {len(bad)} faults")
     if a and a[0] == "--plan": draw(a[1], *map(float, a[2:7]), R, G, W)
