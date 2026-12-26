@@ -8,10 +8,10 @@
 #include <functional>
 struct Timetable {
     struct Goal { vec3 p; float w; int node; uint8_t kind; };      // kinds as in People: 0 door, 1 the end of the map, 2 a place to stand about, 3 paths of the parks (not used)
-    struct Seat { vec3 p; uint8_t kind; float w; int node; int first = -1 /* of those side by side */, place = 0 /* its number among them */; };
+    struct Seat { vec3 p; uint8_t kind; float w; int node; int first = -1 /* of those side by side */, place = 0 /* its number among them */; int key() const { return int(hash2(int(std::floor(p.x * 2 + .25f)), int(std::floor(p.y * 2 + .25f))) % 2300u); } /* by the place and not by the number: a telephone may know fewer benches */ };
     enum Mid : uint8_t { NONE, STANDS, SITS };
     struct Trip { uint32_t id = 0 /* who: people_clock gives friends the next numbers */; double begin = 0 /* leaves the door, or (SITS) about then */, rest = 0, on = 0 /* gets there and goes on again; rest of who STANDS is known with the way */, end = 0 /* about */; int from = -1, mid = -1 /* a goal or a seat */, to = -1; Mid kind = NONE; uint8_t party = 1; float pace = 1.35f, stay = 0; };
-    struct Way { std::vector<vec3> p; std::vector<float> s /* metres from its start */, t /* seconds */; float metres() const { return s.empty() ? 0 : s.back(); } float seconds() const { return t.empty() ? 0 : t.back(); } vec3 at(float sec, float* gone = nullptr) const; };
+    struct Way { std::vector<vec3> p; std::vector<float> s /* metres from its start */, t /* seconds */; std::vector<vec3> nodes; std::vector<float> on /* every node the way goes by, which is what they walk along, and how far that is along the straightened one */; float metres() const { return s.empty() ? 0 : s.back(); } float seconds() const { return t.empty() ? 0 : t.back(); } vec3 at(float sec, float* gone = nullptr) const; };
     using Sky = std::function<Moment(double)>;      // day, hour and weather at that time
     void set(const Nav& n, std::vector<Goal> g, std::vector<Seat> s); bool ready() const { return nav && !goals.empty(); }
     int slots() const { return WALKS + int(seats.size()); }
@@ -20,16 +20,16 @@ struct Timetable {
     vec3 about(const Trip& r, double t) const;      // where they are, as the crow flies: before their way is known
     float near(const Trip& r, vec3 e) const;      // how near that takes them to e
     static constexpr int WALKS = 2600, ROUND = 1200; static float sitting(const Moment& m);      // which part of the seats is taken
-    std::vector<Goal> goals; std::vector<Seat> seats;
+    std::vector<Goal> goals; std::vector<Seat> seats; std::vector<uint8_t> hard;      // hard: links of the map on which one gets stuck, because they cut a corner over a bed or through a gap that is too narrow (one in eleven): only taken where there is no other way
 private:
     const Nav* nav = nullptr; std::vector<float> sum; struct Kept { int64_t round = INT64_MIN; bool on = false; Trip trip; }; std::vector<Kept> kept; bool make(int slot, int64_t round, double begin, const Sky& sky, Trip& r) const; int door(Rng& r) const; int far(Rng& r, vec3 from, bool doors) const;
 };
 // One way from place to place, looked for bit by bit: the same as Nav::way with the corners cut, to the last figure, however it is sliced.
 struct WaySearch {
-    void begin(const Nav& n, vec3 a, int from, int to, vec3 b, uint32_t seed, float pace); bool busy() const { return stage != 0; }
-    int run(int work);      // so much of it, some 0.3 microseconds each (natively); what is left over of `work`, or 0
+    void begin(const Nav& n, vec3 a, int from, int to, vec3 b, uint32_t seed, float pace, const std::vector<uint8_t>* hard = nullptr /* Timetable::hard */); bool busy() const { return stage != 0; }
+    int run(int work);      // so much of it, some .04 microseconds each (natively); what is left over of `work`, or 0
     bool found = false; Timetable::Way way;      // when it is no longer busy
 private:
-    const Nav* nav = nullptr; std::vector<float> g; std::vector<int> from_, touched; std::vector<std::pair<float, int>> heap; int stage = 0, a_ = -1, b_ = -1, left = 0, i = 0; uint32_t seed_ = 0; float pace_ = 1.35f; vec3 pa, pb; std::vector<vec3> raw; float far(int k) const;
+    const Nav* nav = nullptr; const std::vector<uint8_t>* hard_ = nullptr; std::vector<float> g; std::vector<int> from_, touched; std::vector<std::pair<float, int>> heap; int stage = 0, a_ = -1, b_ = -1, left = 0, i = 0; uint32_t seed_ = 0; float pace_ = 1.35f; bool kerb = false; vec3 pa, pb; std::vector<vec3> raw; float far(int k) const;
 };
 int timetableTest();      // part of ONLINETEST=1

@@ -10,7 +10,9 @@ vec3 Timetable::Way::at(float sec, float* gone) const {
     if (p.empty()) return {}; if (sec <= 0 || p.size() < 2) { if (gone) *gone = 0; return p[0]; } if (sec >= t.back()) { if (gone) *gone = s.back(); return p.back(); }
     const size_t k = size_t(std::upper_bound(t.begin(), t.end(), sec) - t.begin()); const float u = (sec - t[k - 1]) / std::max(1e-4f, t[k] - t[k - 1]); if (gone) *gone = mixf(s[k - 1], s[k], u); return mix(p[k - 1], p[k], u);
 }
-void Timetable::set(const Nav& n, std::vector<Goal> g, std::vector<Seat> s) { nav = &n; goals = std::move(g); seats = std::move(s); sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.kind < 3 ? q.w : 0); forget(); }
+void Timetable::set(const Nav& n, std::vector<Goal> g, std::vector<Seat> s) { nav = &n; goals = std::move(g); seats = std::move(s); sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.kind < 3 ? q.w : 0); forget();
+    hard.assign(n.links.size(), 0); for (const Nav::Node& a : n.nodes) for (int l = a.first; l < a.first + a.count; l++) { const Nav::Node& b = n.nodes[size_t(n.links[size_t(l)].to)]; const float L = flat(a.p, b.p); const bool lawn = a.kind == Nav::LAWN || b.kind == Nav::LAWN; vec3 q = a.p; for (float s = .3f; s < L && !hard[size_t(l)]; s += .3f) { q = {mixf(a.p.x, b.p.x, s / L), mixf(a.p.y, b.p.y, s / L), q.z}; const Nav::Cell* c = n.under(q, .6f); if (!c || c->room < 2 || (c->kind == Nav::LAWN && !lawn)) hard[size_t(l)] = 1; else q.z = c->h(); } }
+}
 // Dice in whole numbers alone decide which door: a sum of fractions that came out otherwise on another machine would send somebody elsewhere. All browsers run the same program, so what is left is the same too.
 int Timetable::door(Rng& r) const { return std::min(int(goals.size()) - 1, int(std::lower_bound(sum.begin(), sum.end(), r.f() * sum.back()) - sum.begin())); }
 int Timetable::far(Rng& r, vec3 from, bool doors) const { for (int n = 0; n < 60; n++) { const int k = door(r); const Goal& q = goals[size_t(k)]; const float d = flat(q.p, from); if (d < 25 || r.f() > std::exp(-d / 260) || q.kind > (doors ? 1 : 2)) continue; return k; } return -1; }
@@ -19,7 +21,7 @@ float Timetable::sitting(const Moment& m) {      // the same as People::sitters(
     const float T = People::warmth(m); return (.15f * smoothstep(4, 18, T) + .31f * smoothstep(17, 24, T)) * (m.hour > 7.5f && m.hour < 21 ? 1 : .25f);
 }
 bool Timetable::make(int slot, int64_t round, double begin, const Sky& sky, Trip& o) const {
-    Rng r(uint64_t(uint32_t(slot)) * 1000003 + uint64_t(round) * 7919 + 17); const float want = r.f(); o = {}; o.id = 100000u + (uint32_t(slot) + 5000u * uint32_t(round % 800)) * 8; { const float q = r.f(), e = r.gauss(); o.pace = q < .15f ? clampf(1.64f + .10f * e, 1.45f, 1.85f) : q < .42f ? clampf(1.10f + .07f * e, .95f, 1.25f) : clampf(1.35f + .11f * e, 1.1f, 1.6f); }
+    const int lot = slot < WALKS ? slot : WALKS + seats[size_t(slot - WALKS)].key(); Rng r(uint64_t(uint32_t(lot)) * 1000003 + uint64_t(round) * 7919 + 17); const float want = r.f(); o = {}; o.id = 100000u + (uint32_t(lot) + 5000u * uint32_t(round % 800)) * 8; { const float q = r.f(), e = r.gauss(); o.pace = q < .15f ? clampf(1.64f + .10f * e, 1.45f, 1.85f) : q < .42f ? clampf(1.10f + .07f * e, .95f, 1.25f) : clampf(1.35f + .11f * e, 1.1f, 1.6f); }
     const double start = begin + r.f() * 240;
     if (slot < WALKS) {
         for (int n = 0; n < 40 && (o.from < 0 || goals[size_t(o.from)].kind > 1); n++) o.from = door(r); if (o.from < 0 || goals[size_t(o.from)].kind > 1) return false; const vec3 a = goals[size_t(o.from)].p; o.to = far(r, a, false); if (o.to < 0) return false;
@@ -27,12 +29,12 @@ bool Timetable::make(int slot, int64_t round, double begin, const Sky& sky, Trip
         const float q = r.f(); o.party = uint8_t(q < .60f ? 1 : q < .84f ? 2 : q < .94f ? 3 : q < .98f ? 4 : 5); if (o.party > 1) o.pace = std::min(o.pace * .94f, 1.38f); if (hashf(int(o.id), 95) < .11f) o.pace = std::min(o.pace, 1.3f); /* some of these push a bicycle or have a dog: People::beside */ o.begin = start; const double first = flat(a, b) * LONGER / o.pace; o.stay = o.party > 1 ? r.range(60, 420) : r.range(15, 120);
         if (goals[size_t(o.to)].kind == 2) { o.kind = STANDS; o.mid = o.to; o.to = far(r, b, true); if (o.to < 0) return false; o.rest = start + first; o.on = o.rest + o.stay; o.end = o.on + flat(b, goals[size_t(o.to)].p) * LONGER / o.pace; } else o.end = start + first; return true; }
     // a seat: who sits side by side comes and goes together, more or less; the first of them has the dice for all
-    const int s = slot - WALKS; const Seat& q = seats[size_t(s)]; const int first = q.first < 0 ? s : q.first; Rng g(uint64_t(uint32_t(WALKS + first)) * 1000003 + uint64_t(round) * 7919 + 18); const float all = g.f(), friends = g.f(), stay = g.f(), when = g.f(); o.kind = SITS; o.mid = s; o.party = 1; o.pace = std::min(o.pace, 1.5f);
+    const int s = slot - WALKS; const Seat& q = seats[size_t(s)]; const int first = q.first < 0 ? s : q.first; Rng g(uint64_t(uint32_t(WALKS + seats[size_t(first)].key())) * 1000003 + uint64_t(round) * 7919 + 18); const float all = g.f(), friends = g.f(), stay = g.f(), when = g.f(); o.kind = SITS; o.mid = s; o.party = 1; o.pace = std::min(o.pace, 1.5f);
     o.rest = begin + when * 300; const Moment m = sky(o.rest); const bool together = q.place < (friends < .5f ? 1 : friends < .72f ? 2 : friends < .86f ? 3 : 1); if (!together || all > sitting(m) * q.w * 2 || (q.kind == 2 && People::warmth(m) < 17)) return false;
     o.on = o.rest + 120 + stay * 700 + r.f() * 4; o.rest += r.f() * 5; const vec3 p = q.p; Rng w = g; o.from = far(w, p, true); o.to = far(w, p, true); if (o.from < 0 || o.to < 0) return false; if (q.place) o.pace = clampf(1.3f + .02f * q.place, 1.1f, 1.5f); o.stay = float(o.on - o.rest); o.begin = o.rest - flat(goals[size_t(o.from)].p, p) * LONGER / o.pace; o.end = o.on + flat(goals[size_t(o.to)].p, p) * LONGER / o.pace; return true;
 }
 const Timetable::Trip* Timetable::at(int slot, double t, const Sky& sky) {
-    Kept& k = kept[size_t(slot)]; const int seat = slot - WALKS, lot = seat < 0 ? slot : WALKS + (seats[size_t(seat)].first < 0 ? seat : seats[size_t(seat)].first); const double off = hash2(lot, 71) % uint32_t(ROUND); const int64_t n = int64_t(std::floor((t + off) / ROUND));
+    Kept& k = kept[size_t(slot)]; const int seat = slot - WALKS, lot = seat < 0 ? slot : WALKS + seats[size_t(seats[size_t(seat)].first < 0 ? seat : seats[size_t(seat)].first)].key(); const double off = hash2(lot, 71) % uint32_t(ROUND); const int64_t n = int64_t(std::floor((t + off) / ROUND));
     if (k.round != n) { k.round = n; k.on = make(slot, n, double(n) * ROUND - off, sky, k.trip); } return k.on ? &k.trip : nullptr;
 }
 vec3 Timetable::about(const Trip& r, double t) const {
@@ -43,8 +45,8 @@ float Timetable::near(const Trip& r, vec3 e) const {
 }
 // ---- ways ------------------------------------------------------------------------------------------------------------------
 float WaySearch::far(int k) const { const vec3 d = nav->nodes[size_t(k)].p - nav->nodes[size_t(b_)].p; return std::sqrt(d.x * d.x + d.y * d.y) * .92f; }
-void WaySearch::begin(const Nav& n, vec3 a, int from, int to, vec3 b, uint32_t seed, float pace) {
-    nav = &n; if (g.size() != n.nodes.size()) { g.assign(n.nodes.size(), 1e9f); from_.assign(n.nodes.size(), -1); touched.clear(); } for (int k : touched) g[size_t(k)] = 1e9f, from_[size_t(k)] = -1; touched.clear(); heap.clear(); raw.clear(); way = {}; found = false; a_ = from; b_ = to; pa = a; pb = b; seed_ = seed; pace_ = pace; left = 60000; stage = from < 0 || to < 0 ? 0 : 1; if (!stage) return;
+void WaySearch::begin(const Nav& n, vec3 a, int from, int to, vec3 b, uint32_t seed, float pace, const std::vector<uint8_t>* hard) {
+    nav = &n; hard_ = hard; if (g.size() != n.nodes.size()) { g.assign(n.nodes.size(), 1e9f); from_.assign(n.nodes.size(), -1); touched.clear(); } for (int k : touched) g[size_t(k)] = 1e9f, from_[size_t(k)] = -1; touched.clear(); heap.clear(); raw.clear(); way = {}; found = false; a_ = from; b_ = to; pa = a; pb = b; seed_ = seed; pace_ = pace; left = 60000; stage = from < 0 || to < 0 ? 0 : 1; if (!stage) return;
     g[size_t(a_)] = 0; touched.push_back(a_); heap.push_back({-far(a_), a_});
 }
 int WaySearch::run(int work) {
@@ -52,13 +54,14 @@ int WaySearch::run(int work) {
     if (stage == 1) {      // as Nav::way
         while (work > 0) {
             if (heap.empty() || !left) { stage = 2; break; } left--; const int k = heap.front().second; const float f = -heap.front().first; std::pop_heap(heap.begin(), heap.end()); heap.pop_back(); work -= 2; if (k == b_) { stage = 2; break; } if (f > g[size_t(k)] + far(k) + 1e-3f) continue; const Nav::Node& n = N.nodes[size_t(k)];
-            for (int l = n.first; l < n.first + n.count; l++) { const Nav::Link& s = N.links[size_t(l)]; const Nav::Node& m = N.nodes[size_t(s.to)]; const float own = .92f + .30f * hashf(s.to, int(seed_)), c = g[size_t(k)] + s.cost * own * (n.kind == Nav::LAWN || m.kind == Nav::LAWN ? 5.f : 1); if (c < g[size_t(s.to)]) { if (g[size_t(s.to)] > 1e8f) touched.push_back(s.to); g[size_t(s.to)] = c; from_[size_t(s.to)] = k; heap.push_back({-c - far(s.to), s.to}); std::push_heap(heap.begin(), heap.end()); } }
+            for (int l = n.first; l < n.first + n.count; l++) { const Nav::Link& s = N.links[size_t(l)]; const Nav::Node& m = N.nodes[size_t(s.to)]; const float own = .92f + .30f * hashf(s.to, int(seed_)), c = g[size_t(k)] + s.cost * own * (n.kind == Nav::LAWN || m.kind == Nav::LAWN ? 5.f : 1) + (hard_ && (*hard_)[size_t(l)] ? 40.f : 0.f); if (c < g[size_t(s.to)]) { if (g[size_t(s.to)] > 1e8f) touched.push_back(s.to); g[size_t(s.to)] = c; from_[size_t(s.to)] = k; heap.push_back({-c - far(s.to), s.to}); std::push_heap(heap.begin(), heap.end()); } }
         }
         if (stage == 1) return 0; if (from_[size_t(b_)] < 0 && a_ != b_) { stage = 0; return work; }
-        raw.push_back(pb); for (int k = b_; k >= 0; k = from_[size_t(k)]) raw.push_back(N.nodes[size_t(k)].p); raw.push_back(pa); std::reverse(raw.begin(), raw.end()); i = 0; way.p.assign(1, raw[0]); way.s.assign(1, 0.f); way.t.assign(1, 0.f); }
+        raw.push_back(pb); for (int k = b_; k >= 0; k = from_[size_t(k)]) raw.push_back(N.nodes[size_t(k)].p); raw.push_back(pa); std::reverse(raw.begin(), raw.end()); i = 0; way.p.assign(1, raw[0]); way.s.assign(1, 0.f); way.t.assign(1, 0.f); way.nodes.assign(1, raw[0]); way.on.assign(1, 0.f); kerb = false; }
     while (stage == 2 && work > 0) {      // pulled straight, corner by corner, and how long each stretch takes: slower on stairs, brisker over a street
         const int n = int(raw.size()); if (i + 1 >= n) { found = way.p.size() > 1; stage = 0; return work; } int j = std::min(n - 1, i + 9); for (; j > i + 1; j--) { const float l = length(raw[size_t(j)] - raw[size_t(i)]); if (l >= 26) continue; work -= 2 + int(l); if (N.clear(raw[size_t(i)], raw[size_t(j)], .5f, false)) break; }
-        const vec3 a = raw[size_t(i)], b = raw[size_t(j)]; const float L = flat(a, b); if (L > .05f) { const int c = std::max(1, int(L)); float sec = 0; vec3 q = a; for (int k = 0; k < c; k++) { const float u = (k + .5f) / c; q = {mixf(a.x, b.x, u), mixf(a.y, b.y, u), mixf(a.z, b.z, u)}; const Nav::Cell* e = N.under(q, 1.2f); const float v = e && e->kind == Nav::STAIR ? std::min(pace_ * .74f, 1.f) : e && e->kind == Nav::CROSS ? std::max(pace_, 1.42f) : pace_; sec += L / c / v; } work -= c / 2; way.p.push_back(b); way.s.push_back(way.s.back() + L); way.t.push_back(way.t.back() + sec); } i = j;
+        const vec3 a = raw[size_t(i)], b = raw[size_t(j)]; const float L = flat(a, b); if (L > .05f) { const int c = std::max(1, int(L)); float sec = 0; vec3 q = a; const float s0 = way.s.back(); const vec2 h{(b.x - a.x) / L, (b.y - a.y) / L}; for (int k = 0; k < c; k++) { const float u = (k + .5f) / c; q = {mixf(a.x, b.x, u), mixf(a.y, b.y, u), mixf(a.z, b.z, u)}; const Nav::Cell* e = N.under(q, 1.2f); const float v = e && e->kind == Nav::STAIR ? std::min(pace_ * .74f, 1.f) : e && e->kind == Nav::CROSS ? std::max(pace_, 1.42f) : pace_; sec += L / c / v; if (e) { const bool over = e->kind == Nav::CROSS; if (over && !kerb) sec += 18; /* the light, on the average */ kerb = over; } }
+            for (int k = i + 1; k <= j; k++) { const vec3 r = raw[size_t(k)]; way.nodes.push_back(r); way.on.push_back(k == j ? s0 + L : clampf(s0 + (r.x - a.x) * h.x + (r.y - a.y) * h.y, way.on.back(), s0 + L)); } work -= c / 2; way.p.push_back(b); way.s.push_back(way.s.back() + L); way.t.push_back(way.t.back() + sec); } i = j;
     }
     return stage ? 0 : std::max(0, work);
 }

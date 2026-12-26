@@ -66,6 +66,21 @@ Closing the socket is logging out: the character then walks on by itself.
 
 Where such a character is follows from its id, the place and time it was left at and the clock alone, so that every browser shows the same without the server sending anything: time is cut into slots of ten minutes, which begin at another moment for everybody (hash(id)); every slot belongs to another place of the campus (Low Plaza, College Walk, South Lawn, Butler, Uris, Avery, Revson Plaza ...) and has five legs, one of 200 seconds to get there and four of 100 seconds about there. For each leg hash(id, leg) names a stop on the paths there (nav.bin); it walks from stop to stop at 1.2 to 1.5 m/s and spends the rest of the leg standing, looking about, or with its telephone. The first leg starts from where the player left. `src/stroll.cpp` is the function; `ONLINETEST=1 ./build/morningside` checks it.
 
+## Passers-by
+
+The campus online has people of its own beside the players: `src/timetable.*` says who, `src/people_clock.cpp` puts them there, and from then on they are the passers-by of the native program (`src/people.cpp`, `src/person.*`). They carry no name; "NPC" stands only over characters of players who have logged out. The switch is "Passers-by" in the menu (Graphics), on at the start; off means that nothing of it is read, worked out or drawn.
+
+**Everybody meets the same ones, and nothing is sent.** Time is cut into rounds of twenty minutes that begin at another moment for each of 2600 places in a list and for every seat. Place and round are the dice: from which door, to which, whether they stand about or sit on the way, with how many friends, how fast, what they wear. Whether a place is taken in a round goes by the hour, day of the week, season and weather of the shared day (`People::crowd`). So who, where from, where to and when follow from the clock and the map alone. On the way each page walks them by itself, a little faster or slower so that they keep to their time. **What may differ from one player to another:** a step to the side, a wait at a kerb (the traffic lights do not go by the shared clock), who goes on to another door because somebody is looking at theirs, friends who lost each other. Who has chosen a day of their own has people of their own.
+
+**How many.** `crowd`, `reach` and `folk` in src/quality.h: the part of the timetable that is shown, how far off, and how many are drawn at most. A weaker device shows some of the same people, never others: everybody has a number between 0 and 1, and those below the part are there. If more are in view than the tier draws, the part shrinks slowly. src/hold.cpp takes some away through the same numbers. Whoever comes or goes does so behind the camera, behind a wall or at the edge of the reach, never in plain sight; a door that is being looked at is not used.
+
+**Work.** Ways are looked for in slices (`WaySearch`), counted in units and limited by the clock, because a browser has one thread for this and the picture. They go round the player, the other players and those who have logged out (`People::others`), and a player who walks into one of them is led round (`People::push`).
+
+**Tests.** `CLOCK=UNIX [AT=day,hour,weather] build/morningside --cooked DIR --tex 128 --crowd OUT.ppm` lets two programs that begin four minutes apart at two places run for seven minutes and says how far apart they have the same people, who came or went in plain sight, and then what `--crowd` counts. `people clock UNIX` in a list for `--shots` shows them in pictures, `count` behind a view what they give the card. `node web/test/folk.mjs` measures them in Chromium, with `--two` it compares two visitors. `ONLINETEST=1` checks that a way is the same however it is sliced.
+
+    const char* web_people()        for tests: how many, how far off their time, what it costs
+    const float* web_folk()         n, then n times: number, x, y, z, what they do (Folk::Act)
+
 ## Interiors
 
 Buildings one can enter (docs/INTERIORS.md) have a plan and a pack each. The plans are part of the first download; a pack (`inside/NAME-hash.pak`, .3 to 3 MB; `index.json` has the file under `inside.NAME`) is fetched when the player comes within 45 m of the building.
