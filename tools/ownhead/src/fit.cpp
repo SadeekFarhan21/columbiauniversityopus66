@@ -73,11 +73,11 @@ void solveShape(Person& s, const double*) {
     s.cam.R = R; s.cam.t = t; s.cam.f = f; s.cam.cx = cx; s.cam.cy = cy; s.ci.assign(c.begin(), c.begin() + ni); s.ce.assign(c.begin() + ni, c.end()); s.dist = -zm; s.res = std::sqrt(s.res); s.sizeId = s.sizeEx = 0; for (double v : s.ci) s.sizeId += v * v / ni; for (double v : s.ce) s.sizeEx += v * v / ne; s.sizeId = std::sqrt(s.sizeId); s.sizeEx = std::sqrt(s.sizeEx);
 }
 
-// what the model cannot say: the corners go along the picture's plane until the 468 lie where they were seen
+// what the model cannot say: the corners go along the picture's plane towards where the 468 were seen, less what these are known to be off (M.mu, as in the fit; without it cheeks and jaws came out up to a millimetre too wide). Softly, and little in a head that is turned: on heads of known shape (lab/truth.py) every bit more made it worse
 void warpFree(Person& s) {
-    Places& V = s.V; V = shapeOf(s.ci, &s.ce); const double sm[2] = {.018, .006}, lam[2] = {.6, .35}; const int n = 468;
+    Places& V = s.V; V = shapeOf(s.ci, &s.ce); const double sm[2] = {.018, .006}, lam[2] = {2, 2}; const int n = 468; const double part = mix(1, .3, (float)smooth(rad(12), rad(32), std::abs(std::atan2(s.p[454][2] - s.p[234][2], s.p[454][0] - s.p[234][0]))));
     for (int r = 0; r < 2; r++) {
-        Places X = atPoints(V); Mat K(n, n), w(n, 2); auto hat = [&](V3 d) { return std::exp(-dot(d, d) / (2 * sm[r] * sm[r])); }; for (int i = 0; i < n; i++) { for (int j = 0; j < n; j++) K[i][j] = hat(X[i] - X[j]) + (i == j) * lam[r]; V3 u = s.cam.to(X[i]); w[i][0] = (s.p[i][0] - u.x) / s.cam.f * u.z; w[i][1] = -(s.p[i][1] - u.y) / s.cam.f * u.z; } solveSym(K, w);
+        Places X = atPoints(V); Mat K(n, n), w(n, 2); auto hat = [&](V3 d) { return std::exp(-dot(d, d) / (2 * sm[r] * sm[r])); }; for (int i = 0; i < n; i++) { for (int j = 0; j < n; j++) K[i][j] = hat(X[i] - X[j]) + (i == j) * lam[r]; V3 u = s.cam.to(X[i]); w[i][0] = (s.p[i][0] - u.x) / s.cam.f * u.z; w[i][1] = -(s.p[i][1] - u.y) / s.cam.f * u.z; V3 b = s.cam.R * V3(M.mu[i * 3], M.mu[i * 3 + 1], M.mu[i * 3 + 2]); w[i][0] = (w[i][0] - b.x) * part; w[i][1] = (w[i][1] - b.y) * part; } solveSym(K, w);
         const double far = 20 * sm[r] * sm[r]; for (int i = 0; i < M.n; i++) { if (!M.on(i, SKIN)) continue; V3 d; for (int j = 0; j < n; j++) { V3 e = V[i] - X[j]; double q = dot(e, e); if (q > far) continue; double k = std::exp(-q / (2 * sm[r] * sm[r])); d.x += k * w[j][0]; d.y += k * w[j][1]; } V[i] += s.cam.R.back(d); }
     }
 }
