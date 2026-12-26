@@ -181,6 +181,14 @@ void stripsOffSteps(World& w) {
             const double low = r[ax] - a, high = e - r[ax + 2]; if (std::max(low, high) < .20) { k->s = "none"; out++; break; } if (low >= high) { p->a[size_t(ax)].n = a; p->a[size_t(ax + 2)].n = r[ax]; } else { p->a[size_t(ax)].n = r[ax + 2]; p->a[size_t(ax + 2)].n = e; } cut++; } }
     fprintf(stderr, "strips of the plan on built steps: %d left out, %d ended at the riser\n", out, cut);
 }
+// Kerbs of the plan and what has been built since: a run that comes to a cheek or a pedestal ends there. The plan carried some on beside the cheek, or right through a pedestal so that a short stub looked out on either side. False: nothing of the run is left
+bool endRun(std::vector<vec2>& P, float t) {
+    static const float R[][4] = {{-78.75f, -146.0f, -76.95f, -144.7f} /* pedestal by Furnald's steps */, {-74.65f, -163.47f, -71.92f, -162.80f}, {-74.65f, -167.60f, -71.92f, -166.93f} /* the cheeks of the steps west of the south lawns */};
+    for (int e = 0; e < 2; e++) for (bool again = true; again && P.size() > 1;) { again = false; vec2 &p = e ? P.back() : P.front(), q = e ? P[P.size() - 2] : P[1]; const vec2 d = normalize(q - p), in{e ? d.y : -d.y, e ? -d.x : d.x}, m = in * (t / 2);
+        for (auto& r : R) { const vec2 c = p + m, f = q + m; if (c.x < r[0] || c.x > r[2] || c.y < r[1] || c.y > r[3]) continue; if (f.x >= r[0] && f.x <= r[2] && f.y >= r[1] && f.y <= r[3]) { if (e) P.pop_back(); else P.erase(P.begin()); again = P.size() > 1; break; }
+            const float tx = d.x > 1e-4f ? (r[2] - c.x) / d.x : d.x < -1e-4f ? (r[0] - c.x) / d.x : 1e9f, ty = d.y > 1e-4f ? (r[3] - c.y) / d.y : d.y < -1e-4f ? (r[1] - c.y) / d.y : 1e9f; p = p + d * std::max(0.f, std::min(tx, ty) - .01f); break; } }
+    return P.size() > 1;
+}
 void stepSlabs(World& w) {
     MeshBuilder& b = w.st; const float XA = -20.8f, XB = 20.2f; auto level = [](float z) { return [z](float, float) { return z; }; };
     // the middle landing: slabs of 1.73 and .62 m in turn right through its depth, a brown stain in the middle of every wide one (owner's film, 1740 to 1760)

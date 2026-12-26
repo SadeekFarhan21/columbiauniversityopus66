@@ -90,8 +90,8 @@ int stoneTest(World& w, const std::string& file) {
         FILE* f = fopen(d, "wb"); if (!f) return 1; std::map<std::string, uint32_t> id; const auto& m = w.st; std::vector<uint32_t> to(m.v.size(), ~0u), I, S; std::vector<Vtx> V;
         V.reserve(8500000); I.reserve(15500000); S.reserve(5200000);
         for (size_t i = 0; i + 2 < m.i.size(); i += 3) { const Vtx *q[3] = {&m.v[m.i[i]], &m.v[m.i[i + 1]], &m.v[m.i[i + 2]]}; const int k = q[0]->mat; const vec3 c = (q[0]->p + q[1]->p + q[2]->p) * (1 / 3.f);
-            if (c.x < -345 || c.x > 345 || c.y < -420 || c.y > 330 || c.z < 5 || c.z > 80 || k == M_LEAF || k == M_LAWN || k == M_IVY || k == M_GLASS || k == M_CITYWALL || k == M_CITYROOF) continue;
-            if (c.z > w.groundZ(c.x, c.y) + 9) continue;
+            if (c.x < -345 || c.x > 345 || c.y < -420 || c.y > 330 || c.z < 5 || c.z > 80 || k == M_LEAF || k == M_IVY || k == M_GLASS || k == M_CITYWALL || k == M_CITYROOF) continue;
+            { float g = -1e9f; for (int e = 0; e < 5; e++) g = std::max(g, w.groundZ(c.x + (e == 1) * 2.f - (e == 2) * 2.f, c.y + (e == 3) * 2.f - (e == 4) * 2.f)); if (c.z > g + 9) continue; }
             const std::string s = madeWhere(i); auto it = id.find(s); if (it == id.end()) it = id.emplace(s, uint32_t(id.size())).first;
             for (int e = 0; e < 3; e++) { uint32_t& t = to[m.i[i + size_t(e)]]; if (t == ~0u) { t = uint32_t(V.size()); V.push_back(*q[e]); } I.push_back(t); } S.push_back(it->second); }
         const uint32_t n[2] = {uint32_t(V.size()), uint32_t(I.size())}; fwrite(n, 4, 2, f); fwrite(V.data(), sizeof(Vtx), V.size(), f); fwrite(I.data(), 4, I.size(), f); fwrite(S.data(), 4, S.size(), f);
