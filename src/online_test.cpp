@@ -12,7 +12,7 @@ Intent want(const std::string& keys, float yaw, double t) {      // w walk, f jo
     Intent in; const auto has = [&](char c) { return keys.find(c) != std::string::npos; }; in.ahead = has('w') || has('f') || has('r') ? 1.f : has('s') ? -1.f : 0.f; in.fast = has('f'); in.sprint = has('r'); in.duck = has('c'); in.jump = has('j') && std::fmod(t, 1.5) < .1; in.yaw = yaw + (has('l') ? 1 : has('k') ? -1 : 0) * float(std::fmod(t, 1e4)) * .6f; in.pitch = has('u') ? .5f : has('d') ? -.5f : 0; if (has('o')) in.yaw += .9f; return in;
 }
 void onward(float dt) {
-    here += dt; for (auto& q : cast) { Actor& a = *q; std::swap(a.p.col, real->col); a.p.set.third = a.keys.find('o') == std::string::npos; const Intent in = want(a.keys, a.yaw, here); if (Perch b; !a.p.seated() && a.keys.find('b') != std::string::npos && a.p.perch(a.yaw, b)) a.p.sitDown(b); if (float turn; !a.p.seated() || !a.p.sitting(in, dt, turn)) a.p.update(in, dt); std::swap(a.p.col, real->col); if (here >= a.due) { a.due = here + .1; tell(a, unix0 + here - .04); } }
+    here += dt; for (auto& q : cast) { Actor& a = *q; std::swap(a.p.col, real->col); a.p.set.third = a.keys.find('o') == std::string::npos; const Intent in = want(a.keys, a.yaw, here); if (Perch b; !a.p.seated() && a.keys.find('b') != std::string::npos && (a.p.perch(a.yaw, b) || a.p.perchStep(a.yaw, b))) a.p.sitDown(b); if (float turn; !a.p.seated() || !a.p.sitting(in, dt, turn)) a.p.update(in, dt); std::swap(a.p.col, real->col); if (here >= a.due) { a.due = here + .1; tell(a, unix0 + here - .04); } }
 }
 }
 // "online act ID X Y YAW KEYS {look}"   somebody who is online: see want() for the keys

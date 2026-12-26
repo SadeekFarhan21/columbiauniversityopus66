@@ -25,7 +25,7 @@ namespace chapel { inline bool within(vec3) { return false; } }
 #include <sstream>
 namespace {
 constexpr float FULL = 86, SHOT = -20, LOOP = -26;      // the levels to which tools/cook_sound.py brings every sound
-float hush = 1; float row[SND_ROWS] = {.7f, .3f, .7f, .7f, .7f, 0}; float vol(int r) { return row[r] * row[r] / .49f; }
+float hush = 1; float row[SND_ROWS] = {.7f, .3f, .7f, .7f, .7f, .7f, 0}; float vol(int r) { return row[r] * row[r] / .49f; }
 float gainOf(float db) { return std::pow(10.f, db / 20); }
 float lg(float x) { return 10 * std::log10(std::max(x, 1e-6f)); }
 float fall(float hour, float a, float b, float soft = .5f) { const float h = hour < a - 12 ? hour + 24 : hour; return smoothstep(a - soft, a + soft, h) * (1 - smoothstep(b - soft, b + soft, h)); }      // 1 between two hours
@@ -205,6 +205,9 @@ struct Sound {
         const float r = length(p - ear), l = spl - 20 * std::log10(std::max(r, 1.f)); if (l < 12 || l - 6 * S.occ.o < amb - 21) return -1;      // drowned by what goes on anyway
          Ears e = hear(p, level(S, c), S.occ.o, cut, false); e.rate = rate * doppler(S); S.v = mixer().play(c, e, std::max(in, .002f), k.loop ? g.f() * 5 : -double(wait)); if (S.v < 0) return -1; clipOf[size_t(Mixer::voice(S.v))] = {c, rate}; shots.push_back(S); note(fam.c_str(), l - 8 * S.occ.o, p); return S.v;
     }
+    void once(const char* fam, vec3 p, float spl) {      // near by and short: it does not move, and what is close is heard in its room as well as one's own steps are
+        auto& f = mixer().bank.of(fam); if (f.empty()) return; const int c = pick(fam); if (!mixer().bank.ready(c)) return; const float r = length(p - ear), l = spl - 20 * std::log10(std::max(r, .6f)); if (l < 12 || l < amb - 21) return; Ears e = hear(p, amp(c, l) * vol(SND_THINGS), blocked(p), 20000, false); e.send *= 1 + 3 * (1 - smoothstep(2, 14, r)); e.rate = g.range(.97f, 1.03f); mixer().play(c, e, .002f, 0); note(fam, l, p);
+    }
     std::pair<int, float> clipOf[Mixer::NV];
     float level(const Shot& S, int c) const { return amp(c, S.spl - 20 * std::log10(std::max(length(S.p - ear), 1.f)) - (cover > 0 && S.p.z > ear.z + 60 ? 6 * cover : 0)) * vol(group[size_t(c)]); }
     float doppler(const Shot& S) const { const vec3 d = S.p - ear; return 1 / (1 + dot(S.vel, d) / std::max(length(d), 1.f) / 343); }
@@ -370,7 +373,7 @@ struct Sound {
 // ---- from outside --------------------------------------------------------------------------------------------------------------------------------
 float soundGet(int r) { return r >= 0 && r < SND_ROWS ? row[r] : 0; }
 void soundSet(int r, float v) { if (r >= 0 && r < SND_ROWS) row[r] = r == SND_MUTE ? float(v > .5f) : clampf(v, 0, 1); }
-const char* soundRowName(int r) { static const char* N[SND_ROWS] = {"Volume", "Footsteps", "Birds and insects", "City", "Weather", "Mute"}; return r >= 0 && r < SND_ROWS ? N[r] : ""; }
+const char* soundRowName(int r) { static const char* N[SND_ROWS] = {"Volume", "Footsteps", "Birds and insects", "City", "Weather", "Things", "Mute"}; return r >= 0 && r < SND_ROWS ? N[r] : ""; }
 [[maybe_unused]] static void some() { static const size_t MB[3] = {28, 44, 64}; Mixer& m = mixer(); m.bank.limit = MB[tierNow()] << 20; m.bank.playing = [&m](int f) { return m.plays(f); }; }      // in a browser: only so many megabytes of recordings are unpacked at a time
 static void menu() {
     static bool done = false; if (done) return; done = true; for (int k = 0; k < SND_MUTE; k++) panel::slider("Sound", soundRowName(k), [k] { return soundGet(k); }, [k](float v) { soundSet(k, v); }, 0, 1, .05f, panel::percent);
@@ -385,7 +388,10 @@ void soundStart(World& w, const Bvh& walls, bool device) {
     S.threaded = true; S.loader = std::thread([] { if (!mixer().bank.open()) { fprintf(stderr, "sound: no recordings in assets/sound\n"); return; } S.open = true; if (!deviceOpen()) { S.open = false; fprintf(stderr, "sound: no loudspeaker here, silent walk\n"); return; } while (!S.quit && mixer().bank.step(.02)) {} });
 #endif
 }
-void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt) { S.frame(s, eye, yaw, m, dt); }
+// What is used (interact.h) and what hands do: named by others in the course of a frame, played with the next one, so that nobody has to ask whether there is a loudspeaker. The room round it answers as it does to steps.
+struct Once { const char* name; vec3 at; float spl; }; static std::vector<Once> gOnce;
+void soundAt(const char* n, vec3 at, float spl) { if (gOnce.size() < 16) gOnce.push_back({n, at, spl}); }
+void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt) { if (S.started) for (auto& q : gOnce) S.once(q.name, q.at, q.spl); gOnce.clear(); S.frame(s, eye, yaw, m, dt); }
 float birdVoice(int id) { return S.voiceOf(id); }
 void soundHush(float l) { hush = clampf(l, 0, 1); }
 void soundStop() { if (!S.started) return; S.quit = true; if (S.loader.joinable()) S.loader.join(); deviceClose(); S.started = false; }
