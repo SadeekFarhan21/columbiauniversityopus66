@@ -14,12 +14,12 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 
 | View | What is wrong | Who | State |
 |---|---|---|---|
-| b01, b02 | foot of Low's steps: an open black strip with green blobs between the brick border and the lowest step | A, first | IN PROGRESS: side A, 26 December |
+| b01, b02 | foot of Low's steps: an open black strip with green blobs between the brick border and the lowest step | A, first | right on `main`; `tools/feet_check.py` looks along the foot of all flights |
 | b03, b04 | lamps in the ground: one is a flat blue-grey disc, the other a proper lens (that one is right): all of them like the good one | A | IN PROGRESS: side A, 26 December |
 | b05 | hedge cut off at 45 degrees at its corner, a triangle of lawn stays bare | B (hedges on `claude/trees`) | done on `claude/trees`: cuts up to 1 m are square corners again |
 | b06 | kerb corner by the lawn: black slit in the kerb, crack running into the brick | A | IN PROGRESS: side A, 26 December |
 | b07 | stone bench runs into the pier: two edges through each other, stub of moulding | A | IN PROGRESS: side A, 26 December |
-| b08, b09 | hedge and its kerb end in the middle of the brick; strip of brick between kerb and hedge lies too low | A (kerb, ground), B (end of the hedge) | IN PROGRESS: side A, 26 December |
+| b08, b09 | hedge and its kerb end in the middle of the brick; strip of brick between kerb and hedge lies too low | A (kerb, ground), B (end of the hedge) | end of the hedge done on `claude/trees` 94c25ae3; kerb and ground IN PROGRESS: side A, 26 December |
 | b10 | branches of a tree go into the wall of the building; a limb is cut off bluntly, a twig hangs free | B: test all trees against all walls | done on `claude/trees`: `src/tree_walls.cpp`, 351 trees reached into houses, now 5 |
 | b11 | court with benches and lamps: dividers, slabs and brick fields still laid out wrongly | A | IN PROGRESS: side A, 26 December |
 | b12 | end of the lowest step in splinters, two pieces that do not belong together | A | IN PROGRESS: side A, 26 December |
@@ -242,7 +242,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 | P1 Broadway | both sides, 110th to 125th Street, without Barnard Hall, Milbank, Milstein | `src/b_*.cpp` of the fronts, `src/facade.cpp`, `src/shops.cpp`, `src/area_clutter.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p1` |
 | P2 Claremont Avenue and Riverside Drive | 116th to 125th Street, with Riverside Church, Interchurch Center, Grant's Tomb, Manhattan School of Music | `src/b_*.cpp`, `src/area_riverside.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p2` |
 | P3 Teachers College, Jewish and Union Theological Seminaries | 120th to 123rd Street, outsides and courts | `src/b_teachers*.cpp`, `src/b_jts.cpp`, `src/b_union.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p3` |
-| P4 Amsterdam Avenue and Morningside Drive, south | 110th to 116th Street, with the cathedral, its close and St. Luke's | `src/b_cathedral.cpp`, `src/b_close_houses.cpp`, `src/b_stlukes*.cpp`, `src/area_amsterdam.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p4` |
+| P4 Amsterdam Avenue and Morningside Drive, south | 110th to 116th Street, with the cathedral, its close and St. Luke's | `src/b_cathedral.cpp`, `src/b_close_houses.cpp`, `src/b_stlukes*.cpp`, `src/area_amsterdam.cpp` | IN PROGRESS: side B, 26 Dec, claude/streets-p4: two judges pass 27 of 63 finds, 14 have one of two, 22 fail ([P4.md](flags/P4.md)) |
 | P5 East of Amsterdam Avenue, 116th to 122nd Street | Law School, International Affairs, East Campus, Greene, Wien, Casa Italiana: with group H and what is left of the flags there (119, 122, 125 to 137) | `src/b_law.cpp`, `src/b_sipa.cpp`, `src/b_eastcampus.cpp`, `src/area_revson*.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p5` |
 | P6 South of the campus | 110th to 114th Street, Broadway to Amsterdam Avenue: houses, fraternities, areaways | `src/area_blocks.cpp`, `src/facade.cpp`, `src/area_clutter.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p6` |
 
