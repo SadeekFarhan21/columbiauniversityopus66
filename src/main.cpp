@@ -60,6 +60,7 @@ static bool gNoCaps = false, gNoLids = false; int trimCaps(World& w, const std::
 int keepCheck(); void sumsBegin(); void sumsPlace(const std::string& s); void sumsEnd();      // keepcheck.cpp
 void madeBy(const World& w, const char* what); bool zfightGeometry(World& w, const std::string& file); int zfightPictures(Renderer& r, World& w);      // zfight.cpp
 int tintTest(const World& w, const std::string& file); void takeTints(World& w); /* tints.cpp */ int clipTest(World& w, const std::string& file, const std::string& mend = ""); void pushAside(World& w); void leanThings(World& w); void benchBoards(World& w); static bool gNoPush = false;      // clips.cpp
+void plantsToEarth(World& w, bool list);      // check_beds.cpp
 static void roundPlants(World& w) {      // The corners of leaves, twigs and blades, forty million of them, are rounded to a sixteenth of a millimetre: nobody sees it, and what lies below is noise that no packing makes smaller. It is a third of the kept world (kept.cpp).
     if (getenv("NOROUND")) return; parallelFor(int(w.protos.size()), [&](int k) { Proto& P = w.protos[size_t(k)]; if (P.tree || P.foliage) for (Mesh& m : P.lod) for (Vtx& v : m.v) for (float* q : {&v.p.x, &v.p.y, &v.p.z}) *q = std::round(*q * 16384) / 16384; });
 }
@@ -67,7 +68,7 @@ static void buildAll(World& w, float cityRadius) {
     double t = nowSeconds(); w.cityRadius = cityRadius; const struct { const char* words /* for the picture that is shown meanwhile, and for the table of times (load.h) */; std::function<void()> f; } steps[] = {
         {"Reading the maps", [&] { if (!loadWorld(w)) exit(1); }}, {"Cutting windows and doors", [&] { buildKit(w); shrubNames(w); }}, {"Fetching statues and lanterns", [&] { loadModels(w); signModels(w); }}, {"Laying the ground", [&] { buildGround(w); footprints(w); }},
         {"Raising the halls", [&] { buildCampus(w); }}, {"Paving the streets", [&] { buildStreets(w); }}, {"Raising the city", [&] { buildCity(w); }}, {"Drawing the horizon", [&] { buildHorizon(w); }}, {"Setting out lamps and benches", [&] { buildProps(w); }},
-        {"Planting trees", [&] { buildTrees(w); }}, {"Planting beds and courts", [&] { upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); }}, {"Closing gaps and roofs", [&] { assignRooms(w); if (!gNoCaps) { if (!gNoLids) addCaps(w); addFloors(w); } }}, {"Sweeping leaves into corners", [&] { if (!gNoPush) { pushAside(w); leanThings(w); if (!gNoPush) benchBoards(w); } md::renew(w); hangPapers(w); buildBorders(w); }}, {"Cutting joints in the stone", [&] { jointStyle(w.st); longStones(w.st); }}, {"Laying one thing on another", [&] { roundPlants(w); takeTints(w); settle(w); }}};
+        {"Planting trees", [&] { buildTrees(w); }}, {"Planting beds and courts", [&] { upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); }}, {"Closing gaps and roofs", [&] { assignRooms(w); if (!gNoCaps) { if (!gNoLids) addCaps(w); addFloors(w); } }}, {"Sweeping leaves into corners", [&] { if (!gNoPush) { pushAside(w); leanThings(w); if (!gNoPush) benchBoards(w); } md::renew(w); hangPapers(w); buildBorders(w); }}, {"Cutting joints in the stone", [&] { jointStyle(w.st); longStones(w.st); }}, {"Laying one thing on another", [&] { if (!getenv("PLANTBEDS")) plantsToEarth(w, false); roundPlants(w); takeTints(w); settle(w); }}};
     for (auto& s : steps) { load::Step now(s.words); s.f(); madeBy(w, s.words); } if (!gStage.empty()) stage(w); giveBack(); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t);
 }
 static float gDay = -1;      // --day MMDD: the day of the year that the plants show, whatever the light
@@ -224,7 +225,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
     std::istringstream file(list == "-" ? "" : readText(list)); std::istream& in = list == "-" ? std::cin : file; std::string l; bool steady = false; int clip = 0;
     while (std::getline(in, l)) {
         if (char nm[32]; true) { int on = 0; if (sscanf(l.c_str(), "set %31s %d", nm, &on) == 2) { if (!setSwitch(nm, on)) fprintf(stderr, "no switch %s\n", nm); steady = true; continue; } }
-        if (l == "reload") { a.r.reload(); continue; } if (l.rfind("filmed ", 0) == 0) { gFilmed = float(atof(l.c_str() + 7)); continue; } if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
+        if (l == "reload") { a.r.reload(); continue; } if (l.rfind("water ", 0) == 0) { void askWater(float, float, float); float q[3] = {-1, -1, -1}; sscanf(l.c_str() + 6, "%f %f %f", q, q + 1, q + 2); askWater(q[0], q[1], q[2]); continue; } if (l.rfind("filmed ", 0) == 0) { gFilmed = float(atof(l.c_str() + 7)); continue; } if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
         if (birdLine(l, a.w) || dogLine(l, a.w) || personLine(l, a.r.people, a.w) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
         if (l.rfind("cost ", 0) == 0 && l.rfind("cost of ", 0) != 0) {      // "cost FAR": what drawing the bodies placed before costs the card, seen from FAR metres in front (0: the first one's own look down at itself)
             const float far = float(atof(l.c_str() + 5)); const bool crowd = l == "cost all" && gPeople.level();      // "cost all": the crowd as the last picture showed it
@@ -332,6 +333,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (robotCsv != "?") { buildAll(a.w, city); return robotTest(a, robotCsv); }
     if (!listen.empty()) { fetch(); return soundListen(a.w, listen, listenTo); }
     if (getenv("PICSPOTS")) { void checkPictures(const World&); buildAll(a.w, city); checkPictures(a.w); return 0; }
+    if (getenv("PLANTBEDS")) { buildAll(a.w, city); plantsToEarth(a.w, true); return 0; }
     if (getenv("TREEBEDS")) { buildAll(a.w, city); checkTreeBeds(a.w); return 0; }
     if (!walkFile.empty()) { fetch(); if (load::table) load::done(); return walkTest(a, walkFile); }
     if (!bakeId.empty()) { World w; if (bakeId.compare(0, 3, "sky")) buildAll(w, 1e9f); return bake(w, bakeId); }

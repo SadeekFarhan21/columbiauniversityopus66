@@ -35,7 +35,8 @@ void Renderer::loadGround(const std::vector<uint8_t>& mat0, const std::vector<ui
     for (size_t k = 0; k < N; k++) t[k * 2 + 1] = std::max(0.f, t[k * 2 + 1]);
     glGenTextures(1, &falls.thick); glBindTexture(GL_TEXTURE_2D, falls.thick); glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16F, w, h, 0, GL_RG, GL_FLOAT, t.data()); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
 }
-bool Renderer::unsettled() const { const auto& w = weatherNow(); return !idPass && (w.wet > 0 || w.cover > 0 || w.rain > .01f || w.snow > .01f); }
+vec2 stoneWet();      // fall.cpp
+bool Renderer::unsettled() const { const auto& w = weatherNow(); const vec2 q = stoneWet(); return !idPass && (w.wet > 0 || q.x > 0 || q.y > 0 || w.cover > 0 || w.rain > .01f || w.snow > .01f); }
 void Renderer::overhead(const Camera& cam) {
     if (!unsettled()) return; auto& f = falls; const int N = web ? 1024 : 2048;
     if (!f.map) { glGenTextures(1, &f.map); glBindTexture(GL_TEXTURE_2D, f.map); glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F, N, N, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
@@ -55,9 +56,9 @@ void Renderer::rainUniforms(Prog& p, int unit) {
     auto& f = falls; bind(unit, GL_TEXTURE_2D, f.map, p, "uRain"); bind(unit + 1, GL_TEXTURE_2D, texHgt, p, "uHgt"); glUniformMatrix4fv(p.u("uRainM"), 1, 0, f.m.m); glUniform4f(p.u("uMap"), mirR.x, mirR.y, mirR.z, mirR.w); glUniform4f(p.u("uDown"), f.dir.x, f.dir.y, f.dir.z, REACH);
 }
 void Renderer::soak() {
-    const auto& w = weatherNow(); falls.on = unsettled() && (w.wet > 0 || w.cover > 0); if (!falls.on) return; auto& f = falls;
+    const auto& w = weatherNow(); const vec2 stone = stoneWet(); falls.on = unsettled() && (w.wet > 0 || w.cover > 0 || stone.x > 0 || stone.y > 0); if (!falls.on) return; auto& f = falls;
     if (!f.a.id) { f.a = target(GL_RGBA8, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, false); f.b = target(GL_RGB10_A2, rw, rh, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, false); f.fSoak = fbo({f.a, f.b}); }
-    Prog& p = f.soak; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(1, GL_TEXTURE_2D, g1.id, p, "uG1"); bind(2, GL_TEXTURE_2D, g2.id, p, "uG2"); bind(3, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(4, GL_TEXTURE_2D, texGz, p, "uGz"); bind(5, GL_TEXTURE_2D, texSilt, p, "uSilt"); bind(6, GL_TEXTURE_2D, f.ground, p, "uGround"); rainUniforms(p, 7); bind(9, GL_TEXTURE_2D, f.thick, p, "uThick"); static const int show = getenv("SOAKSHOW") ? atoi(getenv("SOAKSHOW")) : 0; glUniform1i(p.u("uShow"), show); glUniform4f(p.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); glUniform4f(p.u("uSiltR"), slR.x, slR.y, slR.z, slR.w);
+    Prog& p = f.soak; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(1, GL_TEXTURE_2D, g1.id, p, "uG1"); bind(2, GL_TEXTURE_2D, g2.id, p, "uG2"); bind(3, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(4, GL_TEXTURE_2D, texGz, p, "uGz"); bind(5, GL_TEXTURE_2D, texSilt, p, "uSilt"); bind(6, GL_TEXTURE_2D, f.ground, p, "uGround"); rainUniforms(p, 7); bind(9, GL_TEXTURE_2D, f.thick, p, "uThick"); static const int show = getenv("SOAKSHOW") ? atoi(getenv("SOAKSHOW")) : 0; glUniform1i(p.u("uShow"), show); glUniform2f(p.u("uStone"), stone.x, stone.y); glUniform4f(p.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); glUniform4f(p.u("uSiltR"), slR.x, slR.y, slR.z, slR.w);
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); pass(p, f.fSoak, rw, rh, true); std::swap(g0, f.a); std::swap(g1, f.b);      // what comes after reads the wet ones; soaked() puts them back
 }
 // The drops are laid over a copy: in the picture that is handed on to the next frame they would leave pale ghosts of themselves, and in every mirror
