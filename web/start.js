@@ -36,7 +36,7 @@ export async function start({ canvas, go, onProgress, onLost, onNews }) {
 export const clean = (s, most = 160) => String(s).replace(/\b(https?|blob|file):\S+/g, 'address').replace(/[^\x20-\x7e]/g, '?').slice(0, most) || 'unknown';
 export function report() { return { v: 1, gpu: clean(plan.gpu), browser: browserKind(), faults: again.faults() }; }
 export async function send(what) {      // -> nothing; throws words for the player
-  const r = await fetch(SERVER + 'api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(what) }).catch(() => { throw Error('The server cannot be reached at the moment. Please try again later.'); }), j = await r.json().catch(() => ({})); if (!r.ok) throw Error(j.error || 'The server did not take it. Please try again later.');
+  const r = await fetch(SERVER + 'api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(what) }).catch(() => { throw Error('The server cannot be reached at the moment. Please try again later.'); }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(Error(j.error || 'The server did not take it. Please try again later.'), { status: r.status });
 }
 // What a browser calls itself, cut down to its family, its version and the kind of system
 export function browserKind(ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1) {

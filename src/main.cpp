@@ -204,8 +204,8 @@ static void tick() {
         shown = gPeople.level() * 2 + gPeople.ready(); a.r.people.clear(); if (a.body.seen(a.me.s)) a.r.people.push_back(a.body.d); gPeople.step(startMoment(a), a.shown.p, {0, 0, -99}, {0, 0}, 0); online::frame(nowSeconds(), 0, true); gPeople.draw(a.shown, a.r.people, true); dogsStep(startMoment(a), a.cam.p, {0, 0, -99}, a.w, a.r.people, 0);
     } else { a.shown.fov = a.me.set.fov + (a.feel.lens() > 0 ? 12 * a.feel.strength : 0); for (auto& d : a.r.people) d.before = d.now, d.at0 = d.at, d.yaw0 = d.yaw; birdsStill(); dogsStill(); }
     soundHush(!glfwGetWindowAttrib(a.win, GLFW_FOCUSED) ? 0.f : a.r.paused ? .35f : 1.f); soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt);
-    if (check::on()) check::step(a.me, a.cam, a.shown, a.r, dt);      // a device is being tested: the camera goes its own way
-    const GLuint out = hdrBegin(a.win, w, h, dt); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } hold::before(a.r); a.r.nearZ = nearPlane(a.me.col, a.shown.p, a.shown.pitch); a.r.frame(a.shown, dt, out); if (a.hud && !check::on()) drawHud(a, w, h, dt); 
+    if (!check::on() && check::full(a.me, a.cam, a.shown, a.r, dt)) {} else if (check::on()) check::step(a.me, a.cam, a.shown, a.r, dt);      // a device is being tested: the camera goes its own way
+    const GLuint out = hdrBegin(a.win, w, h, dt); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } hold::before(a.r); a.r.nearZ = nearPlane(a.me.col, a.shown.p, a.shown.pitch); a.r.frame(a.shown, dt, out); if (a.hud && !check::on() && !check::busy()) drawHud(a, w, h, dt); 
 #ifdef __EMSCRIPTEN__
     const double worked = (emscripten_get_now() - began) * .001; hold::after(a.r, dt, worked); check::note(a.r, worked);
 #else
@@ -370,7 +370,7 @@ EMSCRIPTEN_KEEPALIVE int web_step() {
 EMSCRIPTEN_KEEPALIVE int web_ahead() { return gCook && gCan.shares && gCan.parallel ? int(100 * A->r.compiled()) : 100; }
 // Afterwards, while one is walking already: what stands farther from the gate, block by block. 1000: all is there; -1: the next one has not come; below that it is damaged.
 EMSCRIPTEN_KEEPALIVE int web_more() {
-    if (!gMore) return 1000; App& a = *A; Cook& c = *gMore; static const std::vector<int> want = c.lates(); static size_t at = 0; if (at == want.size()) { a.r.arrive(true); gMore = nullptr; return 1000; } const int k = want[at];
+    if (!gMore) return 1000; App& a = *A; Cook& c = *gMore; static const std::vector<int> want = c.lates(); static size_t at = 0; if (at == want.size()) { a.r.arrive(true); gMore = nullptr; hold::anew(); return 1000; } const int k = want[at];
     if (!webHere("cooked/" + c.name(k) + ".blk") || (k == Cook::LETTERS && !webHere("assets/type/*")) || (k == Cook::BIRDS && !webHere("assets/birds/*,assets/dogs/*"))) return -1; if (!webBlock(c, k)) return -5; if (k == Cook::WALKFAR) a.me.whole = true; at++; return int(999 * at / want.size());
 }
 // The rows of the menu for a page with controls of its own (web/day.js): panel.h says what is in them. No page and no name: what was changed is kept for the next visit.
