@@ -396,6 +396,7 @@ static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropP
     }, [](bool take) { const bool held = A->grabbed; if (held != take) lookRound(*A, take); return held; }}); }
 #ifdef __EMSCRIPTEN__
 void soundReady();      // sound_world.cpp
+int askedLeft();      // render.cpp: programs that the driver has not finished
 extern "C" {
 // The page (web/loader.js) calls web_start once and then web_step until it says 1000. tier: 0 telephones, 1 ordinary computers, 2 strong ones. Below zero: what is missing.
 static Cook *gCook = nullptr, *gMore = nullptr /* the same when one is in: more is on its way */; static const char* gWords = "Reading the maps";
@@ -407,6 +408,8 @@ EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tier) {
 EMSCRIPTEN_KEEPALIVE void web_tier(int k) { if (A && A->win && !gCook) quality(A->r, gCan.float32 ? std::max(0, std::min(2, k)) : 0); }      // another tier while one walks: programs and shadow maps are made anew, which takes some seconds; the world itself stays the one that was brought
 EMSCRIPTEN_KEEPALIVE const char* web_status() { static std::string s; if (!A || !A->win) return ""; char b[300]; const Renderer& r = A->r; snprintf(b, sizeof b, "%s; %d x %d shown, %.0f pictures a second, %d draws; %s", tierOf(tierNow()).name, r.W, r.H, A->fps, r.stats[1], hold::status(r).c_str()); s = b; return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE const char* web_words() { return gWords; }
+static const double LINGER = 2.5;      // seconds that the start is held up at most for what could also follow while one walks
+static int moreBit(Cook& c, bool only = false);
 // One step of the start: a block of the world if the next one has come, else something that this device does for itself and for which all is there. The share that is done, in thousandths; where neither is ready the same number again.
 static bool webHere(const std::string& f) { return f.empty() || EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str()); }
 static bool webBlock(Cook& c, int k) { const std::string f = "cooked/" + c.name(k) + ".blk"; Ark b; b.out = false; if (!readFile(f, b.d)) return false; c.block(b, k); if (!b.good) fprintf(stderr, "%s is damaged\n", f.c_str()); return b.good; }
@@ -414,18 +417,25 @@ EMSCRIPTEN_KEEPALIVE int web_step() {
     if (!gCook) return -4; App& a = *A; if (gCan.shares) a.r.compiled(); Cook& c = *gCook; static int blk = 0, own = 0, done = 0; static std::vector<int> want{0}; const int nb = int(want.size()), nr = blk ? c.rest(-1) : 1; auto share = [&] { return (blk ? 600 * blk / nb : 0) + 390 * own / nr; };
     if (blk < nb) { if (blk + 1 < nb) webHere("cooked/" + c.name(want[size_t(blk) + 1]) + ".blk"); if (webHere("cooked/" + c.name(want[size_t(blk)]) + ".blk")) { if (!webBlock(c, want[size_t(blk)])) return -5; gWords = want[size_t(blk)] < Cook::OWN ? "Laying the ground" : "Carrying in the buildings"; if (!blk++) for (int k = 1; k < c.blocks(); k++) if (!c.late(k)) want.push_back(k); done = blk; return share(); } }
     if (own < nr && done >= 5) { std::string needs; const char* words = gWords; c.rest(own, &needs, &words); if (webHere(needs)) { if (blk == nb) gWords = words; c.rest(own); own++; return share(); } }
-    if (blk < nb || own < nr || !webHere("assets/light/*")) return share();
-    static int last = 0; if (!last) { const float k = a.r.compiled(); if (k < 1) { static char w[60]; snprintf(w, sizeof w, gCan.shares ? "Preparing the light, %d %%" : "Preparing the light", int(100 * k)); gWords = w; return 990 + int(7 * k); } if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, -1, 0); gWords = "Opening the gate"; last = 1; a.r.atOnce(); return 998; }      // the browser compiles beside the page
+    if (blk < nb || own < nr || !webHere("assets/light/*")) { if (warmLeft() && EM_ASM_INT({ return Module.fetching ? 1 : 0; })) a.r.warmTake(); return share(); }      // nothing to do but to wait for the net: that is the time for programs which can also come later. With a driver that makes them in the thread that draws they would hold up the pictures otherwise
+    static int last = 0; if (!last) {
+        if (warmLeft()) a.r.warmTake(); static double since = 0; const float k = a.r.compiled(); if (askedLeft() > warmMaking() || !since) since = nowSeconds(); const bool wait = nowSeconds() - since < LINGER;      // since: what the first picture needs is there
+        if (askedLeft() > warmMaking() || (k < 1 && wait)) { static char w[60]; snprintf(w, sizeof w, gCan.shares ? "Preparing the light, %d %%" : "Preparing the light", int(100 * k)); gWords = w; if (askedLeft() > warmMaking() || moreBit(c) < 0) return 990 + int(7 * k); return 990 + int(6 * k); }
+        if (wait) if (const int m = moreBit(c); m >= 0 && m < 1000) { gWords = "Opening the gate"; return 997; }      // what stands farther off, if it is here already: put together now it does not hold up the first steps
+        if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, -1, 0); gWords = "Opening the gate"; last = 1; a.r.atOnce(); return 998; }      // the browser compiles beside the page
     if (last == 1) { static int waited = 0; static const double since = nowSeconds(); static bool far = false; if (!far) far = Distant::ready(a.r, a.cam) || nowSeconds() - since > 60; /* these first: only so many files are brought at a time, and things near by have a coarser version until then */ const bool close = a.r.stepNearby(a.cam); if (!far || (!close && ++waited < 400)) return 998; last = 2; tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // what stands round the player comes first of all; the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
     emscripten_set_main_loop(tick, 0, 0); gMore = gCook; gCook = nullptr; return 1000;
 }
 // In front of the door, when all the rest is done: on Windows the programs take their time, and may go on while somebody still types a name. In hundredths; 100: there is nothing to do.
-EMSCRIPTEN_KEEPALIVE int web_ahead() { return gCook && gCan.shares && gCan.parallel ? int(100 * A->r.compiled()) : 100; }
-// Afterwards, while one is walking already: what stands farther from the gate, block by block. 1000: all is there; -1: the next one has not come; below that it is damaged.
-EMSCRIPTEN_KEEPALIVE int web_more() {
-    if (!gMore) return 1000; App& a = *A; Cook& c = *gMore; static const std::vector<int> want = c.lates(); static size_t at = 0; if (at == want.size()) { a.r.arrive(true); gMore = nullptr; return 1000; } const int k = want[at];
-    if (!webHere("cooked/" + c.name(k) + ".blk") || (k == Cook::LETTERS && !webHere("assets/type/*")) || (k == Cook::BIRDS && !webHere("assets/birds/*,assets/dogs/*"))) return -1; if (!webBlock(c, k)) return -5; if (k == Cook::WALKFAR) a.me.whole = true; at++; return int(999 * at / want.size());
+// calm: nobody types or points either: then the parts farther off are put together too. Nothing of it is there any more when the first step is taken.
+EMSCRIPTEN_KEEPALIVE int web_ahead(int calm) { if (!gCook) return 100; Renderer& r = A->r; if (const int k = gCan.shares && gCan.parallel ? int(100 * r.compiled()) : 100; k < 100) return k; if (warmLeft()) { r.warmTake(); return 99; } if (!calm) return moreBit(*gCook, true) ? 99 : 100; const int m = moreBit(*gCook); return m >= 0 && m < 1000 ? 99 : 100; }
+// Afterwards, while one is walking already: what stands farther from the gate, bit by bit. 1000: all is there; -1: the next one has not come; below that it is damaged.
+static int moreBit(Cook& c, bool only) {      // only: is there a bit to do now? nothing is done
+    static const std::vector<int> want = c.lates(); static size_t at = 0; static bool all = false, open = false; static int bit = 0; static Ark b; App& a = *A; if (all) return only ? 0 : 1000; if (at == want.size()) { if (only) return 1; a.r.arrive(true); all = true; return 1000; } const int k = want[at];
+    if (!open) { const bool ready = webHere("cooked/" + c.name(k) + ".blk") && (k != Cook::LETTERS || webHere("assets/type/*")) && (k != Cook::BIRDS || webHere("assets/birds/*,assets/dogs/*")); if (only) return ready; if (!ready) return -1; b = Ark(); b.out = false; bit = 0; open = readFile("cooked/" + c.name(k) + ".blk", b.d); if (!open) return -5; } if (only) return 1;
+    if (c.bits(b, k, bit)) return int(999 * at / want.size()); open = false; const bool good = b.good; b = Ark(); if (!good) { fprintf(stderr, "%s is damaged\n", c.name(k).c_str()); return -5; } if (k == Cook::WALKFAR) a.me.whole = true; at++; return int(999 * at / want.size());
 }
+EMSCRIPTEN_KEEPALIVE int web_more() { if (!gMore) return 1000; const int m = moreBit(*gMore); if (m == 1000) gMore = nullptr, hold::anew(); return m; }
 // The rows of the menu for a page with controls of its own (web/day.js): panel.h says what is in them. No page and no name: what was changed is kept for the next visit.
 EMSCRIPTEN_KEEPALIVE const char* web_panel() { static std::string s; s = panel::rows(); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, float v) { if (*page) panel::press(page, name, v); else panel::save(); }

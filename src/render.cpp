@@ -152,6 +152,7 @@ static void handSome() {
 }
 void needProg(GLuint id) { for (auto& a : gAsked) if (a.id == id && !a.sent) hand(a); }      // whoever asks a program for something cannot wait for its turn
 bool stillMaking(unsigned id) { for (auto& a : gAsked) if (a.id == id) return true; return false; }
+int askedLeft() { return int(gAsked.size()); }
 float Renderer::compiled() {
     handSome(); for (size_t k = 0; k < gAsked.size();) { if (!gAsked[k].sent) { k++; continue; } GLint done = 1; if (gCan.parallel) glGetProgramiv(gAsked[k].id, COMPLETION_STATUS, &done); if (!done) { k++; continue; } told(gAsked[k]); for (GLuint s : gAsked[k].sh) glDetachShader(gAsked[k].id, s), glDeleteShader(s); gAsked.erase(gAsked.begin() + long(k)); if (!gCan.parallel) break; }
     if (gAsked.empty()) { gAskedAll = 0; return 1; } handSome(); return 1 - float(gAsked.size()) / float(std::max(gAskedAll, gAsked.size()) + 1);
@@ -332,7 +333,8 @@ std::vector<int> Renderer::stillWanted() const { std::vector<int> v; bool has[NC
 void Renderer::warmStill(const Camera& cam) {
     if (gCan.shares) return;
     const double t0 = nowSeconds(); int n = 0; glDepthFunc(GL_NEVER); if (squares) squares->any(); else glBindVertexArray(vaoS); const std::vector<int> want = stillWanted(); for (int id : want) { const int c = id / NBAND; if (late && id != (NCLASS - 1) * NBAND) continue; Prog& p = stillProg(c, id % NBAND); const double t1 = nowSeconds(); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); if (load::table) { glFinish(); progDrawn(p.id, nowSeconds() - t1); } n++; if (gWarmTold) { glFinish(); gWarmTold(n, int(want.size())); } load::pump(); } glDepthFunc(GL_LEQUAL); glFinish(); fprintf(stderr, "%d programs for the still world %.1fs\n", n, nowSeconds() - t0);
-    if (late) { warmLater(); glUseProgram(0); }
+    if (web && split) for (auto& c : pStill) for (Prog& p : c) if (p.id) { glDepthFunc(GL_NEVER); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); }      // those that came while the world was put together: a driver does the rest of its work when they first draw, and that is now, behind the loading screen
+    glDepthFunc(GL_LEQUAL); if (late) { if (!warmLeft()) warmLater(); glUseProgram(0); }
 }
 // Draws pieces of the still world, given nearest cell first. Up to 90 m class by class, so that programs change seldom; what can throw pixels away comes last: by then most of what hides it is there. Farther off surfaces a few
 // centimetres apart have the same depth and what is drawn later wins: there one program draws everything in the order it was built.
