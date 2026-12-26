@@ -27,3 +27,7 @@ Works: which people have a beard (s.sure, findBeard), short beards kept in the s
 Does not: the cards of the full beard still look like flat bent bands at its foot and round the chin; 06: the strip before the ears is too even and lighter than the shell, greenish skin under the lip shows where the shell is thin; 09 without beard: lips stay dark because hair hides them; beards of 8 to 13 % hang and cheeks turned away on short beards (29) are untouched.
 Next: the engine's strands rooted where Person::cheek and s.bU say (density: smooth(line + .001, line - .015, z)), colours from o.steps in makeBeard; then the shell only as a dark ground below them and the cards go.
 Where: tools/ownhead/src/beard.cpp; findBeard is called in colour.cpp, beardEdge right after colour() in api.cpp.
+
+## How far away the face was
+
+`lens.js` reads the focal length that a camera wrote into a JPEG (Exif), on the device; nothing of it is kept or sent. `make.js` hands it to the sums (`own_lens`), together with the shortest it can have been. The points of the face hardly tell the distance, and a face thought too near comes out too broad. On heads of known shape: distance off by 41 % (spread) without the focal length, 6 % with it; portraits from 1.3 to 2 m 4.2 % too broad without, 2.3 % with. Many files have lost it on their way through other programs; then 1 m is taken for likely, as it is where the focal length would put the face nearer than 33 cm (a piece cut out).

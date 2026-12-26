@@ -227,3 +227,16 @@ One upon the other, sameness only: hair with eyes .67, with mouth and detail .71
 What viewers named first that gave it away, as it is drawn: hair 8 of 12, eyes 2, beard 1, shape 1. With the right hair: the shape of the face 7 of 12 ("wider"). With the right eyes: hair 10 of 12.
 
 Limits: these twelve are the ones the page was tuned on; the viewers are programs that look at pictures, not people; the whole head has the photograph's own light and pose, so 9.6 is no goal that a drawing can reach in other light.
+
+### Eyes and brows, and what they brought
+
+Where they were lost, measured from the photograph to the campus: brows while the head is made (in the file half as dark as in the photograph, on the logarithmic scale), eyes in the engine (the upper third of the ball nearly black, whites two and a half times too dark). Mended: `colour.cpp` gives each brow and the line of the lashes the darkness that they have in the photograph against the skin round them; `lidsEven()` in `shape.cpp` sets the edges of the lids by the points of the picture; `underLids()` in `src/headmath.cpp` makes the shade of the lid shallower; `src/owneyes.h` lets the roots of the lashes stand close; `shaders/skinlight.glsl` lifts the white most on dark skin and light eyes little, since lifted like the others they stare.
+
+| The twelve, native, same pose, 1.1 m, cloud | Sameness | Mark, four fresh viewers |
+|---|---|---|
+| before (cards as hair) | .533 | 5.4 |
+| eyes and brows, first try: light eyes stared | .563 | +.2 ± .2, dark faces +1.2 and +1.8 |
+| eyes and brows, no stare | .561 | |
+| with the newest page, engine and grown hair | .555 | 6.4; +1.0 ± .2, better for 11 of 12 |
+
+Named first before: hair, 18 of 24. Now: the shape of the face 10, hair 9 of 24. "Wider" is the word for it.
