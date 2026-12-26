@@ -147,6 +147,7 @@ The world is not made in the page: `morningside --cook DIR TIER` writes it down 
     const float* check_state()      0 not begun, 1 on the way, 2 done; seconds gone; seconds in all; the place now, 0 between two; how many places; values in a row; then a row for the whole way and one for each place:
                                     pictures, ms a picture on the average, in the middle, 95 of 100 sooner, 99 of 100 sooner, the longest, share of the lines, work left out (0 to 3, and 4 more with an even 30 a second)
     const char* check_place(int)    0 the whole way, then the places
+    void check_head(file, bytes)    before check_start, a file of an own head (web/check.head): behind the way the camera then stands before twenty people for 30 seconds, of whom none, eight and all wear it; three more places, which are shown and neither sent nor counted for the verdict
     const float* web_numbers()      pictures so far, tier, width and height shown, drawn, share of the lines, work left out, pictures a second it tries to hold, triangles and draws of the last picture with all its shadows, ms the page itself worked
     void web_share(float)           start with this share of the lines; right after web_start
 
