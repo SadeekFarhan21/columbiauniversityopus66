@@ -309,6 +309,7 @@ void plazaEdge(World& w, Rng& g) {
     auto face = [&](float x0, float y0, float x1, float y1, float z0, bool plaza) { const vec2 d{x1 - x0, y1 - y0}; Side q(w, x0, y0, std::atan2(d.y, d.x)); const float l = length(d); mas::Wall W = brick(q, plaza ? PB : RED, 0, l, z0, ZW); W.soldiers(0, l, lat(ZS2), 0, 0, plaza ? mas::shade(PB, .88f) : PLUM); W.build(); q.off(); if (plaza) q.quad(0, l, D, D + .015f, -.012f, M_SASH, LJ); return q; };
     { Side q = face(GX, yT - .02f, GX, YB, 43.4f, false); q.plinth(0, YB - yT, 44.35f, 44.35f, lat(45.02f), 3); }      // over the end of the lane
     face(WX, WS, xE + .02f, WS, 41.f, false);      // west of the lookout, above the court of Wien Hall
+    face(WX, WS + PW, WX, WS, 41.f, false);      // its free end, where the fence begins
     const float yo = BC.y + std::sqrt(ri * ri - (GX - PW - BC.x) * (GX - PW - BC.x)), xo = BC.x - std::sqrt(ri * ri - (WS + PW - BC.y) * (WS + PW - BC.y));
     face(LX, YB + PW, GX - PW, YB + PW, D - .1f, true); face(GX - PW, YB + PW, GX - PW, yo, D - .1f, true); face(xo, WS + PW, WX, WS + PW, D - .1f, true);
     {   Turret a(w, BC, -HP, RB, .01f), b(w, BC, HP, RB, .01f); const float DEG = 180 / PI, a1 = a.len(), be = b.ang(std::atan2(yT - BC.y, GX - BC.x) * DEG);
