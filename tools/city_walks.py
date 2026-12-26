@@ -5,7 +5,7 @@
 
 The survey only knows a point where the kerb is low; tools/cook_*.py made a soft hollow round it. Here every end of a crossing (src/markings_cross.inc) gets the ramp the city builds: the kerb
 flush with the road over its width, a slab that climbs to the pavement in 1.7 m, a flare on either side, a studded mat behind the kerb (src/area_ramps.cpp draws it from ramps.bin).
-Hollows that belong to no crossing stay as they are; medians too. Reads and writes ground.bin (sidewalk, curb, faces of the kerbs); run it on a ground.bin without ramps (it refuses another), tools/paving.py after it.
+Hollows that belong to no crossing stay as they are; medians too. Reads and writes ground.bin, north_ground.bin and south_ground.bin (sidewalk, curb, faces of the kerbs) and moves the patches of mend.bin with them; run it on a ground.bin without ramps (it refuses another), tools/paving.py after it.
 """
 import math, os, re, struct, sys
 import numpy as np, shapely

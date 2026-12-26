@@ -416,7 +416,7 @@ def write(path, R, W=()):
         for p in S:
             c = np.array(p.simplify(.002).exterior.coords)[:-1]
             if len(c) > 250 or len(c) < 3: continue
-            c = c if Polygon(c).exterior.is_ccw else c[::-1]; o = np.round(c[0] * 1000).astype(int); f = [int(beyond(c[i], c[(i + 1) % len(c)])) if S is not F_ else 0 if B.contains(LineString([c[i], c[(i + 1) % len(c)]])) else 1 for i in range(len(c))]
+            c = c if Polygon(c).exterior.is_ccw else c[::-1]; o = np.round(c[0] * 1000).astype(int); f = [int(beyond(c[i], c[(i + 1) % len(c)])) if S is not F_ or B.contains(LineString([c[i], c[(i + 1) % len(c)]])) else 1 for i in range(len(c))]      # where two blocks of a pavement meet, or a ramp and the flags, there is a joint
             out.append(struct.pack("<iiB", *o, len(c)) + b"".join(struct.pack("<hhB", *np.clip(np.round(q * 1000).astype(int) - o, -32767, 32767), e) for q, e in zip(c, f))); n += 1
     for s, P, S in R: put(P, S)
     for P, F, g, S in W:
