@@ -32,7 +32,7 @@ export function readMore(engine) {
 }
 // 'none': it keeps up with everything; 'card': the pixels; 'page': the browser's own work, on the page or behind it, where it hands on to the card; '' it cannot be said. Judged at the slowest place, by the card's clock if there is one, else by whether a quarter of the pixels goes quicker
 export function holdsUp(m) {
-  const w = m?.full.find(r => r.place === m.few.place); if (!w?.pictures) return ''; if (Math.max(...m.full.map(r => r.mean)) <= 18.7) return 'none'; if (w.card !== null && w.card > .6 * w.mean && w.card >= w.page) return 'card'; if (w.card !== null || w.page > .8 * w.mean) return 'page'; return m.few.pictures ? m.few.mean < .85 * w.mean ? 'card' : 'page' : '';
+  const w = m?.full.find(r => r.place === m.few.place), quicker = m?.few.pictures && m.few.mean < .85 * w?.mean; if (!w?.pictures) return ''; if (Math.max(...m.full.map(r => r.mean)) <= 18.7) return 'none'; if (w.card !== null && w.card > .6 * w.mean && w.card >= w.page) return 'card'; if (w.card === null && quicker) return 'card'; /* also where the page seems to work all the time: in some browsers it waits in its calls for the card */ return w.card !== null || w.page > .8 * w.mean || m.few.pictures ? 'page' : '';
 }
 const WHY = { none: 'With every pixel and all detail it keeps up as well.', card: 'What holds this device up is the graphics card: the number of pixels.', page: 'What holds this device up is the browser\u2019s own work, not the graphics card: fewer pixels would not help.' };
 // what of it is sent, beside result()
@@ -69,7 +69,8 @@ async function settle(engine, mine) {
 }
 let calm = null; const loud = () => { calm?.(); calm = null; };
 async function walk(engine) {
-  const mine = ++going; loud(); await settle(engine, mine); if (mine !== going) return; box.hidden = true; strip.hidden = false; engine._on_keys?.(0); engine._check_clear?.(); engine._check_start(); let away = false; const seen = () => { if (document.hidden) away = true; else if (away && mine === going) { away = false; walk(engine); } }; document.addEventListener('visibilitychange', seen);      // nothing is drawn behind other windows: from the beginning again
+  const mine = ++going; loud(); let away = document.hidden; const seen = () => { if (document.hidden) away = true; else if (away && mine === going) { away = false; document.removeEventListener('visibilitychange', seen); walk(engine); } }; document.addEventListener('visibilitychange', seen);      // nothing is drawn behind other windows: from the beginning again
+  await settle(engine, mine); if (mine !== going || away) return; box.hidden = true; strip.hidden = false; engine._on_keys?.(0); engine._check_clear?.(); engine._check_start();
   const over = () => { clearInterval(id); document.removeEventListener('visibilitychange', seen); }, id = setInterval(() => { if (mine !== going) return over(); const r = read(engine); if (r.state === 2) { clearInterval(id); second(engine, mine).then(m => { over(); if (mine === going) { loud(); tell(engine, r, m); } }); return; } sName.textContent = r.place ? engine.UTF8ToString(engine._check_place(r.place)) : 'On the way'; sTime.textContent = `${Math.floor(r.t)} of ${Math.round(r.all)} s`; strip.style.setProperty('--at', r.t / r.all); }, 250);
 }
 words.textContent = 'The campus is drawn on your own device. A walk of about 40 seconds past four busy places shows whether it keeps up. Please leave this window in front.'; row.append(link()); small.textContent = 'Nothing is sent unless you press a button at the end.';
