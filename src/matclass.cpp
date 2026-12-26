@@ -73,8 +73,8 @@ static const std::vector<Share>& shares(bool thing) {
         {{M_COPPER, M_COPPERDARK, M_BRONZE, M_VERDIGRIS, M_IRON, M_ALU, M_SASH}, false, false}, {{M_PAINT}, false, false}, {{}, false, false} /* all others: what is flat */, {{M_GLASS, M_LITROOM, M_CURTAINWALL}, false, false}}, {
         {{M_BRICK_HALL, M_BRICK_RED, M_BRICK_BUFF, M_BRICK_CHAPEL, M_BRICK_PALE, M_BRICK_PRESSED, M_SLATE, M_LIMESTONE, M_TERRACOTTA, M_PALESTONE, M_JURA, M_MARBLE, M_GRANITE, M_PINKGRANITE, M_GRANITE_PALE, M_CONCRETE, M_STONEWALL, M_ROOFTAR, M_CATHSTONE}, false, false},
         {{M_ALMASTONE, M_SUNDIAL}, false, false}, {{M_FOUNT, M_BARK_SMOOTH, M_LITTER, M_MULCH, M_SOIL, M_HEDGE, M_BURLAP, M_PLASTIC}, false, false}, {{M_IRON, M_ALU, M_SASH, M_BRONZE, M_COPPER, M_VERDIGRIS, M_COPPERDARK, M_CHROME}, false, false}, {{M_PAINT}, false, false}, {{M_WOOD, M_FABRIC, M_FROST}, false, false}, {{}, false, false}, {{M_GLASS}, false, false},
-        // pieces cut out of shells; in one program of 22 materials they took 27 to 80 seconds
-        {{M_HERRINGBONE, M_DECKBRICK, M_ASPHBLOCK}, false, false}, {{M_SIDEWALK, M_SLAB, M_BLUESTONE}, false, false}, {{M_STEP, M_STEPPINK, M_KERB, M_ASHLAR, M_PRECAST}, false, false}, {{M_BRICK_MIXED, M_BRICK_WING, M_SCHIST, M_ECBRICK, M_QUARRY}, false, false}, {{M_CITYWALL, M_LITROOM}, false, false}, {{M_CITYROOF, M_ROOFPALE, M_LAWN, M_GRAVEL}, false, false}}}; return S[thing];
+        {{M_HERRINGBONE, M_SIDEWALK, M_SLAB, M_DECKBRICK, M_ASPHBLOCK, M_LAWN, M_GRAVEL}, false, false}, {{M_BLUESTONE, M_STEP, M_STEPPINK, M_KERB, M_PRECAST, M_ROOFPALE, M_ASHLAR, M_LITROOM, M_CITYROOF}, false, false},
+        {{M_BRICK_MIXED, M_BRICK_WING, M_SCHIST, M_ECBRICK, M_QUARRY, M_CITYWALL}, false, false} /* these three: pieces cut out of shells */}}; return S[thing];
 }
 const int kCreepShare = 11;
 static Set shareMats(bool thing, int g) { const auto& S = shares(thing); Set s; if (!S[size_t(g)].mats.empty()) { for (int m : S[size_t(g)].mats) s.set(size_t(m)); return s; } for (int m : kindList(thing ? 0 : 4)) s.set(size_t(m)); for (auto& o : S) for (int m : o.mats) s.reset(size_t(m)); return s; }
