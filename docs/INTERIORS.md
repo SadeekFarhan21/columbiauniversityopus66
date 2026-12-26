@@ -195,6 +195,10 @@ Whatever stands about more than once is a *thing*: `int id = k.thing("my_stool",
 
 A cooked world (`src/cook.cpp`, docs/ONLINE.md) has no meshes to look at, so `inside::ark` writes down what `inside::open` found out from them: the plans, which triangles of the sheet of clear glass are panes in doors, and the panes of windows that show the true room. It takes the place of `inside::open`; the pieces cut out of the shells (`in_NAME_plug`, `_dark`, `_leaf0a` ...) are models like others, and their copies stay in the first block, for doors have to swing. The packs are the set `inside` of `world.json`; the engine asks for one with `needInside`, web/loader.js brings it and hands it to `on_inside`. A browser holds one building at a time. Tier 0 leaves out four rounds of light, tier 1 two (`gLighter`), tier 2 none.
 
+Shadow maps that are kept from picture to picture (`src/sunmaps.cpp`) hold the rooms in the tiles of their first three, beside the shells: a building's tiles are drawn anew when it has come, when somebody goes in or out, and where a door swings (`InsideArt::begin`, `spoil`). What was cut out of a shell for its door may be made of anything a wall or a pavement is made of, more than kit parts are: such pieces are a sort of their own (`stuffOf` in `src/matclass.cpp`, 4) with a program that knows it all.
+
+`NODE_PATH=$(npm root -g) node web/test/two.mjs DIR OUT --tiers 00 --houses ten` walks into ten houses by their doors, along ways of `tests/walks.txt`, takes three pictures of each and says what lies on the card and in the page.
+
 Nobody arrives in a room: who left in one comes back before its nearest door (`inside::doorstep`, in `on_spawn`, `on_wake` and `on_away` of `src/online.cpp`), and everybody sees their character walk away from there.
 
 **What rooms cost.** `INCOST=1` prints, for every picture, triangles, draws and pixels of the rooms (`rooms` from within, `abroad` through windows and doors), of the panes before true rooms and of clear glass within; `INDBG=1` names the windows and says which room costs what. At 960 by 540, cooked world, thousands of triangles / draws / thousands of pixels:
