@@ -39,6 +39,11 @@ def lining(S,panels,depth):
     o=[]
     for p in panels: n0=S.nrm0(p.q); m0=np.abs(p.q[:,1])<1e-9; n0[m0,0]=0; n0=nm(n0); X=S.ev(p.q)-n0*depth(p.X)[:,None]; X[m0,0]=0; k=(np.abs(p.X[p.T][:,:,1]-.40)<1.52).all(1)&(p.X[p.T][:,:,2]>.27).all(1); o.append((PLASTIC if p.name[:4]=='door' else LINER,(X,-n0,p.T[k][:,::-1])))
     return o
+def seals(S,c,names=('belt','dlo','pilB'),depth=.0165,r=.0095):
+    """black rubber along the window openings and between the doors: covers the turned edges seen from inside"""
+    o=[]
+    for n in names: P,T_,N,B_=c[n].frame(np.linspace(.01,c[n].len-.01,max(20,int(c[n].len/.02)))); o.append((BLACK,tube(P-N*depth,r,10,up=(1,0,0))))
+    return o
 def plate_us(c,normal,up=(0,0,1),frame=True):
     """number plate 12 x 6 inches with embossed rim, four holes and screws; its letters come later"""
     w,h=.3048,.1524; n=nm(A(normal,float)); u=nm(A(up,float)-(A(up,float)@n)*n); r=np.cross(u,n); g=sbox(-w/2,-h/2,w/2,h/2).buffer(-.010).buffer(.010,12); b=g.boundary; f=lambda p:A(c)+p[:,:1]*r+p[:,1:]*u+n*(.0011*np.exp(-((shapely.distance(shapely.points(p),b)-.0065)/.0018)**4))[:,None]; extra=np.concatenate([ringpts(np.asarray(g.buffer(-d).exterior.coords),.004)[0] for d in (.0035,.005,.0065,.008,.0095)]); G,T,off,O=region(g.buffer(-.0004),.012,.004,extra); X,N,_,_=frame_of(f,G); N*=np.sign((N@n).sum()); o=[(PLATE,wind(X,N,T))]
@@ -48,4 +53,4 @@ def plate_us(c,normal,up=(0,0,1),frame=True):
     return o
 def fin(S,y0,L=.185,h=.052,w=.062):
     """aerial on the roof"""
-    t=np.linspace(0,1,40); y=y0+L*t; z=S.ev(S.find(np.stack([0*y,y,np.full(40,1.4)],1),(0,1)))[:,2]; H=h*np.interp(t,[0,1],[0,1])**1.25/.80*np.where(t>.74,np.sqrt(np.maximum(1-((t-.74)/.26)**2.2,0)),1)+.002; B=w*np.minimum(1,(t/.55+1e-3))**.62*np.sqrt(np.maximum(1-(np.maximum(t-.55,0)/.47)**2,0)); a=np.linspace(0,np.pi,24); W=np.stack([np.stack([.5*b*sq(np.cos(a),.9)*(1-.55*np.sin(a)**2),np.full(24,yy)+.0*a,zz-.004+hh*np.sin(a)**1.3],1) for b,yy,zz,hh in zip(B,y,z,H)]); return DARK if 0 else BODY,closed(W,[0,y0+L/2,z.mean()])
+    t=np.linspace(0,1,40); y=y0+L*t; z=S.ev(S.find(np.stack([0*y,y,np.full(40,1.4)],1),(0,1)))[:,2]; H=h*np.interp(t,[0,1],[0,1])**1.25/.80*np.where(t>.74,np.sqrt(np.maximum(1-(np.maximum(t-.74,0)/.26)**2.2,0)),1)+.002; B=w*np.minimum(1,(t/.55+1e-3))**.62*np.sqrt(np.maximum(1-(np.maximum(t-.55,0)/.47)**2,0)); a=np.linspace(0,np.pi,24); W=np.stack([np.stack([.5*b*sq(np.cos(a),.9)*(1-.55*np.sin(a)**2),np.full(24,yy)+.0*a,zz-.004+hh*np.sin(a)**1.3],1) for b,yy,zz,hh in zip(B,y,z,H)]); return DARK if 0 else BODY,closed(W,[0,y0+L/2,z.mean()])

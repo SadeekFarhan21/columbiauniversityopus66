@@ -29,7 +29,7 @@ def cabin(d=SEDAN,wheel=True):
         for sg in (-1,1): O.append((PLASTIC,tube(np.stack([c-n*.075+sg*e1*k+e2*.0 for k in (.04,.10,.15)]),A([.009,.008,.0095]),10)))
     O+=[(PLASTIC,rbox([0,-.10,d['floor']+.165],[.215,1.02,.30],.16,14,36)),(FABRIC,rbox([0,.24,d['floor']+.345],[.185,.32,.085],.3)),(BLACK,rbox([0,-.33,d['floor']+.335],[.13,.17,.03],.3)),(STEEL,tube(A([[0,-.31,d['floor']+.33],[0,-.305,d['floor']+.42]]),.008,10)),(BLACK,rbox([0,-.302,d['floor']+.435],[.045,.055,.065],.7))]
     y0,y1,zz=d['shelf']; O.append((FABRIC,rbox([0,.5*(y0+y1),zz-.03],[2*H*.92,y1-y0+.10,.05],.12,8,40)))
-    F=d['floor']; ys_=np.linspace(-1.05,1.62,40); xs=np.linspace(-H,H,41); Gx,Gy=np.meshgrid(xs,ys_,indexing='ij'); Gz=F+.12*np.exp(-(Gx/.11)**4)+.22*np.clip((-.72-Gy)/.33,0,1)**1.5*1.6+.10*np.clip((Gy-.72)/.10,0,1); G=np.stack([Gx,Gy,Gz],-1); N=gnorm(G); N*=np.sign(N[...,2].mean()); O.append((PLASTIC,wind(G,N,tri(41,40)))); return P,O
+    F=d['floor']; ys_=np.linspace(-1.05,1.62,40); xs=np.linspace(-H-.13,H+.13,41); Gx,Gy=np.meshgrid(xs,ys_,indexing='ij'); Gz=F+.12*np.exp(-(Gx/.11)**4)+.22*np.clip((-.72-Gy)/.33,0,1)**1.5*1.6+.10*np.clip((Gy-.72)/.10,0,1); G=np.stack([Gx,Gy,Gz],-1); N=gnorm(G); N*=np.sign(N[...,2].mean()); O.append((PLASTIC,wind(G,N,tri(41,40)))); return P,O
 def under(d=SEDAN):
     """dark floor with tunnel, tray under the engine, exhaust pipe with silencer, axle parts"""
     P=[];O=[]; F,B=d['front'],d['back']; H=d['half']
