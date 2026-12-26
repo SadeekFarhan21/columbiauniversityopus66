@@ -6,7 +6,7 @@ using namespace inside; using namespace halls_in;
 namespace {
 const float F = 49.55f, C1 = 52.72f, F2 = 53.05f, C2 = 58.05f, X0 = 248.20f, X1 = 265.62f, LY0 = -20.05f, LY1 = -13.55f, UY0 = -19.02f, UY1 = -13.58f;      // lobby floor and ceiling, lounge floor and ceiling; walls
 const float HX0 = 266.20f, HX1 = 271.80f, HY0 = -19.60f, HY1 = -13.60f, HC = 55.75f;                          // the landing in the tower
-const float WX0 = 241.90f, WX1 = 247.95f, WY0 = -19.62f, WY1 = -17.40f, WC = F + 2.70f;      // the way in from the plaza
+const float WX0 = 241.90f, WX1 = 247.95f, WY0 = -19.62f, WY1 = -17.22f, WC = F + 2.70f;      // the way in from the plaza
 const float NX[3] = {262.70f, 256.94f, 251.18f}, SXL[3] = {253.40f, 258.20f, 263.40f}, SXU[3] = {252.20f, 257.80f, 263.40f};      // windows: court, lane below, lane above
 const Look GREEN = look::PAINTW.tint({44, 74, 68}).args(44, 0), WH = look::WHITE.tint({232, 230, 224}).args(12, 0), WINE = look::WHITE.tint({68, 28, 42}).args(12, 0), DGREEN = look::WHITE.tint({34, 52, 52}).args(12, 0), GREYD = look::PAINTW.tint({96, 100, 108}).args(20, 0), BLK = look::PAINTW.tint({26, 26, 28}).args(20, 0), WALN = look::WALNUT.tint({110, 70, 44}).args(40, 0), BLOND = look::MAPLE.tint({206, 158, 92}).args(56, 0), DARKW = look::MAHOGANY.tint({62, 28, 26}).args(72, 0);
 // ---- furniture of the lounge ----------------------------------------------------------------------------------------------------------------------------------
