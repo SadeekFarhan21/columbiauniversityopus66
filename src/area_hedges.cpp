@@ -79,7 +79,7 @@ static void lengthDrum(Mesh& m, const Piece& make) {
 struct Drum { vec2 c; float r, h; }; static std::vector<Drum> gDrum;
 void hedgeDrum(vec2 c, float r, float h) { gDrum.push_back({c, r, h}); }
 static void lengthRound(Mesh& m, float wd, const Piece& make) {
-    Mesh s; make(s, wd); const float hw = wd / 2 - .045f, rc = .12f, back = .15f, across = 2 * (hw - rc), arc = rc * PI / 2, U = 2 * back + 2 * arc + across;
+    Mesh s; make(s, wd); const float hw = wd / 2 - .045f, rc = .27f, back = .15f, across = 2 * (hw - rc), arc = rc * PI / 2, U = 2 * back + 2 * arc + across;
     auto lead = [&](float u, float depth, vec2& p, float& turn) {      // turn: how far the side has turned from its first direction, along the row outwards
         const float a0 = back, a1 = a0 + arc, a2 = a1 + across, a3 = a2 + arc; vec2 q; if (u < a0) q = {u - a0 - rc, -hw}, turn = 0; else if (u < a1) turn = (u - a0) / rc, q = {-rc + rc * std::sin(turn), -hw + rc - rc * std::cos(turn)}; else if (u < a2) q = {0, -hw + rc + u - a1}, turn = PI / 2; else if (u < a3) { const float t = (u - a2) / rc; turn = PI / 2 + t; q = {-rc + rc * std::cos(t), hw - rc + rc * std::sin(t)}; } else q = {-rc - (u - a3), hw}, turn = PI;
         p = q + vec2{-std::sin(turn), std::cos(turn)} * depth; };

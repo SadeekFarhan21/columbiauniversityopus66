@@ -3,6 +3,7 @@
 #include <sstream>
 #include <thread>
 // Entry point: window, input, walking, HUD, and the headless --shots / --bake tools.
+#include "tree_walls.h"
 #include "bake.h"
 #include "bench.h"
 #include "crash.h"
@@ -67,7 +68,7 @@ static void buildAll(World& w, float cityRadius) {
     double t = nowSeconds(); w.cityRadius = cityRadius; const struct { const char* words /* for the picture that is shown meanwhile, and for the table of times (load.h) */; std::function<void()> f; } steps[] = {
         {"Reading the maps", [&] { if (!loadWorld(w)) exit(1); }}, {"Cutting windows and doors", [&] { buildKit(w); shrubNames(w); }}, {"Fetching statues and lanterns", [&] { loadModels(w); signModels(w); }}, {"Laying the ground", [&] { buildGround(w); footprints(w); }},
         {"Raising the halls", [&] { buildCampus(w); }}, {"Paving the streets", [&] { buildStreets(w); }}, {"Raising the city", [&] { buildCity(w); }}, {"Drawing the horizon", [&] { buildHorizon(w); }}, {"Setting out lamps and benches", [&] { buildProps(w); }},
-        {"Planting trees", [&] { buildTrees(w); }}, {"Planting beds and courts", [&] { upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); }}, {"Closing gaps and roofs", [&] { assignRooms(w); if (!gNoCaps) { if (!gNoLids) addCaps(w); addFloors(w); } }}, {"Sweeping leaves into corners", [&] { if (!gNoPush) { pushAside(w); leanThings(w); if (!gNoPush) benchBoards(w); } md::renew(w); hangPapers(w); buildBorders(w); }}, {"Cutting joints in the stone", [&] { jointStyle(w.st); longStones(w.st); }}, {"Laying one thing on another", [&] { roundPlants(w); takeTints(w); settle(w); }}};
+        {"Planting trees", [&] { buildTrees(w); }}, {"Planting beds and courts", [&] { upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); keepOffWalls(w); }}, {"Closing gaps and roofs", [&] { assignRooms(w); if (!gNoCaps) { if (!gNoLids) addCaps(w); addFloors(w); } }}, {"Sweeping leaves into corners", [&] { if (!gNoPush) { pushAside(w); leanThings(w); if (!gNoPush) benchBoards(w); } md::renew(w); hangPapers(w); buildBorders(w); }}, {"Cutting joints in the stone", [&] { jointStyle(w.st); longStones(w.st); }}, {"Laying one thing on another", [&] { roundPlants(w); takeTints(w); settle(w); }}};
     for (auto& s : steps) { load::Step now(s.words); s.f(); madeBy(w, s.words); } if (!gStage.empty()) stage(w); giveBack(); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t);
 }
 static float gDay = -1;      // --day MMDD: the day of the year that the plants show, whatever the light

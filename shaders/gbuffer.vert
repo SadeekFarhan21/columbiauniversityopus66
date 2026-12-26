@@ -65,6 +65,9 @@ float capLeft(vec2 q, float t) {
     float w = smoothstep(0., .072, t), a = vnoise(q * 1.45), b = vnoise(q * 3.3 + 7.), c = vnoise(q * 7.9 + 3.), old = 1. - sat(SNOWFALL * 2.);
     return t + mix(.055 * (b - .5) + .030 * (c - .5), .150 * (a - .5) + .050 * (b - .5) + .014 * (c - .5), w) - .10 * smoothstep(.60, .82, vnoise(q * 1.15 + 23.) + .16 * (b - .5) + .07 * (c - .5)) - old * (.012 + .075 * smoothstep(.40, .74, vnoise(q * 1.9 + 3.) * .7 + .3 * c)) - .12 * smoothstep(.10, .045, uFall.w); }
 #endif
+#ifdef INST
+#include "bent.glsl"
+#endif
 void main() {
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1., lens = -1.; bool gone = false;
 #ifdef SPRIG
@@ -92,7 +95,7 @@ void main() {
   #if KIND == 2
         if (uv.y > 8e6) { vec3 e = uCam.xyz - iP.xyz; turnSpray(sprayCorner(mat, uv), p, uv, spray, vec3(e.x * c + e.y * s, e.y * c - e.x * s, e.z), iS.z, close, n); }
   #endif
-        bool leans = iS.x > 1.5; p *= vec3(vec2(leans ? 1. : 1. + iS.x), 1. + iS.y) * iS.z; if (leans) p.x += (iS.x - 2.) * p.z * max(.3, 1. - p.z * .03); L = p;      // a tree by the river leans along its own x (area_cherrywalk.cpp)
+        bool leans = iS.x > 1.5; p *= vec3(vec2(leans ? 1. : 1. + iS.x), iS.y < -1.5 ? 1. : 1. + iS.y) * iS.z; if (leans) p.x += (iS.x - 2.) * p.z * max(.3, 1. - p.z * .03); L = p;      // a tree by the river leans along its own x (area_cherrywalk.cpp)
         #if KIND == 2
         float wy = CE.y;
 #else
@@ -101,6 +104,9 @@ void main() {
         if (uKind == 1 && aE.x > .998) { float k = floor(aE.y * 255. + .5) - 128.; wy = 0.; if (k != 0.) { vec3 q = iP.xyz + vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) - uCam.xyz; p -= n * k * (.045 / 127.) * iS.z * smoothstep(5., 8., length(q)); } }      // near trunks (src/trunk.h): the plates of the bark sink back into the trunk before the coarser mesh takes over, while the parallax of the sheet takes their place
         float wind = wy * (.018 + .05 * wy) * SWAY; vec3 w0 = iP.xyz + p * .35; p.xy += wind * vec2(sin(WINDT * 1.3 + w0.x + iS.w * 40.) + .5 * sin(WINDT * 2.9 + w0.y * 1.7), cos(WINDT * 1.1 + w0.y + iS.w * 17.)) * min(1., p.z * .12); }
     p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
+  #if KIND == 1 || KIND == 2
+    if (iS.y < -1.5) p.xy = bent(p.xy, iS.y);
+  #endif
   #if KIND == 1
     if (iE.z > 0. && p.z < 1.2) p.z += dot(p.xy, floor(iE.zw * 255. - 127.5) / 100.) * (1. - smoothstep(.05, 1.2, p.z));      // the roots of a tree on a slope lie on the slope (putTree)
   #endif

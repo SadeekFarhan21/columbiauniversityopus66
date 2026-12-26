@@ -160,3 +160,8 @@ Photographs (Flickr, looked at only, none is in the repository):
 - a street in Brooklyn: https://live.staticflickr.com/3357/3209185705_2c70c5ab8f.jpg
 - College Walk at night: https://live.staticflickr.com/416/31444458530_e17c4c8b84.jpg
 - a park under lamps: https://live.staticflickr.com/7434/10880614716_c9e944719c.jpg
+
+## Trees and walls, corners of hedges
+
+- `src/tree_walls.cpp` counts at every start which trees reach into a house (outline of the survey; where that is larger than what is built, the walls that are drawn) and gives them one or two planes. `bent()` in `shaders/bent.glsl` lets limbs, twigs, leaves and strings of lamps come to rest softly before them, so that nothing is cut off or hangs free. `TREEWALLS=1` lists them, `NOTREEWALLS=1` leaves all as it was. 351 of 5902 trees reached into a house, 5 still do; two stood entirely inside one and are left out.
+- A corner of a hedge that the survey cut off by up to a metre is square again (`squared()` in `trees.cpp`); the end of a row is rounded by 27 cm.

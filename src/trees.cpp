@@ -252,7 +252,14 @@ void coniferProtos(World& w);      // area_conifers.cpp
 // ---- hedges, ivy beds and lawn blades -------------------------------------------------
 // Clipped yew: a rounded, slightly uneven body carrying the shoot texture; the sprays that cover it come from area_shrubs.cpp, metre by metre.
 void hedgeRow(vec2 a, vec2 d, float L, float wd, float h, int ends); void hedgeDrum(vec2 c, float r, float h); bool thinHedge(float x, float y);
-static void hedge(World& w, const std::vector<vec2>& p, float wd, float h) {
+// The survey has cut many a corner of a hedge off by less than the hedge is wide; the kerb below goes round it square. Such a corner is made whole, longer cuts are real
+static std::vector<vec2> squared(std::vector<vec2> p) {
+    for (size_t k = 1; k + 2 < p.size(); k++) { const vec2 a = p[k] - p[k - 1], b = p[k + 1] - p[k], c = p[k + 2] - p[k + 1]; if (length(b) > 1.f || length(b) < .05f || length(a) < 1.2f || length(c) < 1.2f) continue; const vec2 u = normalize(a), v = normalize(b), t = normalize(c); auto turn = [](vec2 q, vec2 r) { return std::atan2(q.x * r.y - q.y * r.x, dot(q, r)); }; const float t1 = turn(u, v), t2 = turn(v, t);
+        if (t1 * t2 <= 0 || std::fabs(std::fabs(t1 + t2) - PI / 2) > .35f || std::min(std::fabs(t1), std::fabs(t2)) < .26f) continue; const vec2 d = p[k + 1] - p[k]; const float s = (d.x * t.y - d.y * t.x) / (u.x * t.y - u.y * t.x); p[k] = p[k] + u * s; p.erase(p.begin() + long(k) + 1); }
+    return p;
+}
+static void hedge(World& w, const std::vector<vec2>& surveyed, float wd, float h) {
+    const std::vector<vec2> p = squared(surveyed);
     auto& m = w.st; m.frame({0, 0, 0}); m.tint = {172, 172, 158}; const float hw = wd / 2 - std::min(.19f, wd * .22f), H = h - .23f; bool ring = length(p.front() - p.back()) < .05f;
     auto lump = [&](vec2 q, float z) { return .022f * std::sin(q.x * 2.3f + q.y * 2.9f + z * 3) + .016f * std::sin(q.x * 5.7f - q.y * 6.3f + z * 7.1f) + .010f * std::sin(q.x * 11.f + q.y * 12.7f - z * 9); };
     const vec2 mid = (p.front() + p.back()) * .5f; const float lo = thinHedge(mid.x, mid.y) ? .62f * H : 0;      // of a thin hedge only the crown is closed
