@@ -170,8 +170,16 @@ static void stringer(MeshBuilder& b, float xa, float xc, const std::vector<vec2>
 void landingSlabs(const World& w, const std::function<void(float, float, float, float)>& f) {
     for (auto& s : w.stairR) { const float d = bondOf(s.r[0], s.r[1]).deep - .025f; if (d < .05f) continue; if (s.d == 'N') f(s.r[0], s.r[3], s.r[2], s.r[3] + d); else if (s.d == 'S') f(s.r[0], s.r[1] - d, s.r[2], s.r[1]); else if (s.d == 'E') f(s.r[2], s.r[1], s.r[2] + d, s.r[3]); else f(s.r[0] - d, s.r[1], s.r[0], s.r[3]); }
     f(-20.8f, -56.495f, 20.2f, -54.345f); f(-20.8f, -50.264f, 20.2f, -48.45f);
-    f(-105.3f, 70.0f, -99.12f, 71.05f);      // the three steps to Havemeyer's west door (area_mathcourt.cpp): strips of the plan lay on the treads, and their bed ran down past the end of the lowest one like a ramp (the owner's flag b12)
     for (auto& s : w.stairR) if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .3f && s.r[2] - s.r[0] > 40) { f(s.r[0], s.r[3], s.r[2], s.r[3] + 1.002f); f(s.r[0] - 2.4f, -120.50f, s.r[0], s.r[3] + 1.002f); f(s.r[2], -120.50f, s.r[2] + 2.4f, s.r[3] + 1.002f); } else if (s.d == 'N' && std::fabs(s.r[1] + 87.9f) < .1f && s.r[2] - s.r[0] > 60) f(s.r[0], -88.92f, s.r[2], -87.90f);
+}
+// Flights that an area file builds stone by stone, where the plan drew flush strips on the treads: a strip ends at the lowest riser. Laid as planned, its bed ran down past the end of the lowest step like a ramp
+// and pale slabs lay on the treads (the steps to Havemeyer's west door, area_mathcourt.cpp)
+void stripsOffSteps(World& w) {
+    static const float R[][4] = {{-105.32f, 69.99f, -99.10f, 71.05f}}; int out = 0, cut = 0; Json* E = nullptr; for (auto& q : w.feat.o) if (q.first == "edging") E = &q.second; if (!E) return;
+    for (auto& q : E->a) { Json *k = nullptr, *p = nullptr; for (auto& m : q.o) { if (m.first == "k") k = &m.second; if (m.first == "p") p = &m.second; } if (!k || !p || (k->s != "strip" && k->s != "slab") || p->a.size() != 4) continue; const float t = q["w"].f() / 2;
+        for (auto& r : R) { double v[4]; for (int i = 0; i < 4; i++) v[i] = p->a[size_t(i)].n; const int ax = std::fabs(v[2] - v[0]) > std::fabs(v[3] - v[1]) ? 0 : 1; const double side = (v[1 - ax] + v[3 - ax]) / 2, a = std::min(v[ax], v[ax + 2]), e = std::max(v[ax], v[ax + 2]); if (side + t < r[1 - ax] + .02f || side - t > r[3 - ax] - .02f || e < r[ax] + .02f || a > r[ax + 2] - .02f) continue;
+            const double low = r[ax] - a, high = e - r[ax + 2]; if (std::max(low, high) < .20) { k->s = "none"; out++; break; } if (low >= high) { p->a[size_t(ax)].n = a; p->a[size_t(ax + 2)].n = r[ax]; } else { p->a[size_t(ax)].n = r[ax + 2]; p->a[size_t(ax + 2)].n = e; } cut++; } }
+    fprintf(stderr, "strips of the plan on built steps: %d left out, %d ended at the riser\n", out, cut);
 }
 void stepSlabs(World& w) {
     MeshBuilder& b = w.st; const float XA = -20.8f, XB = 20.2f; auto level = [](float z) { return [z](float, float) { return z; }; };

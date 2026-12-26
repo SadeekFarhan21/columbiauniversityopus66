@@ -118,10 +118,11 @@ void MeshBuilder::sweep(const std::vector<vec2>& P, bool closed, const std::vect
             i.insert(i.end(), {i0, i1, i2, i0, i2, i3}); pl += dl;
         }
     }
-    if (!closed) for (int e = 0; e < 2; e++) {       // end caps
-        int k = e ? n - 1 : 0; std::vector<vec3> c; for (auto& f : pr) c.push_back({P[k].x + mit[k].x * f.o, P[k].y + mit[k].y * f.o, z + f.z});
-        c.push_back({P[k].x, P[k].y, z + pr.back().z}); c.push_back({P[k].x, P[k].y, z + pr.front().z}); if (!e) std::reverse(c.begin(), c.end()); poly(c, m);
-    }
+    if (!closed) {       // the two ends. They were turned inwards until 26 December, so that every ledge, coping and string course that stops in the open was a hollow shell, seen into from its end
+        float lo = 1e9f, hi = -1e9f, in = 0; for (auto& f : pr) { in = std::min(in, f.o); if (f.o < -.02f) { lo = std::min(lo, f.z); hi = std::max(hi, f.z); } } const bool round = hi - lo > .03f;      // a coping that goes round its wall has the whole outline; of a ledge that only runs back into the wall just what stands before the wall
+        std::vector<vec2> c; for (auto& f : pr) c.push_back({f.o, f.z}); const float back = round ? in : 0; if (round || in == 0) c.push_back({back, pr.back().z}); c.push_back({back, pr.front().z});
+        if (!round && in < 0) { std::vector<vec2> o; for (size_t q = 0; q < c.size(); q++) { const vec2 a = c[q], b = c[(q + 1) % c.size()]; if (a.x >= 0) o.push_back(a); if ((a.x > 0 && b.x < 0) || (a.x < 0 && b.x > 0)) o.push_back(a + (b - a) * (a.x / (a.x - b.x))); } c.swap(o); }
+        for (int e = 0; e < 2 && c.size() > 2; e++) { const int k = e ? n - 1 : 0; std::vector<vec3> q; for (auto& f : c) q.push_back({P[k].x + mit[k].x * f.x, P[k].y + mit[k].y * f.x, z + f.y}); if (e) std::reverse(q.begin(), q.end()); poly(q, m); } }
 }
 void MeshBuilder::poly(const std::vector<vec3>& p0, Mat m) {
     std::vector<vec3> p; for (auto& q : p0) if (p.empty() || length(q - p.back()) > 1e-4f) p.push_back(q);
