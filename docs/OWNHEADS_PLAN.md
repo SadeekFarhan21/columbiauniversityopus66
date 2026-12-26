@@ -263,6 +263,8 @@ Eyes and brows, the neck, grown hair with the photograph's own light and dark, a
 
 So the step from cards to strands brought the mark, and it is online already; the rows further up that say "before" mean the cards. Against the second try "wider" is said a little more (.75 to 1.00 ± .12), and the shape of the face is named first 12 times instead of 7.
 
+Asked the other way, the photograph with both versions beside it and one to be chosen (sides mixed, four other viewers), **44 of 48 choices fall on the third try**: all four for ten of the people, two against two for s02 and s04. What decides: darker brows and eyes, skin and black hair without the blue. So it is the better picture, but not yet so much nearer that a viewer who sees one alone gives it more marks. Faults named in the chosen ones: face too wide; brows too dark on s01, s02 and s10, with a grey patch on s02; the hairline cut hard under the scarf and on s07.
+
 - From behind at 3.2 m, eight people, three ready styles and four kinds of clothes: no bare crown, neck or ear any more; online shows them on four of six people with hair.
 - Five heads at once cost what they cost online: longest frame 1.35 s in software drawing (1.33), 14.1 MB (14.1).
 - Not right yet: a ready long style on a red-haired person is a third brighter and redder (red to green 2.9) than that person's own grown hair (2.3) at the same tone of hair; it looks dyed.
