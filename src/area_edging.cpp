@@ -5,6 +5,7 @@
 // Nothing is laid on top of anything: edgingGround() cuts every footprint out of the ground first and keeps the pieces as the surface "edging", for heights only.
 #include <array>
 #include "campus.h"
+#include "stoneends.h"
 #include <unordered_map>
 namespace {
 using Poly = std::vector<vec2>;
@@ -103,6 +104,7 @@ struct Work {
             float tn = std::tan(std::fabs(th) / 2), r = std::min(R, .45f * std::min(length(q - a), length(e - q)) / tn), tl = r * tn; vec2 T0 = q - u * tl, T1 = q + v * tl, iu{-u.y, u.x}, iv{-v.y, v.x}; int turn = th > 0 ? 1 : -1; vec2 c = turn > 0 ? T0 + iu * r : T0 - iu * r; vec2 m = (iu + iv) * (1 / (1 + dot(iu, iv)));
             if (k) sides.push_back({last, T0}); else if (closed) sides.push_back({T0, T0}); float s0 = N.empty() ? 0 : s + length(T0 - N.back().p); int sg = std::max(3, int(std::fabs(th) / .26f)); if (k < n) for (int j = 0; j <= sg; j++) { float f = th * j / sg, cs = std::cos(f), sn = std::sin(f); vec2 in{iu.x * cs - iu.y * sn, iu.x * sn + iu.y * cs}; vec2 p = turn > 0 ? c - in * r : c + in * r; push({p, in, c, q, m, r, turn, 0}); } else { push({T0, iu, c, q, m, r, turn, 0}); } if (k < n) corner.push_back({s0, s}); last = T1;
         }
+        if (!closed) for (int e = 0; e < 2; e++) { const Node& q = e ? N.back() : N.front(); const float t = e ? taper1 : taper; stoneEnds().push_back({q.p, q.in, vec2{q.in.y, -q.in.x} * (e ? 1.f : -1.f), W, t > 0 ? .04f : e ? h1 : h, "kerb"}); }      // for --stone
         const float S = s; std::vector<float> J; if (!closed) { J.push_back(0); J.push_back(S); } const float ext = .46f;      // the stone at a corner reaches half a metre round it; straight ones about 1.15 m
         { std::vector<std::pair<float, float>> run; float at = closed && !corner.empty() ? corner[0].second : 0; size_t c0 = closed ? 1 : 0; for (size_t i = c0; i <= corner.size(); i++) { float to = i < corner.size() ? corner[i].first : closed && !corner.empty() ? S : S; run.push_back({at, to}); if (i < corner.size()) at = corner[i].second; } if (closed && corner.empty()) run = {{0, S}};
           for (auto& r : run) { float a = r.first, e = r.second, L = e - a; bool ca = closed || a > .01f, ce = closed || e < S - .01f; if (L < .5f) { if (L > .25f && ca && ce) J.push_back((a + e) / 2); continue; } if (L < 1.3f) { J.push_back((a + e) / 2 + g.range(-.1f, .1f)); continue; } float A = ca ? a + ext + g.range(-.1f, .12f) : a, E = ce ? e - ext + g.range(-.12f, .1f) : e; if (ca) J.push_back(A); if (ce) J.push_back(E); int m = std::max(1, int((E - A) / 1.15f + .5f)); for (int i = 1; i < m; i++) J.push_back(A + (E - A) * i / m + g.range(-.06f, .06f)); } }
@@ -156,6 +158,7 @@ struct Work {
 const Tint PALE{212, 210, 204}, KERBT{225, 218, 205}, BEDT{212, 218, 216}, WALKW{180, 164, 154};      // strips; kerbs of the walks; WALKW: browner on the Broadway half of College Walk (tour 34); the weathered low kerbs of beds and lawns
 }
 void landingSlabs(const World& w, const std::function<void(float, float, float, float)>& f);      // stonework.cpp
+std::vector<StoneEnd>& stoneEnds() { static std::vector<StoneEnd> e; return e; }
 void edgingGround(World& w) {
     double t0 = nowSeconds(); size_t i0 = w.st.i.size(); w.st.frame({0, 0, 0}); Work W(w); auto pt = [](const Json& q) { return vec2{q[0].f(), q[1].f()}; };
     // where a flight ends in a slab at the level of the paving, nothing else is laid: strips, bricks and ground came up through it (owner's pictures 30 to 32)
