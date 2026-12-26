@@ -489,7 +489,7 @@ def snap(S, K, C, area, log=None):
                 if np.hypot(*(e.b - f.a)) > GAP: continue
                 x = Line(e.a, e.d).meet(Line(f.a, f.d)); c = [x] if x is not None and max(np.hypot(*(x - e.b)), np.hypot(*(x - f.a))) < 1.6 * GAP and np.dot(x - e.a, e.d) > 0 and np.dot(f.b - x, f.d) > 0 else [e.b] if np.hypot(*(e.b - f.a)) < .06 and np.dot(e.d, f.d) > .98 else None
                 if c is None: continue
-                if abs(a["w"] - b["w"]) > .021:
+                if abs(a["w"] - b["w"]) > .021 or isinstance(a["e"].get("h"), (list, tuple)) or isinstance(b["e"].get("h"), (list, tuple)):      # nor do a level and a sloping kerb become one
                     a["p"][-1] = [float(v) for v in c[0]]; b["p"][0] = [float(v) for v in c[0]]
                     if x is not None and abs(turn(e.d, f.d)) > 10: a.setdefault("ends", {})[-1] = (.6, beyond(Line(f.a, f.d), b["w"], e.a)); b.setdefault("ends", {})[0] = (.6, beyond(Line(e.a, e.d), a["w"], f.b))
                     continue
