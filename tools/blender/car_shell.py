@@ -2,7 +2,7 @@
 gap, at the same places along it, so they face each other point for point. The moved curve is part of the mesh, nothing is clipped."""
 import numpy as np, shapely; from shapely.geometry import LineString, Polygon; from scipy.spatial import Delaunay, cKDTree; from scipy.interpolate import CubicSpline
 from car_skin import nm, ss; from car_mesh import tri
-BODY,GLASS,DARK,RIM,LAMP,BAR,BLACK,TYRE,CHROME,RED,GUIDE,STEEL,FABRIC,PLASTIC,MIRROR,FRIT,AMBER,LENS=range(1,19);      # materials
+BODY,GLASS,DARK,RIM,LAMP,BAR,BLACK,TYRE,CHROME,RED,GUIDE,STEEL,FABRIC,PLASTIC,MIRROR,FRIT,AMBER,LENS,GLOWRED,PLATE=range(1,21);      # materials
 R=.00175; STEP=.006; RHO=.0045      # radius of the turned edge, spacing along edges, corner radius
 def sm(P,k):
     """few-knot smooth line through points, ends kept"""
@@ -89,7 +89,7 @@ class Panel:
         E={k:np.concatenate(v) if k!='name' else np.array(v) for k,v in O.items()}; E['hole']=hole; X=S.at(E['q']); d=np.linalg.norm(X-np.roll(X,1,0),axis=1); ok=d>9e-4; pin=(np.abs(E['q'][:,1])<1e-9)&~E['free']; bad=np.where(~ok&pin)[0]; ok[pin]=1; ok[(bad-1)%len(ok)]&=pin[(bad-1)%len(ok)]; bad=np.where(pin&(np.roll(d,-1)<9e-4))[0]; ok[(bad+1)%len(ok)]&=pin[(bad+1)%len(ok)]; E={k:(v[ok] if k!='hole' else v) for k,v in E.items()}; return E
     def fill(s):
         S=s.S; L=[e['q'] for e in s.edges]; Q=np.concatenate(L); lo,hi=Q.min(0)-1,Q.max(0)+1; u,v=np.linspace(lo[0],hi[0],200),np.linspace(lo[1],hi[1],200); U,V=np.meshgrid(u,v,indexing='ij'); g=np.stack([U,V],-1); rough=shapely.contains_xy(Polygon(L[0]),U,V); a=np.linalg.norm(S.ev(g,1,0),axis=-1); b=np.linalg.norm(S.ev(g,0,1),axis=-1)
-        me=lambda a,r,ax:np.where(r.any(ax),(a*r).sum(ax)/np.maximum(r.sum(ax),1),np.nan); fillnan=lambda y:np.interp(np.arange(len(y)),np.where(np.isfinite(y))[0],y[np.isfinite(y)]); cu=np.r_[0,np.cumsum(fillnan(me(a,rough,1))[:-1]*np.diff(u))]; cv=np.r_[0,np.cumsum(fillnan(me(b,rough,0))[:-1]*np.diff(v))]; s.fwd=lambda q:np.stack([np.interp(q[:,0],u,cu),np.interp(q[:,1],v,cv)],1); back=lambda x:np.stack([np.interp(x[:,0],cu,u),np.interp(x[:,1],cv,v)],1)
+        me=lambda a,r,ax:np.where(r.any(ax),(a*r).sum(ax)/np.maximum(r.sum(ax),1),np.nan); fillnan=lambda y:np.interp(np.arange(len(y)),np.where(np.isfinite(y))[0],y[np.isfinite(y)]); cu=np.r_[0,np.cumsum(fillnan(me(a,rough,1))[:-1]*np.diff(u))]; cv=np.r_[0,np.cumsum(fillnan(me(b,rough,0))[:-1]*np.diff(v))]; s.fwd=lambda q:np.stack([np.interp(q[:,0],u,cu),np.interp(q[:,1],v,cv)],1); back=s.back=lambda x:np.stack([np.interp(x[:,0],cu,u),np.interp(x[:,1],cv,v)],1)
         W=[s.fwd(q) for q in L]; poly=Polygon(W[0],W[1:]); s.ok=poly.is_valid
         if not s.ok: s.warn.append(s.name+': outline crosses itself '+shapely.is_valid_reason(poly)); poly=poly.buffer(0)
         h=s.h; x=np.arange(W[0][:,0].min(),W[0][:,0].max()+h,h*.92); y=np.arange(W[0][:,1].min(),W[0][:,1].max()+h,h); XX,YY=np.meshgrid(x,y,indexing='ij'); YY=YY+(np.arange(len(x))%2)[:,None]*h/2; I=np.stack([XX.ravel(),YY.ravel()],1)

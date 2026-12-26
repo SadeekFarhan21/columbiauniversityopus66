@@ -48,6 +48,12 @@ def turned(P,m=96,a0=0.,a1=2*np.pi,sharp=35.):
 def tube(C,r,m=12,ends=True,up=(0,0,1),flat=1.):
     """round bar along the points C; r: number or one per point; flat: height against width"""
     C=np.asarray(C,float); r=np.broadcast_to(np.asarray(r,float),(len(C),)); T_=nm(np.gradient(C,axis=0)); u=nm(np.asarray(up,float)-(T_@np.asarray(up,float))[:,None]*T_); v=np.cross(T_,u); a=np.linspace(0,2*np.pi,m,endpoint=False); W=C[:,None]+r[:,None,None]*(np.cos(a)[None,:,None]*v[:,None]+flat*np.sin(a)[None,:,None]*u[:,None]); return closed(W,C.mean(0),(ends,ends)) if not ends else _tube(W,C,ends)
+def loop(C,r,m=12,up=(0,0,1)):
+    """round bar closed to a ring"""
+    C=np.asarray(C,float); T_=nm(np.roll(C,-1,0)-np.roll(C,1,0)); up=np.asarray(up,float); up=np.broadcast_to(up,C.shape); u=nm(up-(T_*up).sum(1,keepdims=True)*T_); v=np.cross(T_,u); a=np.linspace(0,2*np.pi,m,endpoint=False); n=np.cos(a)[None,:,None]*v[:,None]+np.sin(a)[None,:,None]*u[:,None]; W=C[:,None]+r*n; return wind(np.r_[W,W[:1]],np.r_[n,n[:1]],quads(len(C)+1,m))
+def rbox(c,size,e=.35,n=16,m=32,f=None):
+    """soft box: middle, breadths in x, y, z, e: 1 round, 0 sharp; f(points in -1..1) may push it about"""
+    t=np.linspace(-1,1,n); t=np.sin(.5*np.pi*t); a=np.linspace(0,2*np.pi,m,endpoint=False); r=np.maximum(1-np.abs(t)**(2/e),1e-4)**(e/2); W=np.stack([r[:,None]*sq(np.cos(a),e),r[:,None]*sq(np.sin(a),e),np.broadcast_to(t[:,None],(n,m))],-1); W=W*.5*np.asarray(size,float); W=W if f is None else f(W); return closed(W+np.asarray(c,float),np.asarray(c,float))
 def _tube(W,C,ends):
     X,N,T=closed(W,C.mean(0)); k,m=W.shape[:2]; n=nm(W-C[:,None]).reshape(-1,3); f=np.cross(X[T[:,1]]-X[T[:,0]],X[T[:,2]]-X[T[:,0]]); N=np.r_[n,N[-2:]]; return wind(X,N,T)
 def ringpts(r,step):
@@ -57,7 +63,7 @@ def region(poly,h,step=None,extra=None):
     """fill a drawing: points, triangles, and for each border line (where it starts, how many points, outward normals)"""
     poly=shapely.geometry.polygon.orient(poly,1.); B=[];O=[];off=[0]
     for r in [poly.exterior]+list(poly.interiors): p,o=ringpts(r.coords,step or h); B.append(p); O.append(o); off.append(off[-1]+len(p))
-    P=np.concatenate(B); x0,y0,x1,y1=poly.bounds; x=np.arange(x0,x1+h,h*.9); y=np.arange(y0,y1+h,h); X,Y=np.meshgrid(x,y,indexing='ij'); Y=Y+(np.arange(len(x))%2)[:,None]*h/2; I=np.stack([X.ravel(),Y.ravel()],1); I=I if extra is None else np.r_[extra,I]; I=I[shapely.contains_xy(poly,I[:,0],I[:,1])]; I=I[cKDTree(P).query(I)[0]>.6*(step or h)] if len(I) else I; G=np.r_[P,I]; pl=Polygon(B[0],B[1:]); T=Delaunay(G).simplices; c=G[T].mean(1); T=T[shapely.contains_xy(pl.buffer(1e-7),c[:,0],c[:,1])]; a=G[T]; u,v=a[:,1]-a[:,0],a[:,2]-a[:,0]; ar=np.abs(u[:,0]*v[:,1]-u[:,1]*v[:,0]); return G,T[ar>1e-10],off,O
+    P=np.concatenate(B); x0,y0,x1,y1=poly.bounds; x=np.arange(x0,x1+h,h*.9); y=np.arange(y0,y1+h,h); X,Y=np.meshgrid(x,y,indexing='ij'); Y=Y+(np.arange(len(x))%2)[:,None]*h/2; I=np.stack([X.ravel(),Y.ravel()],1); I=I if extra is None else np.r_[extra,I[cKDTree(extra).query(I)[0]>.6*h]]; I=I[shapely.contains_xy(poly,I[:,0],I[:,1])]; I=I[cKDTree(P).query(I)[0]>(.6 if extra is None else .3)*(step or h)] if len(I) else I; G=np.r_[P,I]; pl=Polygon(B[0],B[1:]); T=Delaunay(G).simplices; c=G[T].mean(1); T=T[shapely.contains_xy(pl.buffer(1e-7),c[:,0],c[:,1])]; a=G[T]; u,v=a[:,1]-a[:,0],a[:,2]-a[:,0]; ar=np.abs(u[:,0]*v[:,1]-u[:,1]*v[:,0]); return G,T[ar>1e-10],off,O
 def frame_of(f,p,e=1e-4):
     """surface f(p)->(n,3): points, normals, and the two directions of the drawing"""
     a=(f(p+[e,0])-f(p-[e,0]))/(2*e); b=(f(p+[0,e])-f(p-[0,e]))/(2*e); return f(p),nm(np.cross(a,b)),a,b
