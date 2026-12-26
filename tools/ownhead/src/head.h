@@ -9,10 +9,13 @@ const V3 EYE_G(0, .30314, .09893), EYE_E(.0800, 0, 1.6370), JOINT(0, .20993, .01
 V3 nod(V3 d, double a = NOD); V3 toEngine(V3 p, double a = NOD); V3 fromEngine(V3 p, double a = NOD);
 
 // Google's GNM Head and what belongs to it (tools/ownhead/pack.py)
+// Points that a net finds in the picture, as the fit wants them: where they lie on the head and what the net is known to be off. The packer writes a set of them; another net is another set (tools/ownhead/README.md)
+struct Marks { int n = 0; bool depth = true /* the net tells the third measure too */; Vec<u16> t; Vec<double> b /* corners and shares, three each */; Places at /* on the mean head */; Vec<double> Bl, El /* how shape and expression move them: numbers x n x 3 */;
+    Vec<double> yaw /* turns of the head, ascending, radians: to its own left positive */, mu /* mean error at each of them, point less truth, metres: turns x n x dims */; Vec<double> dg, Ld /* spread: each one's own variance, and what they are off together */; int dims() const { return depth ? 3 : 2; /* along the axes of the head; without depth along those of the picture, right and up */ } Vec<double> off(double yaw) const; };
 struct Model { int set = 0 /* see SET */;
     struct Arr { char kind; Vec<u32> dim; float scale; const u8* p; }; Vec<u8> raw; std::map<std::string, Arr> all;
     int n = 0, nt = 0, ni = 0, ne = 0; Places V0, Vrest, cp, la0, neck; Vec<u16> T /* corners of the model */, Tc /* the same triangles, corners of the finest range */; Vec<u32> group; Vec<float> wh, collar, dice, uv /* of the finest range */; Vec<int16_t> cid; Vec<u8> ckind, scalp, Eside; Vec<int> margin[2][2], corner[2] /* of the eye: nose, temple */;
-    Vec<Vec<int8_t>> B, E; Vec<float> Bs, Es; Vec<u16> lmt; Vec<double> lmb; Places lm0; Vec<double> Bl, El /* k x 478 x 3 */; Vec<double> mu, Ld, dg; float tones[6][3]; V3 pivot[2];
+    Vec<Vec<int8_t>> B, E; Vec<float> Bs, Es; Vec<u16> lmt; Vec<double> lmb; Places lm0; Marks marks /* MediaPipe's */, finer /* another net's, if the file has them: n = 0 otherwise */; float tones[6][3]; V3 pivot[2];
     Vec<int> nbStart, nb;                                        // neighbours of each corner along the edges
     Vec<int> weld;                                               // corner of the finest range -> first one in the same place
     bool load(const u8* p, size_t n); bool on(int i, int g) const { return group[i] & g; }
@@ -43,24 +46,25 @@ struct Person {
     bool aside = false /* one of the further pictures: only its skin is wanted */;
     Specs specs;
     // what came in
-    int N = 0; Img lin /* the framed picture in linear light */, code /* as it is, 0..1 */, ins /* 1 inside of the photograph */, mask /* 6: background, hair, body, face, clothes, others */, hair /* of the six, by itself */; double p[478][3]; std::map<std::string, float> moods;
+    int N = 0; Img lin /* the framed picture in linear light */, code /* as it is, 0..1 */, ins /* 1 inside of the photograph */, mask /* 6: background, hair, body, face, clothes, others */, hair /* of the six, by itself */; double p[478][3]; Vec<double> finer /* points of another net (own_finer): x, y in the picture and their spread, pixels */; std::map<std::string, float> moods;
     // shape
-    Cam cam; Vec<double> ci, ce; double dist = 0, sizeId = 0, sizeEx = 0, res = 0; Places V /* as seen */, Vr /* at rest */; Img z /* distance of the skin for each pixel */; double open = 0, nodded = NOD; double gz[2][3]; bool shaven = false /* the beard off, said by hand */; Vec<double> cheek /* how far up it goes, for every two degrees from the middle of the face, over the nose's foot */; bool smile = false; int wish = -1 /* smile: 1 yes, 0 no, else as the picture has it */; /* by hand at the door: */ double lighter = 0 /* -1..1, the skin */; int body = 0 /* what the player says: 0 nothing, 1 man, 2 woman, 3 non-binary; only tips the scales where the picture leaves open whether hair is tied back */, wantTied = -1 /* 1, 0: said by hand */, wantSort = -1 /* the kind of hair said by hand: Hair::sort */, sort = -1 /* the kind it was taken for */; double sortSure = 0 /* how sure, 0..1 */, sortSure2 = 0; int sort2 = -1 /* the next likely */; double match = NAN; int fell = -1 /* the ready hair that took the place of its own */; double tied = 0 /* 0..1, as the picture tells */; int style = -1 /* of the hair: -1 the picture's, -2 none, else one of the ready ones */;
+    Cam cam; Vec<double> ci, ce; double dist = 0, sizeId = 0, sizeEx = 0, res = 0; Places V /* as seen */, Vr /* at rest */; Img z /* distance of the skin for each pixel */; double open = 0, nodded = NOD; double gz[2][3]; double lens = 0 /* focal length in pixels of the framed picture, if the file told it */, least = 0 /* no shorter than this, whatever was cut off */; bool shaven = false /* the beard off, said by hand */; Vec<double> cheek /* how far up it goes, for every two degrees from the middle of the face, over the nose's foot */; bool smile = false; int wish = -1 /* smile: 1 yes, 0 no, else as the picture has it */; /* by hand at the door: */ double lighter = 0 /* -1..1, the skin */; int body = 0 /* what the player says: 0 nothing, 1 man, 2 woman, 3 non-binary; only tips the scales where the picture leaves open whether hair is tied back */, wantTied = -1 /* 1, 0: said by hand */, wantSort = -1 /* the kind of hair said by hand: Hair::sort */, sort = -1 /* the kind it was taken for */; double sortSure = 0 /* how sure, 0..1 */, sortSure2 = 0; int sort2 = -1 /* the next likely */; double match = NAN; int fell = -1 /* the ready hair that took the place of its own */; double tied = 0 /* 0..1, as the picture tells */; int style = -1 /* of the hair: -1 the picture's, -2 none, else one of the ready ones */;
     // what is on the head
     std::string what = "hair"; double crown[3] = {0, 0, 0}, top0 = 0, cutfrac = 0, hairarea = 0; Img bz, beard; double hang = 0, mou = 0, sure = 0 /* is there a beard: from 1.2 perhaps, from 2 surely */;
     // colour, in the picture places: logarithms of linear light
-    Img l, w, bU, hU, csU, seenU, lraw, scalpU; V3 tone /* of the skin, log */, toneSeen, gain, hgain, whiteOf; int whites = 0; double expo = 0; V3 iris[2], hairtone, browtone /* linear, of the hairs of the brows */; bool gotBrow = false; bool gotHairtone = false; double gap = 0, toneSure = 1 /* how sure the tone is: low in hard, coloured or dim light */;
+    Img l, w, bU, hU, csU, stepU /* borders of light on the skin */, seenU, lraw, scalpU; V3 tone /* of the skin, log */, toneSeen, gain, hgain, whiteOf; int whites = 0; double expo = 0; V3 iris[2], hairtone, browtone /* linear, of the hairs of the brows */; bool gotBrow = false; bool gotHairtone = false; double gap = 0, toneSure = 1 /* how sure the tone is: low in hard, coloured or dim light */;
     // out
     Places P /* engine, all corners */; V3 pivot[2]; View view; Vec<int16_t> move; Places lash; Vec<u8> lids, light /* OPEN: how much light each corner gets, against the mean head */;
     V3 pt(int k) const { return {p[k][0], p[k][1], p[k][2]}; } double wide() const; double tall() const;
 };
 // fit.cpp
-void jawToEdge(Person& s); bool quieten(Vec<u8>& rgba, int N, const Img& ins, const double (*p)[3]); void solveShape(Person& s, const double* sd = nullptr); Places shapeOf(const Vec<double>& ci, const Vec<double>* ce); Places atPoints(const Places& V); void warpFree(Person& s);
+void jawToEdge(Person& s); bool quieten(Vec<u8>& rgba, int N, const Img& ins, const double (*p)[3]); void solveShape(Person& s, const double* sd = nullptr); Places shapeOf(const Vec<double>& ci, const Vec<double>* ce); Places atPoints(const Places& V); void placeShape(Person& s);
 // shape.cpp
 Places normals(const Places& V); void spread(Vec<double>& x, int c, const Vec<double>& keep, int turns); void ball(const Places& V, int side, V3& c, double& R); void depthOf(Person& s); void findSkull(Person& s); void fitEars(Person& s); void beardZone(Person& s); void atRest(Person& s, double keep = .65); Places engine(const Places& V, double nodded, V3* pivot, Places* lashes, bool narrow = false);
 extern const int LIDS[2][16], RINGS[2][5], INNER[20], OUTER[20], BROWS[2][10];
 Img region(const Person& s, const int* list, int n, bool hull);      // a piece of the face in the framed picture
 // sides.cpp
+struct SideShape { Mat S /* how surely it knows each number of the shape, without what is known of people beforehand */; Vec<double> c /* the numbers as it has them */, Sc /* S times what they would be without the pull to the usual head */; }; Vec<SideShape>& sideShapes();      // one shape out of several pictures
 void sidesNone(); int sidesMany(); int sidesHow(int i); void sideKeep(const Img& l, const Img& w, const Img& cs); void sidesJoin(Img& l, Img& w, Img cs);
 // segment.cpp
 void segments(Person& s, const Img& m1, const Img& m2, int x0, int y0, int x1, int y1);
