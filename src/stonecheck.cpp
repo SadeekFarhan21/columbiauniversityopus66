@@ -94,7 +94,7 @@ int stoneCheck(const MeshBuilder& b, const std::function<std::string(size_t)>& s
 int stoneTest(World& w, const std::string& file) {
     if (const char* d = getenv("STONEDUMP")) {      // the stone and what stands near the ground, for trying things out without the engine
         FILE* f = fopen(d, "wb"); if (!f) return 1; std::map<std::string, uint32_t> id; const auto& m = w.st; std::vector<uint32_t> to(m.v.size(), ~0u), I, S; std::vector<Vtx> V;
-        V.reserve(8500000); I.reserve(15500000); S.reserve(5200000);
+        w.protos.clear(); w.protos.shrink_to_fit(); V.reserve(8500000); I.reserve(15500000); S.reserve(5200000);
         for (size_t i = 0; i + 2 < m.i.size(); i += 3) { const Vtx *q[3] = {&m.v[m.i[i]], &m.v[m.i[i + 1]], &m.v[m.i[i + 2]]}; const int k = q[0]->mat; const vec3 c = (q[0]->p + q[1]->p + q[2]->p) * (1 / 3.f);
             if (c.x < -345 || c.x > 345 || c.y < -420 || c.y > 330 || c.z < 5 || c.z > 80 || k == M_LEAF || k == M_IVY || k == M_GLASS || k == M_CITYWALL || k == M_CITYROOF) continue;
             { float g = -1e9f; for (int e = 0; e < 5; e++) g = std::max(g, w.groundZ(c.x + (e == 1) * 2.f - (e == 2) * 2.f, c.y + (e == 3) * 2.f - (e == 4) * 2.f)); if (c.z > g + 9) continue; }
@@ -103,7 +103,7 @@ int stoneTest(World& w, const std::string& file) {
         const uint32_t n[2] = {uint32_t(V.size()), uint32_t(I.size())}; fwrite(n, 4, 2, f); fwrite(V.data(), sizeof(Vtx), V.size(), f); fwrite(I.data(), 4, I.size(), f); fwrite(S.data(), 4, S.size(), f);
         const int GX = 1400, GY = 1520; std::vector<float> g(size_t(GX) * GY); for (int y = 0; y < GY; y++) for (int x = 0; x < GX; x++) g[size_t(y) * GX + x] = w.groundZ(-350 + x * .5f, -425 + y * .5f); fwrite(g.data(), 4, g.size(), f);      // heights of the ground every half metre
         fclose(f); f = fopen((std::string(d) + ".ends").c_str(), "w"); for (auto& e : stoneEnds()) fprintf(f, "%.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %s\n", e.p.x, e.p.y, e.in.x, e.in.y, e.d.x, e.d.y, e.w, e.h, e.what.c_str());
-        fclose(f); f = fopen((std::string(d) + ".names").c_str(), "w"); for (auto& e : id) fprintf(f, "%d %s\n", int(e.second), e.first.c_str()); fclose(f); fprintf(stderr, "stone: %zu triangles written\n", S.size());
+        fclose(f); f = fopen((std::string(d) + ".names").c_str(), "w"); for (auto& e : id) fprintf(f, "%d %s\n", int(e.second), e.first.c_str()); fclose(f); fprintf(stderr, "stone: %zu triangles written\n", S.size()); return 0;      // the check itself is then made on the file, by itself and with a third of the memory
     }
     return stoneCheck(w.st, [](size_t t) { return std::string(madeWhere(t * 3)); }, [&](float x, float y) { return w.groundZ(x, y); }, file);
 }
