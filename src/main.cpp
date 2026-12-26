@@ -22,6 +22,7 @@
 #include "hdr.h"
 #include "meter.h"
 #include "robot.h"
+#include "prints.h"
 #include "nav.h"
 #include "chapel_inside.h"
 #include "people.h"
@@ -215,10 +216,10 @@ static bool act(App& a, const std::string& l, const std::string& dir, int W, int
     gHeadless = true; a.me.set.third = dist > 0; teleport(a, x, y, yaw); a.body = {}; if (isdigit(nm[0])) a.body.outfit = nm[0] - '0'; /* a name that begins with a digit says what is worn */ a.r.forget(); a.r.accum = -1; a.r.still = false; float t = 0, sum = 0, worst = 0, run[4] = {0}; int stances = 0, shot = 0; bool on[4] = {false}; const float dt = 1 / 60.f; std::string way;
     for (int f = 0; shot < n; f++) { std::fill(gFake, gFake + 512, 0); for (auto& k : ks) { const bool in = t >= k.a && t < k.b; if (k.k > 0) gFake[k.k] |= in; else if (in && k.k == -1) a.cam.yaw += k.v * PI / 180 * dt; else if (in) a.cam.pitch += k.v * PI / 180 * dt; }
         update(a, dt); const Walker& w = a.me.s; a.body.day = a.r.dayShown; a.body.step(w, dt);
-        for (int k = 0; k < 4; k++) { const vec3 p = a.body.sole(k / 2, k & 1), q = a.body.sole(k / 2, k & 1, true); const float g = floorUnder({p.x, p.y, p.z}, .25f, .3f), g2 = floorUnder({q.x, q.y, q.z}, .25f, .3f); const bool down = p.z - g < .006f && q.z - g2 < .006f; if (down && on[k]) run[k] += length(vec2{p.x - q.x, p.y - q.y}); else if (!down && on[k] && run[k] >= 0) { sum += run[k]; worst = std::max(worst, run[k]); stances++; } if (!down) run[k] = 0; on[k] = down; }
+        for (int k = 0; k < 4; k++) { const vec3 p = a.body.sole(k / 2, k & 1), q = a.body.sole(k / 2, k & 1, true); const float g = [&] { const float z = floorUnder({p.x, p.y, p.z}, .25f, .3f); return z + snowUnder(p.x, p.y, z); }(), g2 = [&] { const float z = floorUnder({q.x, q.y, q.z}, .25f, .3f); return z + snowUnder(q.x, q.y, z); }(); const bool down = p.z - g < .006f && q.z - g2 < .006f; if (down && on[k]) run[k] += length(vec2{p.x - q.x, p.y - q.y}); else if (!down && on[k] && run[k] >= 0) { sum += run[k]; worst = std::max(worst, run[k]); stances++; } if (!down) run[k] = 0; on[k] = down; }
         const bool take = t + 1e-4f >= from + shot * step;
         if (t > from + shot * step - .14f) { Camera c = a.shown; if (dist > 0) { const float q = a.me.s.heading + side * PI / 180; const vec3 to{std::cos(q), std::sin(q), 0}; c.p = a.me.s.feet + to * dist + vec3{0, 0, high}; c.yaw = q + PI; c.pitch = std::atan2(aim - high, dist); c.fov = fov; } a.r.people = {a.body.d}; a.r.frame(c, dt, 0); if (take) { std::vector<uint8_t> px; if (!a.r.capture(px)) return 3; char o[24]; snprintf(o, sizeof o, "_%02d.jpg", shot); stbi_write_jpg((dir + "/" + nm + o).c_str(), W, H, 3, px.data(), 93); } }
-        if (take) { char o[90]; snprintf(o, sizeof o, " %.2f:v%.1f p%.2f%s", t, a.me.s.speed, a.me.s.phase, a.me.s.onGround() ? "" : " air"); way += o; shot++; } t += dt; if (t > 60) break; }
+        if (take) { char o[90]; snprintf(o, sizeof o, " %.2f:v%.1f p%.2f e%.3f%s", t, a.me.s.speed, a.me.s.phase, a.me.eyeAt.z - a.me.s.feet.z, a.me.s.onGround() ? "" : " air"); way += o; shot++; } t += dt; if (t > 60) break; }
     std::fill(gFake, gFake + 512, 0); gHeadless = a.me.set.third = false; a.r.people.clear(); fprintf(stderr, "act %s: soles slide %.1f cm a stance on average, %.1f at most (%d);%s\n", nm, stances ? sum / stances * 100 : 0, worst * 100, stances, way.c_str()); return true;
 }
 static int shots(App& a, const std::string& list, const std::string& dir, int W, int H, int frames) { birdsSet(false); { std::error_code ec; std::filesystem::create_directories(dir, ec); }
@@ -226,7 +227,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
     while (std::getline(in, l)) {
         if (char nm[32]; true) { int on = 0; if (sscanf(l.c_str(), "set %31s %d", nm, &on) == 2) { if (!setSwitch(nm, on)) fprintf(stderr, "no switch %s\n", nm); steady = true; continue; } }
         if (l == "reload") { a.r.reload(); continue; } if (l.rfind("water ", 0) == 0) { void askWater(float, float, float); float q[3] = {-1, -1, -1}; sscanf(l.c_str() + 6, "%f %f %f", q, q + 1, q + 2); askWater(q[0], q[1], q[2]); continue; } if (l.rfind("filmed ", 0) == 0) { gFilmed = float(atof(l.c_str() + 7)); continue; } if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
-        if (birdLine(l, a.w) || dogLine(l, a.w) || personLine(l, a.r.people, a.w) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
+        if (birdLine(l, a.w) || dogLine(l, a.w) || trailLine(l, a.w) || personLine(l, a.r.people, a.w) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
         if (l.rfind("cost ", 0) == 0 && l.rfind("cost of ", 0) != 0) {      // "cost FAR": what drawing the bodies placed before costs the card, seen from FAR metres in front (0: the first one's own look down at itself)
             const float far = float(atof(l.c_str() + 5)); const bool crowd = l == "cost all" && gPeople.level();      // "cost all": the crowd as the last picture showed it
             if (crowd) { double u = 0; for (int k = 0; k < 60; k++) { a.r.people.clear(); gPeople.step(startMoment(a), a.cam.p, {0, 0, -99}, {0, 0}, 1 / 60.f); const double t0 = nowSeconds(); gPeople.draw(a.cam, a.r.people); u += nowSeconds() - t0; } fprintf(stderr, "%zu people sent, %.3f ms a frame to choose and pose them\n", a.r.people.size(), u / 60 * 1e3); if (getenv("WHO")) for (auto& d : a.r.people) if (const float l = length(d.at - a.cam.p); l < 45) fprintf(stderr, "who %.1f %.1f yaw %.0f body %d at %.1f m\n", d.at.x, d.at.y, d.yaw * 180 / PI, d.build, l); }
