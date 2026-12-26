@@ -11,7 +11,7 @@ std::string kindDefs(int kind, bool plain = false); std::string kindLacks(const 
 std::string stuffDefs(int sort);      // the same for placed kit parts of one sort (1 to 3), for the lesser devices, and for pieces cut out of shells (4)
 int stuffOf(const std::bitset<128>& mats);      // which sort: 1 to 3, 0 if they mix them, 4 if there is something that kit parts are not made of
 // Shares: on Windows the still world and the placed things of kind 0 are drawn by several programs each, one after the other; each knows a few materials and leaves out the pixels of all others.
-enum { NSTILL = 18, NTHING = 9 }; uint32_t shareOf(bool thing, int m);      // the program that draws this material, as a bit
+enum { NSTILL = 18, NTHING = 11 }; uint32_t shareOf(bool thing, int m);      // the program that draws this material, as a bit
 std::string shareDefs(bool thing, int g); std::string shareLacks(const World& w, const std::vector<uint8_t>& kind); extern const int kCreepShare;      // the share of what creeps over its neighbours
 int stillOrder(int k);      // the k-th class to be drawn
 std::vector<uint8_t> cornerBits(const std::vector<uint64_t>& ed);      // for each corner of a triangle: sides where an outside edge is near (bits 0 to 3), sides where something stands out (4 to 7)
