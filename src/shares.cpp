@@ -12,7 +12,7 @@ bool groundMat(int m); bool softMat(int m);      // borders.cpp
 static struct { std::vector<uint8_t> floor; /* of each run: 1 ground that something may creep over, 2 something that creeps */ bool stale = false; } gShare;
 static uint8_t cornerOf(const Vtx& v) { return uint8_t(v.mat | (std::fabs(unpackN(v.n).z) > .7f ? 128 : 0)); }
 void Renderer::count(int s, size_t whose, const uint8_t* mat, const uint32_t* i, size_t n) {      // the corners of n / 3 triangles, by their place in mat
-    if (s) { if (kindP[whose]) return; uint32_t bits = 0; int was = -1; for (size_t k = 2; k < n; k += 3) if (const int m = mat[i[k]] & 127; m != was) bits |= shareOf(true, was = m); if (thingShares.size() < pg.size()) thingShares.resize(pg.size(), 0); thingShares[whose] |= bits; return; }
+    if (s) { if (kindP[whose] & 3) return; uint32_t bits = 0; int was = -1; for (size_t k = 2; k < n; k += 3) if (const int m = mat[i[k]] & 127; m != was) bits |= shareOf(true, was = m); if (thingShares.size() < pg.size()) thingShares.resize(pg.size(), 0); thingShares[whose] |= bits; return; }
     uint32_t bits = 0; uint8_t low = 0; int was = -1; for (size_t k = 2; k < n; k += 3) { const int m = mat[i[k]] & 127; if (m != was) bits |= shareOf(false, was = m); if (softMat(m)) low |= 2; else if (groundMat(m) && ((mat[i[k]] | mat[i[k - 1]] | mat[i[k - 2]]) & 128)) low |= 1; }
     if (runShares.size() < chunks.size()) runShares.resize(chunks.size(), 0), gShare.floor.resize(chunks.size(), 0); runShares[whose] |= bits; gShare.floor[whose] |= low; gShare.stale = true;
 }
@@ -38,7 +38,7 @@ void Renderer::settleShares() {      // ground beside grass or earth is drawn by
 }
 // The list of the picture, its things of kind 0 share by share: whoever has something of three of them stands in it three times
 void Renderer::shareList(List& l) const {
-    std::vector<Draw> o; o.reserve(l.draws.size() * 2); for (int g = 0; g < NTHING; g++) for (auto& d : l.draws) if (!kindP[size_t(d.proto)] && size_t(d.proto) < thingShares.size() && thingShares[size_t(d.proto)] >> g & 1) { o.push_back(d); o.back().share = g; } for (auto& d : l.draws) if (kindP[size_t(d.proto)]) o.push_back(d); l.draws.swap(o);
+    std::vector<Draw> o; o.reserve(l.draws.size() * 2); for (int g = 0; g < NTHING; g++) for (auto& d : l.draws) if (!(kindP[size_t(d.proto)] & 3) && size_t(d.proto) < thingShares.size() && thingShares[size_t(d.proto)] >> g & 1) { o.push_back(d); o.back().share = g; } for (auto& d : l.draws) if (kindP[size_t(d.proto)] & 3) o.push_back(d); l.draws.swap(o);
 }
 template <class P> static void stepsOf(P& p, bool far) { if (far) glUniform4f(p.u("uStep"), 1 / 256.f, 1 / 256.f, 1 / 512.f, 1); else glUniform4f(p.u("uStep"), 1 / 2048.f, 1 / 2048.f, 1 / 2048.f, 0); }      // slabs.cpp
 void Renderer::shareStill(const std::vector<int>& show, const Camera& cam) {
