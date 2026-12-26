@@ -240,3 +240,10 @@ Where they were lost, measured from the photograph to the campus: brows while th
 | with the newest page, engine and grown hair | .555 | 6.4; +1.0 ± .2, better for 11 of 12 |
 
 Named first before: hair, 18 of 24. Now: the shape of the face 10, hair 9 of 24. "Wider" is the word for it.
+
+### Why faces look wide
+
+Viewers say "wider" of ten in twelve. Measured on photograph and drawing with one net of points: cheekbones, corners of the jaw and chin against the height from brow to chin are within two per cent. So it is not the bones. Two things were tried and measured:
+
+- **Neck and shade under the jaw.** The neck was as wide as the face (photographs: three quarters), half as dark as in photographs, and no line of the jaw stood out. Mended (`neckOf()` in `shape.cpp`, read from the photograph where skin is seen below the chin; `underJaw()` in `src/headmath.cpp`, which only says how open to the sky the neck lies): darkness and step under the jaw are right now, the width beside the jaw hardly changed. Four fresh viewers: mark +.0 ± .1, "wide" from .96 to .79 ± .13 (0 same, 1 wider, 2 much wider). It is right, but it was not the cause.
+- **The hairline.** From hairline to brow the drawn forehead is 10 % lower than in the photograph (5 % with the old cards), so the face from hairline to chin is 5 % wider for its height. This goes with what viewers call wide (r = .67 without the bald one; jaw and cheekbones .31). Next to it the hollow of the cheeks is a quarter too light (natural logarithm). Neither is mended yet.
