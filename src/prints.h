@@ -11,6 +11,6 @@ float snowSink(float x, float y, float ground);     // and how far it goes in fo
 bool trailLine(const std::string& l, const struct World& w);      // "trail X Y YAW STEPS [walk|run|jump]" in a list of --shots: somebody has walked there; "trail off": smooth again
 namespace prints {      // for falling.cpp
 void ground(const std::vector<float>& t, int w, int h, vec4 r);      // the map of lying.vert, kept on this side too: height of the lawns, thickness of what lies on them
-void step(vec3 eye, vec4 fall, float dt, bool web, double now);      // once a frame while something falls or lies: writes what is new into the textures
+void step(vec3 eye, vec4 fall, bool web, double now, bool whole);      // once a frame while something falls or lies: writes what is new into the textures, at most half a millisecond long or (whole: stills) all of it
 bool any(); extern unsigned tex, mask, vao; extern int cells; extern vec4 at, side;      // the pressed heights (three layers), which squares of 60 cm have prints, these squares to draw; uPrintAt and uPrintS of prints.glsl
 }

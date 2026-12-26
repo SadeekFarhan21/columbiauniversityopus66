@@ -38,7 +38,7 @@ void Renderer::loadGround(const std::vector<uint8_t>& mat0, const std::vector<ui
 }
 bool Renderer::unsettled() const { const auto& w = weatherNow(); return !idPass && (w.wet > 0 || w.cover > 0 || w.rain > .01f || w.snow > .01f); }
 void Renderer::overhead(const Camera& cam) {
-    if (!unsettled()) return; prints::step(cam.p, F.fall, 0, web, clock); auto& f = falls; const int N = web ? 1024 : 2048;
+    if (!unsettled()) return; prints::step(cam.p, F.fall, web, clock, accum >= 0); auto& f = falls; const int N = web ? 1024 : 2048;
     if (!f.map) { glGenTextures(1, &f.map); glBindTexture(GL_TEXTURE_2D, f.map); glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F, N, N, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
         f.fMap = fbo({}, f.map); ownedF.pop_back(); f.soak = build("fs.vert", "soak.frag"); f.drops = build("fall.vert", "fall.frag"); f.ok = false; }
     const vec3 dir = heading(weatherNow()); const vec3 c = cam.p + cam.dir() * 14.f; if (f.ok && dot(dir, f.dir) > .9985f && length(vec2{c.x - f.at.x, c.y - f.at.y}) < 8 && std::fabs(c.z - f.at.z) < 25) return;

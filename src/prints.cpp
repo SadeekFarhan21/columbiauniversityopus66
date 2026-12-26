@@ -5,6 +5,7 @@
 #include "moment.h"
 #include "world.h"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -38,8 +39,8 @@ float tread(int sole, float u, float v) {      // 1 where the sole has a groove
     const float a = sole == 1 ? std::sin(u * 420) : sole == 2 ? std::sin(u * 330) * std::sin(v * 330) * 1.6f : sole == 3 ? -1.f : std::sin((u - .55f * std::fabs(v)) * 350); return smoothstep(-.1f, .6f, a) * (std::fabs(u + .035f) < .028f ? .3f : 1.f);
 }
 float relief(const Print& p, float x, float y, float wide, float age) {
-    const float c = std::cos(p.yaw), s = std::sin(p.yaw), dx = x - p.x, dy = y - p.y, u = dx * c + dy * s; float v = -dx * s + dy * c; const float vl = v; if (p.foot) v = -v; const float far = std::max(std::fabs(u) - .14f, std::fabs(v) - .06f); if (far > (p.drag > 0 ? p.drag + .08f : .10f)) return 0;
-    const float n1 = noise(u * 55, vl * 55, p.seed), n2 = noise(u * 130, vl * 130, p.seed + 1u), n3 = noise(u * 24, vl * 24, p.seed + 2u), d = outline(u, v) + (.009f * (n3 - .5f) + .006f * (n1 - .5f) + .005f * (n2 - .5f)) * (1 + 2 * age), w = std::max(.013f + .05f * age, wide); const float keep = 1 - smoothstep(.15f, 1, age);
+    const float c = std::cos(p.yaw), s = std::sin(p.yaw), dx = x - p.x, dy = y - p.y, u = dx * c + dy * s; float v = -dx * s + dy * c; const float vl = v; if (p.foot) v = -v; const float far = std::max(std::fabs(u) - .14f, std::fabs(v) - .06f); if (far > (p.drag > 0 ? p.drag + .08f : .10f)) return 0; const float edge = outline(u, v); if (edge > .082f && (p.drag <= 0 || u < .08f)) return 0;      // most of the box round a shoe is empty
+    const float n1 = noise(u * 55, vl * 55, p.seed), n2 = noise(u * 130, vl * 130, p.seed + 1u), n3 = noise(u * 24, vl * 24, p.seed + 2u), d = edge + (.009f * (n3 - .5f) + .006f * (n1 - .5f) + .005f * (n2 - .5f)) * (1 + 2 * age), w = std::max(.013f + .05f * age, wide); const float keep = 1 - smoothstep(.15f, 1, age);
     float in = smoothstep(.45f * w, -.55f * w, d); const float flat = .93f + .06f * smoothstep(.05f, .0f, std::fabs(u - .045f)) + .06f * smoothstep(-.05f, -.09f, u) + .10f * smoothstep(.06f, .12f, u) - .05f * smoothstep(.03f, .0f, std::fabs(u + .035f)); float h = in * p.press * flat * keep; if (wide < .03f && age < .5f) h -= .07f * tread(p.sole, u + .003f * (n1 - .5f), v + .003f * (n2 - .5f)) * (.35f + .65f * smoothstep(.25f, .6f, n3)) * smoothstep(-.004f, -.010f, d) * (1 - 2 * age); if (d < 0) h += (.05f * (n1 - .5f) + .04f * (n2 - .5f)) * in * keep;
     // what is pushed aside: a low rim, higher in some places, and crumbs that broke off the edge
     const float ring = smoothstep(-.002f, .010f, d) * smoothstep(.034f, .012f, d), crumb = smoothstep(.60f, .90f, n2 * .55f + n1 * .45f) * smoothstep(.002f, .012f, d) * smoothstep(.070f, .020f, d); h -= (ring * (.10f + .75f * smoothstep(.35f, .85f, n3) + .25f * (n2 - .5f)) + 1.1f * crumb) * p.press * keep * (1 - age);
@@ -50,7 +51,7 @@ float combine(float a, float b) { return a > 0 && b > 0 ? std::max(a, b) : a > 0
 template <class F> void near(float x0, float y0, float x1, float y1, float r, F&& f) { for (int j = cell(y0 - r); j <= cell(y1 + r); j++) for (int i = cell(x0 - r); i <= cell(x1 + r); i++) { auto it = at_.find(key(i, j)); if (it != at_.end()) for (uint32_t k : it->second) f(all[k]); } }
 float reach(const Print& p) { return .24f + (p.drag > 0 ? p.drag : 0); }
 bool make(int l, const Slot& s, std::vector<float>& px) {      // false: nothing there
-    const float h = TEXEL[l], x0 = s.x * T * h, y0 = s.y * T * h, side = T * h; bool any = false; const int sub = l == 0 ? 1 : l == 1 ? 2 : 4;
+    const float h = TEXEL[l], x0 = s.x * T * h, y0 = s.y * T * h, side = T * h; bool any = false; const int sub = l == 0 ? 1 : l == 1 ? 2 : 3;
     near(x0, y0, x0 + side, y0 + side, REACH, [&](const Print& p) {
         const float r = reach(p); const int i0 = std::max(0, int((p.x - r - x0) / h) - 1), i1 = std::min(T - 1, int((p.x + r - x0) / h) + 1), j0 = std::max(0, int((p.y - r - y0) / h) - 1), j1 = std::min(T - 1, int((p.y + r - y0) / h) + 1); if (i0 > i1 || j0 > j1) return; const float age = clampf(float((fallen - p.born)), 0, 1); if (age >= 1) return;
         if (!any) { any = true; std::fill(px.begin(), px.end(), 0.f); }
@@ -64,8 +65,8 @@ void forget() { if (!count) return; for (uint32_t k = 0; k < all.size(); k++) if
 namespace prints {
 unsigned tex = 0, mask = 0, vao = 0; int cells = 0; vec4 at{0, 0, 0, 0}, side{0, 0, 0, 0}; bool any() { return tex && at.w > 0; }
 void ground(const std::vector<float>& t, int w, int h, vec4 r) { lawn.w = w; lawn.h = h; lawn.r = r; const size_t n = size_t(w) * size_t(h); lawn.z.resize(n); lawn.t.resize(n); for (size_t k = 0; k < n; k++) { lawn.z[k] = uint16_t(clampf((t[k * 2] + 30) * 500 + .5f, 0, 65535)); lawn.t[k] = uint8_t(clampf(t[k * 2 + 1] * 50 + .5f, 0, 255)); } }
-void step(vec3 eye, vec4 fall, float dt, bool web, double now) {
-    static double last = 0; if (now != last) dt = float(clampf(float(now - last), 0, .1f)); last = now; (void)web; gFall = fall; gEye = eye; if (fall.w < .003f) forget(); fallen += dt * weatherNow().snow / 4 * KEEP; if (!count && !(tex && at.w > 0)) return;
+void step(vec3 eye, vec4 fall, bool web, double now, bool whole) {
+    static double last = 0; const float dt = clampf(float(now - last), 0, .1f); last = now; gFall = fall; gEye = eye; if (fall.w < .003f) forget(); fallen += dt * weatherNow().snow / 4 * KEEP; if (!count && !(tex && at.w > 0)) return;
     if (!tex) {
         N = web ? 1024 : 2048; glGenTextures(1, &tex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, tex); const std::vector<float> none(size_t(N) * size_t(N), 0.f); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_R16F, N, N, L, 0, GL_RED, GL_FLOAT, nullptr); for (int l = 0; l < L; l++) glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, l, N, N, 1, GL_RED, GL_FLOAT, none.data());
         for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_REPEAT);
@@ -74,12 +75,12 @@ void step(vec3 eye, vec4 fall, float dt, bool web, double now) {
         for (int l = 0; l < L; l++) { slot[l].assign(size_t(N / T) * size_t(N / T), {1 << 20, 0, 0, true, false}); cx[l] = 1 << 20; } side = {1 / (N * TEXEL[0]), 1 / (N * TEXEL[1]), 1 / (N * TEXEL[2]), 0}; fresh = true;
     }
     // tiles: what lies round the eye now
-    static std::vector<float> px(size_t(T * T)); static const std::vector<float> none(size_t(T * T), 0.f); int budget = 72, again = 10; bool left = false, some = false; const int n = N / T; glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, tex); const bool falling = weatherNow().snow > .01f;
+    static std::vector<float> px(size_t(T * T)); static const std::vector<float> none(size_t(T * T), 0.f); const auto began = std::chrono::steady_clock::now(); const auto time = [&] { return whole || std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count() < .5; }; int again = whole ? 1 << 20 : 4; bool left = false, some = false; const int n = N / T; glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, tex); const bool falling = weatherNow().snow > .01f;
     for (int l = 0; l < L; l++) {
         const float w = T * TEXEL[l]; const int ex = cell(eye.x / w + .5f), ey = cell(eye.y / w + .5f); const bool moved = ex != cx[l] || ey != cy[l]; if (!moved && !fresh && !falling) continue; cx[l] = ex; cy[l] = ey;
         for (int j = ey - n / 2; j < ey + n / 2; j++) for (int i = ex - n / 2; i < ex + n / 2; i++) {
             Slot& s = slot[l][size_t((j & (n - 1)) * n + (i & (n - 1)))]; const bool wrong = s.x != i || s.y != j; if (!wrong && !s.dirty && (s.blank || again <= 0 || fallen - s.made < .02)) continue; if (!wrong && !s.dirty) again--;
-            Slot to{i, j, fallen, true, false}; const bool there = budget > 0 && make(l, to, px); if (budget <= 0) { left = true; if (s.blank) continue; to.dirty = true; } to.blank = !there; if (there || !s.blank) { glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, (i & (n - 1)) * T, (j & (n - 1)) * T, l, T, T, 1, GL_RED, GL_FLOAT, there ? px.data() : none.data()); if (there) budget--; } s = to; }
+            Slot to{i, j, fallen, true, false}; const bool now_ = time(), there = now_ && make(l, to, px); if (!now_) { left = true; if (!wrong) continue; /* half a millisecond a frame: the shoe still stands on a new print */ if (s.blank) continue; to.dirty = true; } to.blank = !there; if (there || !s.blank) { glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, (i & (n - 1)) * T, (j & (n - 1)) * T, l, T, T, 1, GL_RED, GL_FLOAT, there ? px.data() : none.data()); } s = to; }
     }
     fresh = left; if (falling && count) { static uint32_t k = 0; for (int q = 0; q < 64 && !all.empty(); q++) { k = (k + 1) % uint32_t(all.size()); if (all[k].on && fallen - all[k].born >= 1) { touch(all[k]); drop(k); } } }
     // squares of 60 cm in the near net of lying.vert that have a print in or near them: they are drawn by themselves, with depth
