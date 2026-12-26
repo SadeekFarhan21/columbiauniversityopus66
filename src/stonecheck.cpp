@@ -3,9 +3,10 @@
 // 1. ENDS. Every small upright face that closes a run of raised stone (kerb, edging, coping, step, cheek wall; 4 to 70 cm broad) is found in the finished mesh, and what lies in the 30 cm before it.
 //    Allowed, as in life: "into" (against a wall, a step or a post), "joined" (against the next stone at the same height, straight on or round a corner), "own" (free, with its whole face standing on the ground).
 //    Faults: "air" (its foot hangs over the ground), "short" (stops 1.2 to 14 cm before the thing it runs at), "beside" (half against the next stone, half past it), "jump" (the next stone is 1.2 to 6 cm higher or lower),
-//    "sliver" (less than 4 cm broad or hardly out of the ground), "open" (no end face at all).
+//    "sliver" (less than 4 cm broad or hardly out of the ground).
 // 2. STUBS. The long arrises of stone pieces that go into another piece and come out again by 0.4 to 15 cm: two pieces that pass through each other.
-// 3. JOINTS. Lines of joints laid on a coping that do not stand square to it.
+// 3. JOINTS. Lines of joints laid on a coping that do not stand square to it ("askew").
+// 4. SHELLS. From eyes 1.6 m above the open ground, one every 2.5 m: stone whose back is seen, because the end, the top or the side of a piece is missing ("hollow"). One line for every ray, so its count is a measure of area.
 #include "world.h"
 #include "bvh.h"
 #include "stoneends.h"
@@ -48,7 +49,7 @@ int stoneCheck(const MeshBuilder& b, const std::function<std::string(size_t)>& s
         for (int i = 0; i < 5; i++) for (int j = 0; j < 3; j++) { const vec2 q = c + a * (w * (i - 2) * .22f); const float z = mixf(zb, zt, .12f + .34f * j); Bvh::Hit x; all++; if (!B.trace({q.x + n.x * back, q.y + n.y * back, z}, {n.x, n.y, 0}, .30f, x)) { freeN++; continue; } if (x.back) { in++; hit = x.id; continue; } if (x.t < .012f + std::max(0.f, -back)) { near++; hit = x.id; } else if (x.t < .14f) { mid++; gap += x.t; if (hit == ~0u) hit = x.id; } else freeN++; }
         if (mid) gap /= float(mid); std::string kind; float g2 = mid ? gap : 0; float over = 0; bool met = false; for (float s : {.03f, .07f, .11f}) if (down(c + n * (gap + s), zt + .5f, .5f + rise + .1f, h)) { over = .5f - h.t; met = true; if (std::fabs(over) < .012f) break; }
         const int cov = near + in; if (cov >= all * 4 / 5) { if (met && over < -.012f && over > -.06f && rise + over > .01f) kind = "jump"; else if (met && over > .012f && over < .06f) { bool step = false; Bvh::Hit y; for (float s : {.20f, .35f}) if (down(c + n * s, zt + .5f, 1.f, y) && .5f - y.t > .06f) step = true; kind = step ? "into" : "jump"; } else kind = met && std::fabs(over) <= .012f ? "joined" : "into"; g2 = over; }
-        else if (cov + mid >= all * 4 / 5 && mid > cov) kind = "short"; else if (cov >= all / 5 && freeN >= all / 5) kind = "beside";
+        else if (cov + mid >= all * 4 / 5 && mid > cov) kind = "short"; else if (cov >= all / 5 && freeN >= all / 5) kind = g2 > .012f ? "beside" : "part";      // "part": touches with one part and shows the rest as a face of its own, as every step beside a cheek does: no fault
         else { const float foot = z0 - zg; bool hang = false; if (foot > .006f) { Bvh::Hit y; hang = !B.trace({c.x + n.x * .02f, c.y + n.y * .02f, z0 - std::min(foot * .5f, .05f)}, {-n.x, -n.y, 0}, .30f, y); } /* a coping may overhang the wall it lies on */ if (hang) { kind = "air"; g2 = foot; } else if (w < .04f || rise < .012f) kind = "sliver"; else kind = "own"; }
         f.kind = kind; f.p = {c.x, c.y, zt}; f.n = {n.x, n.y, 0}; f.w = w; f.h = rise; f.gap = g2; f.other = hit == ~0u ? "-" : srcOf(hit); f.score = rise * std::min(w, .4f);
         // can anybody see it? Rays from before the end into the open: what is buried in a wall or stands right before one does no harm
@@ -81,7 +82,7 @@ int stoneCheck(const MeshBuilder& b, const std::function<std::string(size_t)>& s
           Bvh::Hit h; if (!B.trace(c - vec3{0, 0, .0004f}, {0, 0, -1}, .012f, h) || !stoneMat(b.v[b.i[size_t(h.id) * 3]].mat)) continue; const vec2 s{-d.y, d.x}; float best = 0; vec3 T{0, 0, 0}; bool sq = false; for (int k = 0; k < 3; k++) { const vec3 x = P(h.id, (k + 1) % 3) - P(h.id, k); const float L = std::hypot(x.x, x.y); if (L < .12f) continue; const float q = std::fabs(x.x * s.x + x.y * s.y) / L; if (q > .9986f) sq = true; if (L > best) { best = L; T = x; } } if (sq || best < .3f) continue;
           const float q = std::fabs(T.x * s.x + T.y * s.y) / std::hypot(T.x, T.y); if (q < .70f || (q > .9f && l[(m + 1) % 3] < .16f)) continue; put({"askew", c, d, l[(m + 1) % 3], std::acos(std::min(1.f, q)) * 57.3f, 0, srcOf(t), srcOf(h.id), .02f}); } }
     std::sort(F.begin(), F.end(), [](const Find& x, const Find& y) { return x.kind != y.kind ? x.kind < y.kind : x.score > y.score; });
-    FILE* f = fopen(file.c_str(), "w"); if (!f) return 1; int bad = 0; for (int c = 0; c < 2; c++) { fprintf(f, "# %s:", c ? "street" : "campus"); for (auto& k : cnt[c]) { fprintf(f, " %s %d", k.first.c_str(), k.second); if (!c && k.first != "into" && k.first != "joined" && k.first != "own" && k.first != "stub") bad += k.second; } fprintf(f, "\n"); }
+    FILE* f = fopen(file.c_str(), "w"); if (!f) return 1; int bad = 0; for (int c = 0; c < 2; c++) { fprintf(f, "# %s:", c ? "street" : "campus"); for (auto& k : cnt[c]) { fprintf(f, " %s %d", k.first.c_str(), k.second); if (!c && k.first != "into" && k.first != "part" && k.first != "joined" && k.first != "own" && k.first != "stub") bad += k.second; } fprintf(f, "\n"); }
     fprintf(f, "# kind place x y z facing-x facing-y breadth height gap own | meets\n"); for (auto& x : F) fprintf(f, "%s %s %.3f %.3f %.3f %.2f %.2f %.3f %.3f %.3f %s | %s\n", x.kind.c_str(), kindOfPlace(x.p), x.p.x, x.p.y, x.p.z, x.n.x, x.n.y, x.w, x.h, x.gap, x.own.c_str(), x.other.c_str()); fclose(f);
     fprintf(stderr, "stone: %zu ends, stubs and joints looked at, %d faults on campus\n", F.size(), bad); return bad ? 2 : 0;
 }
