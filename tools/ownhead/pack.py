@@ -54,5 +54,6 @@ def main():
     a0, tone, pore, nrm, thin = skinbase(1024); lo, hi = -2.2, 1.0; import cv2; q8 = lambda x: np.clip(np.round(x * 255), 0, 255).astype(np.uint8); D['tones'] = tone.astype('f4'); print('mean skin from', a0.min(), 'to', a0.max(), 'pores', pore.min(), pore.max())
     jpg = lambda im, q: np.frombuffer(cv2.imencode('.jpg', im, [cv2.IMWRITE_JPEG_QUALITY, q, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, 0x111111])[1].tobytes(), 'u1')
     for name, im, q in (('skin', q8((a0 - lo) / (hi - lo))[..., ::-1], 92), ('pore', q8((pore.mean(2) + .25) / .5), 80), ('fold', nrm, 88)): open(os.path.join(os.path.dirname(OUT), name + '.jpg'), 'wb').write(jpg(im, q).tobytes()); print(name, len(jpg(im, q)) // 1024, 'KB')
+    s_ = os.path.join(os.path.dirname(OUT), 'skin.jpg'); __import__('subprocess').run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../person/own/lab/skin_cast.py'), s_, s_], check=True)      # the bluish cast of the scans' shaven jaws goes
     D['set'] = np.array([SET], 'i4'); raw = box(D); z = gzip.compress(raw, 9, mtime=0); open(OUT, 'wb').write(z); print('%.2f MB, unpacked %.2f' % (len(z) / 1e6, len(raw) / 1e6)); big = sorted(((np.asarray(v[0] if isinstance(v, tuple) else v).nbytes, k) for k, v in D.items()), reverse=True)[:8]; print(big)
 if __name__ == '__main__': main()
