@@ -24,6 +24,7 @@
 #include "meter.h"
 #include "seasons.h"
 #include "switches.h"
+#include "looks.h"
 #include "sight.h"
 #include "distant.h"
 #include "plants.h"
@@ -133,7 +134,7 @@ bool instMap();      // lists.cpp
 // In a browser all programs are handed to the driver first and asked about later (KHR_parallel_shader_compile): it then compiles several beside each other and beside the page. Whoever needs one before that waits for this one alone.
 #define COMPLETION_STATUS 0x91B1
 struct Asked { GLuint id, sh[2]; std::string name, text[2]; bool sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
-static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : ""); }
+static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : "") + lookDefs(); }
 static void told(const Asked& a) {      // the driver has finished with it
     GLint ok = 0; glGetProgramiv(a.id, GL_LINK_STATUS, &ok); char log[4096]; if (ok && gCan.shares) { log[0] = 0; glGetProgramInfoLog(a.id, sizeof log, nullptr, log); if (strstr(log, "failed with skip optimization")) fprintf(stderr, "%s: refused by Direct3D, nothing will be drawn with it: %.600s\n", a.name.c_str(), log); } /* the browser calls such a program well */ if (ok) return; for (int k = 0; k < 2; k++) { GLint good = 0; glGetShaderiv(a.sh[k], GL_COMPILE_STATUS, &good); if (!good) { log[0] = 0; glGetShaderInfoLog(a.sh[k], sizeof log, nullptr, log); fprintf(stderr, "%s, %s:\n%.1800s\n", a.name.c_str(), k ? "pixels" : "corners", log); } }
     log[0] = 0; glGetProgramInfoLog(a.id, sizeof log, nullptr, log); fprintf(stderr, "link %s: %.900s\n", a.name.c_str(), log);
