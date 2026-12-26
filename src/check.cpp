@@ -62,8 +62,27 @@ void step(Player& me, Camera& aim, Camera& shown, Renderer& r, float dt) {
     shown = camera(now, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt);      // the walker comes along, so that cars, birds and sounds go by where the camera is
 }
 static float numbers[12];
+// What holds a device up: at each place what the page itself worked and what the card needed, first on the way, then with nothing left out and every pixel (full), at last at the slowest place with a quarter of the pixels:
+// if that is no quicker the pixels are not what is slow, and that can be told without a clock in the card.
+struct Work { std::vector<float> ms; double page = 0, card = 0, lines = 0, draws = 0, tris = 0; int n = 0, timed = 0, left = 0, goal = 60; };
+static const float READY = .8f /* after the jump much is made anew: not counted */, HOLD = 2, FEW = .5f; static Work onWay[PLACES + 1], atFull[PLACES + 1] /* 0: with few pixels */; static int part = -1 /* the places, then the one with few pixels */, slowest = 1; static float in = 0; static bool measured = false; static double before = -1;
+static void add(Work& k, const Renderer& r, double worked, double d) { const hold::Look h = hold::look(r); const float c = hold::card(); if (d > 0) k.ms.push_back(float(d * 1000)); k.page += worked * 1000; if (c >= 0) k.card += c, k.timed++; k.lines += h.share; k.left = std::max(k.left, h.work); k.goal = std::min(k.goal, h.goal); k.draws += numbers[10]; k.tris += numbers[9]; k.n++; }
+static void mine(const Renderer& r, double worked) {
+    const double t = nowSeconds(), d = before > 0 ? t - before : 0; before = t; if (d <= 0 || d > 2) return;
+    if (part >= 0) { if (in > READY && in <= READY + HOLD) add(atFull[part < PLACES ? part + 1 : 0], r, worked, d); return; } if (!walking || skip > 0 || now >= LONG) return; for (int p : {0, placeAt(now)}) { add(onWay[p], r, worked, 0); if (!placeAt(now)) break; }
+}
+bool busy() { return part >= 0; }
+static void end(Player& me, Renderer& r) { part = -1; hold::full(r, 0); me.teleport(back.x, back.y, back.yaw); r.people.clear(); r.forget(); }
+bool full(Player& me, Camera& aim, Camera& shown, Renderer& r, float dt) {
+    if (part < 0 || walking) return false; if (in < 0) { in = 0; r.forget(); hold::full(r, part < PLACES ? 1 : FEW); } else in += dt; if (in > READY + HOLD) {
+        if (++part == PLACES) { float most = 0; for (int k = 1; k <= PLACES; k++) { double s = 0; for (float x : atFull[k].ms) s += x; if (const float a = float(s / double(std::max<size_t>(1, atFull[k].ms.size()))); a > most) most = a, slowest = k; } }
+        if (part > PLACES) { end(me, r); measured = true; return false; } in = 0; r.forget(); hold::full(r, part < PLACES ? 1 : FEW); }
+    const int p = part < PLACES ? part + 1 : slowest; float t0 = 1e9f, t1 = 0; for (auto& k : K) if (k.place == p) t0 = std::min(t0, k.t), t1 = std::max(t1, k.t); now = (t0 + t1) / 2 + clampf(in - READY, 0, HOLD) - HOLD / 2;      // two seconds from the middle of the place, as on the way
+    shown = camera(now, me.set.fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt); return true;
+}
 void note(const Renderer& r, double worked) {
     const hold::Look h = hold::look(r); { static uint32_t n = 0; float* o = numbers; for (float v : {float(++n & 0xffffff), float(tierNow()), float(r.W), float(r.H), float(r.rw), float(r.rh), h.share, float(h.work), float(h.goal), float(gMeter.tris), float(gMeter.draws), float(worked * 1000)}) *o++ = v; if (!gMeter.on) gMeter.tris = gMeter.draws = 0; }
+    mine(r, worked);
     if (!walking) return; const double t = nowSeconds(), d = last > 0 ? t - last : 0; last = t; if (skip > 0) { skip--; return; } if (d <= 0 || d > 2) return;      // longer than that: the page was hidden
     const int p = placeAt(now), left = h.work + (h.goal < 60 ? 4 : 0); for (int k : {0, p}) { Row& q = row[k]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); if (!p) break; }
 }
@@ -85,6 +104,13 @@ int run(Player& me, Renderer& r, World& w, const std::string& dir, float each) {
 // What the page asks for. The arrays stay where they are and are written anew by every call.
 extern "C" {
 EMSCRIPTEN_KEEPALIVE void check_start() { using namespace check; walking = fresh = true; done = quit = false; now = 0; }
+EMSCRIPTEN_KEEPALIVE void check_clear() { using namespace check; for (auto& k : onWay) k = {}; for (auto& k : atFull) k = {}; part = -1; measured = false; }      // before check_start
+EMSCRIPTEN_KEEPALIVE void check_full() { using namespace check; if (walking || high.empty()) return; for (auto& k : atFull) k = {}; part = 0; in = -1; measured = false; }
+EMSCRIPTEN_KEEPALIVE const float* check_more() {
+    using namespace check; static const int WIDE = 8; static float o[6 + 2 * WIDE * (PLACES + 1)]; const float each = READY + HOLD; o[0] = part >= 0 ? 1.f : measured ? 2.f : 0.f; o[1] = part < 0 ? 0 : float(part) * each + std::max(0.f, in); o[2] = float(PLACES + 1) * each; o[3] = part < 0 ? 0 : float(part < PLACES ? part + 1 : slowest); o[4] = PLACES; o[5] = WIDE; float* p = o + 6;
+    for (auto& k : onWay) { const float n = float(std::max(1, k.n)); for (float v : {float(k.n), float(k.page) / n, k.timed ? float(k.card) / float(k.timed) : -1.f, float(k.lines) / n, float(k.left), float(k.goal), float(k.draws) / n, float(k.tris) / n}) *p++ = v; }
+    for (auto& k : atFull) { std::vector<float> v = k.ms; double s = 0; for (float x : v) s += x; const float n = float(std::max(1, k.n)); for (float q : {float(k.n), float(s) / n, share(v, .95f), float(k.page) / n, k.timed ? float(k.card) / float(k.timed) : -1.f, float(k.draws) / n, float(k.tris) / n, &k == atFull ? float(slowest) : float(&k - atFull)}) *p++ = q; } return o;
+}
 EMSCRIPTEN_KEEPALIVE void check_stop() { check::quit = true; }
 EMSCRIPTEN_KEEPALIVE const char* check_place(int k) { using namespace check; return k < 0 || k > PLACES ? "" : NAME[k]; }
 EMSCRIPTEN_KEEPALIVE const float* check_state() {
