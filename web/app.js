@@ -134,6 +134,7 @@ function people(on, held) { if (on) day.show(false); if (on === hud.open && !!he
 addEventListener('keydown', e => {
   if (stage !== 'campus' || $('ask1').open) { if (e.key === 'Escape' && stage === 'edit' && !$('ask1').open) menuCancel(); if (stage !== 'loading') e.stopImmediatePropagation(); return; }
   if (writing()) return;      // the note of a flag has the keys, Tab and Esc too
+  if (((e.metaKey || e.ctrlKey) && !/^(Meta|Control|Shift|Alt)$/.test(e.key)) || (e.altKey && /^(Equal|Minus|NumpadAdd|NumpadSubtract)$/.test(e.code))) { e.stopImmediatePropagation(); return; }      // the browser's own: larger and smaller, load again, the address. In the engine the same letters change how much is drawn, or stop holding the frame rate
   if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (hud.open) { down = 0; people(false); } else { down = e.timeStamp; people(true, true); } return; }      // a tap opens the list, another closes it; held down it is only a glance, and one walks on meanwhile
   if (day.open) { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); settings(false); } return; }
   if (!hud.open || glance) return; e.stopImmediatePropagation();
