@@ -7,3 +7,12 @@ The maker that `web/ownhead/` runs in the page (docs/OWNHEADS.md says what comes
 - `own.py`: the same C++ from Python, with the lab's renderer: `own.py LIB.so sheet OUT.jpg PICTURE...`.
 
 Test pictures show made-up people only and are never kept here, nor are heads made from them.
+
+## Points of another net
+
+The shape is fitted to a set of points (`Marks` in `src/head.h`): MediaPipe's 468, or those of another net if `model.bin` holds a second set.
+
+- `marks.py MODEL.bin POINTS.npz OUT.bin` puts the set in: corners and shares of each point on the packed mesh, the net's mean error by turn of the head, each point's variance, what they are off together. Any number of points, with depth or without. The head of the file says it in full.
+- In the program: `own_finer(points, n)` after `own_points()` and before step 0; x, y and spread of each point, in pixels of the framed picture. It gives 0 if the model has no such set or another number. Without the call everything is as before, to the bit.
+- Only the shape comes from them. Lids, lips, glasses and masks keep MediaPipe's 478, so `own_points()` is still needed.
+- Tried with 300 points of heads of known shape, .4 mm of noise, turned up to 34 degrees: .9 mm off over the face.
