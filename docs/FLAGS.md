@@ -8,6 +8,29 @@
 
 They are sorted by the fault behind them, so that a fault is mended at its cause and then looked for on the whole map. Rules for taking work are those of [PACKAGES.md](PACKAGES.md): mark a group or a single number before you begin, strike it when it is on main and looked at in a picture. Where the owner gave no words, the description is what we see there.
 
+## Second round, 26 December 2026 (19 places)
+
+Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26dec.txt). A and B are the two sides of [COORDINATION.md](COORDINATION.md).
+
+| View | What is wrong | Who | State |
+|---|---|---|---|
+| b01, b02 | foot of Low's steps: an open black strip with green blobs between the brick border and the lowest step | A, first | IN PROGRESS: side A, 26 December |
+| b03, b04 | lamps in the ground: one is a flat blue-grey disc, the other a proper lens (that one is right): all of them like the good one | A | IN PROGRESS: side A, 26 December |
+| b05 | hedge cut off at 45 degrees at its corner, a triangle of lawn stays bare | B (hedges on `claude/trees`) | open |
+| b06 | kerb corner by the lawn: black slit in the kerb, crack running into the brick | A | IN PROGRESS: side A, 26 December |
+| b07 | stone bench runs into the pier: two edges through each other, stub of moulding | A | IN PROGRESS: side A, 26 December |
+| b08, b09 | hedge and its kerb end in the middle of the brick; strip of brick between kerb and hedge lies too low | A (kerb, ground), B (end of the hedge) | IN PROGRESS: side A, 26 December |
+| b10 | branches of a tree go into the wall of the building; a limb is cut off bluntly, a twig hangs free | B: test all trees against all walls | open |
+| b11 | court with benches and lamps: dividers, slabs and brick fields still laid out wrongly | A | IN PROGRESS: side A, 26 December |
+| b12 | end of the lowest step in splinters, two pieces that do not belong together | A | IN PROGRESS: side A, 26 December |
+| b13 | foot of the wall: moulding ends in the brick, slab course lies too low, edge of the brick open | A | IN PROGRESS: side A, 26 December |
+| b14 | ground rises over the moulding and the granite edge; joints of the brick open to the left | A | IN PROGRESS: side A, 26 December |
+| b15 | joints of the coping run diagonally and cross each other | A | IN PROGRESS: side A, 26 December |
+| b16 | coping ends in a thin hanging flap; white line through the brick; foot of the lamp a flat white disc | A | IN PROGRESS: side A, 26 December |
+| b17 | joints of copings are flat bands without depth or grain: all copings | A | IN PROGRESS: side A, 26 December |
+| b18 | foot of the ramp: slabs of three tones over each other, corner sticks out | A | IN PROGRESS: side A, 26 December |
+| b19 | tablet of Fairchild: pieces of stone through each other below it, wall seen through a gap | A | IN PROGRESS: side A, 26 December |
+
 ## A. Paving: broken borders, stubs, black bars, slabs and brick bonds that meet wrongly
 
 **DONE on 26 December** (29 places)
