@@ -5,9 +5,10 @@ in vec3 vUV; in float vWhich; in float vThin;
 #ifdef SHADOW
 void main() { if (vWhat < 2 && texture(uHairC, vUV).a < .45) discard; }
 #else
-in vec3 vP; in vec3 vN; in vec3 vT; in vec4 vNow; in vec4 vWas; in float vOpen; in vec3 vTint; in float vGrown; uniform vec4 uFrame; uniform int uCloth; uniform float uFine;      // uFrame: colour of the glasses' frame, how much it is metal; uFine: near by
+in vec3 vP; in vec3 vN; in vec3 vT; in vec4 vNow; in vec4 vWas; in float vOpen; in vec3 vTint; in float vGrown; uniform vec4 uFrame; uniform int uCloth; uniform float uFine; uniform vec2 uPart;      // uPart: from one range to the next both are drawn for a few steps, each on its share of the pixels, 0 0: all of them; uFrame: colour of the glasses' frame, how much it is metal; uFine: near by
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 void main() {
+    if (uPart.y > 0.) { float q = fract(ign(floor(gl_FragCoord.xy * .5) + 29.) + mod(FRAME, 4096.) * .6180340); if (q < uPart.x || q >= uPart.y) discard; }
     vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); o2 = moved(vNow, vWas, 1.);
     if (vWhat == 2) { if (!gl_FrontFacing) N = -N; o0 = vec4(sqrt(sat3(uFrame.rgb * vTint)), vOpen); o1 = vec4(octEnc(N), mix(.24 + .30 * smoothstep(1.8, 5., length(uCam.xyz - vP)), .22, uFrame.w) /* a frame thinner than a pixel must not gather the sky */, uFrame.w > .5 ? 1. / 3. : 0.); o2.b = uFrame.w > .5 ? 0. : 105.; return; }
     vec4 c = texture(uHairC, vUV, LODB) /* as sharp as the picture that is shown, not as the smaller one that is drawn */; c.rgb *= vTint; if (vWhat == 4) { c.a = vThin * 1.25; c.rgb = textureLod(uHairC, vUV, 5.).rgb * vTint; } if (uCloth == 0) { float e = abs(dot(N, V)); if (vWhat == 1) c.a *= smoothstep(.0, .30, e + .06); }      // a card seen from its edge is a line that no lock of hair is
