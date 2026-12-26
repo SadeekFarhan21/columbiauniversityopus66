@@ -1,5 +1,24 @@
 # Heads that look like the uploaded picture: the plan
 
+## Where it stands, for side A (26 December 2026, late evening)
+
+Everything below this chapter is older; the newest measurements are in the last chapters.
+
+- **Joined here** (`claude/own-heads`, code of 1129a638e): page 6f1e3d0b, engine bcb5732a, the hair in them, eyes, neck, brows. Built, the readers of head files agree, five heads at once 1.37 s and 14.1 MB (online 1.35 and 14.1). Not run on this joined state: the test of two browsers, the test of the page (`web/test/ui.mjs`), the server's tests, viewers on its final form.
+- **Proven, but older**: 176e6e18 (third try): 70 shader programs, `two.mjs` 18 of 18, `ui.mjs` 437 of 437, server 42 of 42. 38a8bdcc is the same with the brows alone: `two.mjs` 18 of 18, readers and file tests good, `ui.mjs` not run again.
+- **Not joined**: page after 6f1e3d0b (8eef3db6 takes the shade in the hollows of the cheeks **off** again, it looked like a bruise; here it is still on; then forehead, lips, spots, yellow skin up to 57ef6d73), engine after bcb5732a (a9bcc7ab, proven by its own session only; 584ba549 and fb406fcf say themselves: not proven), hair after its last merge into the engine (95375f9f; 6ef85644 not proven). On every join make `web/ownhead/headmath.wasm`, `look_shaders.js` and `own.wasm` anew (`tools/person/own/headmath.sh`, `look.py`, `tools/ownhead/build.sh page web/ownhead`); a stale `own.wasm` gives wrong heads without a word.
+- **Likeness**: side by side the third try is chosen 44 of 48 times against the second; shown alone both get 6.0 of 10. The goal, nine of twelve taken for the same person, is not reached. "Wider than the photograph" is the main fault and has no known cause; next to try is the fit with Google's own points (branch `claude/own-heads-points`).
+- **Brows** in 38a8bdcc, darkness against the forehead (natural logarithm), photograph / 176e6e18 / now; the final form was measured, not shown to viewers:
+
+| copper hair | s01 | s02 | s10 | t18 | t25 | t40 | t51 | t54 | s04 | s06 | s09 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| -1.46 | -2.97 | -1.62 | -2.53 | -2.16 | -2.12 | -2.41 | -2.23 | -1.81 | -3.35 | -2.60 | -3.20 |
+| -1.96 | -3.19 | -2.27 | -2.85 | -2.84 | -2.37 | -2.99 | -2.81 | -2.95 | -2.66 | -2.54 | -3.64 |
+| -1.45 | -2.58 | -1.82 | -2.41 | -1.92 | -1.66 | -2.53 | -2.46 | -2.53 | -2.07 | -1.61 | -2.49 |
+
+- **Known faults**: strong dark brows on s04, s06, s09 now too pale; eyes with dark make-up come out too small; ready long styles too red on red-haired people; s04 without beads and long braids, s12's bob too long.
+- **Every blind sheet needs three things**: what is online, made by its own page (a wrong baseline cost us one false result), a control pair of the same person, and both questions, side by side and one alone.
+
 > Plan of 26 December 2026 with the marks of a second, hard look **[H]**. Pictures named here (`plan/*`, `rel/face/*`) show made-up people and lie on the lead's machine only; t01 to t25 are 25 tuned test people, h01 to h24 others. What it says about `ownhair` and `ownwig`: the live file is `src/ownhair.h`, the new one `src/headhair.*`.
 
 26 December 2026, 11:00 UTC. It rests on the three reports, on side A's answer of 09:3x, and on the two branches that are already being built: `claude/own-heads-page` (596ba93b) and `claude/own-heads-engine` (f2e3459a), both from `wt/rel_ownhead` (7ce61161). I built both, joined them by hand and looked. Pictures and numbers of that: `rel/face/plan/` (all people in them are made up).
