@@ -1,6 +1,7 @@
 // The walker (see player.h): collision, steps, jumps, and what others need to know to show and to hear a person walk.
 #include "cook.h"
 #include "kept.h"
+#include "people.h"
 #include "player.h"
 #include "render.h"
 #include "robot.h"
@@ -112,7 +113,7 @@ void Player::tick(const Intent& in, vec3 want, float along) {
     // over the ground
     bool down = false; const float z0 = p.z, x0 = p.x, y0 = p.y, sp = length(v); if (ground) from = p.z;
     if (sp > 1e-4f || !ground || amount > .01f) {
-        if (!step(v * H)) v = {0, 0, 0}; { vec2 q{p.x, p.y}; trafficPush(q, .32f, p.z); if (q.x != p.x || q.y != p.y) { const vec3 o = slide(p, {q.x - p.x, q.y - p.y, 0}, now.duck > .5f); p.x = o.x; p.y = o.y; } } if (!ground && amount > .3f && sp > .1f && length(vec3{p.x - x0, p.y - y0, 0}) < .7f * sp * H && climb(want * (1 / amount), UP)) return; float g = floorAt(p, .55f, 200); if (g < -1e8f) g = w->terrain.at(p.x, p.y);
+        if (!step(v * H)) v = {0, 0, 0}; { vec2 q{p.x, p.y}; trafficPush(q, .32f, p.z); gPeople.push(q, .22f, p.z); if (q.x != p.x || q.y != p.y) { const vec3 o = slide(p, {q.x - p.x, q.y - p.y, 0}, now.duck > .5f); p.x = o.x; p.y = o.y; } } if (!ground && amount > .3f && sp > .1f && length(vec3{p.x - x0, p.y - y0, 0}) < .7f * sp * H && climb(want * (1 / amount), UP)) return; float g = floorAt(p, .55f, 200); if (g < -1e8f) g = w->terrain.at(p.x, p.y);
         if (ground && g < p.z - DOWN) { ground = false; vz = 0; air = 0; }
         if (ground) p.z = g; else {
             air += H; p.z += vz * H - .5f * G * H * H; vz -= G * H; if (vz > 0) { Bvh::Hit h; if (col.trace({p.x, p.y, p.z + 1}, {0, 0, 1}, .8f, h)) vz = 0; }

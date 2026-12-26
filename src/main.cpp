@@ -118,8 +118,11 @@ static void share(App& a, bool on) { if (on == a.shared) return; a.shared = on; 
 static void campusTime(App& a, float dt) {
     static float left = 0; if (!a.shared || (left -= dt) > 0) return; left = 1; const Moment m = campusMoment(campusClock()), is = startMoment(a); const float low = std::fabs(std::asin(sunAt(m).z)) * 180 / PI, off = std::fabs((m.day - is.day) * 24 + m.hour - is.hour); if (!a.r.day.on || m.weather != is.weather || off > (low < 2.5f ? .25f : low < 9 ? 1.f : 3.f) / 60) giveMoment(a, m, true);
 }
+// The same for the passers-by; while ?at= holds the hour they still walk, and by the seconds of the shared clock, so that two pages with the same ?at= see the same ones
+static double peopleClock() { static const double at = EM_ASM_DOUBLE({ return Module.at || 0; }), from = nowSeconds(); return at > 0 ? at + (gOthers.clocked() && gOthers.now > 1e9 ? std::fmod(gOthers.now, 3600.) : nowSeconds() - from) : campusClock(); }
 static constexpr bool kAlone = false;      // others see how one goes: nobody flies or runs at the speed of a car
 #else
+static double peopleClock() { return gOthers.clocked() ? gOthers.now : nowSeconds(); }
 static constexpr bool kAlone = true;
 #endif
 static void clockKeys(App& a, float dt) {
@@ -140,7 +143,9 @@ static void settings(App& a) {
     panel::slider("Weather", "Wind", [] { return weatherNow().mean; }, [](float v) { askWind(v); }, 0, 16, .5f, windWords); panel::toggle("Weather", "Changes by itself", weatherRuns, [&a](bool on) { if (on) a.shared = false; letWeatherRun(on); }); panel::toggle("Graphics", "Birds and squirrels", birdsOn, birdsSet); panel::toggle("Graphics", "Drifting clouds", cloudsDrift, letCloudsDrift); panel::toggle("Graphics", "Lightning flashes", lightningOn, lightning);
     std::vector<std::string> looks; for (int k = 0; k < kPresetCount; k++) looks.push_back(std::to_string(k + 1) + "  " + kPresets[k].name); panel::choice("Weather", "Ready-made lights", looks, [&a] { return a.lookNo; }, [&a](int k) { choosePreset(a, k); }, "1 to 6");
     panel::slider("Graphics", "Render scale", [&a] { return hold::top(a.r); }, [&a](float v) { if (std::fabs(v - a.r.scale) > .02f) a.r.resize(a.r.W, a.r.H, v); }, .4f, 1.5f, .05f, panel::percent, "+ -"); panel::choice("Graphics", "Hold frame rate", {"Off", "30", "40", "60"}, hold::chosen, hold::choose, "L", 4); panel::note("Graphics", [&a] { return hold::status(a.r); }); panel::slider("Graphics", "Brightness", [&a] { return a.r.expoBias; }, [&a](float v) { a.r.expoBias = v; }, -2, 2, .1f, [](float v) { char b[24]; snprintf(b, sizeof b, "%+.1f stops", v); return std::string(b); }, ", .");
-#ifndef __EMSCRIPTEN__      // the browser has no passers-by yet
+#ifdef __EMSCRIPTEN__
+    panel::toggle("Graphics", "Passers-by", [] { return gPeople.level() != People::OFF; }, [](bool on) { gPeople.set(on ? People::FEW : People::OFF); });      // how many: by the tier (quality.h) and the hour
+#else
     panel::choice("Graphics", "People", {"Off", "Few", "As filmed"}, [] { return gPeople.level(); }, [](int k) { gPeople.set(k); }, "", 3);
 #endif
     panel::toggle("Graphics", "Look of the phone films", [&a] { return gFilmed > .5f; }, [&a](bool on) { gFilmed = float(on); }); panel::toggle("Graphics", "Reflections", [&a] { return a.r.ssrOn; }, [&a](bool on) { a.r.ssrOn = on; }, "R"); panel::toggle("Graphics", "Winter covers on hedges", [&a] { return a.r.showDay(); }, [&a](bool on) { a.r.dayOn = on; }, "T"); panel::toggle("Graphics", "Help at the left", [&a] { return a.help; }, [&a](bool on) { a.help = on; }, "H");
@@ -221,6 +226,11 @@ static void drawHud(App& a, int w, int h, float dt) {
     }
     if (a.place > 0) { a.place -= dt; float al = std::min(1.f, a.place); float px = 34 * k; float tw = text(v, 0, 0, px, a.placeName, c, true); T(w * .5f - tw / 2, h * .16f, px, a.placeName, al); } panel::draw(v, w, h, penText); a.r.drawHud(v, w, h);
 }
+// The passers-by of the online game go by the clock of all, and round everybody who is there over the internet
+static void beforePeople(App& a) {
+    if (!gPeople.clocked()) return; gPeople.time(peopleClock(), a.shared); gPeople.look(a.shown); auto& o = gPeople.others; o.clear(); if (gPeople.level() == People::OFF) return;
+    for (auto& q : gOthers.all) { const auto& g = q.second; if (!g.dressed || g.d2 > 110 * 110) continue; const float v = g.away ? g.walk.v : 0; o.push_back({g.p, g.away ? vec2{std::cos(g.yaw) * v, std::sin(g.yaw) * v} : vec2{g.is.v.x, g.is.v.y}}); }
+}
 static void tick() {
     App& a = *A; double t = glfwGetTime();
 #ifdef __EMSCRIPTEN__
@@ -237,10 +247,10 @@ static void tick() {
 #endif
     a.r.paused = panel::paused() && !online::on(); if (!a.r.paused) {
         update(a, dt); trafficStep(a.w, dt, a.me.s.flying ? a.cam.p : a.me.s.feet + vec3{0, 0, 1.6f}, !a.me.s.flying); a.body.day = a.r.dayShown; a.r.people.clear(); a.body.step(a.me.s, dt); if (a.body.seen(a.me.s)) a.r.people.push_back(a.body.d); online::frame(nowSeconds(), dt);      // people: the player first (person.h), then the others who play
-        const Walker& s = a.me.s; gPeople.step(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt); gPeople.draw(a.shown, a.r.people); dogsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, a.w, a.r.people, dt);      // the others, and the dogs of some of them
+        const Walker& s = a.me.s; beforePeople(a); gPeople.step(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt); gPeople.draw(a.shown, a.r.people); dogsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, a.w, a.r.people, dt);      // the others, and the dogs of some of them
         birdsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt);
     } else if (static int shown = -1; shown != gPeople.level() * 2 + gPeople.ready() || gPeople.placing() || gPeople.stale(startMoment(a))) {      // switched in the menu: seen behind it at once, or as soon as they are ready
-        shown = gPeople.level() * 2 + gPeople.ready(); a.r.people.clear(); if (a.body.seen(a.me.s)) a.r.people.push_back(a.body.d); gPeople.step(startMoment(a), a.shown.p, {0, 0, -99}, {0, 0}, 0); online::frame(nowSeconds(), 0, true); gPeople.draw(a.shown, a.r.people, true); dogsStep(startMoment(a), a.cam.p, {0, 0, -99}, a.w, a.r.people, 0);
+        shown = gPeople.level() * 2 + gPeople.ready(); beforePeople(a); a.r.people.clear(); if (a.body.seen(a.me.s)) a.r.people.push_back(a.body.d); gPeople.step(startMoment(a), a.shown.p, {0, 0, -99}, {0, 0}, 0); online::frame(nowSeconds(), 0, true); gPeople.draw(a.shown, a.r.people, true); dogsStep(startMoment(a), a.cam.p, {0, 0, -99}, a.w, a.r.people, 0);
     } else { a.shown.fov = a.me.set.fov + (a.feel.lens() > 0 ? 12 * a.feel.strength : 0); for (auto& d : a.r.people) d.before = d.now, d.at0 = d.at, d.yaw0 = d.yaw; birdsStill(); dogsStill(); }
     soundHush(!glfwGetWindowAttrib(a.win, GLFW_FOCUSED) ? 0.f : a.r.paused ? .35f : 1.f); soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt);
     if (!check::on() && check::full(a.me, a.cam, a.shown, a.r, dt)) {} else if (check::on()) check::step(a.me, a.cam, a.shown, a.r, dt);      // a device is being tested: the camera goes its own way
@@ -289,6 +299,9 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         if (l.rfind("filmed ", 0) == 0) { gFilmed = float(atof(l.c_str() + 7)); continue; } if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
         if (int w = 0, h = 0; sscanf(l.c_str(), "size %d %d", &w, &h) == 2 && w > 0 && h > 0) { a.r.resize(W = w, H = h, tierNow() < 2 ? 0.f : 1.f); continue; }      // the pictures that follow in another size
         if (online::line(l, a.me, a.body) || birdLine(l, a.w) || dogLine(l, a.w) || personLine(l, a.r.people, a.w) || faceLine(l, a.r) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
+        if (l == "count") {      // what the crowd of the last picture gives the card, without a clock: two pictures, for some shadows are drawn in every second one
+            a.r.people.clear(); gPeople.draw(a.cam, a.r.people, true); const size_t n = a.r.people.size(); int near = 0; for (auto& d : a.r.people) near += length(d.at - a.cam.p) < 26; gPeopleCost = {}; gPeopleCost.on = true; for (int k = 0; k < 2; k++) a.r.frame(a.cam, 1 / 60.f, 0); gPeopleCost.on = false; const long all = gMeter.tris; (void)all;
+            printf("count: %d about, %zu drawn, %d of them within 26 m; %d draws and %d thousand triangles seen, %d thousand in shadows a picture; %s\n", gPeople.count(), n, near, gPeopleCost.draws / 2, gPeopleCost.tris / 2000, gPeopleCost.casts / 2000, gPeople.said().c_str()); fflush(stdout); a.r.people.clear(); continue; }
         if (l.rfind("cost ", 0) == 0 && l.rfind("cost of ", 0) != 0) {      // "cost FAR": what drawing the bodies placed before costs the card, seen from FAR metres in front (0: the first one's own look down at itself)
             const float far = float(atof(l.c_str() + 5)); const bool crowd = l == "cost all" && gPeople.level();      // "cost all": the crowd as the last picture showed it
             if (crowd) { double u = 0; for (int k = 0; k < 60; k++) { a.r.people.clear(); gPeople.step(startMoment(a), a.cam.p, {0, 0, -99}, {0, 0}, 1 / 60.f); const double t0 = nowSeconds(); gPeople.draw(a.cam, a.r.people); u += nowSeconds() - t0; } fprintf(stderr, "%zu people sent, %.3f ms a frame to choose and pose them\n", a.r.people.size(), u / 60 * 1e3); if (getenv("WHO")) for (auto& d : a.r.people) if (const float l = length(d.at - a.cam.p); l < 45) fprintf(stderr, "who %.1f %.1f yaw %.0f body %d at %.1f m\n", d.at.x, d.at.y, d.yaw * 180 / PI, d.build, l); }
@@ -312,6 +325,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         if (l.rfind("route ", 0) == 0) { gHeadless = true; route(a, l); gHeadless = false; std::fill(gFake, gFake + 512, 0); a.r.people.clear(); continue; }      // as in --walk, for lists that build the campus anyway
         if (l.rfind("doors ", 0) == 0) { inside::hold(l == "doors open" ? 1.f : l == "doors shut" ? 0.f : -1.f); continue; }      // "doors open", "doors shut", "doors by themselves": of the buildings one can enter
         if (l.rfind("birds ", 0) == 0) { birdsLine(l, startMoment(a), a.cam.p); continue; }      // "birds on", off; "birds eye x y z", "birds wait SECONDS", "birds walker x y vx vy": lets them live between pictures, somebody walks there
+        if (double t = 0; sscanf(l.c_str(), "people clock %lf", &t) == 1) { gPeople.byClock(nullptr); gPeople.startAt(t); gPeople.set(People::FEW); continue; }      // as online, at that time of the shared clock
         if (l.rfind("people ", 0) == 0) { gPeople.set(l == "people filmed" ? People::FILMED : l == "people few" ? People::FEW : People::OFF); continue; }
         if (l.rfind("tune ", 0) == 0) { float* q = a.r.tune; sscanf(l.c_str() + 5, "%f %f %f %f %f %f %f %f", q, q + 1, q + 2, q + 3, q + 4, q + 5, q + 6, q + 7); continue; }
         if (l.rfind("swing ", 0) == 0) { sscanf(l.c_str() + 6, "%f %f %f %f", &a.r.swing, &a.r.cubic, &a.r.crisp, &a.r.trust); continue; }      // taa.frag: swings()
@@ -386,7 +400,11 @@ static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropP
 #ifdef __EMSCRIPTEN__
     if (preset < 0) { a.r.look = kPresets[0]; a.shared = true; a.r.setMoment(campusMoment(campusClock())); } else      // the light of any hour is what the page has brought (tools/web_bundle.py)
 #endif
-    a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); glfwSetScrollCallback(a.win, onWheel); glfwSetCharCallback(a.win, [](GLFWwindow*, unsigned c) { flags::letter(c); }); glfwSetInputMode(a.win, GLFW_STICKY_KEYS, 1); glfwSetInputMode(a.win, GLFW_STICKY_MOUSE_BUTTONS, 1);      /* a short tap counts even when pictures come slowly */ a.last = glfwGetTime(); settings(a); a.me.set.third = true; panel::load();
+    a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); glfwSetScrollCallback(a.win, onWheel); glfwSetCharCallback(a.win, [](GLFWwindow*, unsigned c) { flags::letter(c); }); glfwSetInputMode(a.win, GLFW_STICKY_KEYS, 1); glfwSetInputMode(a.win, GLFW_STICKY_MOUSE_BUTTONS, 1);      /* a short tap counts even when pictures come slowly */ a.last = glfwGetTime(); settings(a); a.me.set.third = true;
+#ifdef __EMSCRIPTEN__
+    gPeople.byClock(campusMoment); gPeople.prepare(a.w, a.me.col); gPeople.set(People::FEW);
+#endif
+    panel::load();
     online::begin({&a.me, &a.cam, &a.shown, &a.r, &a.body, [](float x, float y, float yaw) { teleport(*A, x, y, yaw); }, [](int& w, int& h) {
 #ifdef __EMSCRIPTEN__
         double x = 0, y = 0; emscripten_get_element_css_size("#canvas", &x, &y); w = int(x); h = int(y);
@@ -424,7 +442,7 @@ EMSCRIPTEN_KEEPALIVE int web_step() {
         if (k < 1 && wait) { static char w[60]; snprintf(w, sizeof w, gCan.shares ? "Preparing the light, %d %%" : "Preparing the light", int(100 * k)); gWords = w; if (!first) moreBit(c, false, false); return 990 + int(7 * k); }
         if (wait) if (const int m = moreBit(c, false, false); m >= 0 && m < 1000) { gWords = "Opening the gate"; return 997; }      // what stands farther off, if it is here already: put together now it does not hold up the first steps
         if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, -1, 0); gWords = "Opening the gate"; last = 1; a.r.atOnce(); return 998; }      // the browser compiles beside the page
-    if (last == 1) { static int waited = 0; static const double since = nowSeconds(); static bool far = false; if (!far) far = Distant::ready(a.r, a.cam) || nowSeconds() - since > 60; /* these first: only so many files are brought at a time, and things near by have a coarser version until then */ const bool close = a.r.stepNearby(a.cam); if (!far || (!close && ++waited < 400)) return 998; last = 2; tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // what stands round the player comes first of all; the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
+    if (last == 1) { static int waited = 0; static const double since = nowSeconds(); static bool far = false; if (!far) far = Distant::ready(a.r, a.cam) || nowSeconds() - since > 60; /* these first: only so many files are brought at a time, and things near by have a coarser version until then */ const bool close = a.r.stepNearby(a.cam); { static double folk = 0; static bool there = false; if (!there && far) { beforePeople(a); if (!folk) folk = nowSeconds(); there = gPeople.fill(startMoment(a), a.cam.p, 12) || nowSeconds() - folk > 4; } /* the passers-by who are about just now: no longer than some seconds are waited for them */ far = far && there; } if (!far || (!close && ++waited < 400)) return 998; last = 2; tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // what stands round the player comes first of all; the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
     emscripten_set_main_loop(tick, 0, 0); gMore = gCook; gCook = nullptr; return 1000;
 }
 // In front of the door, when all the rest is done: on Windows the programs take their time, and may go on while somebody still types a name. In hundredths; 100: there is nothing to do.
@@ -455,7 +473,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!chapelOut.empty()) { buildAll(a.w, city); return chapel::bakeInside(chapelOut); }      // the light in St Paul's
     if (insideLight == "sizes") return inside::sizes(); if (!insideLight.empty()) return inside::bakeOne(insideLight, assetPath("assets/inside"));      // the light of an interior: assets/inside/NAME.pak and .plan (inside_bake.cpp)
     if (!navOut.empty()) { buildAll(a.w, city); a.me.build(a.w); Nav n; navBake(a.w, a.me, n); return n.save(navOut) ? 0 : 1; }      // where people walk (nav.cpp)
-    if (!crowdOut.empty()) { buildAll(a.w, city); a.me.build(a.w); gPeople.build(a.w, a.me.col); return crowdTest(crowdOut, a.w); }
+    if (!crowdOut.empty() && cooked.empty()) { buildAll(a.w, city); a.me.build(a.w); gPeople.build(a.w, a.me.col); return crowdTest(crowdOut, a.w); }
     if (!clips.empty()) { buildAll(a.w, city); return clipTest(a.w, clips); }
     if (robotCsv != "?") { buildAll(a.w, city); return robotTest(a, robotCsv); }
     if (!listen.empty()) { fetch(); return soundListen(a.w, listen, listenTo); }
@@ -481,8 +499,8 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!cooked.empty()) { const double t = nowSeconds(); if (!cookRead(a.w, a.me, a.r, cooked, !cookTo.empty())) return 1; fprintf(stderr, "cooked world read in %.1fs\n", nowSeconds() - t); } else if (found) load::beside([&] { load::Step now("Fetching the world of last time"); make(); }, [&] { warmWait(); a.r.stuffs(); }); else load::away(make);
     rss("world built"); if (getenv("TRUTH")) { std::vector<vec2> at; std::istringstream f(readText(shotList)); for (std::string l; std::getline(f, l);) { vec2 q; if (l[0] != '#' && sscanf(l.c_str(), "%*s %*s %f %f", &q.x, &q.y) == 2) at.push_back(q); } truthInit(a.w, at); }      // before the renderer sorts the props into cells of its own
     if (!zfight.empty() && !zfightGeometry(a.w, zfight)) return 0;
-    if (!shotList.empty()) { const std::string l = "\n" + readText(shotList); folks |= l.find("\npeople f") != std::string::npos; }      // "people few" or "people filmed" in the list
-    if (!cooked.empty()) { if (folks) gPeople.build(a.w, a.me.col); else if (shotList.empty() && !speed) gPeople.prepare(a.w, a.me.col); } else { if (!shimmerList.empty()) shimmerKeep(a.w); if ((shotList.empty() && shimmerList.empty() && !speed && zfight.empty()) || (!shotList.empty() && (readText(shotList).find("act ") != std::string::npos || readText(shotList).find("\nroute ") != std::string::npos || readText(shotList).find("birds on") != std::string::npos)) || folks) { load::away([&] { load::Step now("Making walls solid"); a.me.build(a.w); }); rss("collision"); if (!silent && shotList.empty()) { load::Step now("Listening to the street"); soundStart(a.w, a.me.col); } if (folks) gPeople.build(a.w, a.me.col); else if (shotList.empty()) gPeople.prepare(a.w, a.me.col); birdsBuild(a.w, a.me.col); }      // needs the meshes, which init() gives away
+    if (!shotList.empty()) { const std::string l = "\n" + readText(shotList); folks |= l.find("\npeople f") != std::string::npos || l.find("\npeople clock") != std::string::npos; }      // "people few" or "people filmed" in the list
+    if (!cooked.empty() && !crowdOut.empty()) { gPeople.build(a.w, a.me.col); return crowdTest(crowdOut, a.w); } if (!cooked.empty()) { if (folks) gPeople.build(a.w, a.me.col); else if (shotList.empty() && !speed) gPeople.prepare(a.w, a.me.col); } else { if (!shimmerList.empty()) shimmerKeep(a.w); if ((shotList.empty() && shimmerList.empty() && !speed && zfight.empty()) || (!shotList.empty() && (readText(shotList).find("act ") != std::string::npos || readText(shotList).find("\nroute ") != std::string::npos || readText(shotList).find("birds on") != std::string::npos)) || folks) { load::away([&] { load::Step now("Making walls solid"); a.me.build(a.w); }); rss("collision"); if (!silent && shotList.empty()) { load::Step now("Listening to the street"); soundStart(a.w, a.me.col); } if (folks) gPeople.build(a.w, a.me.col); else if (shotList.empty()) gPeople.prepare(a.w, a.me.col); birdsBuild(a.w, a.me.col); }      // needs the meshes, which init() gives away
     a.r.init(a.w); kept::end(); }
     if (!cookTo.empty()) return cookWrite(a.w, a.me, a.r, cookTo, cookTiers);
     if (!zfight.empty()) { a.r.resize(W, H, scale > 0 ? scale : 1); return zfightPictures(a.r, a.w); }

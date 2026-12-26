@@ -3,6 +3,7 @@
 #include "flags.h"
 #include "look.h"
 #include "inside.h"
+#include "people.h"
 #include "panel.h"
 #include <algorithm>
 #include <cmath>
@@ -55,7 +56,13 @@ void Others::giveFace(int id, const uint8_t* rgba, const int8_t* form) {
 }
 // ---- where everybody is ---------------------------------------------------------------------------------------------------
 bool Others::open() {
-    if (stroll.ready()) return true; if (navFile.empty()) return false; nav = std::make_unique<Nav>(); if (nav->load(navFile) && stroll.open(*nav)) return true; fprintf(stderr, "no map of the paths: %s\n", navFile.c_str()); navFile.clear(); return false;
+    if (stroll.ready()) return true; if (navFile.empty()) return false; 
+#ifdef __EMSCRIPTEN__
+    if (gPeople.chart(navFile)) nav = &gPeople.map();      // one map for them and the passers-by: 20 MB
+#else
+    own_ = std::make_unique<Nav>(); if (own_->load(navFile)) nav = own_.get();
+#endif
+    if (nav && stroll.open(*nav)) return true; fprintf(stderr, "no map of the paths: %s\n", navFile.c_str()); navFile.clear(); return false;
 }
 vec3 Others::wander(const Stroll::Who& w, float* yaw) {
     if (!open()) { if (yaw) *yaw = w.heading; return w.from; }
