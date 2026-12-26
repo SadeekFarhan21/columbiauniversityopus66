@@ -2,12 +2,12 @@
 #ifdef CARDS
 layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec4 aT; layout(location = 3) in vec2 aUV; layout(location = 4) in vec4 aB; layout(location = 5) in vec4 aW; layout(location = 6) in vec4 aX;
 #else
-uniform highp usampler2D uPlaces; uniform vec3 uGroup; uniform vec3 uLo, uSpan;      // four numbers a place, 2048 in a row: where in the box, then ribbon's width (1e-5 m) x 256 + light from the sky; uGroup: first place, places a line, first line
+uniform highp usampler2D uPlaces; uniform vec3 uGroup; uniform vec3 uLo, uSpan;      // four numbers a place, 2048 in a row: where in the box, then ribbon's width (1e-5 m) x 256 + 16 x how high it lies among its neighbours + light from the sky, 0 to 15 both; uGroup: first place, places a line, first line
 #endif
 uniform highp sampler2D uBones; uniform int uRow;
 uniform highp sampler3D uCrossed; uniform vec4 uNet;      // how many hairs a line crosses from here outwards: log(1 + n), mean and slope along x, y, z; where the grid begins, one over its size below
 uniform vec3 uNetBy;
-out vec3 vN, vT; out vec4 vNow, vWas; out vec2 vUV; out vec4 vX; flat out float vSeed;      // vUV: hairs: metres from the middle of the ribbon, how far along; vX: light from the sky, log(1 + hairs) towards the sun, half the ribbon, a pixel (both metres); cards: as in face.vert
+out vec3 vN, vT; out vec4 vNow, vWas; out vec2 vUV; out vec4 vX; flat out float vSeed; out float vLock;      // vUV: hairs: metres from the middle of the ribbon, how far along; vX: light from the sky, log(1 + hairs) towards the sun, half the ribbon, a pixel (both metres); cards: as in face.vert
 void main() {
     vec3 at = texelFetch(uBones, ivec2(264, uRow), 0).xyz; vec4 A = vec4(0.), B = A, C = A, a = A, b = A, c = A;
 #ifdef CARDS
@@ -21,9 +21,9 @@ void main() {
     vec4 o = vec4(p, 1.); mat3 R = transpose(mat3(A.xyz, B.xyz, C.xyz)); vec3 P = at + vec3(dot(A, o), dot(B, o), dot(C, o)), P0 = at + vec3(dot(a, o), dot(b, o), dot(c, o)); vT = normalize(R * t); vNow = uCurVP * vec4(P, 1.); vWas = uPrevVP * vec4(P0, 1.);
     vec4 g = textureLod(uCrossed, (p - uNet.xyz) * uNetBy, 0.); vec3 open = (g.yzw - .5) * 8.4; vN = R * normalize(-open + 1e-5); float n = max(0., g.x * 4.2 + dot(open, transpose(R) * uSunDir.xyz));      // the way out is where the fewest hairs are
 #ifdef CARDS
-    vN = normalize(R * aN.xyz); vUV = aUV; vX = vec4(aX.y / 255., n, 0., 0.); vSeed = aX.w;
+    vN = normalize(R * aN.xyz); vUV = aUV; vX = vec4(aX.y / 255., n, 0., 0.); vSeed = aX.w; vLock = 1.;
 #else
-    vec3 V = uCam.xyz - P; float dist = length(V), px = 2. * dist / (uProj[1][1] * uRes.y), wide = float(q.w >> 8) * .5e-5, half_ = wide + .75 * px, s = (gl_VertexID & 1) == 0 ? -half_ : half_; P += normalize(cross(vT, V) + 1e-9) * s; vUV = vec2(s, float(k) / float(m - 1)); vX = vec4(float(q.w & 255) / 255., n, wide, px); vSeed = float((line + int(uGroup.z)) % 65521);
+    vec3 V = uCam.xyz - P; float dist = length(V), px = 2. * dist / (uProj[1][1] * uRes.y), wide = float(q.w >> 8) * .5e-5, half_ = wide + .75 * px, s = (gl_VertexID & 1) == 0 ? -half_ : half_; P += normalize(cross(vT, V) + 1e-9) * s; vUV = vec2(s, float(k) / float(m - 1)); float low = float(q.w >> 4 & 15) / 15.; vX = vec4(float(q.w & 15) / 15. * low, n + 1.7 * (1. - low), wide, px); vSeed = float((line + int(uGroup.z)) % 65521); j0 = int(uGroup.x) + line * m; vec3 r = uSpan * vec3(texelFetch(uPlaces, ivec2(j0 & 2047, j0 >> 11), 0).xyz) / 65535. * 95.; vLock = mix(.5, 1., low) * (.76 + .48 * vnoise(r.xy + r.z * vec2(.83, -.61) + 7.));      // low: how deep it lies between the ridges of the locks. Neighbours grow into one lock: no two locks are quite as dark
 #endif
     gl_Position = seat(P, 0.);
 }
