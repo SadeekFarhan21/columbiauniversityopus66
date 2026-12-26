@@ -255,7 +255,7 @@ So four guesses were tested on pictures, and none explains the word. What is lef
 ## Where the engine's half rests (26 December 2026)
 
 - Proven, up to a9bcc7ab: hair farther off in groups of guides (outline and cover as near by), waves on their crests, near and middle range handing over without a snap, the finest strands to 4 m for heads near by (not on the lightest tier), long hair over collars, no scalp at the crown, a soft ground under the locks (`dressHair`, `src/headgrow.cpp`), all strands in the portrait at the door.
-- NOT proven, the commit after it: beards (`tools/ownhead/src/grow_beard.cpp`). No hairs round the eyes and on the nose any more, short beards closed instead of in tufts, a beard on both sides of the jaw is believed in hard light too.
+- NOT proven, the commits after it: beards (`tools/ownhead/src/grow_beard.cpp`). No hairs round the eyes and on the nose any more, short beards closed instead of in tufts, a beard on both sides of the jaw is believed in hard light too.
 - Looked at from the front at the door on five heads only, before the last two changes: the threshold for short beards (.48 to .90) and the jaw in hard light were compiled for the tests on this machine at an earlier state, never in their last one.
 - Still to do for beards: `own.wasm` and `own.js` anew (`tools/ownhead/build.sh page web/ownhead`); all pictures with and without beard before and after, above all clean-shaven people in light from one side, who must not get one.
 - Scalp seen from five sides, mean of seven heads: 7.7 % before the ground, 1.1 % now; on ordinary cards 21 % and 2.6 %. The heads with ropes and tight coils do not get the ground.
