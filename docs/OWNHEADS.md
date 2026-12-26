@@ -75,7 +75,7 @@ For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a sm
 | `shaders/strand.*`, `ownlens.frag` | hair, beard, scarf, frame; the lenses |
 | `shaders/ownfar.*` | all heads from 8 to 32 m in two draws |
 
-**Distances** (times the zoom): to 2.5 m the finest range of hair (from 2.3 to 2.7 m it goes over into the middle one, both drawn, each on its share of the pixels), of skin to 4 m, to 4.2 m the large pictures (at most five heads at once have both), to 8 m the middle range and pictures of 256, to 32 m the coarsest with 128, beyond that the body's ready head and hair in this person's tones. What is large is fetched at 4.2 m and given back at 6.
+**Distances** (times the zoom; of hair without it): to 4 m the finest range of skin and, for heads whose large pictures are there, of hair, which from 3.6 m on goes over into the middle one, both drawn, each on its share of the pixels (on the weakest cards from 2.3 to 2.7 m), to 4.2 m the large pictures (at most five heads at once have both), to 8 m the middle range and pictures of 256, to 32 m the coarsest with 128, beyond that the body's ready head and hair in this person's tones. What is large is fetched at 4.2 m and given back at 6.
 
 **No `HAIR` in the file**: `form` 0 puts nothing on; any other form puts the ready hair of `KIND` (the list `HAIR` in `src/ownhair.h`; 255: the first) on this head, near by too, in the colour of hair of `TONE`. A headscarf, turban or cap (6 to 8) without `HAIR` stays off. **The body byte** only says whose neck the head was made for: it is set on all eight bodies.
 
