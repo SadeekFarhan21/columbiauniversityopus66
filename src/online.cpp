@@ -4,6 +4,7 @@
 #include "look.h"
 #include "inside.h"
 #include "interact.h"
+#include "places.h"
 #include "panel.h"
 #include <algorithm>
 #include <cmath>
@@ -200,6 +201,7 @@ EMSCRIPTEN_KEEPALIVE void on_face(int id, const uint8_t* rgba, const int8_t* sha
 EMSCRIPTEN_KEEPALIVE void on_input(float ahead, float aside, float turn, float tilt, int buttons) { const auto ok = [](float v) { return std::fabs(v) < 100 ? v : 0.f; }; hand.ahead = ok(ahead); hand.aside = ok(aside); hand.turn += ok(turn); hand.tilt += ok(tilt); used |= (buttons & 16) && !(hand.buttons & 16); hand.buttons = buttons; if (hand.ahead != 0 || hand.aside != 0 || turn != 0 || tilt != 0 || buttons) touch = nowSeconds(); }
 EMSCRIPTEN_KEEPALIVE void on_server(int knows, int me) { use::server(knows != 0, me); }
 EMSCRIPTEN_KEEPALIVE void on_use(const uint8_t* d, int n) { if (d) use::heard(d, n); }
+EMSCRIPTEN_KEEPALIVE const char* web_where(float x, float y, float z) { static std::string s; s = placeName({x, y, z}); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE const char* use_words() { return use::words(); }
 EMSCRIPTEN_KEEPALIVE void on_thumbs(int yes) { byThumb = yes != 0; }
 EMSCRIPTEN_KEEPALIVE void on_zoom(float clicks) { if (begun && !flags::writing() && std::fabs(clicks) < 100) G.me->zoom(clicks); }

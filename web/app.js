@@ -45,7 +45,7 @@ function reportable(on) { on = on && again.faults().length > 0; $('report').hidd
 $('reportsend').onclick = async () => { $('reportsend').disabled = true; $('reportsay').textContent = 'Sending.'; try { await send(report()); again.sent(); $('reportsend').hidden = $('reportall').hidden = true; $('reportsay').textContent = 'Sent. Thank you, this helps to mend it.'; } catch (e) { $('reportsend').disabled = false; $('reportsay').textContent = e.message; } };
 
 function helpKeys() {
-  const rows = COARSE ? [['Left thumb', 'walk'], ['Right thumb', 'look around'], ['Two fingers', 'camera nearer, up to first person']] : [['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['Space', 'jump'], ['Wheel or C', 'camera, up to first person'], ['Hold G', 'zoom, nearer with the wheel'], ['P', 'report a fault: picture and place as a file'], ['Tab', 'who is here'], ['Esc', 'settings']];
+  const rows = COARSE ? [['Left thumb', 'walk'], ['Right thumb', 'look around'], ['Two fingers', 'camera nearer, up to first person'], ['The hand', 'wave; held: point, clap, come here']] : [['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['Space', 'jump'], ['E', 'use what is before you, sit down'], ['I', 'wave'], ['7, 8, 9', 'point, clap, come here'], ['Wheel or C', 'camera, up to first person'], ['Hold G', 'zoom, nearer with the wheel'], ['P', 'report a fault: picture and place as a file'], ['Tab', 'who is here'], ['Esc', 'settings']];
   $('keys').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); return d; }));
 }
 

@@ -18,7 +18,7 @@ export function createNet() {
   const heard = {}, people = new Map();      // people: id -> person as the server last described them, with the last known place
   const net = { people, me: store.get('token') && store.json('me'), token: store.get('token'), keep: 90 /* faces that the engine holds at a time, a megabyte each */, state: 'off', on(k, f) { (heard[k] ||= []).push(f); return net; } };
   const tell = (k, ...a) => { for (const f of heard[k] || []) f(...a); };
-  const setState = s => { if (net.state !== s) { net.state = s; tell('state', s); } };
+  const setState = s => { if (net.state !== s) { net.state = s; if (s !== 'on' && net.use) { net.use = false; server(); } tell('state', s); } };
 
   // ---- HTTP
   async function api(method, path, body, wait = 12000) {
@@ -72,8 +72,13 @@ export function createNet() {
     if (!who) return; fetching = 1; const f = who.look.face;
     try { const got = await decode(await net.face(who)); if (people.get(who.id)?.look.face === f) { net.giveFace(who.id, got); given.set(who.id, f); } } catch (e) { if (e.status === undefined || e.status === 404) broken.add(f); else rest = performance.now() + 5000; } finally { fetching = 0; }
   }
+  // ---- hands and things (docs/ONLINE.md): the engine writes and reads these messages itself, here they only pass through. A server of before does not know them: `use` in its "hi" says that it does
+  net.use = false; let early = []; const server = () => engine?._on_server?.(net.use && net.state === 'on' ? 1 : 0, net.me?.id || 0);
+  const used = b => { if (!engine) { if (early.length < 60) early.push(b); return; } if (!engine._on_use) return; const at = engine._malloc(b.length) >>> 0; if (!at) return; engine.HEAPU8.set(b, at); engine._on_use(at, b.length); engine._free(at); };
+  net.findable = store.get('find') !== 'no'; net.setFindable = on => { net.findable = on; store.set('find', on ? null : 'no'); if (net.use && ws?.readyState === 1) ws.send(JSON.stringify({ t: 'find', on })); tell('people'); };
+  net.where = p => { if (!engine?._web_where || ![p.x, p.y, p.z].every(Number.isFinite)) return ''; return engine.UTF8ToString(engine._web_where(p.x, p.y, p.z)); };      // "Butler 301", "Low steps"
   net.attach = (eng, decodeFace) => {      // from here on the world shows who is here; may be called before or after the connection stands
-    engine = eng; decode = decodeFace; engine._on_clock(net.now()); for (const p of people.values()) put(p);
+    engine = eng; decode = decodeFace; engine._on_clock(net.now()); for (const p of people.values()) put(p); engine.say = b => { if (net.use && ws?.readyState === 1) ws.send(b); }; server(); for (const b of early) used(b); early = [];
     setInterval(() => { awake(); engine._on_clock(net.now()); }, 5000); setInterval(faces, 150); setInterval(move, 100);
   };
 
@@ -86,10 +91,11 @@ export function createNet() {
   const on = {
     hi(m) {
       clock(m.now, local() - asked); byHand = false; mine(m.you); tries = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
-      for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; setState('on'); tell('people'); ping(); setTimeout(ping, 1500);
+      for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; net.use = m.use === 1; early = []; setState('on'); server(); tell('people'); ping(); setTimeout(ping, 1500);
     },
     in(m) { learn(m.p); tell('people'); }, out(m) { learn(m.p); tell('people'); },
     look(m) { const p = m.p; if (p.id === net.me?.id) return void mine({ ...net.me, ...p }); const old = people.get(p.id); if (old?.look?.face !== p.look?.face) bare(p.id); people.set(p.id, { ...old, ...p }); if (engine) words('on_person', p.id, p.look); tell('people'); },
+    find(m) { const p = people.get(m.id); if (!p) return; if (m.on) p.find = true; else delete p.find; tell('people'); },
     gone(m) { gone(m.id); tell('people'); },
     pong(m) { clock(m.now, Math.max(.001, local() - m.c)); },
     bye(m) { if (m.why === 'elsewhere' || m.why === 'deleted') { want = false; setState(m.why === 'deleted' ? 'refused' : m.why); } },      // for any other reason the page connects again by itself
@@ -105,8 +111,8 @@ export function createNet() {
   function open() {
     clearTimeout(again); if (!want || !net.token || ws) return; setState('trying'); let s; try { s = ws = new WebSocket(SERVER.replace(/^http/, 'ws') + 'api/ws'); } catch { return later(); } s.binaryType = 'arraybuffer';
     let slow = setTimeout(() => { slow = setTimeout(() => s.close(), 2000); }, 9000);      // in two steps: where pictures take seconds the answer may be waiting behind this very timer
-    s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand })); };
-    s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { clearTimeout(slow); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); if (d.byteLength >= 12 && d.getUint8(0) === 2) moved(d); } };
+    s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand, use: 1, find: net.findable })); };
+    s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { clearTimeout(slow); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); const kind = d.byteLength ? d.getUint8(0) : 0; if (d.byteLength >= 12 && kind === 2) moved(d); else if (kind === 3 || kind === 4) used(new Uint8Array(e.data)); } };
     s.onclose = () => { clearTimeout(slow); if (s !== ws) return; ws = null; if (want) { setState('trying'); later(); } };
   }
   const later = () => { clearTimeout(again); again = setTimeout(open, Math.min(30000, 700 * 2 ** tries++) * (.7 + Math.random() * .6)); };      // not everybody at the same moment after the server was away

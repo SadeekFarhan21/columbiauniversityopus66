@@ -48,7 +48,7 @@ export function createHud(net) {
   // ---- the list
   const list = $('people'), here = $('here'), away = $('away'); let open = false, stale = true, drawn = 0;
   const order = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id - b.id;
-  function row(p, mine) { const li = el('li', mine ? 'mine' : ''); li.append(el('b', '', p.name)); if (mine) li.append(el('em', '', 'you')); li.append(el('span', '', schools.short(p.school))); return li; }
+  function row(p, mine) { const li = el('li', mine ? 'mine' : ''); li.append(el('b', '', p.name)); if (mine) li.append(el('em', '', 'you')); const at = mine || (p.online && p.find) ? net.where(mine ? net.here || {} : p) : ''; if (at) li.append(el('i', 'where', at)); li.append(el('span', '', schools.short(p.school))); return li; }
   const others = () => { const on = [], off = []; for (const p of net.people.values()) (p.online ? on : off).push(p); return [on.sort(order), off.sort(order)]; };
   const count = n => n.toLocaleString('en-US');
   function draw() {
@@ -59,7 +59,8 @@ export function createHud(net) {
     if (away.parentElement.open) away.replaceChildren(...off.slice(0, 1000).map(p => row(p)));
   }
   function pill() { const [on] = others(); $('pillcount').textContent = net.state === 'on' ? count(on.length + 1) : '1'; $('pill').setAttribute('aria-label', `People: ${$('pillcount').textContent} here. Open the list`); }
-  $('awayrow').addEventListener('toggle', () => draw());
+  $('awayrow').addEventListener('toggle', () => draw()); setInterval(() => { if (open && !document.hidden) { const top = list.querySelector('.scroll').scrollTop; draw(); list.querySelector('.scroll').scrollTop = top; } }, 3000);      // they walk on while one looks
+  $('findable').checked = net.findable; $('findable').onchange = () => net.setFindable($('findable').checked);
   let due = 0; const refresh = () => { stale = true; due ||= setTimeout(() => { due = 0; pill(); if (open) draw(); }, 120); };      // hundreds may come at once
   net.on('people', refresh); net.on('me', refresh); net.on('state', refresh);
 

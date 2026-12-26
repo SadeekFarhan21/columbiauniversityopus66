@@ -69,6 +69,7 @@ int thing(const Player& me, float yaw) {
     return best;
 }
 }
+static size_t nearest(vec3 p) { size_t b = ~size_t(0); float d = .30f; for (size_t t = 0; t < all.size(); t++) if (const float l = length(all[t].at - p); all[t].kind == PLATE && l < d) d = l, b = t; return b; }      // another version of the campus may have it some centimetres away
 std::function<void(const uint8_t*, int)> say;
 const std::vector<Thing>& things() { return all; }
 uint8_t hands() { const Peer& p = self(); return p.pose ? p.pose : p.seat; }
@@ -89,7 +90,7 @@ void heard(const uint8_t* d, int n) {
         if (kind == SEAT) {
             if (who == myId) continue; if (const auto s = seats.find(0); gMe && s != seats.end() && s->second.a == a && s->second.b == b && s->second.c == c && (state || !who)) { gMe->stepBack(); seats.erase(0); }      // somebody was first
             if (who <= 0) continue; if (state) { if (!(seats.count(who) && !state)) seats[who] = {a, b, c, placeOf(a, b, c)}; } else seats.erase(who);
-        } else if (kind == PLATE) { const vec3 p = placeOf(a, b, c); for (size_t t = 0; t < all.size(); t++) if (all[t].kind == PLATE && length(all[t].at - p) < .15f) { if (age < ROW[PLATE].holds) open_[int(t)] = now + ROW[PLATE].holds - age; if (age < .5f && who != myId) soundAt("plate", all[t].at, 58); } }
+        } else if (kind == PLATE) { const vec3 p = placeOf(a, b, c); for (size_t t = 0; t < all.size(); t++) if (all[t].kind == PLATE && t == nearest(p)) { if (age < ROW[PLATE].holds) open_[int(t)] = now + ROW[PLATE].holds - age; if (age < .5f && who != myId) soundAt("plate", all[t].at, 58); } }
         else if (kind == PERSON) { const int to = int(a) | int(b) << 16; if (state == 2) meets(who, to); else if (state == 1 && to == myId) offers[who] = now + ROW[PERSON].holds - age; }
     }
 }

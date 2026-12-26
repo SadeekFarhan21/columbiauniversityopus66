@@ -343,7 +343,7 @@ export class Campus extends DurableObject {
             if (often || far > REACH || by) return this.say(s, writeUses([{ ...u, state: by ? 1 : 0, who: by?.id ?? 0, since: now }], now));
             this.letGo(s); s.hold = { a: u.a, b: u.b, c: u.c, since: now }; this.note(s); this.tellUsers(writeUses([{ ...u, who: s.id, since: now }], now));
         } else if (u.kind === PLATE) {
-            if (often || far > REACH || !u.state || !PLATES.some(q => Math.hypot(at[0] - q[0], at[1] - q[1], at[2] - q[2]) < .15)) return;
+            if (often || far > REACH || !u.state || !PLATES.some(q => Math.hypot(at[0] - q[0], at[1] - q[1], at[2] - q[2]) < .3)) return;
             this.now(); this.pressed.set(`${u.kind}:${u.a}:${u.b}:${u.c}`, { ...u, who: s.id, since: now }); this.tellUsers(writeUses([{ ...u, who: s.id, since: now }], now));
         } else if (u.kind === PERSON) {      // a hand held up to somebody. They hold up theirs within five seconds, or nothing happens
             const id = u.a + u.b * 65536, o = this.here.get(id); if (!u.state) { s.offer = null; return; } if (often || !o?.use || o === s || !o.place || !s.place || Math.hypot(...o.place.slice(0, 3).map((v, i) => v - s.place[i])) > REACH) return;
