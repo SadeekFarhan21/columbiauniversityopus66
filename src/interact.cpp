@@ -5,6 +5,7 @@
 #include "look.h"
 #include "online.h"
 #include "panel.h"
+#include "pushplates.h"
 #include "sound.h"
 #include <algorithm>
 #include <cmath>
@@ -19,12 +20,12 @@ constexpr Row ROW[KINDS] = {{"", "", 0, 0}, {"seat", "sit down", 1.35f, 0}, {"pl
 constexpr float SIDE = 35 * PI / 180, NEARBY = .5f /* two seats closer than that are one */; constexpr int KNOWN = 3 /* so often somebody has to have done a thing to know it */;
 double now = 0;      // seconds of this walk: goes on with step()
 std::vector<Thing> all; std::map<std::pair<int, int>, std::vector<int>> cell; constexpr float CELL = 4; std::map<int, double> open_;      // which things are pressed, and until when
-struct Peer { gesture::Arms arms; uint8_t pose = 0, seat = 0 /* STEPS or BACK: how somebody sits */; bool looked = false; Steps on; double since = 0, till = 1e18; vec3 at; float height = 1; int mate = -1 /* with whom a high five is under way */; double met = 0, reply = 0; bool seen = false; };
+struct Peer { gesture::Arms arms; uint8_t pose = 0, seat = 0 /* STEPS or BACK: how somebody sits */; bool looked = false; Steps on; double since = 0, till = 1e18; vec3 at; float height = 1; int mate = -1 /* with whom a high five is under way */; double met = 0, reply = 0; bool seen = false; int plate = -1; double press = -9; /* whose hand is at a button, and since when */ };
 std::map<int, Peer> peers;      // 0: the player
 Peer& self() { return peers[0]; }
 bool serves = false; int myId = 0; int hintSet = 0; bool pad = false;
 struct Seat { uint16_t a, b, c; vec3 at; }; std::map<int, Seat> seats;      // who sits where, as the server says; 0: what I have asked for or hold
-std::map<int, double> offers;      // who holds up a hand to me, until when
+struct Click { double t; int k; bool motor = false; }; std::vector<Click> later; std::map<int, double> offers;      // who holds up a hand to me, until when
 struct { Kind kind = NOTHING; int which = -1; Perch seat; float since = 0; } found; float ask = 0, there = 0, line_ = 0; int offered = -1; double offerEnds = 0; bool onSteps = false; const char* said = ""; uint8_t told = 0;
 constexpr float STEP = 1800.f / 65536;
 Seat codeOf(vec3 p) { const auto q = [](float v) { return uint16_t(std::max(0.f, std::min(65535.f, std::round((v + 900) / STEP)))); }; Seat s{q(p.x), q(p.y), q(p.z), p}; return s; }
@@ -36,7 +37,7 @@ void send(std::initializer_list<uint8_t> q) {
 #endif
 }
 void sendUse(Kind k, int state, uint16_t a = 0, uint16_t b = 0, uint16_t c = 0) { send({4, uint8_t(k << 4 | state), uint8_t(a), uint8_t(a >> 8), uint8_t(b), uint8_t(b >> 8), uint8_t(c), uint8_t(c >> 8)}); }
-Player* gMe = nullptr;
+Player* gMe = nullptr; vec3 eyeAt;
 float turned(float a) { return std::remainder(a, 2 * PI); }
 float flat(vec3 a) { return std::sqrt(a.x * a.x + a.y * a.y); }
 int known(Kind k) { return int(panel::recall(ROW[k].name)); } void knows(Kind k) { if (const int n = known(k); n < KNOWN) panel::remember(ROW[k].name, float(n + 1)); }
@@ -47,16 +48,20 @@ void answers(vec3 at) { for (auto& q : gOthers.all) { Others::Guest& g = q.secon
 void clapped(vec3 at, bool two) { soundAt(two ? "five" : "clap", at, two ? 80.f : 76.f); birdsStartle(at, two ? 7.f : 11.f); }
 vec3 palms(vec3 a, float ha, vec3 b, float hb) { return {(a.x + b.x) * .5f, (a.y + b.y) * .5f, std::min((a.z + 1.387f * ha + b.z + 1.387f * hb) * .5f + .24f, std::min(a.z + 1.387f * ha, b.z + 1.387f * hb) + .36f)}; }
 void dress(int id, PersonDraw& d, const Walker& w, float dt) {
-    auto it = peers.find(id); if (it == peers.end()) return; Peer& p = it->second; p.at = w.feet; p.height = d.height; p.seen = true;
+    auto it = peers.find(id); if (it == peers.end()) { if (length(w.feet - eyeAt) > 25) return; it = peers.emplace(id, Peer{}).first; } Peer& p = it->second; p.at = w.feet; p.height = d.height; p.seen = true;
     if (p.reply > 0 && now > p.reply) { p.reply = 0; pose(p, gesture::WAVE, now, 1.7f); } if (p.pose && now > p.till) p.pose = 0, p.till = 1e18;
     if (p.mate >= 0) { if (now - p.met > 1.2) p.mate = -1; else if (const auto o = peers.find(p.mate); o != peers.end() && o->second.seen) p.arms.mate = palms(p.at, p.height, o->second.at, o->second.height); }
-    if (w.sit <= 0) { if (id) p.seat = 0; p.looked = false; } else if (id && !p.looked && gMe) p.looked = true, stepsAt(gMe->col, w.seat, w.heading, p.on); if (!p.pose && !p.seat && !gesture::busy(p.arms) && p.arms.met < 0) return;
-    gesture::In in; in.pose = p.pose; const float rel = turned(w.view - w.heading), heed = heeds(rel); in.view = p.pose == gesture::POINT ? rel : rel * heed; in.pitch = p.pose == gesture::POINT ? w.pitch : w.pitch * heed; in.sit = w.sit; in.seat = w.sit > 0 ? p.seat : uint8_t(0); in.first = w.first; in.on = p.on; in.time = float(std::fmod(now, 3600.)); in.dt = dt; in.who = uint32_t(id);
+    if (w.sit <= 0) { if (id) p.seat = 0; p.looked = false; } else if (id && !p.looked && gMe) p.looked = true, stepsAt(gMe->col, w.seat, w.heading, p.on); 
+    gesture::Reach r; if (p.plate >= 0 && now - p.press < .75) { const Thing& t = all[size_t(p.plate)]; r.on = true; r.at = t.at; r.palm = {-std::cos(t.yaw), -std::sin(t.yaw), 0}; r.way = normalize(vec3{r.palm.x * .3f, r.palm.y * .3f, 1}); r.grip = .10f; }
+    else if (p.plate = -1; w.sit <= 0 && !p.pose && w.onGround() && (!id || length(w.feet - eyeAt) < 25)) if (inside::Grip g; inside::grip(w.feet, w.vel, w.heading, g)) { r.on = true; r.at = g.at; r.palm = g.into; r.way = g.pull ? normalize(vec3{g.into.y, -g.into.x, .5f}) : vec3{0, 0, 1}; r.grip = g.pull ? .55f : .08f; }
+    if (!p.pose && !p.seat && !r.on && !gesture::busy(p.arms) && p.arms.met < 0) return;
+    gesture::In in; in.pose = p.pose; const float rel = turned(w.view - w.heading), heed = heeds(rel); in.view = p.pose == gesture::POINT ? rel : rel * heed; in.pitch = p.pose == gesture::POINT ? w.pitch : w.pitch * heed; in.sit = w.sit; in.seat = w.sit > 0 ? p.seat : uint8_t(0); in.first = w.first; in.on = p.on; in.reach = &r; in.time = float(std::fmod(now, 3600.)); in.dt = dt; in.who = uint32_t(id);
     if (gesture::apply(p.arms, d, in)) clapped(gesture::hand(d, 1), p.arms.met >= 0);
 }
 void meets(int a, int b) {      // both hands go up, wherever they are now, and come together
     if (a == myId && myId) a = 0; if (b == myId && myId) b = 0; if (a == b) return; Peer &p = peers[a], &q = peers[b]; for (Peer* o : {&p, &q}) { gesture::meet(o->arms, {0, 0, -99}); o->met = now; o->pose = 0; o->till = 1e18; } p.mate = b; q.mate = a; p.arms.mate = q.arms.mate = palms(p.at, p.height, q.at, q.height); if (a && b) return; offered = -1; offers.erase(a ? a : b); knows(PERSON); tellHands();
 }
+void pressed(int who, int k) { Peer& p = peers[who]; p.plate = k; p.press = now; later.push_back({now + .46, k}); }      // the hand has to get there first
 bool holdsUp(int id) { const auto it = offers.find(id); return it != offers.end() && it->second > now; }
 // somebody within reach whom I look at and who looks back
 int person(const Player& me, float yaw) {
@@ -65,7 +70,7 @@ int person(const Player& me, float yaw) {
 }
 int thing(const Player& me, float yaw) {
     if (all.empty()) return -1; const vec3 chest = me.s.feet + vec3{0, 0, 1.25f}; const int i = int(std::floor(chest.x / CELL)), j = int(std::floor(chest.y / CELL)); int best = -1; float score = 1e9f;
-    for (int a = i - 1; a <= i + 1; a++) for (int b = j - 1; b <= j + 1; b++) if (const auto it = cell.find({a, b}); it != cell.end()) for (int k : it->second) { const Thing& t = all[size_t(k)]; const vec3 e = t.at - chest; const float d = length(e); if (d > ROW[t.kind].reach + .05f || open_.count(k)) continue; const float off = std::fabs(turned(std::atan2(e.y, e.x) - yaw)); if (off > SIDE && flat(e) > .25f) continue; const vec3 f{std::cos(t.yaw), std::sin(t.yaw), 0}; if (dot(f, e) > .1f) continue; /* from behind it */ if (const float v = d + off * .5f; v < score) score = v, best = k; }
+    for (int a = i - 1; a <= i + 1; a++) for (int b = j - 1; b <= j + 1; b++) if (const auto it = cell.find({a, b}); it != cell.end()) for (int k : it->second) { const Thing& t = all[size_t(k)]; const vec3 e = t.at - chest; const float d = length(e); if (d > ROW[t.kind].reach + .05f || open_.count(k)) continue; const float off = std::fabs(turned(std::atan2(e.y, e.x) - yaw)); if (off > SIDE && flat(e) > .25f) continue; const vec3 f{std::cos(t.yaw), std::sin(t.yaw), 0}; if (dot(f, e) > .1f || t.gate < 0) continue; /* from behind it */ if (const float v = d + off * .5f; v < score) score = v, best = k; }
     return best;
 }
 }
@@ -75,8 +80,23 @@ const std::vector<Thing>& things() { return all; }
 uint8_t hands() { const Peer& p = self(); return p.pose ? p.pose : p.seat; }
 void gone(int id) { peers.erase(id); seats.erase(id); offers.erase(id); }
 bool moves(int id) { const auto it = peers.find(id); return it != peers.end() && (it->second.pose || gesture::busy(it->second.arms)); }
-float held(int plan, int gate) { float t = 0; if (!open_.empty()) for (auto& q : open_) if (const Thing& o = all[size_t(q.first)]; o.of == plan && o.gate == gate) t = std::max(t, float(q.second - now)); return t; }
-void begin(World& w) { (void)w; cell.clear(); for (size_t k = 0; k < all.size(); k++) cell[{int(std::floor(all[k].at.x / CELL)), int(std::floor(all[k].at.y / CELL))}].push_back(int(k)); }
+float held(int plan, int gate) { float t = 0; if (!open_.empty()) for (auto& q : open_) if (const Thing& o = all[size_t(q.first)]; o.of == plan && o.gate == gate && q.second - now < ROW[PLATE].holds - .6) t = std::max(t, float(q.second - now)); return t; }
+// The buttons beside doors. They are built by src/pushplates.cpp, which stays at home when the browser's program is made: that one has them from a list, src/things.inc, and the server from another, server/src/things.js. THINGS=1 in the environment of a native start writes both anew.
+static const float PLATES[][4] = {
+#include "things.inc"
+};
+void begin(World& w) {
+    all.clear(); cell.clear(); const int listed = int(sizeof PLATES / sizeof *PLATES); (void)listed;
+#ifndef __EMSCRIPTEN__
+    for (int k = 0; k < kPushPlateCount; k++) { const PushPlate& p = kPushPlates[k]; Thing t; t.kind = PLATE; vec3 o = p.at; if (o.z == 0) o.z = w.groundZ(o.x, o.y); float a = p.yaw; if (p.kind < 4) { a += p.face * PI / 2; const float h = p.kind == 1 ? .076f : p.kind == 2 ? .070f : .080f, H = p.kind == 0 ? 1.075f : p.kind == 1 ? 1.07f : p.kind == 2 ? 1.05f : 1.f; o = o + vec3{std::sin(a), -std::cos(a), 0} * h; o.z += H - (p.kind == 3 ? .24f : p.kind == 2 || (p.kind == 1 && p.reader >= 0) ? .16f : .105f); } t.at = o; t.yaw = turned(a - PI / 2); all.push_back(t); }
+    if (getenv("THINGS")) { FILE* f = fopen("src/things.inc", "w"); FILE* g = fopen("server/src/things.js", "w"); if (f && g) { fprintf(f, "// place and direction of each button beside a door; written by a start with THINGS=1 (src/interact.cpp)\n"); fprintf(g, "// Which things the server lets people use, and where they are: what is not in here nobody can press, whatever a page says. Written by a start of the program with THINGS=1 (src/interact.cpp).\n// Seats are not listed: everybody has one at most, there where they stand, and it is theirs only while they sit.\nexport const PLATES = [\n"); for (auto& t : all) { fprintf(f, "{%.3ff, %.3ff, %.3ff, %.4ff},\n", double(t.at.x), double(t.at.y), double(t.at.z), double(t.yaw)); fprintf(g, "    [%.3f, %.3f, %.3f],\n", double(t.at.x), double(t.at.y), double(t.at.z)); } fprintf(g, "];\n"); } if (f) fclose(f); if (g) fclose(g); }
+    else for (size_t k = 0; k < all.size(); k++) if (int(k) >= listed || length(all[k].at - vec3{PLATES[k][0], PLATES[k][1], PLATES[k][2]}) > .1f) { fprintf(stderr, "src/things.inc is not that of this world: start once with THINGS=1\n"); break; }
+#else
+    (void)w; for (auto& p : PLATES) { Thing t; t.kind = PLATE; t.at = {p[0], p[1], p[2]}; t.yaw = p[3]; all.push_back(t); }
+#endif
+    for (auto& t : all) { const vec3 before = t.at + vec3{std::cos(t.yaw), std::sin(t.yaw), 0}; float best = 5; auto& P = inside::plans(); for (size_t k = 0; k < P.size(); k++) for (size_t g = 0; g < P[k].gate.size(); g++) if (auto& G = P[k].gate[g]; G.kind == 'd' && G.leaves && std::fabs(G.at.z - t.at.z) < 2.5f) if (const float d = flat(G.at - before); d < best) best = d, t.of = int16_t(k), t.gate = int(g); }      // the door on the side from which one presses
+    for (size_t k = 0; k < all.size(); k++) cell[{int(std::floor(all[k].at.x / CELL)), int(std::floor(all[k].at.y / CELL))}].push_back(int(k));
+}
 void lastKey(bool p) { pad = p; } bool byPad() { return pad; }
 // ---- the net --------------------------------------------------------------------------------------------------------------
 void server(bool k, int me) {      // also after the line was cut: the server has forgotten what this window held
@@ -90,7 +110,7 @@ void heard(const uint8_t* d, int n) {
         if (kind == SEAT) {
             if (who == myId) continue; if (const auto s = seats.find(0); gMe && s != seats.end() && s->second.a == a && s->second.b == b && s->second.c == c && (state || !who)) { gMe->stepBack(); seats.erase(0); }      // somebody was first
             if (who <= 0) continue; if (state) { if (!(seats.count(who) && !state)) seats[who] = {a, b, c, placeOf(a, b, c)}; } else seats.erase(who);
-        } else if (kind == PLATE) { const vec3 p = placeOf(a, b, c); for (size_t t = 0; t < all.size(); t++) if (all[t].kind == PLATE && t == nearest(p)) { if (age < ROW[PLATE].holds) open_[int(t)] = now + ROW[PLATE].holds - age; if (age < .5f && who != myId) soundAt("plate", all[t].at, 58); } }
+        } else if (kind == PLATE) { const vec3 p = placeOf(a, b, c); for (size_t t = 0; t < all.size(); t++) if (all[t].kind == PLATE && t == nearest(p)) { if (age < ROW[PLATE].holds) { open_[int(t)] = now + ROW[PLATE].holds - age; if (age < .5f && who != myId) pressed(who, int(t)); } } }
         else if (kind == PERSON) { const int to = int(a) | int(b) << 16; if (state == 2) meets(who, to); else if (state == 1 && to == myId) offers[who] = now + ROW[PERSON].holds - age; }
     }
 }
@@ -99,7 +119,8 @@ static void offer(Player& me, int id) {
     offered = id; offerEnds = now + ROW[PERSON].holds; sendUse(PERSON, 1, uint16_t(id), uint16_t(id >> 16)); pose(self(), gesture::OFFER, now, ROW[PERSON].holds); (void)me;
 }
 void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vector<PersonDraw>& people, float dt) {
-    now += dt; gMe = &me; Peer& I = self(); for (auto it = open_.begin(); it != open_.end();) it = it->second < now ? open_.erase(it) : std::next(it);
+    now += dt; gMe = &me; eyeAt = me.s.feet; Peer& I = self(); for (auto it = open_.begin(); it != open_.end();) it = it->second < now ? open_.erase(it) : std::next(it);
+    for (size_t q = 0; q < later.size();) if (now >= later[q].t) { const Click c = later[q]; if (c.motor) { const Thing& t = all[size_t(c.k)]; if (t.of >= 0) { auto& G = inside::plans()[size_t(t.of)].gate[size_t(t.gate)]; soundAt("opener", G.to(0, G.in, G.leafH), 52); } later[q] = later.back(); later.pop_back(); } else { soundAt("plate", all[size_t(c.k)].at, 58); later[q] = {now + .18, c.k, true}; q++; } } else q++;
     const auto taken = [&](vec3 q) { for (auto& s : seats) if (s.first && length(vec2{s.second.at.x - q.x, s.second.at.y - q.y}) < NEARBY && std::fabs(s.second.at.z - q.z) < 1) return true; for (auto& o : people) if (length(vec2{o.at.x - q.x, o.at.y - q.y}) < NEARBY && (o.folk >= 0 || length(o.at - me.s.feet) > .45f /* another player, not the walker */)) return true; return false; };
     const bool sits = me.seated(), able = !me.s.flying && me.s.onGround() && me.s.climb <= 0 && me.s.speed < 2.2f; ask -= dt;
     // what is before me: four times a second, and at once when the key goes down
@@ -108,7 +129,7 @@ void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vec
     if (k.use && !me.s.flying) {
         if (sits) { if (onSteps) I.seat = I.seat == gesture::BACK ? gesture::STEPS : gesture::BACK; else me.getUp(); }
         else if (found.kind == SEAT) { const Seat s = codeOf(found.seat.p); seats[0] = s; sendUse(SEAT, 1, s.a, s.b, s.c); onSteps = found.seat.step; I.on = found.seat.on; I.seat = onSteps ? gesture::STEPS : 0; me.sitDown(found.seat); knows(SEAT); found.kind = NOTHING; }
-        else if (found.kind == PLATE) { const Thing& t = all[size_t(found.which)]; const Seat s = codeOf(t.at); open_[found.which] = now + ROW[PLATE].holds; soundAt("plate", t.at, 58); sendUse(PLATE, 1, s.a, s.b, s.c); knows(PLATE); found.kind = NOTHING; }
+        else if (found.kind == PLATE) { const Thing& t = all[size_t(found.which)]; const Seat s = codeOf(t.at); open_[found.which] = now + ROW[PLATE].holds; pressed(0, found.which); sendUse(PLATE, 1, s.a, s.b, s.c); knows(PLATE); found.kind = NOTHING; }
         else if (found.kind == PERSON) { offer(me, found.which); found.kind = NOTHING; }
     }
     // the hands: a tap lasts as long as the movement needs, held down it goes on
