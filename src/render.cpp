@@ -333,7 +333,9 @@ std::vector<int> Renderer::stillWanted() const { std::vector<int> v; bool has[NC
 void Renderer::warmStill(const Camera& cam) {
     if (gCan.shares) return;
     const double t0 = nowSeconds(); int n = 0; glDepthFunc(GL_NEVER); if (squares) squares->any(); else glBindVertexArray(vaoS); const std::vector<int> want = stillWanted(); for (int id : want) { const int c = id / NBAND; if (late && id != (NCLASS - 1) * NBAND) continue; Prog& p = stillProg(c, id % NBAND); const double t1 = nowSeconds(); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); if (load::table) { glFinish(); progDrawn(p.id, nowSeconds() - t1); } n++; if (gWarmTold) { glFinish(); gWarmTold(n, int(want.size())); } load::pump(); } glDepthFunc(GL_LEQUAL); glFinish(); fprintf(stderr, "%d programs for the still world %.1fs\n", n, nowSeconds() - t0);
-    if (web && split) for (auto& c : pStill) for (Prog& p : c) if (p.id) { glDepthFunc(GL_NEVER); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); }      // those that came while the world was put together: a driver does the rest of its work when they first draw, and that is now, behind the loading screen
+#ifdef __EMSCRIPTEN__
+    if (split) { const double t1 = nowSeconds(); GLint into = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &into); glDepthFunc(GL_NEVER); for (auto& c : pStill) for (Prog& p : c) if (p.id && nowSeconds() - t1 < 1) { glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); webDone(); glBindFramebuffer(GL_FRAMEBUFFER, GLuint(into)); } }      // those that came while the world was put together: a driver does the rest of its work when they first draw, and that is now, behind the loading screen, for a second at most
+#endif
     glDepthFunc(GL_LEQUAL); if (late) { if (!warmLeft()) warmLater(); glUseProgram(0); }
 }
 // Draws pieces of the still world, given nearest cell first. Up to 90 m class by class, so that programs change seldom; what can throw pixels away comes last: by then most of what hides it is there. Farther off surfaces a few

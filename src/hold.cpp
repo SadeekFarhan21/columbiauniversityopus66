@@ -37,7 +37,7 @@ bool Auto::next(float c, float g, float w) {
     const float want = 1000.f / float(goal), W = mean(wall, FRAMES), C = mean(cpu, FRAMES), G = gpu[0] < 0 || g < 0 ? -1.f : mean(gpu, FRAMES); int late = 0, his = 0; for (int k = 0; k < FRAMES; k++) if (wall[k] > want * 1.3f) late++, his += own[k] > .86f * want;      // his: late, and the page's own work on that very picture was enough to make it so (the time from picture to picture is told one picture later than the work)
     auto turn = [&](int t) { tried = t; since = 0; n = 0; before = W; return true; }; if (from > 0) { if (work > 0) gain[work] = clampf(from / C, 1, 1.35f); from = 0; }
     // Without a clock in the card the page's ms can deceive: in some browsers it stands and waits inside its calls while the card is behind. So before the full rate is given up three steps with the pixels are tried, once in four minutes: if the page then works as long as before, it was the page
-    if (asks > 0) { if (C < .92f * asks) blocked = 240; else { pix -= asked; sure = 240; } asks = 0; if (sure <= 0) took = asked; else if (late * 4 <= FRAMES) return turn(0); }
+    if (asks > 0) { if (C < .87f * asks) blocked = 240; else { pix -= asked; sure = 240; } asks = 0; if (sure <= 0) took = asked; else if (late * 4 <= FRAMES) return turn(0); }
     // The page is what is slow: its own work fills the time, or the card is done well before. Then fewer pixels buy nothing: those that were taken come back at once, and none are taken.
     const bool page = (blocked <= 0 && (C > .86f * want || (late * 4 > FRAMES && his * 2 > late))) || (G >= 0 && G < want * .85f); int back = 0; if (pix > 0 && page) back = G >= 0 ? fits(G, want * .8f, pix) : gave < shy ? 0 : pix;
     auto giveBack = [&] { if (back) { pix -= back; took = 0; gave = 0; } };
@@ -53,7 +53,7 @@ bool Auto::next(float c, float g, float w) {
         }
         if (pix < most) { if (gave < 6) shy = std::min(240.f, shy * 2 + 20); /* the pixels that came back were too many after all */ const float over = G >= 0 ? G / (.9f * want) : W / want; const int k = std::clamp(int(std::ceil(std::log(std::max(1.01f, over)) / .13f)), 1, std::min(3, most - pix)); if (!took) before = W; const float was = before; pix += k; took += k; turn(0); before = took > k ? was : W; return true; }
         if (work < 3) { work++; took = 0; from = C; return turn(0); }
-        if (goal > 30) { goal = 30; wait = 2; took = 0; return turn(0); } return false;
+        if (goal > 30) { goal = 30; wait = 2; took = 0; work = std::min(work, 1); if (pix < 2) return turn(0); lent = (pix + 1) / 2; pix -= lent; return turn(1); } return false;      // twice the time: half of the pixels are tried again with it
     }
     if (back) { giveBack(); return turn(0); }
     if (late > 1 && page && C > .87f * want && work < 3) { if (tried == 2) dearer(); else work++, from = C; return turn(0); }      // the page just fits, and every tenth picture does not
