@@ -55,6 +55,7 @@ bool Renderer::lend(const Camera& c, const vec4 pl[6], bool atOnce) {
         for (auto& r : G.r) { const float d = boxDist(c.p, r.lo, r.hi) * c.fov / 62; if (!r.on || d > P.dist[P.nlod - 1] * by || !seen(pl, r.lo, r.hi) || (occOn && occ.hidden(r.lo, r.hi))) continue; int l = 0; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * by) l++; if (!l && P.nlod > 1 && N.serves[k * 3 + 1] >= 0) l = 1; const int t = N.serves[k * 3 + size_t(l)]; if (t < 0 || !N.thing[size_t(t)].ni) continue; N.lent[size_t(t)] = until; A[size_t(t)] = std::min(A[size_t(t)], -1.f); all &= N.have[1][size_t(t)] != 0; } }
     if (!all && atOnce) { bringThings(c.p, 1 << 20); return true; } return all;
 }
+size_t Renderer::piecesHeld() const { return (squares ? squares->held : 0) + (stock ? stock->held : 0); }      // bytes on the card
 // The triangles of a square, piece by piece in the order of their classes (matclass.cpp), so that near by each kind of surface has its own short program: a: the first of its pieces, b: the one after the last. Within a class they keep their
 // order, for what is drawn later lies on top. The parts begin where they lie among the triangles of the square.
 void Renderer::sortSquare(size_t a, size_t b, const std::vector<Vtx>& v, const std::vector<uint64_t>& e, std::vector<uint32_t>& i) {
@@ -108,6 +109,7 @@ bool Renderer::bringThings(vec3 eye, int most) {
     {
         auto& N = nearby; bool all = true; const std::string dir = N.dir.empty() ? std::string("cooked/") : N.dir; static std::vector<std::pair<float, int>> want; Slabs::Mesh mesh; std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i; const auto& D = N.away[1];
         // A model of which nothing stands there yet gets its lightest version first, if that is much lighter than the one that is wanted, and what shows from here has to be there before the first picture
+        bool any = false; for (size_t t = 0; t < D.size() && !any; t++) any = D[t] < MARGIN[tierNow()].ask && !N.have[1][t] && N.thing[t].ni; if (any) {      // mostly nothing is missing, and then no pack has to be looked at
         static std::vector<float> rank, first; static std::vector<uint8_t> must; first.assign(N.pack.size(), 1e9f); must.assign(N.pack.size(), 0); rank.assign(D.begin(), D.end()); static std::vector<uint8_t> asked; asked.assign(pg.size(), 0); for (size_t t = 0; t < D.size(); t++) if (const auto& T = N.thing[t]; D[t] <= 0 && !N.have[1][t] && T.ni) asked[size_t(T.k)] = 1;
         for (size_t k = 0; k < asked.size(); k++) if (const PG& G = pg[k]; asked[k] && !(G.count[0] | G.count[1] | G.count[2])) {
             int best = -1, light = -1; for (int l = 0; l < 3; l++) if (const int t = N.serves[k * 3 + size_t(l)]; t >= 0 && N.thing[size_t(t)].ni) { if (best < 0 || D[size_t(t)] < D[size_t(best)]) best = t; light = t; } if (best < 0) continue; const int t = N.thing[size_t(light)].ni * 2 < N.thing[size_t(best)].ni ? light : best; const Proto& P = world->protos[k]; if (k < live.size() && !live[k]) continue;
@@ -120,6 +122,7 @@ bool Renderer::bringThings(vec3 eye, int most) {
                 auto& T = N.thing[size_t(t)]; if (N.have[1][size_t(t)] || !T.ni || rank[size_t(t)] > MARGIN[tierNow()].ask + 5) continue; Ark a; a.out = false; a.tier = webTier; v.clear(); e.clear(); i.clear(); if (size_t(T.at) + T.size <= file.size()) a.d.assign(file.begin() + std::ptrdiff_t(T.at), file.begin() + std::ptrdiff_t(T.at + T.size)), pieceArk(a, 1, v, e, i); else a.good = false; if (!a.good || v.size() != T.nv || i.size() != T.ni) { fprintf(stderr, "%s is missing or damaged\n", f.c_str()); T.ni = 0; continue; }
                 const size_t k = size_t(T.k); const uint32_t had = pg[k].count[0] + pg[k].count[1] + pg[k].count[2]; if (gCan.shares) shareThing(k, v, i), turnTriangles(i.data(), i.size()); Slabs::things(v.data(), v.size(), mesh); if (!stock->put(thingAt[size_t(t)], mesh, i.data(), uint32_t(i.size()), shelfOf(kindP[k]))) { fprintf(stderr, "no room for a thing\n"); return true; } seats[size_t(t)] = mesh.seat; N.have[1][size_t(t)] = 1; shown(k);
                 if (!had && world->protos[k].shadow) for (auto& r : pg[k].r) if (boxDist(eye, r.lo, r.hi) < 900) spoil(r.lo, r.hi); }      // nothing had cast a shadow there
+        }
         }
         // Meshes come and go in all sizes, and in time the slabs would be half empty: when there is nothing else to do what lies in the emptiest one is read once more into the others
         if (static int turn = 0, slab = -1, moved = 0; ++turn % 12 == 0) { static size_t at = 0; static std::vector<int> leave;      // slab: the one that is being emptied, thing by thing from `at` on; leave: until which turn one is let be whose things fit nowhere else

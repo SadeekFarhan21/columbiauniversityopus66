@@ -57,25 +57,44 @@ void Renderer::loadPrint(World& w) {
     glGenVertexArrays(1, &P.vao); glBindVertexArray(P.vao); glGenBuffers(1, &P.vbo); glBindBuffer(GL_ARRAY_BUFFER, P.vbo); stillBuffer(GL_ARRAY_BUFFER, all.size() * sizeof(Ink), all.data()); for (int k = 0; k < 7; k++) { glEnableVertexAttribArray(GLuint(k)); glVertexAttribDivisor(GLuint(k), 1); } glBindVertexArray(0);
     printPictures(); fprintf(stderr, "print: %zu pieces in %zu places, %d drawings\n", all.size(), P.g.size(), int(sheets().art.size()));
 }
-void Renderer::printPictures() {
+void Renderer::printLetters() {
     auto& P = print; if (!P.vao) { glGenVertexArrays(1, &P.vao); glBindVertexArray(P.vao); for (GLuint k = 0; k < 7; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); } glBindVertexArray(0); }
     P.p = build("print.vert", "print.frag"); std::vector<uint8_t> f; int x, y, n;
     if (readFile(assetPath("assets/type/print.png"), f)) if (uint8_t* px = stbi_load_from_memory(f.data(), int(f.size()), &x, &y, &n, 3)) {
         std::vector<uint8_t> rg(size_t(x) * y * 2); for (size_t k = 0; k < size_t(x) * y; k++) { rg[k * 2] = px[k * 3]; rg[k * 2 + 1] = px[k * 3 + 1]; } stbi_image_free(px); glGenTextures(1, &P.tex); glBindTexture(GL_TEXTURE_2D, P.tex); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_RG8, x, y, 0, GL_RG, GL_UNSIGNED_BYTE, rg.data()); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glGenerateMipmap(GL_TEXTURE_2D);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 5); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); for (GLenum q : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, q, GL_CLAMP_TO_EDGE); glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 8); }
-    const int L = std::max(1, sheets().layers), LV = 9; const GLenum fmt = bc ? packedForm(true, false) : 0x8C43; std::vector<std::vector<uint8_t>> lev; kept::part(bc ? "drawings" : "drawings plain", [&] { int x, y, n; std::vector<uint8_t> f; auto size = [&](int s) { return bc ? size_t(s / 4) * size_t(s / 4) * 8 : size_t(s) * size_t(s) * 4; }; for (int v = 0, s = ART; v < LV; v++, s /= 2) lev.push_back(std::vector<uint8_t>(size(s) * size_t(L), 128));
-    for (int l = 0; l < L; l++) {      // one sheet after the other, for each is 17 MB while it lies unpacked
-        if (!readFile(assetPath("assets/type/art" + std::to_string(l) + ".png"), f)) continue; uint8_t* px = stbi_load_from_memory(f.data(), int(f.size()), &x, &y, &n, 4); if (!px) continue; if (x != ART || y != ART) { fprintf(stderr, "art%d.png is not %d wide and high\n", l, ART); stbi_image_free(px); continue; }
-        std::vector<uint8_t> small; const uint8_t* a = px; for (int v = 0, s = ART; v < LV; v++, s /= 2) {
-            uint8_t* d = &lev[size_t(v)][size(s) * size_t(l)]; if (!bc) memcpy(d, a, size(s)); else parallelFor(s / 4, [&](int by) { for (int bx = 0; bx < s / 4; bx++) { uint8_t k[64]; for (int r = 0; r < 4; r++) memcpy(k + r * 16, &a[(size_t(by * 4 + r) * size_t(s) + size_t(bx) * 4) * 4], 16); packBlock(d + (size_t(by) * size_t(s / 4) + size_t(bx)) * 8, k, false, STB_DXT_HIGHQUAL); } });
-            if (s > 1) { std::vector<uint8_t> h(size_t(s / 2) * size_t(s / 2) * 4); parallelFor(s / 2, [&](int r) { for (int c = 0; c < s / 2; c++) for (int q = 0; q < 4; q++) { float t = 0; for (int e = 0; e < 4; e++) { float g = a[(size_t(r * 2 + (e >> 1)) * size_t(s) + size_t(c * 2 + (e & 1))) * 4 + size_t(q)] / 255.f; t += g * g; } h[(size_t(r) * size_t(s / 2) + size_t(c)) * 4 + size_t(q)] = b8(std::sqrt(t / 4)); } }); if (px) stbi_image_free(px), px = nullptr; small = std::move(h); a = small.data(); } }
-        if (px) stbi_image_free(px);
-    } }, lev); glGenTextures(1, &P.art); glBindTexture(GL_TEXTURE_2D_ARRAY, P.art);
+}
+static void artLooked(int LV) { glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, LV - 1); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); for (GLenum q : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, q, GL_CLAMP_TO_EDGE); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, 8); }
+// One drawn sheet with all its levels, packed: into the place of layer l in rows that hold L of them
+static bool sheetIn(int l, int L, int LV, bool bc, std::vector<std::vector<uint8_t>>& lev) {
+    int x, y, n; std::vector<uint8_t> f; auto size = [&](int s) { return bc ? size_t(s / 4) * size_t(s / 4) * 8 : size_t(s) * size_t(s) * 4; }; if (lev.empty()) for (int v = 0, s = ART; v < LV; v++, s /= 2) lev.push_back(std::vector<uint8_t>(size(s) * size_t(L), 128));
+    const int at = L > 1 ? l : 0;
+    if (!readFile(assetPath("assets/type/art" + std::to_string(l) + ".png"), f)) return false; uint8_t* px = stbi_load_from_memory(f.data(), int(f.size()), &x, &y, &n, 4); if (!px) return false; if (x != ART || y != ART) { fprintf(stderr, "art%d.png is not %d wide and high\n", l, ART); stbi_image_free(px); return false; }
+    std::vector<uint8_t> small; const uint8_t* a = px; for (int v = 0, s = ART; v < LV; v++, s /= 2) {
+        uint8_t* d = &lev[size_t(v)][size(s) * size_t(at)]; if (!bc) memcpy(d, a, size(s)); else parallelFor(s / 4, [&](int by) { for (int bx = 0; bx < s / 4; bx++) { uint8_t k[64]; for (int r = 0; r < 4; r++) memcpy(k + r * 16, &a[(size_t(by * 4 + r) * size_t(s) + size_t(bx) * 4) * 4], 16); packBlock(d + (size_t(by) * size_t(s / 4) + size_t(bx)) * 8, k, false, STB_DXT_HIGHQUAL); } });
+        if (s > 1) { std::vector<uint8_t> h(size_t(s / 2) * size_t(s / 2) * 4); parallelFor(s / 2, [&](int r) { for (int c = 0; c < s / 2; c++) for (int q = 0; q < 4; q++) { float t = 0; for (int e = 0; e < 4; e++) { float g = a[(size_t(r * 2 + (e >> 1)) * size_t(s) + size_t(c * 2 + (e & 1))) * 4 + size_t(q)] / 255.f; t += g * g; } h[(size_t(r) * size_t(s / 2) + size_t(c)) * 4 + size_t(q)] = b8(std::sqrt(t / 4)); } }); if (px) stbi_image_free(px), px = nullptr; small = std::move(h); a = small.data(); } }
+    if (px) stbi_image_free(px); return true;
+}
+#ifdef __EMSCRIPTEN__
+// In a browser they come while somebody walks: a sheet at a time, and the picture is the same as with all at once
+bool Renderer::printBit() {
+    static int at = -1; const int L = std::max(1, sheets().layers), LV = 9; if (at > L) return false; const GLenum fmt = bc ? packedForm(true, false) : 0x8C43; auto& P = print; if (at < 0) { printLetters(); at = 0; return true; }
+    if (!at) { glGenTextures(1, &P.art); glBindTexture(GL_TEXTURE_2D_ARRAY, P.art); for (int v = 0, s = ART; v < LV; v++, s /= 2) if (bc) { const std::vector<uint8_t> none(size_t(s / 4) * size_t(s / 4) * 8 * size_t(L), 128); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, v, fmt, s, s, L, 0, GLsizei(none.size()), none.data()); } else glTexImage3D(GL_TEXTURE_2D_ARRAY, v, GLint(fmt), s, s, L, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); }
+    glBindTexture(GL_TEXTURE_2D_ARRAY, P.art); if (at < L) { std::vector<std::vector<uint8_t>> lev; sheetIn(at, 1, LV, bc, lev); for (int v = 0, s = ART; v < LV; v++, s /= 2) { auto& o = lev[size_t(v)]; if (bc) glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, v, 0, 0, at, s, s, 1, fmt, GLsizei(o.size()), o.data()); else glTexSubImage3D(GL_TEXTURE_2D_ARRAY, v, 0, 0, at, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, o.data()); } }
+    if (++at < L) return true; artLooked(LV); at = L + 1; return false;
+}
+void Renderer::printPictures() { while (printBit()) {} }
+#else
+bool Renderer::printBit() { return false; }
+void Renderer::printPictures() {
+    printLetters(); auto& P = print;
+    const int L = std::max(1, sheets().layers), LV = 9; const GLenum fmt = bc ? packedForm(true, false) : 0x8C43; std::vector<std::vector<uint8_t>> lev; kept::part(bc ? "drawings" : "drawings plain", [&] { for (int l = 0; l < L; l++) sheetIn(l, L, LV, bc, lev); /* one after the other, for each is 17 MB while it lies unpacked */ }, lev); glGenTextures(1, &P.art); glBindTexture(GL_TEXTURE_2D_ARRAY, P.art);
     for (int v = 0, s = ART; v < LV; v++, s /= 2) { auto& o = lev[size_t(v)];
         if (bc) glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, v, fmt, s, s, L, 0, GLsizei(o.size()), o.data()); else glTexImage3D(GL_TEXTURE_2D_ARRAY, v, GLint(fmt), s, s, L, 0, GL_RGBA, GL_UNSIGNED_BYTE, o.data());
         load::pump(); }
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, LV - 1); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); for (GLenum q : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, q, GL_CLAMP_TO_EDGE); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    artLooked(LV);
 }
+#endif
 void Renderer::printArk(Ark& a, std::vector<Ink>& ink, std::vector<PrintGroup>& g, std::vector<PrintPart>& part, std::vector<uint8_t>& file) {
     if (a.out) {      // groups that hang close together go into one part, some three thousand letters in each
         std::vector<uint32_t> turn(g.size()); for (size_t k = 0; k < turn.size(); k++) turn[k] = uint32_t(k); auto cell = [&](uint32_t k) { const vec3 m = (g[k].lo + g[k].hi) * .5f; return std::pair<int, int>{int(std::floor(m.y / 32)), int(std::floor(m.x / 32))}; }; std::stable_sort(turn.begin(), turn.end(), [&](uint32_t x, uint32_t y) { return cell(x) < cell(y); });
