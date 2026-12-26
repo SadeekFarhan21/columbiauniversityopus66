@@ -73,15 +73,17 @@ void Renderer::warmTake() {      // once a frame
     if (!job || job->th.empty() || --job->wait > 0) return; std::pair<int, Prog> got{-1, {}}; { std::lock_guard<std::mutex> l(job->m); if (!job->done.empty()) { got = job->done.front(); job->done.erase(job->done.begin()); } }
     if (got.first >= 0) { pStill[got.first / NBAND][got.first % NBAND] = got.second; job->wait = 6; if (!--job->left) { late = false; fprintf(stderr, "all %zu programs for classes of materials in use after %.1fs\n", job->want.size(), nowSeconds() - job->t0); progTable("after the last class of materials"); } } else if (!job->busy && !job->left) warmEnd();
 }
+int warmLeft() { return 0; } int warmMaking() { return 0; }
 void warmEnd() { if (!job) return; job->stop = true; for (auto& t : job->first) t.join(); for (auto& t : job->th) t.join(); for (auto* w : job->win) glfwDestroyWindow(w); delete job; job = nullptr; }
 #else
-// In a browser there is one context, but the driver works beside the page: two programs at a time are handed to it and taken when it says that they are done.
+// In a browser there is one context, but the driver works beside the page: two programs at a time are handed to it and taken when it says that they are done. It begins while the world is still being put together (Cook::rest, web_step), so that hardly any is left when one walks.
 bool stillMaking(unsigned id);      // render.cpp
-struct Warmer { std::vector<int> want; std::vector<std::pair<int, Renderer::Prog>> making; }; static Warmer job;
+struct Warmer { std::vector<int> want; std::vector<std::pair<int, Renderer::Prog>> making; bool begun = false; }; static Warmer job;
+int warmLeft() { return job.begun ? int(job.want.size() + job.making.size()) : 0; } int warmMaking() { return int(job.making.size()); }
 bool warmMade(const char*, const char*, const std::string&, Renderer::Prog&) { return false; }
-void warmBegin(Renderer&, GLFWwindow*) {} void warmEnd() {} void warmWait() {} void Renderer::warmFirst() {} void Renderer::warmLater() { job.want = stillWanted(); job.making.clear(); }
+void warmBegin(Renderer&, GLFWwindow*) {} void warmEnd() {} void warmWait() {} void Renderer::warmFirst() {} void Renderer::warmLater() { job.want = stillWanted(); job.making.clear(); job.begun = true; }
 void Renderer::warmTake() {
-    compiled(); for (size_t k = 0; k < job.making.size(); k++) if (!stillMaking(job.making[k].second.id)) { pStill[job.making[k].first / NBAND][job.making[k].first % NBAND] = job.making[k].second; job.making.erase(job.making.begin() + long(k)); break; }
+    if (!job.begun) return; compiled(); for (size_t k = 0; k < job.making.size(); k++) if (!stillMaking(job.making[k].second.id)) { pStill[job.making[k].first / NBAND][job.making[k].first % NBAND] = job.making[k].second; job.making.erase(job.making.begin() + long(k)); break; }
     while (job.making.size() < 2 && !job.want.empty()) { const int id = job.want.back(); job.want.pop_back(); job.making.push_back({id, compileStill(id / NBAND, id % NBAND)}); } if (job.making.empty()) late = false, fprintf(stderr, "programs for classes of materials in use\n");
 }
 #endif

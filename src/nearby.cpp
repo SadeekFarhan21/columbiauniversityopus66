@@ -55,6 +55,7 @@ bool Renderer::lend(const Camera& c, const vec4 pl[6], bool atOnce) {
         for (auto& r : G.r) { const float d = boxDist(c.p, r.lo, r.hi) * c.fov / 62; if (!r.on || d > P.dist[P.nlod - 1] * by || !seen(pl, r.lo, r.hi) || (occOn && occ.hidden(r.lo, r.hi))) continue; int l = 0; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * by) l++; if (!l && P.nlod > 1 && N.serves[k * 3 + 1] >= 0) l = 1; const int t = N.serves[k * 3 + size_t(l)]; if (t < 0 || !N.thing[size_t(t)].ni) continue; N.lent[size_t(t)] = until; A[size_t(t)] = std::min(A[size_t(t)], -1.f); all &= N.have[1][size_t(t)] != 0; } }
     if (!all && atOnce) { bringThings(c.p, 1 << 20); return true; } return all;
 }
+size_t Renderer::piecesHeld() const { return (squares ? squares->held : 0) + (stock ? stock->held : 0); }      // bytes on the card
 // The triangles of a square, piece by piece in the order of their classes (matclass.cpp), so that near by each kind of surface has its own short program: a: the first of its pieces, b: the one after the last. Within a class they keep their
 // order, for what is drawn later lies on top. The parts begin where they lie among the triangles of the square.
 void Renderer::sortSquare(size_t a, size_t b, const std::vector<Vtx>& v, const std::vector<uint64_t>& e, std::vector<uint32_t>& i) {
