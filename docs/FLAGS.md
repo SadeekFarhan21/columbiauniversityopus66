@@ -14,13 +14,13 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 
 | View | What is wrong | Who | State |
 |---|---|---|---|
-| b01, b02 | foot of Low's steps: an open black strip with green blobs between the brick border and the lowest step | A, first | IN PROGRESS: side A, 26 December |
+| b01, b02 | foot of Low's steps: an open black strip with green blobs between the brick border and the lowest step | A, first | right on `main`; `tools/feet_check.py` looks along the foot of all flights |
 | b03, b04 | lamps in the ground: one is a flat blue-grey disc, the other a proper lens (that one is right): all of them like the good one | A | IN PROGRESS: side A, 26 December |
-| b05 | hedge cut off at 45 degrees at its corner, a triangle of lawn stays bare | B (hedges on `claude/trees`) | open |
+| b05 | hedge cut off at 45 degrees at its corner, a triangle of lawn stays bare | B (hedges on `claude/trees`) | done on `claude/trees` 94c25ae3, not on `main` yet |
 | b06 | kerb corner by the lawn: black slit in the kerb, crack running into the brick | A | IN PROGRESS: side A, 26 December |
 | b07 | stone bench runs into the pier: two edges through each other, stub of moulding | A | IN PROGRESS: side A, 26 December |
-| b08, b09 | hedge and its kerb end in the middle of the brick; strip of brick between kerb and hedge lies too low | A (kerb, ground), B (end of the hedge) | IN PROGRESS: side A, 26 December |
-| b10 | branches of a tree go into the wall of the building; a limb is cut off bluntly, a twig hangs free | B: test all trees against all walls | open |
+| b08, b09 | hedge and its kerb end in the middle of the brick; strip of brick between kerb and hedge lies too low | A (kerb, ground), B (end of the hedge) | end of the hedge done on `claude/trees` 94c25ae3; kerb and ground IN PROGRESS: side A, 26 December |
+| b10 | branches of a tree go into the wall of the building; a limb is cut off bluntly, a twig hangs free | B: test all trees against all walls | done on `claude/trees` 94c25ae3, not on `main` yet |
 | b11 | court with benches and lamps: dividers, slabs and brick fields still laid out wrongly | A | IN PROGRESS: side A, 26 December |
 | b12 | end of the lowest step in splinters, two pieces that do not belong together | A | IN PROGRESS: side A, 26 December |
 | b13 | foot of the wall: moulding ends in the brick, slab course lies too low, edge of the brick open | A | IN PROGRESS: side A, 26 December |
