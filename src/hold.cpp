@@ -1,4 +1,5 @@
 #include "hold.h"
+#include "quality.h"
 #include "render.h"
 #include <algorithm>
 #include <cmath>
@@ -27,14 +28,25 @@ float Mind::next(float now, float top, float want_, float g, float w) {
 }
 void choose(int k) { want = k; mind = {}; if (!k) askW = -1; }
 int chosen() { return want; }
+// Below half of the lines the edges of thin things crumble, whatever taa.frag makes of them: what does not hold with that shows an even 30, then less detail. A telephone's pixels are finer than an eye resolves
+float least() {
+#ifdef __EMSCRIPTEN__
+    return tierNow() ? .5f : .4f;
+#else
+    return .4f;
+#endif
+}
+static float asked_ = -1;
 float top(const Renderer& r) { return want && cur > 0 ? most : r.scale; }
 static float mean(const float* v, int n) { float a = 0; for (int k = 0; k < n; k++) a += v[k]; return a / float(n); }
 // How many of the k steps that the pixels are down fit back in, by the card's own clock; a step is an eighth more pixels, and some of the time does not hang on them, so this is on the safe side
 static int fits(float g, float room, int k) { int n = 0; while (n < k && g * std::exp(.134f * float(n + 1)) < room) n++; return n; }
 bool Auto::next(float c, float g, float w) {
     if (w > 400) { n = 0; return false; }      // the page was hidden, or something else held everything up
-    const float of = prior; prior = c; cpu[n % FRAMES] = c; own[n % FRAMES] = of; gpu[n % FRAMES] = g; wall[n % FRAMES] = w; n++; since += w * .001; gave += w * .001f; still = std::max(0.f, still - w * .001f); sure = std::max(0.f, sure - w * .001f); blocked = std::max(0.f, blocked - w * .001f); if (n < FRAMES) return false;
-    const float want = 1000.f / float(goal), W = mean(wall, FRAMES), C = mean(cpu, FRAMES), G = gpu[0] < 0 || g < 0 ? -1.f : mean(gpu, FRAMES); int late = 0, his = 0; for (int k = 0; k < FRAMES; k++) if (wall[k] > want * 1.3f) late++, his += own[k] > .86f * want;      // his: late, and the page's own work on that very picture was enough to make it so (the time from picture to picture is told one picture later than the work)
+    const float of = prior; prior = c; cpu[n % FRAMES] = c; own[n % FRAMES] = of; gpu[n % FRAMES] = g; wall[n % FRAMES] = w; n++; since += w * .001; gave += w * .001f; still = std::max(0.f, still - w * .001f); sure = std::max(0.f, sure - w * .001f); blocked = std::max(0.f, blocked - w * .001f); liar = std::max(0.f, liar - w * .001f); if (n < FRAMES) return false;
+    const float want = 1000.f / float(goal), W = mean(wall, FRAMES), C = mean(cpu, FRAMES), told = gpu[0] < 0 || g < 0 ? -1.f : mean(gpu, FRAMES);
+    // Some browsers have a clock that tells of waiting, or of nothing real. No card needs longer for a picture than there is from one to the next, and three steps fewer pixels are seen in what it needs: a clock that says otherwise for two seconds is not believed for four minutes (its answers come some pictures late, so one hitch proves nothing)
+    const bool more = told > W * 1.15f; lies = more ? lies + w * .001f : 0; if (lies > 2 || (told >= 0 && took >= 3 && clocked > 0 && told > clocked * .95f)) liar = 240; const float G = liar > 0 || more ? -1.f : told; int late = 0, his = 0; for (int k = 0; k < FRAMES; k++) if (wall[k] > want * 1.3f) late++, his += own[k] > .86f * want;      // his: late, and the page's own work on that very picture was enough to make it so (the time from picture to picture is told one picture later than the work)
     auto turn = [&](int t) { tried = t; since = 0; n = 0; before = W; return true; }; if (from > 0) { if (work > 0) gain[work] = clampf(from / C, 1, 1.35f); from = 0; }
     // Without a clock in the card the page's ms can deceive: in some browsers it stands and waits inside its calls while the card is behind. So before the full rate is given up three steps with the pixels are tried, once in four minutes: if the page then works as long as before, it was the page
     if (asks > 0) { if (C < .87f * asks) blocked = 240; else { pix -= asked; sure = 240; } asks = 0; if (sure <= 0) took = asked; else if (late * 4 <= FRAMES) return turn(0); }
@@ -51,7 +63,7 @@ bool Auto::next(float c, float g, float w) {
             if (goal > 30) { goal = 30; wait = 2; took = 0; still = 0; for (float c = C; page && work > 0 && (c *= gain[work]) < .84f * 1000 / 30;) work--; return turn(0); }      // twice the time now: as much detail as fits into it, as was seen on the way down, comes back with the same step
             return back || vain ? turn(0) : false;
         }
-        if (pix < most) { if (gave < 6) shy = std::min(240.f, shy * 2 + 20); /* the pixels that came back were too many after all */ const float over = G >= 0 ? G / (.9f * want) : W / want; const int k = std::clamp(int(std::ceil(std::log(std::max(1.01f, over)) / .13f)), 1, std::min(3, most - pix)); if (!took) before = W; const float was = before; pix += k; took += k; turn(0); before = took > k ? was : W; return true; }
+        if (pix < most) { if (gave < 6) shy = std::min(240.f, shy * 2 + 20); /* the pixels that came back were too many after all */ const float over = G >= 0 ? G / (.9f * want) : W / want; const int k = std::clamp(int(std::ceil(std::log(std::max(1.01f, over)) / .13f)), 1, std::min(3, most - pix)); if (!took) before = W, clocked = told; const float was = before; pix += k; took += k; turn(0); before = took > k ? was : W; return true; }
         if (work < 3) { work++; took = 0; from = C; return turn(0); }
         if (goal > 30) { goal = 30; wait = 2; took = 0; work = std::min(work, 1); if (pix < 2) return turn(0); lent = (pix + 1) / 2; pix -= lent; return turn(1); } return false;      // twice the time: half of the pixels are tried again with it
     }
@@ -66,16 +78,17 @@ bool Auto::next(float c, float g, float w) {
 }
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
-#include "quality.h"
 static Auto pilot; static GLuint q[4]; static int put = 0, got = 0; static bool open = false, begun = false; static float last = -1, lock = 0 /* share of the lines while full() is in force */; static bool again = false; static double drawn = 0; static const GLenum ELAPSED = 0x88BF;
 bool rest(double now) { if (!want || pilot.goal > 30 || lock > 0) return false; if (now - drawn < .0305) return true; drawn = now; return false; }
-static void lower(Renderer& r) { const float s = pilot.pix ? clampf(std::round(most * std::exp(-.067f * float(pilot.pix)) * 100) / 100, .2f, std::max(1.f, most)) : most; if (std::fabs(s - cur) > .004f) { r.rescale(s); cur = r.scale; } }
+static float low = .5f;
+static void lower(Renderer& r) { const float s = pilot.pix ? clampf(std::round(most * std::exp(-.067f * float(pilot.pix)) * 100) / 100, low, std::max(1.f, most)) : most; if (std::fabs(s - cur) > .004f) { r.rescale(s); cur = r.scale; } }
 void before(Renderer& r) {
     if (!begun) { begun = true; want = 3; if (gCan.timer) glGenQueries(4, q); }
-    if (!want) { if (askW < 0) { if (cur > 0 && r.scale == cur && cur < most) r.rescale(most); ease(r, 0); askW = 0; cur = 0; } return; }
+    if (!(lock > 0) && !again && r.scale < least() - .004f) r.rescale(least());      // whoever asked for less; after the few lines of the test (full) the size from before comes back below
+    if (!want) { again = false; if (askW < 0) { if (cur > 0 && r.scale == cur && cur < most) r.rescale(most); ease(r, 0); askW = 0; cur = 0; } return; }
     if (pilot.top != (want < 3 ? 30 : 60)) pilot.top = pilot.goal = want < 3 ? 30 : 60;
-    if (cur <= 0 || r.W != askW || r.H != askH || std::fabs(r.scale - cur) > .001f) {      // a new size, by the player or because the telephone was turned: what was learnt about this device still holds
-        most = cur = r.scale; askW = r.W; askH = r.H; const float least = std::min(most, gQ.least * most / std::max(.01f, gQ.scale)); pilot.most = std::max(0, int(std::ceil(std::log(most / least) / .067f))); const bool own = std::fabs(most - gQ.scale) < .01f; /* not where the player has set another size */ pilot.morePix = own && most < 1 ? int(std::ceil(-std::log(most) / .067f)) : 0; pilot.moreWork = tierNow() < 2 ? 3 : 0; pilot.pix = std::clamp(pilot.pix, -pilot.morePix, pilot.most); pilot.n = pilot.took = pilot.tried = 0; pilot.since = 0; ease(r, pilot.work); lower(r); }
+    if (cur <= 0 || r.W != askW || r.H != askH || std::fabs(r.scale - cur) > .001f || r.asked() != asked_) {      // a new size (perhaps just the one that is drawn at the moment), by the player or because the telephone was turned: what was learnt about this device still holds
+        most = cur = r.scale; askW = r.W; askH = r.H; asked_ = r.asked(); low = std::min(most, std::max(gQ.least * most / std::max(.01f, gQ.scale), least()));      /* most itself may be .7 of the lines that are shown on a large screen: the floor counts from those */ pilot.most = std::max(0, int(std::ceil(std::log(most / low) / .067f - .1f))); const bool own = std::fabs(most - gQ.scale) < .01f; /* not where the player has set another size */ pilot.morePix = own && most < 1 ? int(std::ceil(-std::log(most) / .067f)) : 0; pilot.moreWork = tierNow() < 2 ? 3 : 0; pilot.pix = std::clamp(pilot.pix, -pilot.morePix, pilot.most); pilot.n = pilot.took = pilot.tried = 0; pilot.since = 0; ease(r, pilot.work); lower(r); }
     if (again) { again = false; ease(r, pilot.work); lower(r); }
     if (lock > 0) { const float s = clampf(std::round(most * lock * 100) / 100, .2f, std::max(1.f, most)); ease(r, 0); if (std::fabs(s - cur) > .004f) { r.rescale(s); cur = r.scale; } }
     if (gCan.timer && put - got < 4) { glBeginQuery(ELAPSED, q[put % 4]); open = true; }
@@ -90,7 +103,7 @@ void after(Renderer& r, double interval, double worked) {
 static GLuint q[4]; static int put = 0, got = 0; static bool open = false; static float last = -1; static int bits = -1;
 void before(Renderer& r) {
     if (!want) { if (askW < 0) { if (cur > 0 && most > 0 && r.scale == cur && cur < most) r.rescale(most); askW = 0; cur = 0; } return; }
-    if (cur <= 0 || r.W != askW || r.H != askH || r.scale != cur) { most = cur = r.scale; askW = r.W; askH = r.H; mind = {}; }      // the player, or the window, has set a new size: that is the most from now on
+    if (cur <= 0 || r.W != askW || r.H != askH || r.scale != cur || r.asked() != asked_) { most = cur = r.scale; askW = r.W; askH = r.H; asked_ = r.asked(); mind = {}; }      // the player, or the window, has set a new size: that is the most from now on
     if (bits < 0) { bits = 0; glGetQueryiv(GL_TIME_ELAPSED, GL_QUERY_COUNTER_BITS, &bits); while (glGetError()) {} if (bits) glGenQueries(4, q); }
     if (bits && put - got < 4) { glBeginQuery(GL_TIME_ELAPSED, q[put % 4]); open = true; }
 }
@@ -127,15 +140,17 @@ int test() {
             t += w; const float q = m.next(s, 1, want_, c.timer ? g : -1.f, w); const bool calm = (t > 6000 && t < 12000) || t > 30000; if (q != s) { if (calm) turns++; s = q; } if (calm) { n++; late += g > want_; lo = std::min(lo, s); hi = std::max(hi, s); settled = s; } }
         const bool can = (c.fix + c.pix * .25f) < want_ * .88f, ok = turns <= 4 && (!can || late * 20 <= n) && (c.fix + c.pix > want_ * .8f || settled == 1); bad += !ok; printf("%-26s %s  scale %.2f (%.2f to %.2f), changes while calm %d, over the time %d of %d%s%s\n", c.n, beat ? "with the screen's beat" : "free running          ", settled, lo, hi, turns, late, n, can ? "" : "  (cannot be held)", ok ? "" : "  BAD"); }
     // the browser's way: a screen of 60 beats a second, a page that works `cpu` ms and a card that takes fix + pix * share of the pixels; a step of ease takes a tenth of either. Is the goal kept, are the pixels given back, does it keep still?
-    struct Dev { const char* n; float fix, pix, cpu; int goal; float least, most; bool timer; int more = 0; int start = 0; float shake = .05f, stall = 0; bool waits = false; /* the page stands in its calls until the card is done */ } D[] = {{"strong", 3, 6, 4, 60, 0, 1, false}, {"card a little slow", 6, 14, 5, 60, 0, 5, false}, {"card slow", 9, 26, 6, 60, 0, 6, false}, {"card slower", 14, 40, 6, 30, 0, 6, false}, {"page slow", 3, 6, 19, 60, 0, 1, false}, {"page slower", 3, 6, 27, 30, 0, 1, false}, {"page a little slow", 3, 6, 17.5f, 60, 0, 3, false}, {"card a little slow, clock", 6, 14, 5, 60, 0, 5, true}, {"hopeless", 60, 60, 20, 30, 0, 6, false},
+    struct Dev { const char* n; float fix, pix, cpu; int goal; float least, most; bool timer; int more = 0; int start = 0; float shake = .05f, stall = 0; bool waits = false; /* the page stands in its calls until the card is done */ float lie = 0; /* ms that the clock says instead; below nought: the time of the picture */ } D[] = {{"strong", 3, 6, 4, 60, 0, 1, false}, {"card a little slow", 6, 14, 5, 60, 0, 5, false}, {"card slow", 9, 26, 6, 60, 0, 6, false}, {"card slower", 14, 40, 6, 30, 0, 6, false}, {"page slow", 3, 6, 19, 60, 0, 1, false}, {"page slower", 3, 6, 27, 30, 0, 1, false}, {"page a little slow", 3, 6, 17.5f, 60, 0, 3, false}, {"card a little slow, clock", 6, 14, 5, 60, 0, 5, true}, {"hopeless", 60, 60, 20, 30, 0, 6, false},
         {"room above", 2, 3, 4, 60, -7, -7, false, 3}, {"room above, clock", 2, 3, 4, 60, -7, -7, true, 3}, {"room for some", 5, 9, 5, 60, -7, 0, false, 3}, {"room for some, clock", 5, 6, 5, 60, -7, 0, true, 3}, {"no room, page busy", 2, 3, 13, 60, 0, 1, false, 3},
         // a strong card behind a page that works too long: every pixel stays, or comes back within five seconds, and the pace is an even 30. The second lot shakes
         {"page 27, card 9, .68", 3, 6, 27, 30, 0, 0, false, 0, 6}, {"page 27, card 9, .68, clock", 3, 6, 27, 30, 0, 0, true, 0, 6}, {"page 33, card light", 3, 9, 33, 30, 0, 0, false, 0, 0, .15f}, {"page 33, card light, clock", 3, 9, 33, 30, 0, 0, true, 0, 0, .15f}, {"page 33, light, .55", 3, 9, 33, 30, 0, 0, false, 0, 9, .15f},
         {"browser's other half slow", 28, 1, 6, 30, 0, 1, false, 0, 6}, {"page and card slow", 8, 24, 15, 60, 0, 6, false}, {"page and card slow, clock", 8, 24, 15, 60, 0, 6, true}, {"card slow, clock", 9, 26, 6, 60, 0, 6, true}, {"card slower, clock", 14, 40, 6, 30, 0, 6, true}, {"calls that wait", 9, 26, 6, 60, 0, 6, false, 0, 0, .05f, 0, true}, {"calls that wait, 30", 14, 40, 6, 30, 0, 6, false, 0, 0, .05f, 0, true}, {"page 60", 5, 10, 60, 30, 0, 0, false, 0, 6},
+        // clocks that lie: 90 ms whatever is drawn, or the whole time from picture to picture
+        {"clock says 90, page 27", 3, 6, 27, 30, 0, 0, true, 0, 6, .05f, 0, false, 90}, {"clock says 90, light", 3, 6, 9, 60, 0, 0, true, 0, 6, .05f, 0, false, 90}, {"clock counts waiting", 3, 6, 27, 30, 0, 0, true, 0, 0, .05f, 0, false, -1}, {"clock says 90, card slow", 9, 26, 6, 60, 0, 6, true, 0, 0, .05f, 0, false, 90},
         // the world is still being put together for three seconds: ten seconds later nothing of that is left
         {"first seconds held up", 3, 6, 8, 60, 0, 0, false, 0, 0, .05f, 3000}, {"first seconds, clock", 3, 6, 8, 60, 0, 0, true, 0, 0, .05f, 3000}, {"first seconds, card slow", 6, 14, 5, 60, 0, 5, false, 0, 0, .05f, 3000}};
     for (auto& d : D) { Auto a; a.pix = d.start; a.most = std::max(6, d.start); if (d.more) a.morePix = 7, a.moreWork = d.more; const bool full = !d.most && (d.cpu > 20 || d.stall > 0); float soon = -1; const float by = d.stall > 0 ? d.stall + 10000 : d.cpu > 40 ? 9000 : 5000; int all = 0, of = 0; float t = 0, late = 0, n = 0, pix = 0; int turns = 0; while (t < 240000) { z = z * 1664525 + 1013904223; const float ease = 1 - .1f * float(a.work), noise = 1 - d.shake + 2 * d.shake * float(z >> 16) / 65535, share = std::exp(-.134f * float(a.pix)), g = (d.fix + d.pix * share) * ease * noise, c = d.cpu * ease * noise, beat = 1000 / 60.f; float w = std::ceil(std::max(t < d.stall ? 70 * noise : g, c) / beat) * beat; if (a.goal < 60) w = std::max(w, 2 * beat); t += w;
-            const bool turn = a.next(d.waits ? std::max(c, g) : c, d.timer ? g : -1.f, w); if (a.goal != d.goal || a.pix > 0) soon = -1; else if (soon < 0) soon = t; if (t > by) of++, all += a.pix > 0; if (t > 120000) { turns += turn; n++; late += w > 1300.f / float(d.goal); pix += float(a.pix); } }
+            const bool turn = a.next(d.waits ? std::max(c, g) : c, d.timer ? d.lie > 0 ? d.lie : d.lie < 0 ? w : g : -1.f, w); if (a.goal != d.goal || a.pix > 0) soon = -1; else if (soon < 0) soon = t; if (t > by) of++, all += a.pix > 0; if (t > 120000) { turns += turn; n++; late += w > 1300.f / float(d.goal); pix += float(a.pix); } }
         const bool can = strcmp(d.n, "hopeless") && strcmp(d.n, "page 60"), ok = (!full || (!all && soon >= 0 && soon < by)) && turns <= 6 && (!can || (a.goal == d.goal && late < n * .03f)) && pix / n <= d.most + .5f && pix / n >= d.least - .5f; bad += !ok; printf("%-26s browser: goal %d, pixels %d steps down, work %d; in the last two minutes %d changes, %.1f %% late; pixels down for %.0f %% of the time after %.0f s%s\n", d.n, a.goal, a.pix, a.work, turns, 100 * late / n, 100.f * float(all) / float(of), by * .001f, ok ? "" : "  BAD"); }
     printf(bad ? "hold test: %d BAD\n" : "hold test passed\n", bad); return bad != 0;
 }
