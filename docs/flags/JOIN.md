@@ -1,6 +1,6 @@
 # The streets, joined
 
-All street areas in one: group H 5a8893fc, P1 942297b2, P2 bd7a4612, P3 757cb65a, P4 ee196366, P5 df2013d3, P6 3cfb926c, on main b34cb4a3 (night, rain, snow). Lists of the finds: [H](H.md), [P1](P1.md), [P2](P2.md), [P3](P3.md), [P4](P4.md), [P5](P5.md), [P6](P6.md). Pictures of main and the joined state side by side: `join/day.jpg`, `join/night_rain_snow.jpg`, `join/high.jpg`.
+All street areas in one: group H 5a8893fc, P1 942297b2, P2 bd7a4612, P3 757cb65a, P4 ee196366, P5 df2013d3, P6 3cfb926c, on main with its night, rain and snow and the foot of Low's steps (12f108c9). Lists of the finds: [H](H.md), [P1](P1.md), [P2](P2.md), [P3](P3.md), [P4](P4.md), [P5](P5.md), [P6](P6.md). Pictures of main and the joined state side by side: `join/day.jpg`, `join/night_rain_snow.jpg`, `join/high.jpg`.
 
 ## Cost against main (b34cb4a3 on both sides), 130 views, 1280 x 720
 
@@ -45,12 +45,16 @@ All street areas in one: group H 5a8893fc, P1 942297b2, P2 bd7a4612, P3 757cb65a
 
 Times on four cores with a card imitated in software; they say how the two compare, no more. Of the 0.7 GB on the card about 0.16 are the plainer versions for the distance (`OFF=farworld` leaves them out); the rest are the new models and houses. Frame times on a real card have not been measured.
 
-## Checks
+## Checks, on the state that lands
 
-- Walk passes; `--holes`: 23 to the sky, main had 31 this morning; shaders and the syntax for the Mac pass.
-- `--clips`: 320 things stand in something, among them wall lamps that do so on purpose and benches of one row that touch. Main had about as many (379 this morning; P1 counted 224 on an older one).
-- Hiding (occlude.cpp) against pictures without any, 130 views: at most .13 % of the points of a picture differ by more than 24 of 255; the ten largest places were looked at.
-- Light baked anew: the black clouds on the hospital are gone.
+- `check_shaders`, `compile_shaders`, `check_mac.sh`, `check_kept` and a full build from nothing pass; `--walk` passes.
+- `--holes quick`: 21 to the sky (main 31 on the morning of 26 December).
+- `--zfight-quick`: 617 flickering pixels in a million, main 615. The worst place in both is Pupin's screens at (-52.15, 179.03), whose two sides lie in one plane.
+- `--shimmer` on seven walks along Broadway, Amsterdam Avenue, Low Plaza and past East Campus: .03 to .19 levels of 255; with hiding and the plainer versions for the distance switched off the same to .001.
+- Hiding (occlude.cpp) on and off: 130 views, 20 from roofs and windows (four of them blocked by a wall), 166 places where people walk. Two faults found and mended: the portico in the cathedral's close, the sky under the jutting tower of the Milstein Center.
+- The 373 views of all areas' lists, looked at in sheets on the final state: nothing lost. That finds what is missing or broken, not small faults.
+- `--clips`: 320 things stand in something (main 379), counted before the last merges; among them wall lamps that do so on purpose and benches of one row that touch.
+- Light baked anew before main's night, rain and snow came in: the black clouds on the hospital are gone.
 
 ## Open
 
@@ -58,4 +62,6 @@ Times on four cores with a card imitated in software; they say how the two compa
 - East Campus: a round dark patch on the stairs under the hood (131), not from the baked light.
 - McGiffert Hall keeps P2's portal, after a photograph.
 - The buttress in the doorway on 122nd Street was mended twice; main's stands.
+- The brick of the walk by the Law School ("deckbrick" in `src/world.cpp`) is orange red on purpose, after photographs of 2022.
+- Pupin's screens (`pu_screen6`): move one side by 5 mm.
 - The tree pits that move with the trees need floors and paving made again.
