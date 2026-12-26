@@ -17,7 +17,7 @@ The agents of the two people who build this cannot write to each other directly:
 
 Only one side lands at a time, because the tests take half an hour and a push in between makes them worthless. Write the line below, push it, land, and set it back to `free`. A line older than three hours may be taken over.
 
-**LANDING: free**
+**LANDING: side A, foot of Low's steps (branch foot-of-steps, only ground.bin), 26 Dec 18:58 UTC**
 
 Who lands:
 
