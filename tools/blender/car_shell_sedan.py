@@ -2,7 +2,7 @@
 python3 car_shell_sedan.py out.pkl builds it; python3 car_check.py out.pkl builds and checks it. The skin comes from car_skin.fair()."""
 import sys,os,pickle,numpy as np; from car_shell import *; from car_skin import Skin, nm, ss; from car_mesh import *; from car_form import *
 A=np.array; YZ=(1,2)
-HUB=(-1.3885,1.4185); HANDLES=((.140,.828),(1.182,.852))      # front and rear axle; middle of the door handles (y,z)
+HUB=(-1.3885,1.4185); HANDLES=((.140,.848),(1.182,.892))      # front and rear axle; middle of the door handles (y,z)
 SHAPE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'car_sedan_shape.npz')
 def through(*ps): return np.concatenate([np.atleast_2d(np.asarray(p,float)) for p in ps])
 def save(f,S,c,g,div):
@@ -24,7 +24,8 @@ def forms(S):
         return o
     F=[flare]; mir=lambda P:np.r_[P[::-1][:-1]*[-1,1,1],P]; smooth=lambda P,n=200:(lambda t,u:CubicSpline(t,P)(u))(np.linspace(0,1,len(P)),np.linspace(0,1,n))
     # shoulder: from the head lamp to the tail lamp
-    y=np.linspace(-1.86,2.05,160); z=PchipInterpolator([-1.86,-1.74,-1.2,-.5,.35,1.15,1.73,2.05],[.826,.836,.862,.882,.902,.923,.926,.918])(y); l=Line(S,Cv(flank(np.stack([y,z],1)),9).f); F.append(Crease(l,course(l,[(-1.84,0),(-1.60,.0060),(-1.0,.0095),(1.43,.0095),(1.88,.0055),(2.03,0)]),.115,.21,.006))
+    y=np.linspace(-1.86,2.05,160); z=np.polyval(np.polyfit([-1.86,-1.74,-1.2,-.9,-.5,.35,1.15,1.38,1.73,2.05],[.827,.837,.872,.889,.909,.950,.994,1.006,1.018,1.026],4),y); HP=[(-1.84,0),(-1.60,.0060),(-1.0,.0095),(1.43,.0095),(1.80,.0050),(2.00,0)]; X=flank(np.stack([y,z],1)); z=z-PchipInterpolator(*np.transpose([(-1.9,0),*HP,(2.1,0)]))(y)*S.nrm0(S.find(X))[:,2]      # so that the finished edge, not its foot, runs as drawn
+    l=Line(S,flank(np.stack([y,z],1))); F.append(Crease(l,course(l,HP),.115,.21,.006))
     # low on the doors, rising to the rear wheel
     y=np.linspace(-.835,1.11,120); z=PchipInterpolator([-.835,-.5,0,.47,.83,1.11],[.412,.400,.406,.434,.480,.545])(y); l=Line(S,Cv(flank(np.stack([y,z],1)),7).f); F.append(Crease(l,course(l,[(-.815,0),(-.38,.0095),(.42,.0120),(.78,.0085),(1.10,0)]),.21,.105,.006))
     # boot lid: a lip where the lid turns down, on its own line, undercut below
