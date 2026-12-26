@@ -176,7 +176,7 @@ static void update(App& a, float dt) {
 #ifndef __EMSCRIPTEN__
     in.duck = K(GLFW_KEY_LEFT_CONTROL);      // not in a browser, where Ctrl and W close the page
 #endif
-    inside::follow(a.me.s.feet, dt); a.me.col.also = inside::solid();
+    { static std::vector<inside::Goer> o; o.clear(); for (auto& g : gOthers.all) o.push_back({g.second.is.p, g.second.is.v}); inside::follow(a.me.s.feet, dt, o); } a.me.col.also = inside::solid();
     {      // E sits down on what is there to sit on, and gets up again
         static float ask = 0; static Perch p; static bool padWas = false; Pad g; const bool pad = !gHeadless && readPad(g) && g.x, key = (pressed(a, GLFW_KEY_E) || (pad && !padWas) || online::use()) && !a.me.s.flying; padWas = pad; const auto taken = [&a](vec3 q) { for (auto& o : a.r.people) if (length(vec2{o.at.x - q.x, o.at.y - q.y}) < .50f && (o.folk >= 0 || length(o.at - a.me.s.feet) > .45f /* another player, not the walker */)) return true; return false; };
         ask -= dt; if (a.me.seated() || a.me.s.flying || a.me.s.speed > 2.2f) a.seat = false; else if (key || ask < 0) { ask = .25f; a.seat = (key || a.help || online::thumbs()) && a.me.perch(c.yaw, p, taken); } if (key) { if (a.me.seated()) a.me.getUp(); else if (a.seat) { a.me.sitDown(p); a.seat = false; } } online::seat(a.seat);

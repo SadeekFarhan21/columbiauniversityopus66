@@ -212,9 +212,10 @@ static void policy(vec3 at, bool wait) {      // the nearest first, one at a tim
 #endif
             drop(s); continue; } if (i < most && d[i].first < in && s.st == Site::NONE && (!busy || wait)) { ask(d[i].second); busy++; } progress(d[i].second, wait); }
 }
-void follow(vec3 feet, float dt) {
+static std::vector<Shut> gShut; std::vector<Shut> shuts() { std::vector<Shut> v; v.swap(gShut); return v; }
+void follow(vec3 feet, float dt, const std::vector<Goer>& others) {
     if (gPlans.empty()) return; gFeet = feet; policy(feet, false); gSolid = nullptr; float best = 6; for (size_t k = 0; k < gPlans.size(); k++) if (gSites[k]->st == Site::HERE) if (const float q = dist(gPlans[k], feet); q < best) best = q, gSolid = &gSites[k]->col;
-    for (size_t k = 0; k < gPlans.size(); k++) for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd') continue; float& a = gSites[k]->door[g]; const vec3 l = G.from(feet); const bool near = here(k) && std::fabs(l.x) < G.w / 2 + 1.6f && l.y > -3.2f && l.y < G.d1 + 2.8f && std::fabs(l.z) < 1.5f; const float to = near ? 1.f : 0.f; a += clampf(to - a, -dt / 1.6f, dt / .75f); }
+    for (size_t k = 0; k < gPlans.size(); k++) for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd') continue; float& a = gSites[k]->door[g]; const vec3 l = G.from(feet); const bool near = here(k) && std::fabs(l.x) < G.w / 2 + 1.6f && l.y > -3.2f && l.y < G.d1 + 2.8f && std::fabs(l.z) < 1.5f; bool comes = near; if (!comes && here(k) && dist(gPlans[k], feet) < 60) for (auto& o : others) { const vec3 q = G.from(o.at); if (std::fabs(q.x) < G.w / 2 + .4f && q.y > -1.9f && q.y < G.d1 + 1.7f && std::fabs(q.z) < 1.5f) { comes = true; break; } } /* closer than for oneself, or it would open for all who go by on the pavement */ const float to = comes ? 1.f : 0.f, had = a; a += clampf(to - a, -dt / 1.6f, dt / .75f); if (had > 0 && a <= 0 && gShut.size() < 8) gShut.push_back({G.to(0, 0, G.h * .4f), G.w}); }
 }
 void settle(vec3 eye) { if (gPlans.empty()) return; gGpu = false; /* until something is drawn */ policy(eye, true); policy(eye, true); }
 #ifdef __EMSCRIPTEN__
