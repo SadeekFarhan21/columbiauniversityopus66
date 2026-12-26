@@ -175,14 +175,14 @@ static void update(App& a, float dt) {
     if (pressed(a, GLFW_KEY_O)) a.body.outfit = (a.body.outfit + 2) % 4 - 1; if (pressed(a, GLFW_KEY_B)) a.body.show = !a.body.show; if (pressed(a, GLFW_KEY_K)) a.body.bagOn = !a.body.bagOn;
     if (const bool sh = K(GLFW_KEY_LEFT_SHIFT) || K(GLFW_KEY_RIGHT_SHIFT); pressed(a, GLFW_KEY_P)) { if (sh) flags::show(); else flags::ask(); }
     if (pressed(a, GLFW_KEY_C)) a.me.nearer(); if (pressed(a, GLFW_KEY_X)) a.me.set.crouch = !a.me.set.crouch; if (pressed(a, GLFW_KEY_Z) && kAlone) a.me.set.hurry = !a.me.set.hurry;
-    Intent in; in.ahead = f; in.aside = s; in.fast = run; in.slow = K(GLFW_KEY_LEFT_ALT); in.jump = K(GLFW_KEY_SPACE); in.up = float(K(GLFW_KEY_E) || in.jump) - float(K(GLFW_KEY_Q)); if (!gHeadless) { if (!panel::paused()) padKeys(a, in, dt); online::input(in, c, a.me.set.flipY); } in.yaw = c.yaw; in.pitch = c.pitch;
+    const bool nowE = pressed(a, GLFW_KEY_E), isE = a.keyPrev[GLFW_KEY_E]; /* asked once: a short tap is told only once */ Intent in; in.ahead = f; in.aside = s; in.fast = run; in.slow = K(GLFW_KEY_LEFT_ALT); in.jump = K(GLFW_KEY_SPACE); in.up = float(isE || in.jump) - float(K(GLFW_KEY_Q)); if (!gHeadless) { if (!panel::paused()) padKeys(a, in, dt); online::input(in, c, a.me.set.flipY); } in.yaw = c.yaw; in.pitch = c.pitch;
 #ifndef __EMSCRIPTEN__
     in.duck = K(GLFW_KEY_LEFT_CONTROL);      // not in a browser, where Ctrl and W close the page
 #endif
     { static std::vector<inside::Goer> o; o.clear(); for (auto& q : gOthers.all) { const Others::Guest& g = q.second; if (g.d2 > 1e17f) continue; o.push_back(g.away ? inside::Goer{g.p, vec3{std::cos(g.yaw), std::sin(g.yaw), 0} * g.walk.v} : inside::Goer{g.p, g.is.v}); } inside::follow(a.me.s.feet, dt, o, a.me.s.vel); } a.me.col.also = inside::solid();
     {      // E uses what is there (interact.h), X does on a gamepad; I, 7, 8 and 9 are one's own hands, there the left bumper, with the cross for the others
-        static bool padWas = false, bump = false, cross = false; static float bumped = 0, waved = 0; Pad g; const bool pad = !gHeadless && !panel::paused() && readPad(g); use::Keys k; const bool x = pad && g.x; if (pad && g.any()) use::lastKey(true); else for (int q : {GLFW_KEY_W, GLFW_KEY_A, GLFW_KEY_S, GLFW_KEY_D, GLFW_KEY_E}) if (down(a, q)) use::lastKey(false);
-        k.use = pressed(a, GLFW_KEY_E) || (x && !padWas) || online::use(); padWas = x; const int h = online::hands(); k.wave = K(GLFW_KEY_I) || h & 1; k.point = K(GLFW_KEY_7) || h & 2; k.clap = K(GLFW_KEY_8) || h & 4; k.come = K(GLFW_KEY_9) || h & 8;
+        static bool padWas = false, bump = false, cross = false; static float bumped = 0, waved = 0; Pad g; const bool pad = !gHeadless && !panel::paused() && readPad(g); use::Keys k; const bool x = pad && g.x; if (pad && g.any()) use::lastKey(true); else if (isE || f != 0 || s != 0) use::lastKey(false);
+        k.use = nowE || (x && !padWas) || online::use(); padWas = x; const int h = online::hands(); k.wave = K(GLFW_KEY_I) || h & 1; k.point = K(GLFW_KEY_7) || h & 2; k.clap = K(GLFW_KEY_8) || h & 4; k.come = K(GLFW_KEY_9) || h & 8;
         waved -= dt; if (const bool b = pad && g.hand) { if (!bump) bumped = 0, cross = false; bumped += dt; k.point |= g.up; k.clap |= g.left; k.come |= g.right; cross |= g.up || g.left || g.right; k.wave |= !cross && bumped > .28f; bump = true; } else { if (bump && !cross && bumped <= .28f) waved = .1f; bump = false; } k.wave |= waved > 0;
         use::step(a.me, c, in, k, a.r.people, dt);
     }
@@ -240,7 +240,7 @@ static void tick() {
     campusTime(a, dt);
 #endif
     a.r.paused = panel::paused() && !online::on(); if (!a.r.paused) {
-        update(a, dt); trafficStep(a.w, dt, a.me.s.flying ? a.cam.p : a.me.s.feet + vec3{0, 0, 1.6f}, !a.me.s.flying); a.body.day = a.r.dayShown; a.r.people.clear(); a.body.step(a.me.s, dt); if (a.body.seen(a.me.s)) { a.r.people.push_back(a.body.d); use::mine(a.r.people.back(), a.me.s, dt); } online::frame(nowSeconds(), dt);      // people: the player first (person.h), then the others who play
+        update(a, dt); trafficStep(a.w, dt, a.me.s.flying ? a.cam.p : a.me.s.feet + vec3{0, 0, 1.6f}, !a.me.s.flying); a.body.day = a.r.dayShown; a.r.people.clear(); a.body.step(a.me.s, dt); if (a.body.seen(a.me.s)) { a.r.people.push_back(a.body.d); use::mine(a.r.people.back(), a.me.s, dt); } else if (!a.me.s.flying) { PersonDraw unseen = a.body.d; use::mine(unseen, a.me.s, dt); } online::frame(nowSeconds(), dt);      // people: the player first (person.h), then the others who play
         const Walker& s = a.me.s; gPeople.step(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt); gPeople.draw(a.shown, a.r.people); dogsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, a.w, a.r.people, dt);      // the others, and the dogs of some of them
         birdsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt);
     } else if (static int shown = -1; shown != gPeople.level() * 2 + gPeople.ready() || gPeople.placing() || gPeople.stale(startMoment(a))) {      // switched in the menu: seen behind it at once, or as soon as they are ready

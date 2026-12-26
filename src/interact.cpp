@@ -20,13 +20,13 @@ constexpr Row ROW[KINDS] = {{"", "", 0, 0}, {"seat", "sit down", 1.35f, 0}, {"pl
 constexpr float SIDE = 35 * PI / 180, NEARBY = .5f /* two seats closer than that are one */; constexpr int KNOWN = 3 /* so often somebody has to have done a thing to know it */;
 double now = 0;      // seconds of this walk: goes on with step()
 std::vector<Thing> all; std::map<std::pair<int, int>, std::vector<int>> cell; constexpr float CELL = 4; std::map<int, double> open_;      // which things are pressed, and until when
-struct Peer { gesture::Arms arms; uint8_t pose = 0, seat = 0 /* STEPS or BACK: how somebody sits */; bool looked = false; Steps on; double since = 0, till = 1e18; vec3 at; float height = 1; int mate = -1 /* with whom a high five is under way */; double met = 0, reply = 0; bool seen = false; int plate = -1; double press = -9; /* whose hand is at a button, and since when */ };
+struct Peer { gesture::Arms arms; uint8_t pose = 0, seat = 0 /* STEPS or BACK: how somebody sits */; bool looked = false, sat = false; Steps on; double since = 0, till = 1e18; vec3 at; float height = 1; int mate = -1 /* with whom a high five is under way */; double met = 0, reply = 0; bool seen = false; int plate = -1; double press = -9; /* whose hand is at a button, and since when */ };
 std::map<int, Peer> peers;      // 0: the player
 Peer& self() { return peers[0]; }
 bool serves = false; int myId = 0; int hintSet = 0; bool pad = false;
-struct Seat { uint16_t a, b, c; vec3 at; }; std::map<int, Seat> seats;      // who sits where, as the server says; 0: what I have asked for or hold
+struct Seat { uint16_t a, b, c; vec3 at; double told = 0; }; std::map<int, Seat> seats;      // who sits where, as the server says; 0: what I have asked for or hold
 struct Click { double t; int k; bool motor = false; }; std::vector<Click> later; std::map<int, double> offers;      // who holds up a hand to me, until when
-struct { Kind kind = NOTHING; int which = -1; Perch seat; float since = 0; } found; float ask = 0, there = 0, line_ = 0; int offered = -1; double offerEnds = 0; bool onSteps = false; const char* said = ""; uint8_t told = 0;
+struct { Kind kind = NOTHING; int which = -1; Perch seat; float since = 0; } found; float ask = 0, there = 0, line_ = 0; int offered = -1; double offerEnds = 0; bool onSteps = false; const char* said = ""; uint8_t told = 0; double toldAt = 0;
 constexpr float STEP = 1800.f / 65536;
 Seat codeOf(vec3 p) { const auto q = [](float v) { return uint16_t(std::max(0.f, std::min(65535.f, std::round((v + 900) / STEP)))); }; Seat s{q(p.x), q(p.y), q(p.z), p}; return s; }
 vec3 placeOf(uint16_t a, uint16_t b, uint16_t c) { return {a * STEP - 900, b * STEP - 900, c * STEP - 900}; }
@@ -42,19 +42,19 @@ float turned(float a) { return std::remainder(a, 2 * PI); }
 float flat(vec3 a) { return std::sqrt(a.x * a.x + a.y * a.y); }
 int known(Kind k) { return int(panel::recall(ROW[k].name)); } void knows(Kind k) { if (const int n = known(k); n < KNOWN) panel::remember(ROW[k].name, float(n + 1)); }
 void pose(Peer& p, uint8_t to, double from, float lasts) { p.pose = to; p.since = from; p.till = from + lasts; gesture::start(p.arms, to); }
-void tellHands() { const uint8_t b = hands(); if (b == told) return; told = b; send({3, b}); }
+void tellHands() { const uint8_t b = hands(); if (b == told && !(b && b < gesture::STEPS && now - toldAt > 9)) return; told = b; toldAt = now; send({3, b}); }
 // characters whose players are away lift a hand to somebody who waves close by, one after the other, without stopping
 void answers(vec3 at) { for (auto& q : gOthers.all) { Others::Guest& g = q.second; if (!g.away || g.d2 > 60 * 60 || length(g.p - at) > 8 || length(g.p - at) < .3f) continue; Peer& p = peers[q.first]; if (p.pose || p.reply > now) continue; p.reply = now + .55 + .9 * hashf(q.first, 51); } }
 void clapped(vec3 at, bool two) { soundAt(two ? "five" : "clap", at, two ? 80.f : 76.f); birdsStartle(at, two ? 7.f : 11.f); }
 vec3 palms(vec3 a, float ha, vec3 b, float hb) { return {(a.x + b.x) * .5f, (a.y + b.y) * .5f, std::min((a.z + 1.387f * ha + b.z + 1.387f * hb) * .5f + .24f, std::min(a.z + 1.387f * ha, b.z + 1.387f * hb) + .36f)}; }
 void dress(int id, PersonDraw& d, const Walker& w, float dt) {
     auto it = peers.find(id); if (it == peers.end()) { if (length(w.feet - eyeAt) > 25) return; it = peers.emplace(id, Peer{}).first; } Peer& p = it->second; p.at = w.feet; p.height = d.height; p.seen = true;
-    if (p.reply > 0 && now > p.reply) { p.reply = 0; pose(p, gesture::WAVE, now, 1.7f); } if (p.pose && now > p.till) p.pose = 0, p.till = 1e18;
+    if (p.arms.met >= 0 && now - p.met > 1.4) p.arms.met = -1; if (p.reply > 0 && now > p.reply + 2) p.reply = 0; /* nobody saw it: it is over */ if (p.reply > 0 && now > p.reply) { p.reply = 0; pose(p, gesture::WAVE, now, 1.7f); } if (p.pose && now > p.till) p.pose = 0, p.till = 1e18;
     if (p.mate >= 0) { if (now - p.met > 1.2) p.mate = -1; else if (const auto o = peers.find(p.mate); o != peers.end() && o->second.seen) p.arms.mate = palms(p.at, p.height, o->second.at, o->second.height); }
-    if (w.sit <= 0) { if (id) p.seat = 0; p.looked = false; } else if (id && !p.looked && gMe) p.looked = true, stepsAt(gMe->col, w.seat, w.heading, p.on); 
+    if (w.sit <= 0) { if (id && p.sat) p.seat = 0; p.sat = p.looked = false; } else p.sat = true; /* the word that it is a step comes before one sees them sit */ if (w.sit <= 0) {} else if (id && !p.looked && gMe) p.looked = true, stepsAt(gMe->col, w.seat, w.heading, p.on); 
     gesture::Reach r; if (p.plate >= 0 && now - p.press < .75) { const Thing& t = all[size_t(p.plate)]; r.on = true; r.at = t.at; r.palm = {-std::cos(t.yaw), -std::sin(t.yaw), 0}; r.way = normalize(vec3{r.palm.x * .3f, r.palm.y * .3f, 1}); r.grip = .10f; }
     else if (p.plate = -1; w.sit <= 0 && !p.pose && w.onGround() && (!id || length(w.feet - eyeAt) < 25)) if (inside::Grip g; inside::grip(w.feet, w.vel, w.heading, g)) { r.on = true; r.at = g.at; r.palm = g.into; r.way = g.pull ? normalize(vec3{g.into.y, -g.into.x, .5f}) : vec3{0, 0, 1}; r.grip = g.pull ? .55f : .08f; }
-    if (!p.pose && !p.seat && !r.on && !gesture::busy(p.arms) && p.arms.met < 0) return;
+    if (!p.pose && (!p.seat || w.sit <= 0) && !r.on && !gesture::busy(p.arms) && p.arms.met < 0) return;
     gesture::In in; in.pose = p.pose; const float rel = turned(w.view - w.heading), heed = heeds(rel); in.view = p.pose == gesture::POINT ? rel : rel * heed; in.pitch = p.pose == gesture::POINT ? w.pitch : w.pitch * heed; in.sit = w.sit; in.seat = w.sit > 0 ? p.seat : uint8_t(0); in.first = w.first; in.on = p.on; in.reach = &r; in.time = float(std::fmod(now, 3600.)); in.dt = dt; in.who = uint32_t(id);
     if (gesture::apply(p.arms, d, in)) clapped(gesture::hand(d, 1), p.arms.met >= 0);
 }
@@ -78,6 +78,7 @@ static size_t nearest(vec3 p) { size_t b = ~size_t(0); float d = .30f; for (size
 std::function<void(const uint8_t*, int)> say;
 const std::vector<Thing>& things() { return all; }
 uint8_t hands() { const Peer& p = self(); return p.pose ? p.pose : p.seat; }
+void left(int id) { seats.erase(id); offers.erase(id); if (const auto it = peers.find(id); it != peers.end()) { it->second.pose = it->second.seat = 0; it->second.sat = false; } }
 void gone(int id) { peers.erase(id); seats.erase(id); offers.erase(id); }
 bool moves(int id) { const auto it = peers.find(id); return it != peers.end() && (it->second.pose || gesture::busy(it->second.arms)); }
 float held(int plan, int gate) { float t = 0; if (!open_.empty()) for (auto& q : open_) if (const Thing& o = all[size_t(q.first)]; o.of == plan && o.gate == gate && q.second - now < ROW[PLATE].holds - .6) t = std::max(t, float(q.second - now)); return t; }
@@ -100,16 +101,16 @@ void begin(World& w) {
 void lastKey(bool p) { pad = p; } bool byPad() { return pad; }
 // ---- the net --------------------------------------------------------------------------------------------------------------
 void server(bool k, int me) {      // also after the line was cut: the server has forgotten what this window held
-    if (me != myId || !k) { seats.clear(); offers.clear(); } else for (auto it = seats.begin(); it != seats.end();) it = it->first ? seats.erase(it) : std::next(it); serves = k; myId = me; told = 0; tellHands(); if (const auto s = seats.find(0); s != seats.end()) sendUse(SEAT, 1, s->second.a, s->second.b, s->second.c);
+    if (me != myId) seats.clear(); offers.clear(); for (auto it = seats.begin(); it != seats.end();) it = it->first ? seats.erase(it) : std::next(it); serves = k; myId = me; told = 0; tellHands(); if (const auto s = seats.find(0); s != seats.end()) sendUse(SEAT, 1, s->second.a, s->second.b, s->second.c);
 }
 void heard(const uint8_t* d, int n) {
     if (n < 4 || (d[0] != 3 && d[0] != 4)) return; const auto u16 = [](const uint8_t* p) { return uint16_t(p[0] | p[1] << 8); }; const auto u32 = [](const uint8_t* p) { return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24; }; const int many = u16(d + 2), size = d[0] == 3 ? 8 : 12; if (n < 4 + many * size) return;
     for (int k = 0; k < many; k++) { const uint8_t* q = d + 4 + k * size;
-        if (d[0] == 3) { const int id = int(u32(q)); if (id <= 0 || id == myId) continue; Peer& p = peers[id]; const uint8_t to = q[4] & 15; const float age = q[5] * .1f; if (to >= gesture::POSES) continue; const bool wave = to == gesture::WAVE && p.pose != to; if (to >= gesture::STEPS || !to) p.seat = to; pose(p, to >= gesture::STEPS ? uint8_t(0) : to, now - age, 20.f); p.arms.t = std::max(p.arms.t, age); if (wave && age < 1) if (const auto g = gOthers.all.find(id); g != gOthers.all.end()) answers(g->second.p); continue; }
+        if (d[0] == 3) { const int id = int(u32(q)); if (id <= 0 || id == myId) continue; Peer& p = peers[id]; const uint8_t to = q[4] & 15; const float age = q[5] * .1f; if (to >= gesture::POSES) continue; const bool wave = to == gesture::WAVE && p.pose != to; if (to >= gesture::STEPS || !to) p.seat = to; if (to && to == p.pose) { p.till = now + 20; continue; } pose(p, to >= gesture::STEPS ? uint8_t(0) : to, now - age, 20.f); p.arms.t = std::max(p.arms.t, age); if (wave && age < 1) if (const auto g = gOthers.all.find(id); g != gOthers.all.end()) answers(g->second.p); continue; }
         const int kind = q[0] >> 4, state = q[0] & 15, who = int(u32(q + 8)); const float age = q[1] * .1f; const uint16_t a = u16(q + 2), b = u16(q + 4), c = u16(q + 6);
         if (kind == SEAT) {
             if (who == myId) continue; if (const auto s = seats.find(0); gMe && s != seats.end() && s->second.a == a && s->second.b == b && s->second.c == c && (state || !who)) { gMe->stepBack(); seats.erase(0); }      // somebody was first
-            if (who <= 0) continue; if (state) { if (!(seats.count(who) && !state)) seats[who] = {a, b, c, placeOf(a, b, c)}; } else seats.erase(who);
+            if (who <= 0) continue; if (state) { if (!(seats.count(who) && !state)) seats[who] = {a, b, c, placeOf(a, b, c), now}; } else seats.erase(who);
         } else if (kind == PLATE) { const vec3 p = placeOf(a, b, c); for (size_t t = 0; t < all.size(); t++) if (all[t].kind == PLATE && t == nearest(p)) { if (age < ROW[PLATE].holds) { open_[int(t)] = now + ROW[PLATE].holds - age; if (age < .5f && who != myId) pressed(who, int(t)); } } }
         else if (kind == PERSON) { const int to = int(a) | int(b) << 16; if (state == 2) meets(who, to); else if (state == 1 && to == myId) offers[who] = now + ROW[PERSON].holds - age; }
     }
@@ -123,8 +124,10 @@ void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vec
     for (size_t q = 0; q < later.size();) if (now >= later[q].t) { const Click c = later[q]; if (c.motor) { const Thing& t = all[size_t(c.k)]; if (t.of >= 0) { auto& G = inside::plans()[size_t(t.of)].gate[size_t(t.gate)]; soundAt("opener", G.to(0, G.in, G.leafH), 52); } later[q] = later.back(); later.pop_back(); } else { soundAt("plate", all[size_t(c.k)].at, 58); later[q] = {now + .18, c.k, true}; q++; } } else q++;
     const auto taken = [&](vec3 q) { for (auto& s : seats) if (s.first && length(vec2{s.second.at.x - q.x, s.second.at.y - q.y}) < NEARBY && std::fabs(s.second.at.z - q.z) < 1) return true; for (auto& o : people) if (length(vec2{o.at.x - q.x, o.at.y - q.y}) < NEARBY && (o.folk >= 0 || length(o.at - me.s.feet) > .45f /* another player, not the walker */)) return true; return false; };
     const bool sits = me.seated(), able = !me.s.flying && me.s.onGround() && me.s.climb <= 0 && me.s.speed < 2.2f; ask -= dt;
+    if (ask < 0) for (auto s = seats.begin(); s != seats.end();) { const auto g = s->first ? gOthers.all.find(s->first) : gOthers.all.end(); if (s->first && now - s->second.told > 4 && (g == gOthers.all.end() || g->second.away || !(g->second.is.state & Others::SITS))) s = seats.erase(s); else ++s; }      // the word that they got up may be lost, and people on old pages never say it
+    const bool tells = k.use || online::thumbs() || hintSet == 1 || (!hintSet && known(SEAT) < KNOWN);      // a seat is looked for when somebody is to be told of it
     // what is before me: four times a second, and at once when the key goes down
-    if (sits || !able) found.kind = NOTHING, found.which = -1; else if (k.use || ask < 0) { ask = .25f; const Kind was = found.kind; const int who = found.which; found.kind = NOTHING; found.which = -1; if (const int p = person(me, c.yaw); p >= 0) found.kind = PERSON, found.which = p; else if (const int t = thing(me, c.yaw); t >= 0) found.kind = Kind(all[size_t(t)].kind), found.which = t; else if (found.seat = {}, me.perch(c.yaw, found.seat, taken) || me.perchStep(c.yaw, found.seat, taken)) found.kind = SEAT; if (found.kind != was || found.which != who) found.since = 0; }
+    if (sits || !able) found.kind = NOTHING, found.which = -1; else if (k.use || ask < 0) { ask = .25f; const Kind was = found.kind; const int who = found.which; found.kind = NOTHING; found.which = -1; if (const int p = person(me, c.yaw); p >= 0) found.kind = PERSON, found.which = p; else if (const int t = thing(me, c.yaw); t >= 0) found.kind = Kind(all[size_t(t)].kind), found.which = t; else if (tells && (found.seat = {}, true) && (me.perch(c.yaw, found.seat, taken) || me.perchStep(c.yaw, found.seat, taken))) found.kind = SEAT; if (found.kind != was || found.which != who) found.since = 0; }
     found.since += dt;
     if (k.use && !me.s.flying) {
         if (sits) { if (onSteps) I.seat = I.seat == gesture::BACK ? gesture::STEPS : gesture::BACK; else me.getUp(); }
@@ -140,7 +143,7 @@ void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vec
     { float to = 1e9f; if (offered >= 0 || (I.mate >= 0 && now - I.met < 1)) { const auto g = gOthers.all.find(offered >= 0 ? offered : I.mate); if (g != gOthers.all.end()) to = std::atan2(g->second.p.y - me.s.feet.y, g->second.p.x - me.s.feet.x); } else if ((I.pose == gesture::POINT || I.pose == gesture::WAVE || I.pose == gesture::COME) && std::fabs(turned(c.yaw - me.s.heading)) > .8f) to = c.yaw; if (to < 9) me.face(to, dt); }
     Intent go = in; if (const int o = offered >= 0 ? offered : I.mate; o > 0 && !me.seated() && (offered >= 0 || now - I.met < gesture::MEET) && in.ahead == 0 && in.aside == 0) if (const auto g = gOthers.all.find(o); g != gOthers.all.end()) {      // half a step closer, if the arms would not reach: each does it for themselves
         const vec3 e = g->second.p - me.s.feet; const float d = flat(e), a = std::atan2(e.y, e.x) - in.yaw; if (d > .98f) go.ahead = .7f * std::cos(a), go.aside = -.7f * std::sin(a), go.slow = true; }
-    float turn = 0; if (!me.seated() || !me.sitting(in, dt, turn)) me.update(go, dt); c.yaw += turn; if (!me.seated() || me.rising()) { if (seats.count(0)) { seats.erase(0); sendUse(SEAT, 0); } if (me.rising() && I.seat == gesture::BACK) I.seat = gesture::STEPS; if (!me.seated()) onSteps = false, I.seat = 0; }
+    float turn = 0; if (!me.seated() || !me.sitting(in, dt, turn)) me.update(go, dt); c.yaw += turn; if (!me.seated() || me.rising()) { if (seats.count(0)) { seats.erase(0); sendUse(SEAT, 0); } if (me.rising() && I.seat == gesture::BACK) I.seat = gesture::STEPS; if (!me.seated()) onSteps = false, I.seat = 0, I.arms.back = 0; }
     { const float b = gesture::leaning(I.arms); me.recline(b * std::min(1.f, .35f + I.on.back)); } tellHands();
     const bool talk = found.kind != NOTHING && offered < 0; said = talk ? ROW[found.kind].words : ""; there = talk && me.s.speed < 2.2f ? there + dt : 0;
 }

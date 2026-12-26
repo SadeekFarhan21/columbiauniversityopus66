@@ -13,7 +13,7 @@ void begin(World& w);                                                           
 void step(Player& me, Camera& aim, const Intent& in, const Keys& k, const std::vector<PersonDraw>& people, float dt);      // instead of Player::update(): sits, stands, walks, and uses what is there
 void mine(PersonDraw& d, const Walker& w, float dt);                                  // the player's own body, after Figure::step: what the hands do is laid over it
 void other(int id, PersonDraw& d, const Walker& w, float dt);                         // the same for somebody else, by their number
-void gone(int id); bool moves(int id);                                                 // moves: their arms are at something
+void gone(int id); void left(int id) /* logged out, and walks on */; bool moves(int id);                                                 // moves: their arms are at something
 void settings();                                                                      // its rows in the menu
 // ---- the line on the picture, and the button for thumbs
 enum Can : int { CAN_NOT, CAN_USE, CAN_RISE /* E gets up */, CAN_LEAN /* sits on steps: E leans back, and up again */ };

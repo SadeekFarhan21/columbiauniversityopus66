@@ -46,7 +46,7 @@ void Others::move(int id, Sample s, double here) {
     s.t = std::max(s.t, g.way.back().t + .02); g.way.push_back(s); if (!s.leap) { const vec3 d = was - between(g, T).p; if (length(d) < 8) g.off += d; } if (g.way.size() > 40) g.way.erase(g.way.begin(), g.way.begin() + 20);
 }
 void Others::away(int id, double since, vec3 p, float heading) {
-    if (id <= 0 || !fine(p) || !(since > 1) || !(std::fabs(heading) < 100)) return; Guest& g = all[id]; g.id = id; if (g.away && g.who.since == since) return; g.away = true; g.who = {id, since, p, heading}; g.leg = {}; g.next = {}; g.way.clear(); g.off = g.woke < 0 && g.show && length(g.p - p) < 3 ? g.p - p : vec3{0, 0, 0}; g.woke = -1; g.dodge = {};
+    if (id <= 0 || !fine(p) || !(since > 1) || !(std::fabs(heading) < 100)) return; Guest& g = all[id]; g.id = id; if (g.away && g.who.since == since) return; use::left(id); g.away = true; g.who = {id, since, p, heading}; g.leg = {}; g.next = {}; g.way.clear(); g.off = g.woke < 0 && g.show && length(g.p - p) < 3 ? g.p - p : vec3{0, 0, 0}; g.woke = -1; g.dodge = {};
 }
 void Others::gone(int id) { use::gone(id); const auto it = all.find(id); if (it == all.end()) return; if (it->second.figure >= 0) owner[size_t(it->second.figure)] = -1; for (auto& s : slots) if (s.id == id) s.id = -1; all.erase(it); }
 void Others::giveFace(int id, const uint8_t* rgba, const int8_t* form) {
@@ -161,7 +161,7 @@ vec3 Others::spawn(const Player& me, float x, float y, bool spread) const {
 }
 // ---- the page ---------------------------------------------------------------------------------------------------------------
 namespace online {
-static Game G{}; static bool begun = false, keysOn = true; static double touch = -9; static struct { float ahead = 0, aside = 0, turn = 0, tilt = 0; int buttons = 0; } hand; static bool byThumb = false, used = false; static struct { bool on = false, spread = false; float x = 0, y = 0, yaw = 90; } start; static std::string meLook;
+static Game G{}; static bool begun = false, keysOn = true; static double touch = -9; static struct { float ahead = 0, aside = 0, turn = 0, tilt = 0; int buttons = 0; } hand; static bool byThumb = false, used = false; static int tapped = 0; static struct { bool on = false, spread = false; float x = 0, y = 0, yaw = 90; } start; static std::string meLook;
 static void wearMine() { PersonDraw d; if (meLook.empty() || !begun) return; personLoad(); if (!lookDraw(meLook, d)) return; G.body->wear(d); G.me->tall = clampf(d.height * personEye(d.build), .86f, 1.14f); }
 static void arrive() { if (!begun || !start.on) return; start.on = false; if (vec3 q{start.x, start.y, G.me->w ? G.me->w->groundZ(start.x, start.y) : 0}; !start.spread) { float yaw = start.yaw * PI / 180; if (inside::doorstep(q, &yaw)) { G.go(q.x, q.y, yaw * 180 / PI); G.me->teleport(q.x, q.y, yaw * 180 / PI, q.z + .05f); return; } } /* a doorstep may lie on a porch, above the ground of the survey */ const vec3 p = gOthers.spawn(*G.me, start.x, start.y, start.spread); G.go(p.x, p.y, start.yaw); }
 void begin(const Game& g) { G = g; begun = true; gOthers.begin(g.me->col, assetPath("assets/world/nav.bin"));
@@ -174,7 +174,7 @@ bool keys() { return keysOn; }
 bool touched() { return nowSeconds() - touch < 1; }
 bool thumbs() { return byThumb; }
 bool use() { const bool u = used; used = false; return u; }
-int hands() { return hand.buttons >> 5 & 15; }
+int hands() { const int h = (hand.buttons | tapped) >> 5 & 15; tapped = 0; return h; }      // a tap may be over before the next picture
 void input(Intent& in, Camera& aim, bool flip) {
     if (flags::writing()) hand = {}; if (hand.ahead != 0 || hand.aside != 0) { in.ahead = clampf(hand.ahead, -1, 1); in.aside = clampf(hand.aside, -1, 1); } in.fast |= (hand.buttons & 1) != 0; in.sprint |= (hand.buttons & 2) != 0; in.jump |= (hand.buttons & 4) != 0; in.duck |= (hand.buttons & 8) != 0;
     aim.yaw += hand.turn; aim.pitch = clampf(aim.pitch + hand.tilt * (flip ? -1 : 1), -1.5f, 1.5f); hand.turn = hand.tilt = 0;
@@ -198,7 +198,7 @@ EMSCRIPTEN_KEEPALIVE void on_move(int id, double t, int state, float pitch, floa
 EMSCRIPTEN_KEEPALIVE void on_away(int id, double since, float x, float y, float z, float heading) { vec3 from{x, y, z}; inside::doorstep(from, &heading); /* out of a building they left in: everybody sees the same walk */ gOthers.away(id, since, from, heading); }
 EMSCRIPTEN_KEEPALIVE void on_gone(int id) { gOthers.gone(id); }
 EMSCRIPTEN_KEEPALIVE void on_face(int id, const uint8_t* rgba, const int8_t* shape) { gOthers.giveFace(id, rgba, shape); }
-EMSCRIPTEN_KEEPALIVE void on_input(float ahead, float aside, float turn, float tilt, int buttons) { const auto ok = [](float v) { return std::fabs(v) < 100 ? v : 0.f; }; hand.ahead = ok(ahead); hand.aside = ok(aside); hand.turn += ok(turn); hand.tilt += ok(tilt); used |= (buttons & 16) && !(hand.buttons & 16); hand.buttons = buttons; if (hand.ahead != 0 || hand.aside != 0 || turn != 0 || tilt != 0 || buttons) touch = nowSeconds(); }
+EMSCRIPTEN_KEEPALIVE void on_input(float ahead, float aside, float turn, float tilt, int buttons) { const auto ok = [](float v) { return std::fabs(v) < 100 ? v : 0.f; }; hand.ahead = ok(ahead); hand.aside = ok(aside); hand.turn += ok(turn); hand.tilt += ok(tilt); used |= (buttons & 16) && !(hand.buttons & 16); tapped |= buttons & ~hand.buttons; hand.buttons = buttons; if (hand.ahead != 0 || hand.aside != 0 || turn != 0 || tilt != 0 || buttons) touch = nowSeconds(); }
 EMSCRIPTEN_KEEPALIVE void on_server(int knows, int me) { use::server(knows != 0, me); }
 EMSCRIPTEN_KEEPALIVE void on_use(const uint8_t* d, int n) { if (d) use::heard(d, n); }
 EMSCRIPTEN_KEEPALIVE const char* web_where(float x, float y, float z) { static std::string s; s = placeName({x, y, z}); return s.c_str(); }

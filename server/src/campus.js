@@ -61,7 +61,7 @@ export class Campus extends DurableObject {
         this.sql.exec(SCHEMA); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
         for (const ws of ctx.getWebSockets()) { const s = this.follow(ws, ws.deserializeAttachment()); if (s.id) this.here.set(s.id, s); }
         // Whoever is written down as online but has no socket was cut off when the object stopped: they are logged out now.
-        for (const p of this.load("WHERE online = 1")) { const s = this.here.get(p.id); if (!s) this.leave(p.id); else if (s.place) [p.x, p.y, p.z, p.h] = s.place; }
+        for (const p of this.load("WHERE online = 1")) { const s = this.here.get(p.id); if (!s) this.leave(p.id); else { if (s.place) [p.x, p.y, p.z, p.h] = s.place; if (s.find) p.find = true; } }
     }
 
     // ---- people ----
@@ -234,10 +234,10 @@ export class Campus extends DurableObject {
     // ---- sockets ----
 
     follow(ws, attached) {
-        const s = { ws, id: 0, from: "", seat: "", heard: Date.now(), place: null, dirty: false, use: false, hands: 0, since: 0, hold: null, ...attached, room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0, presses: 5, pressed: Date.now(), offer: null };
+        const s = { ws, id: 0, from: "", seat: "", heard: Date.now(), place: null, dirty: false, use: false, hands: 0, since: 0, hold: null, find: false, ...attached, room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0, presses: 5, pressed: Date.now(), offer: null };
         this.sockets.set(ws, s); return s;
     }
-    note(s) { try { s.ws.serializeAttachment({ id: s.id, from: s.from, seat: s.seat, heard: s.heard, place: s.place, dirty: s.dirty, use: s.use, hands: s.hands, since: s.since, hold: s.hold }); } catch { } }
+    note(s) { try { s.ws.serializeAttachment({ id: s.id, from: s.from, seat: s.seat, heard: s.heard, place: s.place, dirty: s.dirty, use: s.use, hands: s.hands, since: s.since, hold: s.hold, find: s.find }); } catch { } }
     say(s, message) { try { s.ws.send(typeof message === "string" || message instanceof Uint8Array ? message : JSON.stringify(message)); } catch { } }      // a dead one is noticed by its close or its silence
     tell(message, except) { message = JSON.stringify(message); for (const [id, s] of this.here) if (id !== except) this.say(s, message); }
     // Forgets the socket first, so that its closing is not taken for somebody logging out.
@@ -288,7 +288,7 @@ export class Campus extends DurableObject {
         s.seat = typeof seat === "string" ? seat.slice(0, 16) : "";      // which window it is. One that connects again by itself, after a sleep perhaps, does not throw out the one that its player uses now
         if (old && again === true && s.seat && old.seat && old.seat !== s.seat) return this.end(s, 4001, { t: "bye", why: "elsewhere" });
         if (old) { this.letGo(old); s.place = old.place; s.dirty = old.dirty; this.moved.delete(p.id); this.end(old, 4001, { t: "bye", why: "elsewhere" }); }      // another window: they never left
-        s.id = p.id; s.use = use === 1; s.heard = Date.now(); if (s.use && find === true) p.find = true; else delete p.find; this.here.set(p.id, s); this.note(s);
+        s.id = p.id; s.use = use === 1; s.heard = Date.now(); s.find = s.use && find === true; if (s.find) p.find = true; else delete p.find; if (old?.hands) { s.hands = old.hands; this.hands(s, 0, Date.now()); } this.here.set(p.id, s); this.note(s);
         if (!old) { p.online = true; p.since = seconds(); this.sql.exec("UPDATE people SET online = 1, since = ? WHERE id = ?", p.since, p.id); }
         this.say(s, { t: "hi", you: p, now: seconds(), people: this.everybody().filter(o => o !== p), use: 1 }); if (s.use) this.catchUp(s);
         if (!old) this.tell({ t: "in", p }, p.id); else this.tellUsers(JSON.stringify({ t: "find", id: p.id, on: !!p.find }), p.id);
@@ -331,12 +331,13 @@ export class Campus extends DurableObject {
         if (busy.length) this.say(s, writeHands(busy, now)); if (held.length || this.pressed.size) this.say(s, writeUses([...held, ...this.pressed.values()], now));
     }
     hands(s, byte, now) {      // everybody else hears of it within a tenth of a second, of all that changed in one message
-        if (s.hands === byte) return; s.hands = byte; s.since = now; this.note(s); this.handed.add(s.id);
+        if (s.hands === byte && (!byte || now - s.since < 8000)) return;      /* who goes on says so again now and then */ s.hands = byte; s.since = now; this.note(s); this.handed.add(s.id);
         this.hander ??= setTimeout(() => { this.hander = null; const list = [...this.handed].map(id => this.here.get(id)).filter(Boolean); this.handed.clear(); if (!list.length) return; const t = Date.now(), all = writeHands(list, t); for (const [id, o] of this.here) { if (!o.use) continue; if (!list.includes(o)) this.say(o, all); else if (list.length > 1) this.say(o, writeHands(list.filter(q => q.id !== id), t)); } }, this.here.size > 30 ? 100 : 30);
     }
+    often(s, now) { s.presses = Math.min(5, s.presses + (now - s.pressed) / 1000); s.pressed = now; if (s.presses < 1) return true; s.presses--; return false; }
     uses(s, u, now) {
         if (u.kind === SEAT && !u.state) return this.letGo(s);
-        s.presses = Math.min(5, s.presses + (now - s.pressed) / 1000); s.pressed = now; const often = s.presses < 1; if (!often) s.presses--;
+        const often = this.often(s, now);
         const at = placeOf(u.a, u.b, u.c), far = s.place ? Math.hypot(at[0] - s.place[0], at[1] - s.place[1], at[2] - s.place[2]) : Infinity;
         if (u.kind === SEAT) {      // whoever comes first has it; the other one is told whose it is, and has not sat down yet
             const near = q => q && Math.hypot(at[0] - q[0], at[1] - q[1]) < APART && Math.abs(at[2] - q[2]) < 1, by = [...this.here.values()].find(o => o !== s && (o.hold ? near(placeOf(o.hold.a, o.hold.b, o.hold.c)) : !o.use && o.move && o.move.state & 16 && near(o.place)));      // pages of before do not say so, but one sees them sitting
@@ -352,7 +353,7 @@ export class Campus extends DurableObject {
         }
     }
     letGo(s, id = s.id) { if (!s.hold) return; const { a, b, c } = s.hold; s.hold = null; this.note(s); this.tellUsers(writeUses([{ kind: SEAT, state: 0, a, b, c, who: id, since: Date.now() }], Date.now()), s.id); }
-    find(s, on) { const p = this.person(s.id); if (!p || !!p.find === on) return; if (on) p.find = true; else delete p.find; this.tellUsers(JSON.stringify({ t: "find", id: s.id, on }), s.id); }      // may others read where they are? Known only while they are here
+    find(s, on) { const p = this.person(s.id); if (!p || !!p.find === on || (on && this.often(s, Date.now()))) return; s.find = on; this.note(s); if (on) p.find = true; else delete p.find; this.tellUsers(JSON.stringify({ t: "find", id: s.id, on }), s.id); }      // may others read where they are? Known only while they are here
 
     // Every half minute while somebody is here: writes down where they are and lets go of sockets that died without a word.
     async alarm() {
