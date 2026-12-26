@@ -165,3 +165,7 @@ Photographs (Flickr, looked at only, none is in the repository):
 
 - `src/tree_walls.cpp` counts at every start which trees reach into a house (outline of the survey; where that is larger than what is built, the walls that are drawn) and gives them one or two planes. `bent()` in `shaders/bent.glsl` lets limbs, twigs, leaves and strings of lamps come to rest softly before them, so that nothing is cut off or hangs free. `TREEWALLS=1` lists them, `NOTREEWALLS=1` leaves all as it was. 351 of 5902 trees reached into a house, 5 still do; two stood entirely inside one and are left out.
 - A corner of a hedge that the survey cut off by up to a metre is square again (`squared()` in `trees.cpp`); the end of a row is rounded by 27 cm.
+
+## Beds in autumn
+
+The leaves of the beds (layer 41) turn one by one from the rim and between the ribs and go brown at the edge at last (`gbuffer.frag`, from `vIC`); the stalks of hostas go limp meanwhile (`gbuffer.vert`). The dark inside of a bush (number 255 in `flora.cpp`) never turns: old wood and shade with gaps. Clearing a bed for the summer planting leaves the leaves of a hedge alone, and where a hedge is absent in summer the ends of its rows are, too.

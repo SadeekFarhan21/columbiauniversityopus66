@@ -15,15 +15,16 @@ index 2950148e..b344ce91 100644
  static std::vector<int16_t> gRoom; static const float RC = .5f, RX = -600, RY = -700; static const int RW = 2400, RH = 2800;
  bool roomAt(vec3 p) { if (chapel::within(p)) return false; /* it has an inside */ const float x = p.x, y = p.y; const int i = int((x - RX) / RC), j = int((y - RY) / RC); return !gRoom.empty() && x > RX && y > RY && i < RW && j < RH && gRoom[size_t(j) * RW + i] * .1f > p.z + 3; }
 diff --git a/src/main.cpp b/src/main.cpp
-index 08151298..b36f48f3 100644
+index 977e8d7f..75402e85 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
-@@ -68,6 +68,12 @@ static void buildAll(World& w, float cityRadius) {
+@@ -69,6 +69,13 @@ static void buildAll(World& w, float cityRadius) {
          {"Reading the maps", [&] { if (!loadWorld(w)) exit(1); }}, {"Cutting windows and doors", [&] { buildKit(w); shrubNames(w); }}, {"Fetching statues and lanterns", [&] { loadModels(w); signModels(w); }}, {"Laying the ground", [&] { buildGround(w); footprints(w); }},
          {"Raising the halls", [&] { buildCampus(w); }}, {"Paving the streets", [&] { buildStreets(w); }}, {"Raising the city", [&] { buildCity(w); }}, {"Drawing the horizon", [&] { buildHorizon(w); }}, {"Setting out lamps and benches", [&] { buildProps(w); }},
-         {"Planting trees", [&] { buildTrees(w); }}, {"Planting beds and courts", [&] { upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); }}, {"Closing gaps and roofs", [&] { assignRooms(w); if (!gNoCaps) { if (!gNoLids) addCaps(w); addFloors(w); } }}, {"Sweeping leaves into corners", [&] { if (!gNoPush) { pushAside(w); leanThings(w); if (!gNoPush) benchBoards(w); } md::renew(w); hangPapers(w); buildBorders(w); }}, {"Cutting joints in the stone", [&] { jointStyle(w.st); longStones(w.st); }}, {"Laying one thing on another", [&] { roundPlants(w); takeTints(w); settle(w); }}};
+         {"Planting trees", [&] { buildTrees(w); }}, {"Planting beds and courts", [&] { upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); keepOffWalls(w); }}, {"Closing gaps and roofs", [&] { assignRooms(w); if (!gNoCaps) { if (!gNoLids) addCaps(w); addFloors(w); } }}, {"Sweeping leaves into corners", [&] { if (!gNoPush) { pushAside(w); leanThings(w); if (!gNoPush) benchBoards(w); } md::renew(w); hangPapers(w); buildBorders(w); }}, {"Cutting joints in the stone", [&] { jointStyle(w.st); longStones(w.st); }}, {"Laying one thing on another", [&] { roundPlants(w); takeTints(w); settle(w); }}};
 +    if (const char* ts = getenv("TREESTAGE")) {      // LOCAL, not committed: single trees and shrubs on a bare plate, without the world
 +        steps[0].f(); steps[1].f(); steps[2].f(); w.trees.clear(); buildTrees(w); w.colTri.clear(); w.lights.clear(); if (getenv("HEDGESTAGE")) { void buildHedges(World&); buildHedges(w); } else { w.st.v.clear(); w.st.i.clear(); for (auto& q : w.inst) q.clear(); }
++        void floraLibrary(World&); if (w.proto("flora_hosta_0") < 0) floraLibrary(w);
 +        float x = 0; std::istringstream in(ts); for (std::string n; std::getline(in, n, ',');) { float gap = 0; if (size_t o = n.find('@'); o != std::string::npos) { gap = float(atof(n.c_str() + o + 1)); n = n.substr(0, o); } const int k = w.proto("tree_" + n); float r = k >= 0 ? w.protos[size_t(k)].radius * .62f : .8f; if (gap > 0) r = gap / 2; x += r;
 +            if (k >= 0) { putTree(w, n, {x, -900, 200}, .4f, {240, 240, 240}, {235, 235, 214}, 1, .37f, 0); if (w.proto("dry_" + n) >= 0) w.put("dry_" + n, {x, -900, 200}, .4f, 0, 0, {}, 1, .37f); } else if (n[0] == '+') { const size_t c = n.find(':'); float h = c == std::string::npos ? 1 : float(atof(n.c_str() + c + 1)); plant(w, n.substr(1, c - 1).c_str(), x, -900, h * .5f, h, {}, 200); } else w.put(n, {x, -900, 200}, 0, 0, 0, {}, 1);
 +            fprintf(stderr, "stage %s at x %.2f\n", n.c_str(), x); x += r; }

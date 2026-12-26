@@ -132,8 +132,9 @@ void main() {
     if (uKind > 0) col.rgb *= iC.rgb;
   #if KIND == 2
     if (mat == 41) {      // plants of the beds (src/flora.cpp); iC: the colour their leaves turn, and how light this one is; iE: how far its flowers have aged, -, how far the leaves have turned, share of the flowers that are open
-        float id = aE.x, t = clamp(iE.z * 2.2 - id * 1.1, 0., 1.); IC = vec4(0); col.rgb = aC.rgb;
-        if (uv.y > .5) { gone = id >= iE.w; col.rgb *= mix(vec3(1.), vec3(.84, .72, .62), clamp(iE.x * 1.8 - id * .8, 0., 1.)); } else col.rgb = mix(aC.rgb, iC.rgb * (.55 + .5 * dot(aC.rgb, vec3(1.))), t) * (.76 + .48 * iC.w); }
+        float id = aE.x, t = clamp(iE.z * 1.55 - id * .55, 0., 1.); IC = vec4(0); col.rgb = aC.rgb;
+        if (max(uv.x, uv.y) < .25) p.z -= (p.z - iP.z) * .66 * smoothstep(.30, 1., iE.z) * (.55 + .45 * fract(id * 7.7));      // the stalks of a hosta go limp while its leaves turn
+        if (uv.y > .5) { gone = id >= iE.w; col.rgb *= mix(vec3(1.), vec3(.84, .72, .62), clamp(iE.x * 1.8 - id * .8, 0., 1.)); } else { col.rgb = aC.rgb * (.76 + .48 * iC.w); if (id > .998) IC.w = 2.; /* the dark inside of a bush */ else IC = vec4(iC.rgb * (.66 + .30 * fract(id * 5.3)), t); } }      // how each leaf turns, from its rim: gbuffer.frag
     else if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep);
     #ifdef SPRIG
         gone = gone || !close || mat > 2 || (aE.w > .75 && aE.x > keep); uv = aUV; mat = 39; } if (false) {
