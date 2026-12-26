@@ -382,7 +382,7 @@ def snap(S, K, C, area, log=None):
         return np.nan
     SB = unary_union([box(*s["r"]).boundary for s in C.STAIRS]).buffer(.012)
     # a floor whose pattern stands at fixed places in the shader keeps its outline to the millimetre: drawn on to the step beside it, the frames of Low Plaza had a black strip without a brick (the strip of slab there is real: kid 190, 194)
-    PB = unary_union([g for m, _, g in L0 if m in PATTERN] + [Polygon()]).boundary.buffer(.012)
+    PB = unary_union([g for m, _, g in L0 if m in PATTERN] or [Polygon()]).boundary; PB = PB.buffer(.012) if PB is not None else Polygon()
     for e in E:
         if e.item[1] == "surf" and e.axis >= 0 and LineString([e.a, e.b]).intersection(PB).length > .5 * e.L: e.fixed = True; continue
         if e.item[1] != "surf" or e.axis < 0 or e.L < .5 or e.vis < .3: continue
