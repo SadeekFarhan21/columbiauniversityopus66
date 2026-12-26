@@ -15,7 +15,7 @@ void quadW(World& w, vec3 a, vec3 b, vec3 c, vec3 d, Mat m, Tint t) { w.st.frame
 // a kerb or wall given by matching points of its outer and inner outline (counter-clockwise, outer edge on the right hand); zt may slope from point to point
 struct Rim { vec2 o, i; float z; };
 void rim(World& w, const std::vector<Rim>& p, bool closed, float zb, float zi, Mat body, Tint side, Mat top, Tint tt, float bevel = .015f, float cap = 0, float over = 0) {
-    const size_t n = p.size(), s = closed ? n : n - 1; const float r = bevel; auto V = [](vec2 p, float z) { return vec3{p.x, p.y, z}; };
+    const size_t n = p.size(), s = closed ? n : n - 1; const float r = bevel; const size_t v0 = w.st.v.size(); auto V = [](vec2 p, float z) { return vec3{p.x, p.y, z}; };
     auto nor = [&](size_t k) { vec2 d = p[(k + 1) % n].o - p[k].o; d = normalize(d); return vec2{d.y, -d.x}; };
     auto out = [&](size_t k) { if (over <= 0) return p[k].o; vec2 a = closed || k ? nor((k + n - 1) % n) : nor(k), b = closed || k + 1 < n ? nor(k) : a, m = normalize(a + b); return p[k].o + m * (over / std::max(.4f, dot(m, a))); };
     for (size_t k = 0; k < s; k++) {
@@ -27,11 +27,18 @@ void rim(World& w, const std::vector<Rim>& p, bool closed, float zb, float zi, M
         quadW(w, V(A - q * r, a.z), V(B - q * r, b.z), V(b.i, b.z), V(a.i, a.z), top, tt); quadW(w, V(b.i, zi), V(a.i, zi), V(a.i, a.z), V(b.i, b.z), top, tt);
     }
     if (!closed) for (int k = 0; k < 2; k++) { const Rim& a = k ? p[n - 1] : p[0]; vec2 l = k ? a.o : a.i, r2 = k ? a.i : a.o, e = normalize(r2 - l), f{e.y, -e.x}; const float zc = a.z - r - cap; quadW(w, V(l, zb), V(r2, zb), V(r2, zc), V(l, zc), body, side); const vec2 L = k ? out(n - 1) : l, S = k ? r2 : out(0); f = f * .004f; if (cap > 0) quadW(w, V(L + f, zc), V(S + f, zc), V(S + f, a.z), V(L + f, a.z), top, tt); }
+    for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_GRANITE) w.st.v[k].ex[1] = 255;      // it has joints of its own (rimJoints): the shader draws none (longStones)
 }
-// joints between the kerb stones: hairlines across the top and down the face
-void rimJoints(World& w, const std::vector<Rim>& p, float zb, float pitch, float over = 0, size_t skip = 99) {
-    for (size_t k = 0; k < p.size(); k++) { if (k == skip) continue; const Rim &a = p[k], &b = p[(k + 1) % p.size()]; vec2 d = b.o - a.o; float L = length(d); if (L < pitch * .8f) continue; vec2 e = d * (1 / L), q{e.y, -e.x}; int n = std::max(1, int(L / pitch + .5f));
-        for (int i = 1; i < n; i++) { float u = float(i) / n; vec2 o = a.o + d * u + q * over, in = a.i + (b.i - a.i) * u, h = e * .004f, f = q * .002f; quadW(w, {o.x - h.x, o.y - h.y, a.z + .002f}, {o.x + h.x, o.y + h.y, a.z + .002f}, {in.x + h.x, in.y + h.y, a.z + .002f}, {in.x - h.x, in.y - h.y, a.z + .002f}, M_GRANITE, {92, 84, 82}); o = o + f; quadW(w, {o.x - h.x, o.y - h.y, zb}, {o.x + h.x, o.y + h.y, zb}, {o.x + h.x, o.y + h.y, a.z}, {o.x - h.x, o.y - h.y, a.z}, M_GRANITE, {44, 38, 42}); } }
+// joints between the stones of a rim, square to its outer edge: one where the stone of the side before runs through to the corner, one wherever the rim grows broader, the rest shared out evenly.
+// Laid as strips over the stone; stonejoints.cpp cuts them in.
+void rimJoints(World& w, const std::vector<Rim>& p, float zb, float pitch, float over = 0, size_t skip = 99) {      // skip: an open rim has no side after its last point
+    const size_t n = p.size(); const bool open = skip < n; auto dir = [&](size_t k) { return normalize(p[(k + 1) % n].o - p[k % n].o); }; const size_t sides = open ? n - 1 : n; size_t first = 0; if (!open) while (first < n && dot(dir(first), dir(first + n - 1)) > .9995f) first++;
+    for (size_t done = 0; done < sides;) {
+        size_t k = (first + done) % n, m = 1; while (done + m < sides && dot(dir(k), dir(k + m)) > .9995f) m++; done += m; const vec2 O = p[k].o, e = dir(k), q{e.y, -e.x}; const float L = dot(p[(k + m) % n].o - O, e), z = p[k].z;
+        std::vector<vec2> in; for (size_t j = 0; j <= m; j++) { const vec2 r = p[(k + j) % n].i - O; in.push_back({dot(r, e), -dot(r, q)}); } auto deep = [&](float s) { float d = 0; for (size_t j = 0; j + 1 < in.size(); j++) if (s >= in[j].x - 1e-4f && s <= in[j + 1].x + 1e-4f) { const float u = in[j + 1].x - in[j].x, v = u < .02f ? std::min(in[j].y, in[j + 1].y) : mixf(in[j].y, in[j + 1].y, clampf((s - in[j].x) / u, 0, 1)); d = d > 0 ? std::min(d, v) : v; } return d; };
+        std::vector<float> B{0}, J; if (in[0].x > .05f) B.push_back(in[0].x); for (size_t j = 0; j + 1 < in.size(); j++) if (in[j + 1].x - in[j].x < .02f && std::fabs(in[j + 1].y - in[j].y) > .05f) B.push_back((in[j].x + in[j + 1].x) / 2); B.push_back(L);
+        for (size_t j = 0; j + 1 < B.size(); j++) { if (j) J.push_back(B[j]); if (!j && B.size() > 2 && in[0].x > .05f) continue; const float l = B[j + 1] - B[j]; const int c = std::max(1, int(l / pitch + .5f)); for (int i = 1; i < c; i++) J.push_back(B[j] + l * (i + .16f * (hashf(int(O.x * 31) + i, int(O.y * 31)) - .5f)) / c); }
+        for (float s : J) { const float d = deep(s); if (d < .05f || s > L - .05f) continue; const vec2 o = O + e * s + q * over, i = O + e * s - q * d, h = e * .004f, f = q * .002f, c = o + f; quadW(w, {o.x - h.x, o.y - h.y, z + .002f}, {o.x + h.x, o.y + h.y, z + .002f}, {i.x + h.x, i.y + h.y, z + .002f}, {i.x - h.x, i.y - h.y, z + .002f}, M_GRANITE, {92, 84, 82}); quadW(w, {c.x - h.x, c.y - h.y, zb}, {c.x + h.x, c.y + h.y, zb}, {c.x + h.x, c.y + h.y, z}, {c.x - h.x, c.y - h.y, z}, M_GRANITE, {44, 38, 42}); } }
 }
 void rectKerb(World& w, float x0, float y0, float x1, float y1, float a, float wide) {      // the kerb widens inward along the middle of each side
     const float z = 47.41f; std::vector<Rim> p; const float lx = (x1 - x0) * .262f, ly = (y1 - y0) * .262f, t = .002f;
@@ -171,7 +178,7 @@ namespace {
 void schapiroSteps(World& w) {
     auto& m = w.st; const Tint BT{208, 182, 180}, CAP{234, 231, 226}; auto pier = [&](float x0, float y0, float x1, float y1, float top) { boxW(w, {x0, y0, 46.6f}, {x1, y1, top - .09f}, M_BRICK_RED, BT, 16); boxW(w, {x0 - .05f, y0 - .05f, top - .09f}, {x1 + .05f, y1 + .05f, top}, M_CONCRETE, CAP); };
     pier(-26.69f, 156.38f, -25.68f, 157.56f, 47.32f); pier(-26.68f, 159.52f, -25.66f, 160.72f, 47.345f);      // the ledge that runs on from the northern one and the planter behind it are in b_cepsr.cpp
-    for (int e = 0; e < 2; e++) for (float x = e ? 19.4f : -25.2f; x < (e ? 31.f : -16.2f); x += 2.2f) { const float ya = 157.37f, yb = e ? 159.45f : 159.58f, z = w.groundZ(x, 158.5f) + .004f; quadW(w, {x - .006f, ya, z}, {x + .006f, ya, z}, {x + .006f, yb, z}, {x - .006f, yb, z}, M_CONCRETE, {196, 196, 192}); }      // joints across both ramps
+    for (int e = 0; e < 2; e++) for (float x = e ? 19.4f : -23.0f; /* west of that lies brick up to the first pair of posts (feb21 652) */ x < (e ? 31.f : -16.2f); x += 2.2f) { const float ya = 157.37f, yb = e ? 159.45f : 159.58f, z = w.groundZ(x, 158.5f) + .004f; quadW(w, {x - .006f, ya, z}, {x + .006f, ya, z}, {x + .006f, yb, z}, {x - .006f, yb, z}, M_CONCRETE, {196, 196, 192}); }      // joints across both ramps
     // a flat ring of bright metal under every lamp that stands on a brick pier (516, 536, 572 to 580)
     for (auto& q : std::vector<vec3>{{-40.90f, 132.02f, 47.428f}, {-36.83f, 138.89f, 47.30f}, {-29.69f, 146.06f, 47.30f}, {-26.2f, 149.6f, 47.30f}, {-26.19f, 160.30f, 47.345f}, {-26.08f, 157.01f, 47.32f}, {30.80f, 156.86f, 47.32f}, {30.82f, 149.60f, 47.42f}, {30.92f, 145.84f, 47.42f}, {30.82f, 159.92f, 47.32f}, {31.0f, 175.35f, 47.42f}}) { m.frame({0, 0, 0}); m.tint = {208, 210, 212}; m.lathe({{.238f, -.01f}, {.236f, .010f}, {.226f, .015f}, {.10f, .020f}}, 28, q, M_ALU); m.tint = {}; }
     for (float y : {150.38f, 152.33f, 154.23f, 156.25f}) loopRail(w, {-27.02f, y, 46.92f}, {-25.78f, y, 47.2f}, .90f);
