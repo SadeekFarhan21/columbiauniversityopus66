@@ -254,7 +254,14 @@ So four guesses were tested on pictures, and none explains the word. What is lef
 
 ### The third try: everything joined, against what is online
 
-Eyes and brows, the neck, grown hair with the photograph's own light and dark, all eight kinds of hair, and the hair farther off. The same twelve made-up people, the online state against this one in blind pairs, four fresh viewers: mark 5.2 to 6.3, **+1.1 ± .25**, better for ten of twelve, one level, one lower by .3 (bald, already 8 of 10). The net's sameness .533 to .555 (± .018, so not proven by itself). The hair is the first word 8 times instead of 17, the shape of the face 11 instead of 1: what is left to do is the fit.
+Eyes and brows, the neck, grown hair with the photograph's own light and dark, all eight kinds of hair, and the hair farther off. The same twelve made-up people, from the front, one metre, blind, four fresh viewers each:
+
+| Before | Mark | Gain | Sameness |
+|---|---|---|---|
+| hair as cards, older than what is online | 5.2 to 6.3 | +1.1 ± .25 | .533 to .555 |
+| the second try, **which is online** | 6.0 to 6.1 | **+.05 ± .22** | .539 to .555 (± .013) |
+
+So the step from cards to strands brought the mark, and it is online already; the rows further up that say "before" mean the cards. Against the second try "wider" is said a little more (.75 to 1.00 ± .12), and the shape of the face is named first 12 times instead of 7.
 
 - From behind at 3.2 m, eight people, three ready styles and four kinds of clothes: no bare crown, neck or ear any more; online shows them on four of six people with hair.
 - Five heads at once cost what they cost online: longest frame 1.35 s in software drawing (1.33), 14.1 MB (14.1).
