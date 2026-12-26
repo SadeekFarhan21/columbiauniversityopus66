@@ -90,7 +90,8 @@ void MeshBuilder::sphere(vec3 c, vec3 r, int seg, Mat m, float zmin) {
     for (int j = 0; j < R; j++) for (int s = 0; s < seg; s++) { uint32_t a = base + j * (seg + 1) + s, b = a + seg + 1; i.insert(i.end(), {a, a + 1, b + 1, a, b + 1, b}); }
 }
 void capMade(const MeshBuilder& b, size_t i0, vec3 out, float up, int pts, bool two, size_t old);      // sweepcaps.cpp
-void MeshBuilder::sweep(const std::vector<vec2>& P, bool closed, const std::vector<Prof>& pr0, float z, Mat m) {
+std::atomic<long long> gSweepNs{0}, gSweeps{0};      // counted only while the list of ends is written (CAPCHECK, sweepcaps.cpp)
+void MeshBuilder::sweep(const std::vector<vec2>& P, bool closed, const std::vector<Prof>& pr0, float z, Mat m) { static const bool timed = getenv("CAPCHECK") != nullptr; struct Clock { double t; ~Clock() { if (t > 0) { gSweepNs += (long long)((nowSeconds() - t) * 1e9); gSweeps++; } } } clock{timed ? nowSeconds() : 0};
     int n = int(P.size()); if (n < 2) return; std::vector<vec2> mit(n); std::vector<float> along(n + 1, 0);
     auto nrm = [&](int a, int b) { vec2 d = normalize(P[b] - P[a]); return vec2{d.y, -d.x}; };
     for (int k = 0; k < n; k++) {

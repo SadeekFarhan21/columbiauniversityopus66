@@ -13,6 +13,7 @@
 #include <unordered_set>
 void madeFewer(const std::vector<uint32_t>& gone);      // zfight.cpp
 const char* madeWhere(size_t index);
+extern std::atomic<long long> gSweepNs, gSweeps;      // mesh.cpp
 namespace {
 struct Cap { std::vector<vec3> t; vec3 out; float up; int pts; bool two; uint8_t mat; };      // its triangles, the way it should look, whether the profile runs upwards, points of the path, second end
 std::vector<Cap> gCaps; std::mutex gLock; size_t gOld = 0;
@@ -70,6 +71,7 @@ void sweepCaps(World& w) {
        
         size_t cnt[4] = {}; const char* K[4] = {"there", "the-same-end-again", "corners-there-other-triangles", "nothing-there"}; for (size_t c = 0; c < gCaps.size(); c++) { const auto& t = gCaps[c].t; size_t there = 0, first1 = 0, cor = 0; for (size_t q = 0; q + 2 < t.size(); q += 3) { there += tri.count(tk(t[q], t[q + 1], t[q + 2])); auto it = want.tri.find(tk(t[q], t[q + 1], t[q + 2])); first1 += it != want.tri.end() && it->second == uint32_t(c); } for (auto& q : t) cor += pts.count(hk(key(q)));
             const int k = !first1 ? 1 : there ? 0 : cor * 2 > t.size() ? 2 : 3; cnt[k]++; if (k) fprintf(f, "unmatched %s %.2f %.2f %.2f triangles %zu there %zu corners %zu of %zu points %d material %d\n", K[k], t[0].x, t[0].y, t[0].z, t.size() / 3, there, cor, t.size(), gCaps[c].pts, int(gCaps[c].mat)); }
+        fprintf(f, "# sweep(): %lld calls, %.3f s added up over all threads\n", (long long)gSweeps, double(gSweepNs) * 1e-9);
         for (int k = 0; k < 4; k++) fprintf(f, "# ends, %s: %zu\n", K[k], cnt[k]); fclose(f); }
     std::vector<Cap>().swap(gCaps);
 }
