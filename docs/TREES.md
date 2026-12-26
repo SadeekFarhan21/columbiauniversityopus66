@@ -197,3 +197,8 @@ Photographs (looked at only, none is in the repository):
 
 - Elm, cherry and linden: teeth that point forward (double on the elm), a lopsided foot, a tip that is drawn out, ribs that end in the margin, the blade rising between them (`toothed()` in `cook_near_leaves.py`).
 - No single leaf is flat (`src/sprigs.cpp`): folded, arched, wavy at the margin, twisted, falling over at the tip, each by its own number; most of the curve lies in the normals, so that a cherry seen from inside its crown has 7 % more triangles, not 75. Against the sun the ribs are darker than the blade.
+
+![Before and after: College Walk looking up at noon on 1 June, elms at one o'clock on 4 July](trees/summer_light.jpg)
+
+- Crowns in the sun went pale mint, nearly white at the top of each spray. Taken apart in `light.frag`, it was not the gleam but the sun that comes through the leaves: up to five times as bright as the leaf itself, mixed with a bluish grey, and bleached by the curve of the camera. It is a third of that now and yellow-green (`FRESH_SUN`, `FRESH_RED`, `FRESH_TONE`). The gleam is that of single leaves close by and a wide faint sheen beyond some metres, where a point stands for many leaves.
+- Bright quarter of the crowns in six views, blue against green: .46 to .62 before, .25 to .50 now; ten photographs lie between .27 and .47. From 25 September on not one pixel is different.
