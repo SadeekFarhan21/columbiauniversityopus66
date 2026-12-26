@@ -3,6 +3,7 @@
 // Two nets of MediaPipe find 478 points of the face and what is hair, skin, cloth; the sums are in tools/ownhead (C++, own.wasm). Runs in a worker (work.js), so nothing of the page may be used here.
 import { TRIANGLES, formOut, onRoots, pack, writeHead, lidsIn } from './file.js';
 import { beardOf, glassesOf, lookOf, measureBeard, measureHair, readyHair } from './kind.js';
+import { focal } from './lens.js';
 import { file as here, parcel } from '../config.js';
 export class PhotoError extends Error { constructor(code, words) { super(words); this.name = 'PhotoError'; this.code = code; } }
 export const HAIRS = ['Buzz cut', 'Short and tidy', 'Brushed to the side', 'Medium, wavy', 'Long, straight', 'Long, wavy', 'Bob with a fringe', 'Round curls', 'Tied back', 'Locs'] /* as in tools/ownhead/src/hair_ready.cpp */, MORE = true;      // ready heads of hair; whether further pictures are of use
@@ -40,7 +41,7 @@ function caller(m) {      // numbers into the program's memory and out of it
 // ---- the photograph
 async function open(file) {      // upright, whatever the telephone wrote beside it; no larger than is of use
   let a; try { a = file instanceof ImageBitmap ? file : await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw new PhotoError('unreadable', 'This picture could not be opened. Please choose a JPEG or PNG file.'); }
-  const [w, h] = sizeOf(a), k = Math.min(1, 3000 / Math.max(w, h)); if (k < 1) { const b = await createImageBitmap(a, { resizeWidth: Math.round(w * k), resizeHeight: Math.round(h * k), resizeQuality: 'high' }); a.close?.(); a = b; } return a;
+  const [w, h] = sizeOf(a), k = Math.min(1, 3000 / Math.max(w, h)); if (k < 1) { const b = await createImageBitmap(a, { resizeWidth: Math.round(w * k), resizeHeight: Math.round(h * k), resizeQuality: 'high' }); a.close?.(); a = b; } a.lens = file instanceof Blob ? await focal(file, [w, h]) : 0; return a;
 }
 function crop(from, x, y, side, size, rest = '#808080') { const c = canvasOf(size, size), g = pen(c), k = size / side; g.fillStyle = rest; g.fillRect(0, 0, size, size); g.imageSmoothingQuality = 'high'; let src = from, q = 1; const [w, h] = sizeOf(from); while (k * q < .5) { const [a, b] = sizeOf(src), d = canvasOf(Math.max(1, a >> 1), Math.max(1, b >> 1)), p = pen(d); p.imageSmoothingQuality = 'high'; p.drawImage(src, 0, 0, d.width, d.height); src = d; q *= 2; } g.drawImage(src, -x * k, -y * k, w * k, h * k); return c; }      // by halves: a browser that takes only four points for each would let the picture flicker
 function turned(a, n) { const [w, h] = sizeOf(a), odd = n & 1, c = canvasOf(odd ? h : w, odd ? w : h), g = pen(c); g.translate(c.width / 2, c.height / 2); g.rotate(n * Math.PI / 2); g.drawImage(a, -w / 2, -h / 2); return c; }
@@ -72,12 +73,12 @@ let last = null; const breath = () => new Promise(r => setTimeout(r));
 // What the nets see in one photograph, and into the sums with it. aside: one of the further pictures, which may be turned further and whose eyes may be shut
 async function taken(S, from, note, aside, step = () => breath()) {
   const { own, C } = S;
-  let [W, H] = sizeOf(from), seen = locate(S.face, from, aside); { const e = Math.atan2(seen[263].y - seen[33].y, seen[263].x - seen[33].x), turns = Math.round(e / (Math.PI / 2)); if (turns) { from = turned(from, -turns); [W, H] = sizeOf(from); seen = locate(S.face, from, aside); } }      // a photograph that lies on its side or stands on its head
+  let [W, H] = sizeOf(from), seen = locate(S.face, from, aside); { const e = Math.atan2(seen[263].y - seen[33].y, seen[263].x - seen[33].x), turns = Math.round(e / (Math.PI / 2)); if (turns) { const l = from.lens; from = turned(from, -turns); from.lens = l; [W, H] = sizeOf(from); seen = locate(S.face, from, aside); } }      // a photograph that lies on its side or stands on its head
   const b = box(seen), r = b.most * 1.35, side = 2 * r, x = b.x - r, y = b.y - r * 1.08, k = Math.min(side < 1280 ? 1.6 : 1280 / side, 1280 / side), N = Math.round(side * k), im = crop(from, x, y, side, N), rgba = pen(im).getImageData(0, 0, N, N); note('framed');
   { const d = rgba.data, x0 = Math.max(0, Math.ceil(-x * k)), x1 = Math.min(N, Math.floor((W - x) * k)), y0 = Math.max(0, Math.ceil(-y * k)), y1 = Math.min(N, Math.floor((H - y) * k)); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const u = clamp(i, x0, x1 - 1), v = clamp(j, y0, y1 - 1); if (u === i && v === j) continue; const p = (j * N + i) * 4, q = (v * N + u) * 4; d[p] = d[q]; d[p + 1] = d[q + 1]; d[p + 2] = d[q + 2]; } pen(im).putImageData(rgba, 0, 0); }      // outside of the photograph its edge goes on: the nets see no frame
   const { L, moods } = sure(S.face, im, N); note('points'); await step();
   const h = box(Array.from({ length: 478 }, (_, i) => ({ x: L[i * 3], y: L[i * 3 + 1] }))), q = h.most * .85, cx = h.x, cy = h.y - .12 * q, cut = [Math.max(0, cx - q | 0), Math.max(0, cy - q | 0), Math.min(N, cx + q | 0), Math.min(N, cy + q | 0)], head = canvasOf(cut[2] - cut[0], cut[3] - cut[1]); pen(head).drawImage(im, -cut[0], -cut[1]); const m = [masks(S.cloth, im), masks(S.cloth, head)]; note('masks'); check(L, m[1], cut, rgba.data, N, aside); if (!aside && last_seen) { last_seen.tall = span(seen); last_seen.brightest = brightest(from); } await breath();
-  { const a = C.put(rgba.data), c = C.put(L), d = m.map(q => C.put(q.a)); own._own_begin(N, a, -x * k, -y * k, (W - x) * k, (H - y) * k); own._own_points(c); own._own_masks(...m.flatMap((q, i) => [d[i], q.w, q.h]), ...cut); [a, c, ...d].forEach(own._own_free); } note('edges');
+  { const a = C.put(rgba.data), c = C.put(L), d = m.map(q => C.put(q.a)); own._own_begin(N, a, -x * k, -y * k, (W - x) * k, (H - y) * k); { const f = Math.hypot(W, H) * k; own._own_lens?.((from.lens || 0) * f, 24 / 43.27 * f); } own._own_points(c); own._own_masks(...m.flatMap((q, i) => [d[i], q.w, q.h]), ...cut); [a, c, ...d].forEach(own._own_free); } note('edges');
   from.close?.(); return { im, N, L, moods, from: { x: -x * k, y: -y * k, w: W * k, h: H * k }, cloth: aside ? null : shirt(rgba.data, N, m[0], L) };
 }
 // more: further photographs of the same head, half turned to the left and to the right. They only add the skin that the first does not show; one that will not do is left out, and `tell.more` says how many were of use
