@@ -19,6 +19,7 @@ from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 
 REACH, JOIN, GAP, THIN, SMALL, EVEN = .36, .70, .62, .15, .10, .051      # EVEN: widths that differ by less are one width; more was measured (films: the band at 44.8, -230 is .36 to .40 wide, the kerb it goes on from .30)
+PATTERN = {"plazabrick"}      # laid by coordinates in shaders/plaza.glsl
 STONE = {"palestone", "limestone", "granite", "pinkgranite", "bandx", "bandy", "bandr", "platex", "platey", "deckew", "courtbrick"}      # narrow pieces of these are meant
 SOFT = {"lawn", "ivy", "mulch", "bedsoil", "leafbed", "litter", "gravel"}
 REAL = []      # x, y, why: a short jog that is there in life
@@ -380,7 +381,10 @@ def snap(S, K, C, area, log=None):
             if L0[i][2].contains(p): z = L0[i][1]; z = PATCH[z][5](x, y, lambda *q: np.nan) if isinstance(z, int) else C.ZF[z]; return float(z(x, y)) if callable(z) else float(z)
         return np.nan
     SB = unary_union([box(*s["r"]).boundary for s in C.STAIRS]).buffer(.012)
+    # a floor whose pattern stands at fixed places in the shader keeps its outline to the millimetre: drawn on to the step beside it, the frames of Low Plaza had a black strip without a brick (the strip of slab there is real: kid 190, 194)
+    PB = unary_union([g for m, _, g in L0 if m in PATTERN] or [Polygon()]).boundary; PB = PB.buffer(.012) if PB is not None else Polygon()
     for e in E:
+        if e.item[1] == "surf" and e.axis >= 0 and LineString([e.a, e.b]).intersection(PB).length > .5 * e.L: e.fixed = True; continue
         if e.item[1] != "surf" or e.axis < 0 or e.L < .5 or e.vis < .3: continue
         if LineString([e.a, e.b]).intersection(SB).length > .3 + .024: e.fixed = "step"; STEPS.append(e); continue      # the foot or the side of a flight
         n = np.array([-e.d[1], e.d[0]]) * .12; q = [abs(level(*(e.a + (e.b - e.a) * t + n)) - level(*(e.a + (e.b - e.a) * t - n))) for t in np.linspace(.06, .94, max(5, min(25, int(e.L))))]; q = [v for v in q if v == v]
