@@ -89,6 +89,7 @@ void MeshBuilder::sphere(vec3 c, vec3 r, int seg, Mat m, float zmin) {
     }
     for (int j = 0; j < R; j++) for (int s = 0; s < seg; s++) { uint32_t a = base + j * (seg + 1) + s, b = a + seg + 1; i.insert(i.end(), {a, a + 1, b + 1, a, b + 1, b}); }
 }
+void capMade(const MeshBuilder& b, size_t i0, vec3 out, float up, int pts, bool two, size_t old);      // sweepcaps.cpp
 void MeshBuilder::sweep(const std::vector<vec2>& P, bool closed, const std::vector<Prof>& pr0, float z, Mat m) {
     int n = int(P.size()); if (n < 2) return; std::vector<vec2> mit(n); std::vector<float> along(n + 1, 0);
     auto nrm = [&](int a, int b) { vec2 d = normalize(P[b] - P[a]); return vec2{d.y, -d.x}; };
@@ -122,7 +123,9 @@ void MeshBuilder::sweep(const std::vector<vec2>& P, bool closed, const std::vect
         float lo = 1e9f, hi = -1e9f, in = 0; for (auto& f : pr) { in = std::min(in, f.o); if (f.o < -.02f) { lo = std::min(lo, f.z); hi = std::max(hi, f.z); } } const bool round = hi - lo > .03f;      // a coping that goes round its wall has the whole outline; of a ledge that only runs back into the wall just what stands before the wall
         std::vector<vec2> c; for (auto& f : pr) c.push_back({f.o, f.z}); const float back = round ? in : 0; if (round || in == 0) c.push_back({back, pr.back().z}); c.push_back({back, pr.front().z});
         if (!round && in < 0) { std::vector<vec2> o; for (size_t q = 0; q < c.size(); q++) { const vec2 a = c[q], b = c[(q + 1) % c.size()]; if (a.x >= 0) o.push_back(a); if ((a.x > 0 && b.x < 0) || (a.x < 0 && b.x > 0)) o.push_back(a + (b - a) * (a.x / (a.x - b.x))); } c.swap(o); }
-        for (int e = 0; e < 2 && c.size() > 2; e++) { const int k = e ? n - 1 : 0; std::vector<vec3> q; for (auto& f : c) q.push_back({P[k].x + mit[k].x * f.x, P[k].y + mit[k].y * f.x, z + f.y}); if (e) std::reverse(q.begin(), q.end()); poly(q, m); } }
+        for (int e = 0; e < 2 && c.size() > 2; e++) { const int k = e ? n - 1 : 0; std::vector<vec3> q; for (auto& f : c) q.push_back({P[k].x + mit[k].x * f.x, P[k].y + mit[k].y * f.x, z + f.y}); if (e) std::reverse(q.begin(), q.end()); const size_t i0 = i.size(); poly(q, m);
+            size_t old = 0; if (static const bool count = getenv("CAPCHECK"); count) { MeshBuilder o; std::vector<vec3> r; for (auto& f : pr) r.push_back({P[k].x + mit[k].x * f.o, P[k].y + mit[k].y * f.o, z + f.z}); r.push_back({P[k].x, P[k].y, z + pr.back().z}); r.push_back({P[k].x, P[k].y, z + pr.front().z}); o.poly(r, m); old = o.i.size() / 3; }
+            const vec2 d = e ? normalize(P[k] - P[k - 1]) : normalize(P[0] - P[1]); capMade(*this, i0, {d.x, d.y, 0}, pr.back().z - pr.front().z, n, e > 0, old); } }
 }
 void MeshBuilder::poly(const std::vector<vec3>& p0, Mat m) {
     std::vector<vec3> p; for (auto& q : p0) if (p.empty() || length(q - p.back()) > 1e-4f) p.push_back(q);
