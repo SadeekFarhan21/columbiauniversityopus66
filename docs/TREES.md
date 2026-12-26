@@ -202,3 +202,8 @@ Photographs (looked at only, none is in the repository):
 
 - Crowns in the sun went pale mint, nearly white at the top of each spray. Taken apart in `light.frag`, it was not the gleam but the sun that comes through the leaves: up to five times as bright as the leaf itself, mixed with a bluish grey, and bleached by the curve of the camera. It is a third of that now and yellow-green (`FRESH_SUN`, `FRESH_RED`, `FRESH_TONE`). The gleam is that of single leaves close by and a wide faint sheen beyond some metres, where a point stands for many leaves.
 - Bright quarter of the crowns in six views, blue against green: .46 to .62 before, .25 to .50 now; ten photographs lie between .27 and .47. From 25 September on not one pixel is different.
+
+![Before and after: crowns 30 m and more away, noon on 1 June, enlarged](trees/summer_far.jpg)
+
+- From some 30 m on a crown was made of patches a metre wide, some of them pale grey: every bough had one light all over, and the sheen lay on it whole although the colour of far leaves is halved. Now each leaf takes its own light where it is about a pixel wide (`gbuffer.frag`), and the sheen falls with the distance (`sheen` in `light.frag`). Summer only: 30 September has not one different pixel. No triangles, no draws.
+- Still open: the crowns became a little darker, the tops in the sun are weaker than in photographs, and the clumps and gaps themselves are as they were.
