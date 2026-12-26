@@ -7,11 +7,13 @@
 // 2. STUBS. The long arrises of stone pieces that go into another piece and come out again by 0.4 to 15 cm: two pieces that pass through each other.
 // 3. JOINTS. Lines of joints laid on a coping that do not stand square to it ("askew").
 // 4. TURNED. Faces that look into their own body ("turned"), one line for every 25 cm.
+// 6. DOUBLE. Two tops of different stone (or stone and paving) at one height, less than 1.2 mm apart, with nothing on them: they flicker through each other in patches. One line for every place of a metre; "breadth" is the area in square metres.
 // 5. SHELLS. From eyes 1.6 m above the open ground, one every 2.5 m: stone whose back is seen, because the end, the top or the side of a piece is missing ("hollow"). One line for every ray, so its count is a measure of area.
 #include "world.h"
 #include "bvh.h"
 #include "stoneends.h"
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstring>
 #include <functional>
@@ -87,6 +89,15 @@ int stoneCheck(const MeshBuilder& b, const std::function<std::string(size_t)>& s
     { for (size_t t = 0; t + 1 < nt; t += 1) { if (!use[t] || N[t].z < .97f || P(t, 0).z < ground(P(t, 0).x, P(t, 0).y) + .06f || vid[b.i[t * 3]] == ~0u || t + 1 >= nt) continue; vec3 e[3]; float l[3]; int m = 0; for (int k = 0; k < 3; k++) { e[k] = P(t, (k + 1) % 3) - P(t, k); l[k] = length(e[k]); if (l[k] < l[m]) m = k; } if (l[m] > .0181f || l[m] < .0017f || l[(m + 1) % 3] < .10f || l[(m + 1) % 3] > 1.4f) continue; const vec3 d = normalize(e[(m + 1) % 3]), c = (P(t, 0) + P(t, 1) + P(t, 2)) * (1 / 3.f);
           Bvh::Hit h; if (!B.trace(c - vec3{0, 0, .0004f}, {0, 0, -1}, .012f, h) || !stoneMat(b.v[b.i[size_t(h.id) * 3]].mat)) continue; const vec2 s{-d.y, d.x}; float best = 0; vec3 T{0, 0, 0}; bool sq = false; for (int k = 0; k < 3; k++) { const vec3 x = P(h.id, (k + 1) % 3) - P(h.id, k); const float L = std::hypot(x.x, x.y); if (L < .12f) continue; const float q = std::fabs(x.x * s.x + x.y * s.y) / L; if (q > .9986f) sq = true; if (L > best) { best = L; T = x; } } if (sq || best < .3f) continue;
           const float q = std::fabs(T.x * s.x + T.y * s.y) / std::hypot(T.x, T.y); if (q < .70f || (q > .9f && l[(m + 1) % 3] < .16f)) continue; put({"askew", c, d, l[(m + 1) % 3], std::acos(std::min(1.f, q)) * 57.3f, 0, srcOf(t), srcOf(h.id), .02f}); } }
+    // --- two tops at one height ---
+    { struct Spot { float area = 0; vec3 p; size_t a = 0, b = 0; float most = 0; }; std::map<std::array<int, 3>, Spot> at; auto sweeping = [&](size_t t) { const std::string s = srcOf(t); return s.compare(0, 8, "Sweeping") == 0; };
+      for (size_t t = 0; t < nt; t++) { const Vtx& v0 = b.v[b.i[t * 3]]; if (!use[t] || !stoneMat(v0.mat)) continue; const vec3 A = P(t, 0), e1 = P(t, 1) - A, e2 = P(t, 2) - A, c = cross(e1, e2); const float a2 = length(c); if (a2 < 4e-4f || c.z < .97f * a2 || A.z > ground(A.x, A.y) + 3 || std::fabs(A.x) > 345 || std::fabs(A.y) > 420) continue;
+          const int n = std::min(400, std::max(3, int(a2 / 2 / .0025f))); int hit = 0; vec3 w{0, 0, 0}; size_t with = 0;
+          for (int k = 0; k < n; k++) { float u = float(k * .7548776662 - std::floor(k * .7548776662)), v = float(k * .5698402910 - std::floor(k * .5698402910)); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = A + e1 * u + e2 * v; bool same = false; size_t o = 0; B.query(p - vec3{.0002f, .0002f, .0012f}, p + vec3{.0002f, .0002f, .0012f}, [&](const Bvh::Tri& q) { if (q.id == t || same) return; const Vtx& x = b.v[b.i[size_t(q.id) * 3]]; if (x.mat == v0.mat && std::abs(x.c[0] - v0.c[0]) + std::abs(x.c[1] - v0.c[1]) + std::abs(x.c[2] - v0.c[2]) < 18) return; if (x.mat == M_SASH || x.mat == M_DARK || x.mat == M_PAINT) return; /* joints and marks */
+                  const vec3 m = cross(q.e1, q.e2); if (m.z < .97f * length(m)) return; const float D = q.e1.x * q.e2.y - q.e1.y * q.e2.x; if (std::fabs(D) < 1e-9f) return; const float dx = p.x - q.a.x, dy = p.y - q.a.y, s1 = (dx * q.e2.y - dy * q.e2.x) / D, s2 = (q.e1.x * dy - q.e1.y * dx) / D; if (s1 < 0 || s2 < 0 || s1 + s2 > 1 || std::fabs(q.a.z + q.e1.z * s1 + q.e2.z * s2 - p.z) > .0012f) return; same = true; o = q.id; });
+              Bvh::Hit h; if (!same || down({p.x, p.y}, p.z + .60f, .5985f, h)) continue; hit++; w = p; with = o; }
+          if (!hit) continue; const float ar = a2 / 2 * hit / n; if (sweeping(t) || sweeping(with)) continue; Spot& q = at[{int(std::floor(w.x)), int(std::floor(w.y)), int(std::floor(w.z * 4))}]; q.area += ar / 2; if (ar > q.most) { q.most = ar; q.p = w; q.a = t; q.b = with; } }
+      for (auto& q : at) if (q.second.area > .004f) put({"double", q.second.p, {0, 0, 1}, q.second.area, 0, 0, srcOf(q.second.a), srcOf(q.second.b), q.second.area}); }
     std::sort(F.begin(), F.end(), [](const Find& x, const Find& y) { return x.kind != y.kind ? x.kind < y.kind : x.score > y.score; });
     FILE* f = fopen(file.c_str(), "w"); if (!f) return 1; int bad = 0; for (int c = 0; c < 2; c++) { fprintf(f, "# %s:", c ? "street" : "campus"); for (auto& k : cnt[c]) { fprintf(f, " %s %d", k.first.c_str(), k.second); if (!c && k.first != "into" && k.first != "part" && k.first != "joined" && k.first != "own" && k.first != "stub") bad += k.second; } fprintf(f, "\n"); }
     fprintf(f, "# kind place x y z facing-x facing-y breadth height gap own | meets\n"); for (auto& x : F) fprintf(f, "%s %s %.3f %.3f %.3f %.2f %.2f %.3f %.3f %.3f %s | %s\n", x.kind.c_str(), kindOfPlace(x.p), x.p.x, x.p.y, x.p.z, x.n.x, x.n.y, x.w, x.h, x.gap, x.own.c_str(), x.other.c_str()); fclose(f);

@@ -175,8 +175,10 @@ void landingSlabs(const World& w, const std::function<void(float, float, float, 
 }
 // Flights that an area file builds stone by stone, where the plan drew flush strips on the treads: a strip ends at the lowest riser. Laid as planned, its bed ran down past the end of the lowest step like a ramp
 // and pale slabs lay on the treads (the steps to Havemeyer's west door, area_mathcourt.cpp)
+static const float gBuilt[][4] = {{-105.32f, 69.99f, -99.10f, 71.05f}};
+bool builtSteps(float x, float y) { for (auto& r : gBuilt) if (x > r[0] && x < r[2] && y > r[1] && y < r[3]) return true; return false; }      // the plan's own treads there lay at the height of the stones and flickered through them: world.cpp does not draw them; one still walks on them
 void stripsOffSteps(World& w) {
-    static const float R[][4] = {{-105.32f, 69.99f, -99.10f, 71.05f}}; int out = 0, cut = 0; Json* E = nullptr; for (auto& q : w.feat.o) if (q.first == "edging") E = &q.second; if (!E) return;
+    auto& R = gBuilt; int out = 0, cut = 0; Json* E = nullptr; for (auto& q : w.feat.o) if (q.first == "edging") E = &q.second; if (!E) return;
     for (auto& q : E->a) { Json *k = nullptr, *p = nullptr; for (auto& m : q.o) { if (m.first == "k") k = &m.second; if (m.first == "p") p = &m.second; } if (!k || !p || (k->s != "strip" && k->s != "slab") || p->a.size() != 4) continue; const float t = q["w"].f() / 2;
         for (auto& r : R) { double v[4]; for (int i = 0; i < 4; i++) v[i] = p->a[size_t(i)].n; const int ax = std::fabs(v[2] - v[0]) > std::fabs(v[3] - v[1]) ? 0 : 1; const double side = (v[1 - ax] + v[3 - ax]) / 2, a = std::min(v[ax], v[ax + 2]), e = std::max(v[ax], v[ax + 2]); if (side + t < r[1 - ax] + .02f || side - t > r[3 - ax] - .02f || e < r[ax] + .02f || a > r[ax + 2] - .02f) continue;
             const double low = r[ax] - a, high = e - r[ax + 2]; if (std::max(low, high) < .20) { k->s = "none"; out++; break; } if (low >= high) { p->a[size_t(ax)].n = a; p->a[size_t(ax + 2)].n = r[ax]; } else { p->a[size_t(ax)].n = r[ax + 2]; p->a[size_t(ax + 2)].n = e; } cut++; } }
