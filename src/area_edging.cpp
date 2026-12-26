@@ -159,7 +159,9 @@ const Tint PALE{212, 210, 204}, KERBT{225, 218, 205}, BEDT{212, 218, 216}, WALKW
 }
 void landingSlabs(const World& w, const std::function<void(float, float, float, float)>& f);      // stonework.cpp
 std::vector<StoneEnd>& stoneEnds() { static std::vector<StoneEnd> e; return e; }
+void stripsOffSteps(World& w);      // stonework.cpp
 void edgingGround(World& w) {
+    stripsOffSteps(w);
     double t0 = nowSeconds(); size_t i0 = w.st.i.size(); w.st.frame({0, 0, 0}); Work W(w); auto pt = [](const Json& q) { return vec2{q[0].f(), q[1].f()}; };
     // where a flight ends in a slab at the level of the paving, nothing else is laid: strips, bricks and ground came up through it (owner's pictures 30 to 32)
     landingSlabs(w, [&](float x0, float y0, float x1, float y1) { W.remember({{x0, y0}, {1, 0}, x1 - x0, y1 - y0}, true); });
