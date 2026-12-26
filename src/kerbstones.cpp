@@ -21,8 +21,8 @@ void streetKerbs(World& w, MeshBuilder& b) {
         A[k] = {a0, a1}; B[k] = {b0, b1}; const vec2 m{(a0.x + b0.x) / 2, (a0.y + b0.y) / 2}; near[k] = m.x > -345 && m.x < 330 && m.y > -470 && m.y < 480 && length(d) > .004f && std::max(a1.z - a0.z, b1.z - b0.z) < .34f;
         if (near[k]) { from[key(a0)].push_back(int(k)); to[key(b0)].push_back(int(k)); } else { b.tint = parkKerb(a0.x, a0.y) ? Tint{126, 112, 102} : Tint{182, 176, 159}; b.quad(F[k * 4], F[k * 4 + 1], F[k * 4 + 2], F[k * 4 + 3], M_GRANITE); }
     }
-    const auto& K = kerbRamps(); std::unordered_map<int, std::vector<int>> R; auto cell = [](float x, float y) { return (int(std::floor(x / 4)) + 2000) * 5000 + int(std::floor(y / 4)) + 2000; }; for (size_t k = 0; k < K.size(); k++) for (float x : {-3.f, 0.f, 3.f}) for (float y : {-3.f, 0.f, 3.f}) R[cell(K[k][0] + x, K[k][1] + y)].push_back(int(k));
-    auto ramped = [&](vec2 p) { auto f = R.find(cell(p.x, p.y)); if (f != R.end()) for (int k : f->second) if (length(p - vec2{K[size_t(k)][0], K[size_t(k)][1]}) < 2.8f) return true; return false; };
+    const auto& K = kerbRamps(); std::unordered_map<int, std::vector<int>> R; auto cell = [](float x, float y) { return (int(std::floor(x / 4)) + 2000) * 5000 + int(std::floor(y / 4)) + 2000; }; for (size_t k = 0; k < K.size(); k++) for (float x : {-4.f, 0.f, 4.f}) for (float y : {-4.f, 0.f, 4.f}) R[cell(K[k][0] + x, K[k][1] + y)].push_back(int(k));
+    auto ramped = [&](vec2 p) { auto f = R.find(cell(p.x, p.y)); if (f != R.end()) for (int k : f->second) if (length(p - vec2{K[size_t(k)][0], K[size_t(k)][1]}) < 3.8f) return true; return false; };
     Rng g(9177); int stones = 0; float total = 0; const size_t v00 = b.i.size();
     auto chain = [&](int k0) {
         std::vector<int> C; for (int k = k0; k >= 0 && !done[size_t(k)];) { done[size_t(k)] = 1; C.push_back(k); auto it = from.find(key(B[size_t(k)][0])); int nx = -1; if (it != from.end()) for (int q : it->second) if (!done[size_t(q)] && std::fabs(A[size_t(q)][1].z - B[size_t(k)][1].z) < .06f) { nx = q; break; } k = nx; }
