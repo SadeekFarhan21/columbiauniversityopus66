@@ -59,7 +59,6 @@ Times on four cores with a card imitated in software; they say how the two compa
 ## Open
 
 - By day shop rooms are nearly black behind the glass. That is meant: in photographs of two shops the room has 5 to 7 % of the light of the wall beside it (P1.md, row 30). Goods are hard to see so; rooms and blinds are the next step after the landing.
-- East Campus: a round dark patch on the stairs under the hood (131), not from the baked light.
 - McGiffert Hall keeps P2's portal, after a photograph.
 - The buttress in the doorway on 122nd Street was mended twice; main's stands.
 - The brick of the walk by the Law School ("deckbrick" in `src/world.cpp`) is orange red on purpose, after photographs of 2022.

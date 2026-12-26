@@ -170,7 +170,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 | 39 | stairs of the gym: grey sheet at the wall, tones | mended on panes60, seen in a picture |
 | 125 | benches pure white, too simple | mended on panes60, seen in a picture |
 | 126 | steps of International Affairs white, ramp thin | mended on panes60, seen in a picture |
-| 131 | white steps, plain walls of East Campus | steps and walls right; open: hard dark shadow of the pillar from the lamp by the sign, too deep by day; side B, `claude/streets-p5` |
+| 131 | white steps, plain walls of East Campus | steps and walls right; the dark patch on the landing came from the map of open sky: mended after the landing of the streets (side B) |
 | 132 | white steps and benches at the terrace, bar in the floor | steps and benches right; open: dark bar in the floor at the first bench; side B, `claude/streets-p5` |
 ## F. Things that stand wrong: lamps, bins, tables, benches
 
