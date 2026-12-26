@@ -49,8 +49,11 @@ int stoneCheck(const MeshBuilder& b, const std::function<std::string(size_t)>& s
         if (mid) gap /= float(mid); std::string kind; float g2 = mid ? gap : 0; float over = 0; bool met = false; for (float s : {.03f, .07f, .11f}) if (down(c + n * (gap + s), zt + .5f, .5f + rise + .1f, h)) { over = .5f - h.t; met = true; if (std::fabs(over) < .012f) break; }
         const int cov = near + in; if (cov >= all * 4 / 5) { if (met && over < -.012f && over > -.06f && rise + over > .01f) kind = "jump"; else if (met && over > .012f && over < .06f) { bool step = false; Bvh::Hit y; for (float s : {.20f, .35f}) if (down(c + n * s, zt + .5f, 1.f, y) && .5f - y.t > .06f) step = true; kind = step ? "into" : "jump"; } else kind = met && std::fabs(over) <= .012f ? "joined" : "into"; g2 = over; }
         else if (cov + mid >= all * 4 / 5 && mid > cov) kind = "short"; else if (cov >= all / 5 && freeN >= all / 5) kind = "beside";
-        else { const float foot = z0 - zg; bool hang = false; if (foot > .006f) { Bvh::Hit y; hang = !B.trace({c.x + n.x * .02f, c.y + n.y * .02f, z0 - std::min(foot * .5f, .02f)}, {-n.x, -n.y, 0}, .05f, y); } if (hang) { kind = "air"; g2 = foot; } else if (w < .04f || rise < .012f) kind = "sliver"; else kind = "own"; }
-        f.kind = kind; f.p = {c.x, c.y, zt}; f.n = {n.x, n.y, 0}; f.w = w; f.h = rise; f.gap = g2; f.other = hit == ~0u ? "-" : srcOf(hit); f.score = rise * std::min(w, .4f); put(f); };
+        else { const float foot = z0 - zg; bool hang = false; if (foot > .006f) { Bvh::Hit y; hang = !B.trace({c.x + n.x * .02f, c.y + n.y * .02f, z0 - std::min(foot * .5f, .05f)}, {-n.x, -n.y, 0}, .30f, y); } /* a coping may overhang the wall it lies on */ if (hang) { kind = "air"; g2 = foot; } else if (w < .04f || rise < .012f) kind = "sliver"; else kind = "own"; }
+        f.kind = kind; f.p = {c.x, c.y, zt}; f.n = {n.x, n.y, 0}; f.w = w; f.h = rise; f.gap = g2; f.other = hit == ~0u ? "-" : srcOf(hit); f.score = rise * std::min(w, .4f);
+        // can anybody see it? Rays from before the end into the open: what is buried in a wall or stands right before one does no harm
+        if (kind != "own" && kind != "into" && kind != "joined") { int see = 0; for (float up : {.75f, .45f}) for (float el : {.35f, .8f}) for (float az : {-1.2f, -.7f, -.25f, .25f, .7f, 1.2f}) { const vec2 d = n * std::cos(az) + a * std::sin(az); const vec3 o{c.x + n.x * .004f, c.y + n.y * .004f, mixf(zb, zt, up)}; if (!B.trace(o, {d.x * std::cos(el), d.y * std::cos(el), std::sin(el)}, 1.6f, h)) see++; } if (see < 4) return; }
+        put(f); };
     auto before = [&](vec2 c, vec2 n, float w, float z1, float gr) { const vec2 a{-n.y, n.x}; Bvh::Hit h; float lo = 1e9f; for (float s : {.03f, .10f}) for (float q : {-.3f, .3f}) if (down(c + n * s + a * (w * q), z1 + .05f, 3, h)) lo = std::min(lo, z1 + .05f - h.t); return lo < 1e8f ? std::max(lo, gr - .3f) : gr; };
     // every end of a kerb that was laid as a run (area_edging.cpp)
     for (auto& e : stoneEnds()) { const float gr = ground(e.p.x, e.p.y); Find f{}; f.own = e.what; const vec2 c = e.p + e.in * (e.w / 2); probe(f, c, e.d, e.w, gr + e.h, gr - .10f, gr, -.004f); }
@@ -80,6 +83,7 @@ int stoneCheck(const MeshBuilder& b, const std::function<std::string(size_t)>& s
 int stoneTest(World& w, const std::string& file) {
     if (const char* d = getenv("STONEDUMP")) {      // the stone and what stands near the ground, for trying things out without the engine
         FILE* f = fopen(d, "wb"); if (!f) return 1; std::map<std::string, uint32_t> id; const auto& m = w.st; std::vector<uint32_t> to(m.v.size(), ~0u), I, S; std::vector<Vtx> V;
+        V.reserve(8500000); I.reserve(15500000); S.reserve(5200000);
         for (size_t i = 0; i + 2 < m.i.size(); i += 3) { const Vtx *q[3] = {&m.v[m.i[i]], &m.v[m.i[i + 1]], &m.v[m.i[i + 2]]}; const int k = q[0]->mat; const vec3 c = (q[0]->p + q[1]->p + q[2]->p) * (1 / 3.f);
             if (c.x < -345 || c.x > 345 || c.y < -420 || c.y > 330 || c.z < 5 || c.z > 80 || k == M_LEAF || k == M_LAWN || k == M_IVY || k == M_GLASS || k == M_CITYWALL || k == M_CITYROOF) continue;
             if (c.z > w.groundZ(c.x, c.y) + 9) continue;
