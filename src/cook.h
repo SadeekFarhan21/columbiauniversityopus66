@@ -19,7 +19,7 @@ struct Ark {
     void one(std::string& s) { uint32_t n = uint32_t(s.size()); raw(&n, 4); if (!out) s.assign(have(n) ? n : 0, 0); if (!s.empty()) raw(&s[0], s.size()); }
     template <class A, class B> void one(std::pair<A, B>& p) { one(p.first); one(p.second); }
     template <class T> void one(std::vector<T>& v) {
-        uint32_t n = uint32_t(v.size()); raw(&n, 4); if constexpr (std::is_trivially_copyable_v<T>) { if (!out) std::vector<T>(n).swap(v); if (n) row(v.data(), n, sizeof(T)); } else { if (!out) { v.clear(); v.resize(have(n) ? n : 0); } for (auto& x : v) one(x); } }
+        uint32_t n = uint32_t(v.size()); raw(&n, 4); if constexpr (std::is_trivially_copyable_v<T>) { if (!out && double(n) * sizeof(T) > 2e9) good = false, n = 0; /* no such thing is in any file: it is damaged, or another version's */ if (!out) std::vector<T>(n).swap(v); if (n) row(v.data(), n, sizeof(T)); } else { if (!out) { v.clear(); v.resize(have(n) ? n : 0); } for (auto& x : v) one(x); } }
     template <class K, class V> void one(std::map<K, V>& m) { table(m); } template <class K, class V> void one(std::unordered_map<K, V>& m) { table(m); }
     template <class T, class... R> void operator()(T& a, R&... r) { one(a); (one(r), ...); }
     // the same, but the numbers that start each thing (so many floats of it) only as fine as `steps` to one: what nobody sees need not travel. steps 0: as they are
@@ -37,5 +37,5 @@ size_t bytesOf(GLuint buffer); void bytesFrom(GLuint buffer, void* to, size_t n)
 struct Player; struct Renderer;
 // what each part keeps
 void trafficArk(Ark& a); void soundArk(Ark& a, World& w, const Bvh& walls); void birdsArk(Ark& a, const World& w, const Bvh& col); void aloftArk(Ark& a, const World& w, const Bvh& col); void soarArk(Ark& a, const World& w, const Bvh& col); void squirrelsArk(Ark& a, const World& w, const Bvh& col);
-void stringsArk(Ark& a); void fountainsArk(Ark& a); void sprigArk(Ark& a); void roomsArk(Ark& a); void indoorsArk(Ark& a); void skylineArk(Ark& a); void personArk(Ark& a); void walkArk(Ark& a, Bvh& b, float steps);
+void stringsArk(Ark& a); void fountainsArk(Ark& a); void sprigArk(Ark& a); void roomsArk(Ark& a); void indoorsArk(Ark& a); void skylineArk(Ark& a); void personArk(Ark& a); void walkNear(Bvh& b, vec3 p, float now) /* brings the parts round p, those nearer than `now` at once, of the others one a call, and lets the far ones go */; void walkArk(Ark& a, Bvh& b, float steps);
 namespace chapel { void ark(Ark& a); }
