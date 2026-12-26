@@ -64,7 +64,7 @@ struct Crown {
     }
 };
 struct Leafage { int layer, tile, tiles; float size, cover; int far, fars; };      // picture, first tile and how many of them, size of a spray in metres, share it covers; first tile and number of the boughs that stand for it further off
-static const Leafage kLeafage[] = {{0, 0, 2, .52f, .32f, 1, 1}, {1, 0, 1, .46f, .334f, 2, 2}, {2, 1, 1, .60f, .237f, 2, 2}, {1, 2, 1, .43f, .317f, 2, 2}, {1, 3, 1, .54f, .441f, 1, 1}, {2, 2, 1, .60f, .469f, 2, 2}, {2, 3, 1, .50f, .45f, 2, 2}, {0, 2, 1, .42f, .362f, 1, 1}, {0, 3, 1, .48f, .361f, 1, 1}, {1, 1, 1, .45f, .237f, 2, 2}, {2, 0, 1, .46f, .316f, 2, 2}};      // plane, elm, locust, broad, oak, magnolia, ginkgo, Japanese maple, maple, cherry, linden
+static const Leafage kLeafage[] = {{0, 0, 2, .52f, .32f, 1, 1}, {1, 0, 1, .46f, .334f, 2, 2}, {2, 1, 1, .60f, .237f, 2, 2}, {1, 2, 1, .43f, .317f, 2, 2}, {1, 3, 1, .54f, .421f, 1, 1}, {2, 2, 1, .60f, .469f, 2, 2}, {2, 3, 1, .50f, .45f, 2, 2}, {0, 2, 1, .42f, .362f, 1, 1}, {0, 3, 1, .48f, .361f, 1, 1}, {1, 1, 1, .45f, .237f, 2, 2}, {2, 0, 1, .46f, .316f, 2, 2}};      // plane, elm, locust, broad, oak, magnolia, ginkgo, Japanese maple, maple, cherry, linden
 // The registers and the films do not always agree. Moved, renamed or gone: old place, new place, girth in inches, name (0: gone). An old place far out of the world: a tree the registers lack.
 struct Correct { vec2 at, to; float in; const char* sp; };
 static const Correct kCorrect[] = {

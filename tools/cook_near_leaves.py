@@ -45,6 +45,8 @@ def lobes(L, base=.10, teeth=0):
             for S in (-1, 1): d0 = q * (.16 + .15 * k); line(v, [P(d0 + t * w * .42, S * w * .5 * t) for t in np.linspace(0, .9, 4)], .006, .002, .7)
     m |= (px * px + (py - base * .3) ** 2 < base * base) & (py > -base * .8); return m, v
 PLOBE = lambda u: np.sin(math.pi * np.clip(u, 0, 1) ** .62) ** .85 * (1 + .16 * np.sin(u * 2 * math.pi * 2.5 - .6))
+TOOTHED = lambda u: np.interp(u, (0, .10, .34, .52, .56, .76, .80, 1), (.42, .62, .80, 1.0, .74, .66, .40, .0))      # the same for the leaves of the sprays: a lobe with two teeth to a side
+OAKLOBE = lambda u: np.interp(u, (0, .30, .62, .74, .78, 1), (.62, .60, .86, 1.0, .52, .0))
 NLOBE = lambda u: np.sin(math.pi * np.clip(u, 0, 1) ** .80) ** 1.05 * (1 + .10 * ((u * 9) % 1 - .5))
 MLOBE = lambda u: np.sin(math.pi * np.clip(u, 0, 1) ** .66) ** .95 * (1 + .14 * ((u * 5) % 1 - .5))
 POINTED = lambda u: np.sin(math.pi * u ** .74) ** .92 * (1 - .35 * np.clip(u * 4 - 3, 0, 1))
@@ -53,6 +55,36 @@ OVAL = lambda u: np.sin(math.pi * u ** .92) ** .62
 OBOVATE = lambda u: np.sin(math.pi * u ** 1.25) ** .70
 LINDEN = lambda u: np.sin(math.pi * np.clip(u * .93 + .07, 0, 1) ** .60) ** .72 * (1 - .45 * np.clip(u * 6 - 5, 0, 1))
 OAK = lambda u: np.sin(math.pi * u ** .85) ** .6 * (.34 + .66 * np.abs(np.cos(3.4 * math.pi * u)) ** 1.6)
+def arc(a, c, b, n=9):      # from a to b, drawn towards c
+    t = np.linspace(0, 1, n)[:, None]; a, b, c = (np.array(q, float) for q in (a, b, c)); return a * (1 - t) ** 2 + 2 * c * t * (1 - t) + b * t ** 2
+def sinus(a, c0, c1, b, n=17): t = np.linspace(0, 1, n)[:, None]; a, b, c0, c1 = (np.array(q, float) for q in (a, b, c0, c1)); return a * (1 - t) ** 3 + 3 * c0 * t * (1 - t) ** 2 + 3 * c1 * t * t * (1 - t) + b * t ** 3
+def outline(right, k):
+    """right half as pieces of (from, control, [control,] to); the left half is the same leaf a little otherwise. k: seed"""
+    m = np.zeros((M, M), np.uint8); r = np.random.default_rng(k)
+    for S in (-1, 1):
+        a, b, c = r.uniform(.95, 1.03), r.uniform(0, 6), r.uniform(-.018, .018); P = np.concatenate([(sinus if len(q) == 4 else arc)(*q) for q in right]); y = P[:, 1] + (.014 * np.sin(P[:, 1] * 7 + b) + c) * np.abs(P[:, 0]); x = np.clip(P[:, 0] * a * (1 + .03 * np.sin(P[:, 1] * 11 + b)), 0, .985) * S
+        q = np.concatenate([np.stack([x, y], 1), [(-.01 * S, y[-1]), (-.01 * S, y[0])]]); cv2.fillPoly(m, [np.stack([(q[:, 0] + 1) / 2 * M, (1 - q[:, 1]) * M], 1).round().astype(np.int32)], 1)
+    return m > 0
+def twigs(v, A, B, amp=.85):
+    """A: main side veins as arcs; B: lesser ones, (which arc, how far along it, end)"""
+    for S in (-1, 1):
+        for q in A:
+            if q[2][0] > .01: line(v, [(S * p[0], p[1] + (.008 if S > 0 else 0)) for p in arc(*q, 8)], .011, .003, amp)
+        for k, t, e in B: a, c, b = (np.array(g, float) for g in A[k]); o = a * (1 - t) ** 2 + 2 * c * t * (1 - t) + b * t * t; e = np.array(e, float); h = c - a; m = (o + e) / 2 + h * .06; line(v, [(S * p[0], p[1] + (.008 if S > 0 else 0)) for p in arc(o, m, e, 6)], .0055, .002, .65)
+def pinoak():
+    """pin and red oak: lobes that point forward, each ending in a few bristles, and round bays between them that reach far in (photographs of June to August, New York)"""
+    m = outline([((0, 0), (.10, .035), (.46, .035)), ((.46, .035), (.50, .085), (.68, .125)), ((.68, .125), (.50, .150), (.50, .225)), ((.50, .225), (.10, .20), (.06, .31), (.52, .300)), ((.52, .300), (.62, .330), (.84, .325)), ((.84, .325), (.80, .40), (.985, .500)), ((.985, .500), (.78, .470), (.70, .555)), ((.70, .555), (.12, .42), (.02, .57), (.40, .585)), ((.40, .585), (.46, .63), (.66, .690)), ((.66, .690), (.46, .680), (.40, .755)), ((.40, .755), (.08, .66), (.06, .79), (.26, .835)), ((.26, .835), (.14, .86), (.13, .915)), ((.13, .915), (.05, .925), (0, 1.))], 5)
+    v = np.zeros((M, M), np.float32); line(v, [(0, 0), (0, .3), (0, .6), (0, .97)], .017, .005)
+    A = [((0, a), (e[0] * .45, a + (e[1] - a) * .55), e) for a, e in ((.06, (.62, .122)), (.25, (.90, .465)), (.50, (.58, .665)), (.72, (.22, .82)))]
+    twigs(v, A, [(0, .38, (.42, .055)), (0, .50, (.46, .195)), (1, .38, (.76, .345)), (1, .62, (.67, .53)), (2, .42, (.38, .60)), (2, .55, (.38, .735)), (1, .22, (.46, .315)), (3, .45, (.13, .90))])
+    return m, v
+def planeleaf(k=0):
+    """London plane: three broad lobes and two small ones, a few large teeth with hollow curves between them"""
+    F = lambda x, y: (x, FOOT + y / 2); q = lambda *P: tuple(F(*p) for p in P)
+    m = outline([q((0, -.10), (.10, -.30), (.34, -.34)), q((.34, -.34), (.42, -.24), (.60, -.26)), q((.60, -.26), (.62, -.14), (.84, -.06)), q((.84, -.06), (.66, .00), (.74, .16)), q((.74, .16), (.80, .24), (.95, .28)), q((.95, .28), (.86, .42), (.98, .70)), q((.98, .70), (.80, .62), (.68, .74)), q((.68, .74), (.40, .60), (.44, .86)), q((.44, .86), (.40, 1.00), (.44, 1.12)), q((.44, 1.12), (.28, 1.10), (.20, 1.26)), q((.20, 1.26), (.06, 1.28), (0, 1.44))], 11 + k)
+    v = np.zeros((M, M), np.float32); f = (0, FOOT); line(v, [f, (0, .55), (0, .75), (0, .97)], .014, .004)
+    A = [q((0, 0), (.40, .42), (.94, .66)), q((0, 0), (.42, .06), (.78, -.07)), q((0, 0), (0, .72), (0, 1.44))]; twigs(v, A, [(k, t, F(*e)) for k, t, e in ((2, .22, (.38, .78)), (2, .42, (.39, 1.07)), (2, .66, (.18, 1.22)), (0, .30, (.72, .20)), (0, .48, (.88, .29)), (0, .70, (.90, .47)), (0, .42, (.42, .62)), (0, .62, (.66, .69)), (1, .30, (.33, -.28)), (1, .55, (.56, -.21)), (1, .50, (.68, .10)))], .8)
+    return m, v
 def pinnate():
     m = np.zeros((M, M), bool); v = np.zeros((M, M), np.float32); line(v, [(0, 0), (0, .5), (0, .97)], .016, .007)
     for k in range(10):
@@ -64,9 +96,9 @@ def fan():
     for k in range(27): b = (k - 13) / 13 * 1.08; line(v, [(math.sin(b) * t, .12 + math.cos(b) * t / 1.10) for t in np.linspace(.02, .84, 4)], .004, .003, .55)
     line(v, [(0, 0), (0, .13)], .018, .014); return m | (v > .7), v
 P5 = lambda k=1.: [(0, 1.42 * k, .80 * k, PLOBE), (.86, 1.18 * k, .71 * k, PLOBE), (-.86, 1.18 * k, .71 * k, PLOBE), (1.85, .74 * k, .57 * k, PLOBE), (-1.85, .74 * k, .57 * k, PLOBE)]
-SHAPES = [("plane", lambda: lobes(P5(), .16)), ("jmaple", lambda: lobes([(0, 1.42, .34, NLOBE), (.62, 1.28, .32, NLOBE), (-.62, 1.28, .32, NLOBE), (1.25, .98, .26, NLOBE), (-1.25, .98, .26, NLOBE), (2.0, .52, .16, NLOBE), (-2.0, .52, .16, NLOBE)], .10)), ("maple", lambda: lobes([(0, 1.40, .72, MLOBE), (.80, 1.12, .58, MLOBE), (-.80, 1.12, .58, MLOBE), (1.75, .60, .42, MLOBE), (-1.75, .60, .42, MLOBE)], .20)),
-    ("elm", lambda: simple(POINTED, .96, 17, .10, 13, .95, .15, .03)), ("cherry", lambda: simple(CHERRY, .96, 30, .07, 8, .62, .55, 0)), ("broad", lambda: simple(OVAL, .94, 26, .035, 7, .60, .5)), ("oak", lambda: simple(OAK, .96, 0, 0, 5, .55, .3)), ("linden", lambda: simple(LINDEN, .90, 24, .075, 6, .80, .35, 0, heart=.075)),
-    ("pinnate", pinnate), ("magnolia", lambda: simple(OBOVATE, .94, 0, 0, 10, .55, .5)), ("ginkgo", fan), ("plane2", lambda: lobes(P5(), .16)), ("cherry2", lambda: simple(CHERRY, .96, 30, .07, 8, .62, .55, 0)), ("linden2", lambda: simple(LINDEN, .90, 24, .075, 6, .80, .35, 0, heart=.075)), ("elm2", lambda: simple(POINTED, .96, 17, .10, 13, .95, .15, .03)), ("bark", None)]
+SHAPES = [("plane", planeleaf), ("jmaple", lambda: lobes([(0, 1.42, .34, NLOBE), (.62, 1.28, .32, NLOBE), (-.62, 1.28, .32, NLOBE), (1.25, .98, .26, NLOBE), (-1.25, .98, .26, NLOBE), (2.0, .52, .16, NLOBE), (-2.0, .52, .16, NLOBE)], .10)), ("maple", lambda: lobes([(0, 1.40, .72, MLOBE), (.80, 1.12, .58, MLOBE), (-.80, 1.12, .58, MLOBE), (1.75, .60, .42, MLOBE), (-1.75, .60, .42, MLOBE)], .20)),
+    ("elm", lambda: simple(POINTED, .96, 17, .10, 13, .95, .15, .03)), ("cherry", lambda: simple(CHERRY, .96, 30, .07, 8, .62, .55, 0)), ("broad", lambda: simple(OVAL, .94, 26, .035, 7, .60, .5)), ("oak", pinoak), ("linden", lambda: simple(LINDEN, .90, 24, .075, 6, .80, .35, 0, heart=.075)),
+    ("pinnate", pinnate), ("magnolia", lambda: simple(OBOVATE, .94, 0, 0, 10, .55, .5)), ("ginkgo", fan), ("plane2", lambda: planeleaf(1)), ("cherry2", lambda: simple(CHERRY, .96, 30, .07, 8, .62, .55, 0)), ("linden2", lambda: simple(LINDEN, .90, 24, .075, 6, .80, .35, 0, heart=.075)), ("elm2", lambda: simple(POINTED, .96, 17, .10, 13, .95, .15, .03)), ("bark", None)]
 def cook(name, make, k):
     if make is None:
         n = noise(6, 5, 4) * .5 + cv2.resize(np.random.default_rng(3).random((8, 200)).astype(np.float32), (M, M), interpolation=cv2.INTER_CUBIC) * .8 - .4; c = np.clip(1 + .22 * n, .4, 1.6)[..., None] * np.array((1.02, 1., .95)); return np.clip(c / 2, 0, 1) ** .5, np.ones((M, M)), np.full((M, M), .5), np.full((M, M), .5), np.full((M, M), .8), np.zeros((M, M))

@@ -169,3 +169,26 @@ Photographs (Flickr, looked at only, none is in the repository):
 ## Beds in autumn
 
 The leaves of the beds (layer 41) turn one by one from the rim and between the ribs and go brown at the edge at last (`gbuffer.frag`, from `vIC`); the stalks of hostas go limp meanwhile (`gbuffer.vert`). The dark inside of a bush (number 255 in `flora.cpp`) never turns: old wood and shade with gaps. Clearing a bed for the summer planting leaves the leaves of a hedge alone, and where a hedge is absent in summer the ends of its rows are, too.
+
+## Summer leaves
+
+![Before and after: pin oak and plane, half a metre to a few metres away, overcast July](trees/summer_leaves.jpg)
+
+- The oak had the round lobes of a white oak; the streets have pin and red oaks: lobes that point forward, bristles at their ends, round bays that reach far in. The plane has its few large teeth with hollow curves between them. Both as single leaves (`cook_near_leaves.py`) and in the sprays (`cook_tree_leaves.py`). The sprays cover as much of the sky as before (oak .42 instead of .44).
+- No spray hangs in the air: each is held by another one or by a bare twig from the wood that is drawn in summer (`trees.cpp`, `twigStem()`). About 1.5 % more triangles of plants, no draws.
+- Green crowns under a grey sky were neon green, for the colour of the leaf counted twice in the light between the leaves (`light.frag`): red against green .36 before, .50 now; ten photographs lie between .38 and .96.
+
+Photographs (looked at only, none is in the repository):
+
+- Quercus rubra, 2019-08-25, CC-BY-NC: https://www.inaturalist.org/photos/49287781
+- Quercus rubra, 2022-08-10, CC-BY-NC: https://www.inaturalist.org/photos/221540951
+- Quercus rubra, 2022-06-12, CC-BY-NC: https://www.inaturalist.org/photos/205612663
+- Quercus palustris, 2022-07-01, CC-BY-NC: https://www.inaturalist.org/photos/210655678
+- Platanus occidentalis, 2020-06-12, CC-BY-NC: https://www.inaturalist.org/photos/81045666
+- Platanus occidentalis, 2022-06-09, CC-BY-NC: https://www.inaturalist.org/photos/204632298
+- Platanus × hispanica, 2018-06-15, CC-BY-NC: https://www.inaturalist.org/photos/19754466
+- Platanus occidentalis, 2021-07-07, CC-BY-NC: https://www.inaturalist.org/photos/141698647
+- Ulmus americana, 2019-08-25, CC-BY-NC: https://www.inaturalist.org/photos/49286976
+- Ulmus americana, 2020-07-29, CC-BY-NC: https://www.inaturalist.org/photos/87257685
+- Ulmus americana, 2017-08-31, CC-BY-NC: https://www.inaturalist.org/photos/10144566
+- Ulmus americana, 2019-08-02, CC-BY-NC: https://www.inaturalist.org/photos/46943404
