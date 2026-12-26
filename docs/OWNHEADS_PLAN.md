@@ -251,3 +251,11 @@ Viewers say "wider" of ten in twelve. Measured on photograph and drawing with on
 - **Distance and tilt of the camera.** The same twelve drawn from where the photograph was taken (fitted distance .5 to 1.0 m, tilt and field of view matched) instead of one metre straight ahead. Four fresh viewers: mark +.2 ± .1, "wide" 1.04 to .88 ± .09; from the photograph's own camera twenty of twenty-four answers still say wider. "Much wider" became rarer (four to one) and the shape of the face is the first word five times instead of thirteen, the hair twelve times instead of five. So perspective adds a little and is not the cause.
 
 So four guesses were tested on pictures, and none explains the word. What is left is the fitted shape itself, person by person, and the tilt of the head. The next to test is the fit with Google's own points.
+
+### The third try: everything joined, against what is online
+
+Eyes and brows, the neck, grown hair with the photograph's own light and dark, all eight kinds of hair, and the hair farther off. The same twelve made-up people, the online state against this one in blind pairs, four fresh viewers: mark 5.2 to 6.3, **+1.1 ± .25**, better for ten of twelve, one level, one lower by .3 (bald, already 8 of 10). The net's sameness .533 to .555 (± .018, so not proven by itself). The hair is the first word 11 times instead of 17, the shape of the face 9 instead of 1: what is left to do is the fit.
+
+- From behind at 3.2 m, eight people, three ready styles and four kinds of clothes: no bare crown, neck or ear any more; online shows them on four of six people with hair.
+- Five heads at once cost what they cost online: longest frame 1.35 s in software drawing (1.33), 14.1 MB (14.1).
+- Not right yet: a ready long style on a red-haired person is a third brighter and redder (red to green 2.9) than that person's own grown hair (2.3) at the same tone of hair; it looks dyed.
