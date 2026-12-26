@@ -3,6 +3,7 @@
 // rim that is not read (USE) is there for the wait, and F.held ends the reading where a tile is missing all the same. With what is left over the tiles are drawn again in turn, for leaves in the wind and the sun on its way.
 // What moves (cars, people, animals, near by the crowns that sway) lies in layers of its own beside them, drawn anew with the same rulers: light.frag takes the nearest of the depths, as if all were in one map.
 #include "render.h"
+#include "inside.h"
 #include "birds.h"
 #include "distant.h"
 #include "dogs.h"
@@ -93,7 +94,7 @@ void Renderer::keptLists(const Camera& cam) {
         const mat4& M = F.shadow[m]; static std::vector<vec4> more; more.clear(); for (vec3 n : fan) more.push_back({n.x * M.at(0, 0) + n.y * M.at(1, 0), n.x * M.at(0, 1) + n.y * M.at(1, 1), n.x * M.at(0, 2) + n.y * M.at(1, 2), n.x * M.at(0, 3) + n.y * M.at(1, 3) + n.z});
         vec4 pl[6]; frustum(M, pl); for (int k = 0; k < 4; k++) { const float s = k & 1 ? -1.f : 1.f; pl[k].w = M.at(3, 3) * t.eye.z + s * (M.at(k / 2, 3) - (k < 2 ? e.x : e.y)); }      // round the eye, not the whole square
         if (things) { casters(t.list.pick, m, pl, more, wood ? 2 : c ? 1 : 3); if (c && !wood) t.list.pick.erase(std::remove_if(t.list.pick.begin(), t.list.pick.end(), [&](const Pick& p) { const vec3 q = (p.r->lo + p.r->hi) * .5f; const vec4 u = M * vec4{q.x, q.y, q.z, 1}; const float R = length(p.r->hi - p.r->lo) * .5f / r; return std::fabs(u.x - e.x) + R < t.eye.w && std::fabs(u.y - e.y) + R < t.eye.w; }), t.list.pick.end()); }
-        arrange(t.list, t.list.pick, nullptr); bool any = !t.list.draws.empty(); casting = &t; auto here = [&](vec3 p, float R) { if (!any) any = !needless(M * vec4{p.x, p.y, p.z, 1}, R / r); };
+        arrange(t.list, t.list.pick, nullptr); bool any = !t.list.draws.empty() || (c < 3 && inside::shown()) /* rooms throw theirs into the layer of what moves */; casting = &t; auto here = [&](vec3 p, float R) { if (!any) any = !needless(M * vec4{p.x, p.y, p.z, 1}, R / r); };
         if (c < 4) { for (auto& d : people) here(d.at + vec3{0, 0, .9f}, 1.6f); if (gQ.animals && c < 3) { for (auto& d : gDogDraws) here(d.at, 1.2f); for (auto& d : gBirdDraws) here(d.at, 1.2f); } } casting = nullptr;
         const int k = wood ? 0 : std::max(0, c - 2), H = c < 2 || wood ? N : N / 2; t.layer = wood ? CROWNS : MAPS + std::min(c, 2); t.x = t.vx = (k & 1) * H; t.y = t.vy = (k >> 1) * H; t.w = t.h = H; if (any) nCast++;
         if (wood) F.wrap[1].w = any ? float(CROWNS) : 0.f; else if (any) F.move[c] = {float(t.x) / N, float(t.y) / N, float(H) / N, float(t.layer)}; O = {true, M, ahead, cam.p, wood ? vec4{0, 0, 0, 0} : F.move[c], F.wrap[1].w};
