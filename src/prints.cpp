@@ -63,17 +63,19 @@ void drop(uint32_t k) { Print& p = all[k]; if (!p.on) return; auto it = at_.find
 void forget() { if (!count) return; for (uint32_t k = 0; k < all.size(); k++) if (all[k].on) { touch(all[k]); drop(k); } all.clear(); at_.clear(); next = 0; count = 0; }
 }
 namespace prints {
-unsigned tex = 0, mask = 0, vao = 0; int cells = 0; vec4 at{0, 0, 0, 0}, side{0, 0, 0, 0}; bool any() { return tex && at.w > 0; }
+unsigned tex = 0, mask = 0, vao = 0; int cells = 0; static int wiped = 0; vec4 at{0, 0, 0, 0}, side{0, 0, 0, 0}; bool any() { return tex && at.w > 0; }
 void ground(const std::vector<float>& t, int w, int h, vec4 r) { lawn.w = w; lawn.h = h; lawn.r = r; const size_t n = size_t(w) * size_t(h); lawn.z.resize(n); lawn.t.resize(n); for (size_t k = 0; k < n; k++) { lawn.z[k] = uint16_t(clampf((t[k * 2] + 30) * 500 + .5f, 0, 65535)); lawn.t[k] = uint8_t(clampf(t[k * 2 + 1] * 50 + .5f, 0, 255)); } }
 void step(vec3 eye, vec4 fall, bool web, double now, bool whole) {
-    static double last = 0; const float dt = clampf(float(now - last), 0, .1f); last = now; gFall = fall; gEye = eye; if (fall.w < .003f) forget(); fallen += dt * weatherNow().snow / 4 * KEEP; if (!count && !(tex && at.w > 0)) return;
+    static double last = 0; const float dt = clampf(float(now - last), 0, .1f); last = now; gFall = fall; gEye = eye; if (fall.w < .003f) forget(); fallen += dt * weatherNow().snow / 4 * KEEP; if (!tex && fall.w < .003f) return;
     if (!tex) {
-        N = web ? 1024 : 2048; glGenTextures(1, &tex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, tex); const std::vector<float> none(size_t(N) * size_t(N), 0.f); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_R16F, N, N, L, 0, GL_RED, GL_FLOAT, nullptr); for (int l = 0; l < L; l++) glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, l, N, N, 1, GL_RED, GL_FLOAT, none.data());
+        N = web ? 1024 : 2048; glGenTextures(1, &tex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, tex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_R16F, N, N, L, 0, GL_RED, GL_FLOAT, nullptr);
         for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_REPEAT);
         glGenTextures(1, &mask); glBindTexture(GL_TEXTURE_2D, mask); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, 64, 64, 0, GL_RED, GL_UNSIGNED_BYTE, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
         glGenVertexArrays(1, &vao); glBindVertexArray(vao); glGenBuffers(1, &vbo); glBindBuffer(GL_ARRAY_BUFFER, vbo); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 2, GL_FLOAT, 0, 8, nullptr); glVertexAttribDivisor(0, 1); glBindVertexArray(0);
         for (int l = 0; l < L; l++) { slot[l].assign(size_t(N / T) * size_t(N / T), {1 << 20, 0, 0, true, false}); cx[l] = 1 << 20; } side = {1 / (N * TEXEL[0]), 1 / (N * TEXEL[1]), 1 / (N * TEXEL[2]), 0}; fresh = true;
     }
+    if (wiped < N * L) { static std::vector<float> none; none.assign(size_t(N) * T, 0.f); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, tex); do { glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, wiped % N, wiped / N, N, T, 1, GL_RED, GL_FLOAT, none.data()); wiped += T; } while (whole && wiped < N * L); if (wiped < N * L) return; none = {}; }      // emptied strip by strip while the first flakes lie (a second and a half), so that the first step costs nothing
+    if (!count && at.w <= 0) return;
     // tiles: what lies round the eye now
     static std::vector<float> px(size_t(T * T)); static const std::vector<float> none(size_t(T * T), 0.f); const auto began = std::chrono::steady_clock::now(); const auto time = [&] { return whole || std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count() < .5; }; int again = whole ? 1 << 20 : 4; bool left = false, some = false; const int n = N / T; glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, tex); const bool falling = weatherNow().snow > .01f;
     for (int l = 0; l < L; l++) {
