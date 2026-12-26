@@ -2,6 +2,7 @@
 #pragma once
 #include "nearby.h"
 #include "slabs.h"
+#include <cstring>
 #include <memory>
 #include "gl.h"
 #include <array>
@@ -30,7 +31,7 @@ uint8_t coarse(int a, int bits); void packLight(vec3 c, uint8_t* q); bool packWr
 uint32_t rgb9e5(vec3 c); vec3 unrgb9e5(uint32_t v);
 struct Camera { vec3 p{0, -60, 45}; float yaw = PI / 2, pitch = 0, fov = 62, roll = 0; vec3 dir() const { return {std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), std::sin(pitch)}; } };
 struct FrameData { mat4 vp, invVP, prevVP, curVP, view, proj, shadow[5]; vec4 cam, res, sunDir, sunCol, sh[9], v0a, v0b, v1a, v1b, fog, fogCol, misc, misc2, cascade, jit, grid, year, moon, disc, bounce, hour, wrap[5], held[5], move[5], fall, wind, skyP[5], in0, in1, room[6]; /* the largest rooms in sight from in there, corner by corner, how many in the first w; */ /* the building the eye is in, w of the first: 1 (inside.cpp) */ vec4 winLo, winHi, win[64]; /* windows that show the true room behind them (inside.cpp): the box round all, w of the first: twice their number; two each: place and half breadth, direction and height */ };
-struct Occluder { static const int RINGS = 260; bool on = false; vec3 eye{0, 0, 0}; std::vector<float> h, hz, land; void build(const World& w); void look(vec3 eye); bool hidden(vec3 lo, vec3 hi) const; vec2 band(vec3 lo, vec3 hi) const; bool hidden(vec3 lo, vec3 hi, vec2 b) const; };
+struct Occluder { static const int RINGS = 260; bool on = false; vec3 eye{0, 0, 0}; std::vector<float> h, hz, land, high /* of each square of 16 m the highest of h and land, or more: sight.cpp lowers columns for a while and puts them back */; void raised(size_t column, float z); void build(const World& w); void look(vec3 eye); bool hidden(vec3 lo, vec3 hi) const; vec2 band(vec3 lo, vec3 hi) const; bool hidden(vec3 lo, vec3 hi, vec2 b) const; };
 struct Blockers {      // blockers.cpp
     static const int W = 384; int H = 216; bool on = false; mat4 vp; vec3 eye{0, 0, 0}; float size2 = 0, bias = 1; size_t count[2] = {0, 0}; struct Face { vec3 a, b, c; float area, gone; /* the distance at which it is left out */ }; struct Cell { uint32_t first, n; vec3 lo, hi; }; std::vector<Face> face; std::vector<Cell> cell; std::vector<float> px, block; std::vector<uint32_t> who, last, useful; std::vector<uint8_t> in; uint32_t turn = 0; vec3 eyeWas{0, 0, 0}, aheadWas{0, 0, 0}; struct Job { const uint32_t* list; uint32_t first, n; };
     void build(const World& w); void look(const mat4& vp, vec3 eye, float aspect, float fov, float bias); void draw(const std::vector<Job>& jobs); bool ahead(vec3 lo, vec3 hi) const; bool hidden(vec3 lo, vec3 hi) const;
