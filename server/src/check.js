@@ -138,17 +138,17 @@ export function withoutMove(b, i) {
 
 // What "Test this device" of the page sends when the player presses "Send result". It must be exactly this and nothing else: a longer list would be the way in which something about the person creeps in one day.
 // v 2 says for each place also what the page and the card worked there, how much was drawn, and how it went with nothing left out; pages from before send v 1.
-export const RESULT_MOST = 2048, PLACES = ["way", "avery", "low", "lawn", "broadway"];
+export const RESULT_MOST = 2048, PLACES = ["way", "avery", "low", "lawn", "broadway"], HEADS = ["heads0", "heads8", "heads20"] /* behind the way: twenty people of whom so many wear heads of their own; all three or none, only in v 2 */;
 const BROWSER = /^(Chrome|Edge|Firefox|Safari|Opera|Samsung Internet|Other) \d{1,3} on (Windows|macOS|Linux|ChromeOS|Android|iPhone|iPad|other)$/;
 export function checkResult(b) {
     const words = "This result could not be read. Please test again.", no = () => refuse(words), only = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k)) || no();
     const num = (v, lo, hi, places) => typeof v === "number" && v >= lo && v <= hi ? +v.toFixed(places) : no(), whole = (v, lo, hi) => Number.isInteger(v) ? num(v, lo, hi, 0) : no(), row = (a, n, f) => Array.isArray(a) && a.length === n ? a.map(f) : no();
-    only(b, ["v", "gpu", "screen", "browser", "tier", "drawn", "lines", "left", "places", "load", "mb", "kept", "trial", ...b?.v === 2 ? ["full", "few"] : []]); const more = b.v === 2; if (b.v !== 1 && !more) no(); only(b.places, PLACES); if (more) only(b.full, PLACES.slice(1));
+    only(b, ["v", "gpu", "screen", "browser", "tier", "drawn", "lines", "left", "places", "load", "mb", "kept", "trial", ...b?.v === 2 ? ["full", "few"] : []]); const more = b.v === 2; if (b.v !== 1 && !more) no(); const heads = more && b.places !== null && typeof b.places === "object" && HEADS.some(p => Object.hasOwn(b.places, p)) ? HEADS : []; only(b.places, [...PLACES, ...heads]); if (more) only(b.full, PLACES.slice(1));
     const ms = v => num(v, 0, 60000, 1), maybe = v => v === null ? null : ms(v), AT = [maybe, v => num(v, 0, 1, 2), v => whole(v, 0, 3), v => whole(v, 1, 240), v => whole(v, 0, 1e6), v => whole(v, 0, 1e6)];      // the card (null: the browser has no clock for it), share of the lines, work left out, pictures a second aimed at, draws, thousand triangles
     if (typeof b.gpu !== "string" || !/^[\x20-\x7e]{1,160}$/.test(b.gpu) || typeof b.browser !== "string" || !BROWSER.test(b.browser) || typeof b.kept !== "boolean") no();
     return {
         v: b.v, gpu: b.gpu, screen: row(b.screen, 3, (v, i) => i < 2 ? whole(v, 100, 20000) : num(v, .25, 10, 2)), browser: b.browser, tier: whole(b.tier, 0, 2), drawn: row(b.drawn, 2, v => whole(v, 16, 20000)),
-        lines: num(b.lines, 0, 1, 2), left: whole(b.left, 0, 7), places: Object.fromEntries(PLACES.map(p => [p, more ? row(b.places[p], 11, (v, i) => i < 5 ? ms(v) : AT[i - 5](v)) : row(b.places[p], 4, ms)])), load: num(b.load, 0, 7200, 1), mb: num(b.mb, 0, 4000, 1), kept: b.kept, trial: b.trial === null ? null : row(b.trial, 3, v => num(v, 0, 1e6, 1)),
+        lines: num(b.lines, 0, 1, 2), left: whole(b.left, 0, 7), places: Object.fromEntries([...PLACES, ...heads].map(p => [p, more && !heads.includes(p) ? row(b.places[p], 11, (v, i) => i < 5 ? ms(v) : AT[i - 5](v)) : row(b.places[p], 4, ms)])), load: num(b.load, 0, 7200, 1), mb: num(b.mb, 0, 4000, 1), kept: b.kept, trial: b.trial === null ? null : row(b.trial, 3, v => num(v, 0, 1e6, 1)),
         ...more ? { full: Object.fromEntries(PLACES.slice(1).map(p => [p, row(b.full[p], 6, (v, i) => i < 3 ? ms(v) : i === 3 ? maybe(v) : whole(v, 0, 1e6))])), few: b.few === null ? null : row(b.few, 2, (v, i) => i ? ms(v) : PLACES.indexOf(v) > 0 ? v : no()) } : {},
     };
 }

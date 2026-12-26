@@ -173,6 +173,7 @@ What is sent, and it must be exactly this (`v` 1 is what pages before 27 Decembe
 
     {"v":2, all of the above, but each of "places" is [average, middle, 95 %, 99 %, ms the page worked, ms the card worked or null, share of the lines, work left out 0..3, pictures a second aimed at, draws, thousand triangles],
      "full":{"avery":[average, 95 %, ms the page worked, ms the card worked or null, draws, thousand triangles], "low":[...], "lawn":[...], "broadway":[...]}, "few":["low", average] (the slowest place with a quarter of the pixels) or null}
+    "places" may have three more, all or none: "heads0", "heads8", "heads20":[average, middle, 95 %, 99 %], twenty people of whom so many wear heads of their own. A server that does not know v 2 yet refuses it (400); the page then sends the same as v 1.
 
 At most 2 KB; from one address 20 at once, then one a minute. The server adds the day, keeps the newest 5000 and nothing about who sent it. To read them: `curl -H "Authorization: Bearer $ADMIN_KEY" https://.../api/checks`.
 

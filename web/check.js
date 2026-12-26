@@ -40,7 +40,8 @@ export function resultMore(m) {
   const three = (r, v) => [...v, one(r.page), r.card === null ? null : one(r.card)], much = r => [Math.round(r.draws), Math.round(r.triangles / 1000)];
   return { way: m.way.map(r => [...three(r, []), Math.round(Math.min(1, r.lines) * 100) / 100, r.left, r.goal, ...much(r)]), full: Object.fromEntries(PLACES.slice(1).map((p, k) => [p, [...three(m.full[k], [one(m.full[k].mean), one(m.full[k].late)]), ...much(m.full[k])]])), few: m.few.pictures ? [PLACES[m.few.place], one(m.few.mean)] : null };
 }
-function withMore(what, m) { if (!m || m.state !== 2) return what; const { way, full, few } = resultMore(m); return { ...what, v: 2, places: Object.fromEntries(PLACES.map((p, k) => [p, [...what.places[p], ...way[k]]])), full, few }; }
+const HEADS = ['heads0', 'heads8', 'heads20'];      // rows behind the four places, where the engine has heads of players' own to show
+function withMore(what, m, rows = []) { const heads = rows.length >= PLACES.length + 3 ? rows.slice(PLACES.length, PLACES.length + 3) : []; if (!m || m.state !== 2) return what; const { way, full, few } = resultMore(m); return { ...what, v: 2, places: Object.fromEntries(PLACES.map((p, k) => [p, [...what.places[p], ...way[k]]]).concat(heads.map((r, k) => [HEADS[k], [r.mean, r.middle, r.late, r.worst].map(one)]))), full, few }; }
 function tellMore(m) {      // the line, and the table of the second round
   if (!m || m.state !== 2) return []; const why = WHY[holdsUp(m)], t = el('table'), top = el('tr'), ms = v => v === null ? '\u2013' : String(one(v)); for (const x of ['With every pixel and all detail', 'pictures a second', 'the page works, ms', 'the card works, ms']) top.append(el('th', x)); t.append(top);
   m.full.forEach((r, k) => { const line = el('tr'); line.append(el('th', m.names[k]), el('td', fps(r.mean)), el('td', ms(r.page)), el('td', ms(r.card))); t.append(line); }); return [...why ? [el('p', why, 'why')] : [], t];
@@ -50,11 +51,11 @@ async function second(engine, mine) {
   if (!engine._check_full) return null; engine._check_full(); for (;;) { await new Promise(r => setTimeout(r, 200)); if (mine !== going) return null; const m = readMore(engine); if (m.state !== 1) return m.state === 2 ? { ...m, names: m.full.map(r => engine.UTF8ToString(engine._check_place(r.place))) } : null; sName.textContent = 'With all detail'; sTime.textContent = `${Math.floor(m.t)} of ${Math.round(m.all)} s`; strip.style.setProperty('--at', m.t / m.all); }
 }
 async function send(b, what) {
-  b.disabled = true; small.textContent = 'Sending.'; try { await post(what); b.remove(); small.textContent = 'Sent. Thank you, this helps to make the campus run well on devices like yours.'; }
+  b.disabled = true; small.textContent = 'Sending.'; try { await post(what).catch(e => { if (e.status !== 400 || what.v !== 2) throw e; const { full, few, ...old } = what; return post({ ...old, v: 1, places: Object.fromEntries(PLACES.map(p => [p, what.places[p].slice(0, 4)])) }); }); /* a server from before v 2 */ b.remove(); small.textContent = 'Sent. Thank you, this helps to make the campus run well on devices like yours.'; }
   catch (e) { b.disabled = false; small.textContent = e.message; }
 }
 function tell(engine, r, m) {
-  const [say, how] = SAY[verdict(r.rows)], w = r.rows[0], n = numbers(engine), what = withMore(result(engine, r), m); box.hidden = false; strip.hidden = true; bar.hidden = true; head.textContent = say; words.textContent = how;
+  const [say, how] = SAY[verdict(r.rows)], w = r.rows[0], n = numbers(engine), what = withMore(result(engine, r), m, r.rows); box.hidden = false; strip.hidden = true; bar.hidden = true; head.textContent = say; words.textContent = how;
   const list = el('dl'); for (const [k, v] of [['Average', `${fps(w.mean)} pictures a second`], ['Slowest 1 %', `${fps(w.worst)} pictures a second`], ['Loading', `${one(engine.loadSeconds)} s${what.kept ? ', most of it was here already' : ''}`], ['Detail', `${NAMES[what.tier]}, ${what.drawn.join(' x ')} pixels drawn`]]) list.append(el('dt', k), el('dd', v));
   const t = el('table'), top = el('tr'); for (const x of ['', 'average', 'slowest 1 %']) top.append(el('th', x)); t.append(top); for (let k = 1; k < r.rows.length; k++) { const q = r.rows[k], line = el('tr'); line.append(el('th', engine.UTF8ToString(engine._check_place(k))), el('td', fps(q.mean)), el('td', fps(q.worst))); t.append(line); }
   const all = el('details'), pre = el('pre', JSON.stringify(what, null, 1).replace(/\n\s+(?=[\d.\]])/g, ' ')); all.append(el('summary', 'What is sent'), pre); more.replaceChildren(list, t, ...tellMore(m), all);
