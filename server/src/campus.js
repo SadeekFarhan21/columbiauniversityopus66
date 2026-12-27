@@ -4,6 +4,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, readMove, withoutMove, writeMoves } from "./check.js";
+import { readOut, writeOuts } from "./out.js";
 import { PERSON, placeOf, PLATE, readHands, readUse, SEAT, writeHands, writeUses } from "./use.js";
 import { PLATES } from "./things.js";
 import { Chat } from "./chat.js";
@@ -13,7 +14,7 @@ const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who t
 const BODY_MOST = 300 * 1024, TEXT_MOST = 2048, ANY_MOST = 65536;
 const START = [0, -98, 41.6, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
 const ROOM = 4.5e9;                   // bytes; the free plan has 5 GB in all
-const REACH = 4, APART = .5, OPENS = 10000, WAITS = 5000;      // metres: from how far a thing may be used, and how near to each other two may sit; ms: how long a door button holds its door, and a raised hand waits for the other one
+const REACH = 4, APART = .5, OPENS = 10000, WAITS = 5000, FROM_ME = 300, SEEN = 250;      // metres: from how far a thing may be used, and how near to each other two may sit; ms: how long a door button holds its door, and a raised hand waits for the other one
 const DAY = 86400, STRANGERS = 2, A_WHILE = 30;      // days: after how many an account is forgotten that never came to the campus, and how long everybody is kept even when there is no room left
 
 const SCHEMA = `
@@ -57,7 +58,7 @@ export class Campus extends DurableObject {
         this.here = new Map();         // id -> the same, of those who are online
         this.people = new Map();       // id -> person as in docs/ONLINE.md; all who are online, the others once somebody asks
         this.complete = false;         // whether the others are in there
-        this.moved = new Set(); this.timer = null; this.sent = 0; this.quicks = new Map(); this.pressed = new Map();      // pressed: what has been pressed and runs out by itself, by kind and place -> {kind, state, a, b, c, who, since}
+        this.moved = new Set(); this.outs = new Set(); this.timer = null; this.sent = 0; this.quicks = new Map(); this.pressed = new Map();      // pressed: what has been pressed and runs out by itself, by kind and place -> {kind, state, a, b, c, who, since}
         this.handed = new Set(); this.hander = null;
         this.sql.exec(SCHEMA); this.chat = new Chat(this); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
         for (const ws of ctx.getWebSockets()) { const s = this.follow(ws, ws.deserializeAttachment()); if (s.id) this.here.set(s.id, s); }
@@ -243,10 +244,10 @@ export class Campus extends DurableObject {
     // ---- sockets ----
 
     follow(ws, attached) {
-        const s = { ws, id: 0, from: "", seat: "", heard: Date.now(), place: null, dirty: false, use: false, hands: 0, since: 0, hold: null, find: false, chat: false, ...attached, room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0, presses: 5, pressed: Date.now(), offer: null };
+        const s = { ws, id: 0, from: "", seat: "", heard: Date.now(), place: null, dirty: false, use: false, out: false, hands: 0, since: 0, hold: null, find: false, chat: false, ...attached, thing: null, turns: 12, turned: Date.now(), room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0, presses: 5, pressed: Date.now(), offer: null };
         this.sockets.set(ws, s); return s;
     }
-    note(s) { try { s.ws.serializeAttachment({ id: s.id, from: s.from, seat: s.seat, heard: s.heard, place: s.place, dirty: s.dirty, use: s.use, hands: s.hands, since: s.since, hold: s.hold, find: s.find, chat: s.chat }); } catch { } }
+    note(s) { try { s.ws.serializeAttachment({ id: s.id, from: s.from, seat: s.seat, heard: s.heard, place: s.place, dirty: s.dirty, use: s.use, out: s.out, hands: s.hands, since: s.since, hold: s.hold, find: s.find, chat: s.chat }); } catch { } }
     say(s, message) { try { s.ws.send(typeof message === "string" || message instanceof Uint8Array ? message : JSON.stringify(message)); } catch { } }      // a dead one is noticed by its close or its silence
     tell(message, except) { message = JSON.stringify(message); for (const [id, s] of this.here) if (id !== except) this.say(s, message); }
     // Forgets the socket first, so that its closing is not taken for somebody logging out.
@@ -263,6 +264,7 @@ export class Campus extends DurableObject {
     async webSocketMessage(ws, data) {
         const s = this.sockets.get(ws), now = Date.now(); if (!s) return;
         if ((typeof data === "string" ? data.length : data.byteLength) > ANY_MOST) return this.shut(s, 1009, "nonsense");
+        if (s.id && s.out && typeof data !== "string" && data.byteLength === 24) return this.outside(s, data, now);      // has a measure of its own: ten a second beside those of walking
         // Half as much again as the page sends at most, which is less in a crowd (docs/ONLINE.md): 15 a second, 5 with 200 online. What is over is dropped, and who goes on with it is shown out.
         s.room = Math.min(40, s.room + (now - s.filled) * Math.min(15, 900 / this.here.size + 1) / 1000); s.filled = now;
         if (s.room < 1) { if (++s.over > 100) this.shut(s, 1008, "flood"); return; }
@@ -287,7 +289,7 @@ export class Campus extends DurableObject {
     webSocketError(ws) { this.closed(ws); }
     closed(ws) { const s = this.sockets.get(ws); this.sockets.delete(ws); if (s?.id && this.here.get(s.id) === s) this.leave(s.id, s); }
 
-    async hello(s, { token, seat, again, use, find, chat }) {
+    async hello(s, { token, seat, again, use, find, out, chat }) {
         const p = this.whose(token), old = p && this.here.get(p.id);
         if (!p) return this.end(s, 4003, { t: "no", why: "account", error: "We do not know this account any more. Please make a new one." });
         if (this.quick("hello:" + p.id, 20, 3)) return this.end(s, 4004, { t: "bye", why: "flood" });      // each time costs a list of everybody
@@ -296,15 +298,15 @@ export class Campus extends DurableObject {
         if (!old && (this.here.size >= this.most || crowd)) return this.end(s, 4003, { t: "no", why: "full", error: `The campus is full: ${this.here.size} people are here right now. Please try again in a few minutes.` });
         s.seat = typeof seat === "string" ? seat.slice(0, 16) : "";      // which window it is. One that connects again by itself, after a sleep perhaps, does not throw out the one that its player uses now
         if (old && again === true && s.seat && old.seat && old.seat !== s.seat) return this.end(s, 4001, { t: "bye", why: "elsewhere" });
-        if (old) { this.letGo(old); s.place = old.place; s.dirty = old.dirty; this.moved.delete(p.id); this.end(old, 4001, { t: "bye", why: "elsewhere" }); }      // another window: they never left
-        s.id = p.id; s.use = use === 1; s.chat = chat === 1; s.heard = Date.now(); s.find = s.use && find === true; if (s.find) p.find = true; else delete p.find; if (old?.hands) { s.hands = old.hands; this.hands(s, 0, Date.now()); } this.here.set(p.id, s); this.note(s);
+        if (old) { this.letGo(old); this.putAway(old, p.id); s.place = old.place; s.dirty = old.dirty; this.moved.delete(p.id); this.end(old, 4001, { t: "bye", why: "elsewhere" }); }      // another window: they never left
+        s.id = p.id; s.use = use === 1; s.out = s.use && out === 1; s.chat = chat === 1; s.heard = Date.now(); s.find = s.use && find === true; if (s.find) p.find = true; else delete p.find; if (old?.hands) { s.hands = old.hands; this.hands(s, 0, Date.now()); } this.here.set(p.id, s); this.note(s);
         if (!old) { p.online = true; p.since = seconds(); this.sql.exec("UPDATE people SET online = 1, since = ? WHERE id = ?", p.since, p.id); }
-        this.say(s, { t: "hi", you: p, now: seconds(), people: this.everybody().filter(o => o !== p), use: 1, chat: 1 }); if (s.use) this.catchUp(s); if (s.chat) this.chat.past(s);
+        this.say(s, { t: "hi", you: p, now: seconds(), people: this.everybody().filter(o => o !== p), use: 1, out: 1, chat: 1 }); if (s.use) this.catchUp(s); if (s.chat) this.chat.past(s);
         if (!old) this.tell({ t: "in", p }, p.id); else this.tellUsers(JSON.stringify({ t: "find", id: p.id, on: !!p.find }), p.id);
         await this.wake(this.beat);
     }
     leave(id, s) {
-        const p = this.person(id); this.here.delete(id); this.moved.delete(id); if (s) this.letGo(s, id); if (!p) return; delete p.find;
+        const p = this.person(id); this.here.delete(id); this.moved.delete(id); if (s) this.letGo(s, id), this.putAway(s, id); if (!p) return; delete p.find;
         if (s?.place) [p.x, p.y, p.z, p.h] = s.place;
         p.online = false; p.since = seconds();
         this.sql.exec("UPDATE people SET online = 0, since = ?, x = ?, y = ?, z = ?, h = ? WHERE id = ?", p.since, p.x, p.y, p.z, p.h, id);
@@ -318,13 +320,28 @@ export class Campus extends DurableObject {
     move(s, m, now) {
         const p = this.person(s.id); if (!p) return;
         s.move = m; s.at = s.heard = now; s.dirty = true;
-        s.place = [p.x, p.y, p.z, p.h] = [round(m.x), round(m.y), round(m.z), round(m.heading / 65536 * 2 * Math.PI)]; this.note(s);
-        if (s.hold && !(m.state & 16) && now - s.hold.since > 4000) this.letGo(s);      // walks about, and the word that they got up was lost
+        s.place = [p.x, p.y, p.z, p.h] = [round(m.x), round(m.y), round(m.z), round(m.heading / 65536 * 2 * Math.PI)];
+        if (s.hold) {      // the word that they got up was lost: who was seen seated and is not any more, or is somewhere else. How long sitting down takes says nothing: a very slow device needs a minute for it
+            const [x, y] = placeOf(s.hold.a, s.hold.b, s.hold.c); if (m.state & 16) s.hold.sat = true; else if (Math.hypot(m.x - x, m.y - y) > 2 || (s.hold.sat && now - s.hold.since > 4000)) this.letGo(s);
+        }
+        this.note(s);
         this.moved.add(s.id); const wait = this.sent + this.every - now;
         if (this.timer === null) this.timer = setTimeout(() => this.pass(), Math.max(0, wait)); else if (wait < -50) this.pass();      // under load a timer comes late
     }
+    // What flies or rolls beside its owner, at most ten times a second; it goes to who is near it, with the next message about who moved. Whoever hears nothing of it for six seconds takes it away: so its page says every two seconds that it still stands there.
+    outside(s, data, now) {
+        s.turns = Math.min(12, s.turns + (now - s.turned) * Math.min(11, 700 / this.here.size + 1) / 1000); s.turned = now; if (s.turns < 1) { if (++s.over > 100) this.shut(s, 1008, "flood"); return; } s.turns--;
+        const t = readOut(data); if (t === null) return this.bad(s); if (t === false) return; if (!t.kind) return this.putAway(s);
+        if (!s.place || Math.hypot(t.x - s.place[0], t.y - s.place[1]) > FROM_ME) return; s.thing = { ...t, id: s.id }; this.outs.add(s.id);
+        const wait = this.sent + this.every - now; if (this.timer === null) this.timer = setTimeout(() => this.pass(), Math.max(0, wait)); else if (wait < -50) this.pass();
+    }
+    putAway(s, id = s.id) { if (!s.thing) return; s.thing = null; this.outs.delete(id); const gone = writeOuts([{ id, kind: 0 }]); for (const [o, r] of this.here) if (r.out && o !== id) this.say(r, gone); }
+    passOuts() {
+        if (!this.outs.size) return; const list = [...this.outs].map(id => this.here.get(id)?.thing).filter(Boolean); this.outs.clear();
+        for (const [id, r] of this.here) if (r.out && r.place) { const near = list.filter(t => t.id !== id && Math.hypot(t.x - r.place[0], t.y - r.place[1]) < SEEN); if (near.length) this.say(r, writeOuts(near)); }
+    }
     pass() {      // everything that came in since the last time, in one message to everybody
-        clearTimeout(this.timer); this.timer = null; this.sent = Date.now();
+        clearTimeout(this.timer); this.timer = null; this.sent = Date.now(); this.passOuts();
         const list = [...this.moved].map(id => this.here.get(id)).filter(s => s?.move), at = new Map(list.map((s, i) => [s.id, i])); this.moved.clear();
         if (!list.length) return;
         const all = writeMoves(list, this.sent);
