@@ -107,10 +107,10 @@ void Renderer::arrange(List& l, const std::vector<Pick>& from, const vec4* pl, c
         for (size_t c = a, e; c < b; c = e) { size_t n = 0; for (e = c; e < b && l.pick[e].lod == l.pick[c].lod; e++) n += l.pick[e].n; if (l.pick[c].lod == now) continue; const auto& G = pg[l.pick[a].as()]; const size_t more = n * (std::max(G.count[now], G.count[l.pick[c].lod]) - G.count[l.pick[c].lod]) / 3; if (more <= left) { left -= more; for (size_t q = c; q < e; q++) l.pick[q].lod = now; } else now = l.pick[c].lod; } }
     l.draws.clear(); l.n = 0; for (auto& p : l.pick) { if (l.draws.empty() || l.draws.back().proto != int(p.as()) || l.draws.back().lod != p.lod) l.draws.push_back({int(p.as()), p.lod, l.n, 0}); l.draws.back().count += p.n; l.n += p.n; }
 }
-void Renderer::send(List** l, size_t n, GLuint& to) {      // the copies of all lists, one behind the other
-    if (!to) glGenBuffers(1, &to); uint32_t at = 0; for (size_t k = 0; k < n; k++) { l[k]->buf = to; for (auto& d : l[k]->draws) d.first += at; at += l[k]->n; } if (!at) return; if (stream.size() < at) stream.resize(at + at / 4);
+void Renderer::send(List** l, size_t n, Copies& c) {      // the copies of all lists, one behind the other
+    if (!c.buf[0]) glGenBuffers(8, c.buf); c.now = (c.now + 1) % 8; const GLuint to = c.buf[c.now]; size_t& room = c.room[c.now]; uint32_t at = 0; for (size_t k = 0; k < n; k++) { l[k]->buf = to; for (auto& d : l[k]->draws) d.first += at; at += l[k]->n; } if (!at) return; if (stream.size() < at) stream.resize(at + at / 4);
     parallelFor(int(n), [&](int k) { auto& L = *l[k]; if (L.draws.empty()) return; Inst* q = &stream[L.draws[0].first]; for (auto& p : L.pick) { memcpy(q, &world->inst[p.proto][p.first], p.n * sizeof(Inst)); q += p.n; } });
-    glBindBuffer(GL_ARRAY_BUFFER, to); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(at) * 40, stream.data(), GL_STREAM_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, to); if (room < at) { room = at + at / 2; glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(room) * 40, nullptr, GL_DYNAMIC_DRAW); } glBufferSubData(GL_ARRAY_BUFFER, 0, GLsizeiptr(at) * 40, stream.data());
 }
 // the groups of the vehicles that drive (area_traffic.cpp) go along with them
 void Renderer::movers() {
