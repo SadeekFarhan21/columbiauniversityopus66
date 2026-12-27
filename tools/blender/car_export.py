@@ -60,4 +60,7 @@ if __name__=='__main__':
     store(os.path.join(folder,name+'.mdl'),struct.pack('<iffffiii',3,rad,16.,55.,500.,1,1,0)+body,32)
     # maps: normals of the body 1024 x 1024 as half floats; tyre (two of the normal, groove light) above the glass border, 2048 x 1024 with four bytes
     t=picture(os.path.join(near,'tyre_normal.png')); t[...,2]=picture(os.path.join(near,'tyre_light.png'))[...,0]; t[...,3]=255; b=picture(os.path.join(near,'border.png')); b=b.reshape(512,2,2048,4).mean(1).astype(np.uint8); b[...,3]=b[...,0]; b[...,:2]=128; b[...,2]=255; own=np.load(os.path.join(near,'body_own.npy')); m=np.concatenate([t,b]); assert m.shape==(1024,2048,4) and own.shape==(1024,1024,2),(m.shape,own.shape)
+    f=np.pad(own.astype(np.float32),((1,1),(1,1),(0,0)),mode='edge')      # a crease rounded more tightly than the map has dots would come out as a dotted line
+    for ax in (0,1): f=.25*(np.roll(f,1,ax)+np.roll(f,-1,ax))+.5*f
+    own=f[1:-1,1:-1]
     store(os.path.join(folder,name+'.tex'),own.astype('<f2').tobytes()+m.tobytes(),4); print('EXPORT',name,cnt,'radius %.2f'%rad,[os.path.getsize(os.path.join(folder,name+e))//1024 for e in ('.mdl','.tex')],'KB')

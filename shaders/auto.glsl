@@ -31,8 +31,8 @@ bool autoPart(int part, vec3 p, vec3 n, float seed, float film, vec3 dust, bool 
     if (part == A_FRIT) { alb = vec3(.004); rough = .55; return false; }
     if (part == A_BLACK) { alb = mix(vec3(.004), vIC.rgb * vIC.rgb * .30, .72 * smoothstep(.0032, .0105, px)); rough = .9; return false; }      // the bottom of a gap: narrower than a pixel it only dims the paint, or it would break into dots
     if (part == A_LINING) { alb = mix(vec3(.018), dust, .25 + .3 * film); rough = .95; return false; }
-    if (part == A_CLOTH) { float w = smoothstep(.0035, .001, px); alb = vec3(.052, .053, .056) * (1. - .35 * w * step(.5, fract((p.x + p.z) * 420.)) * step(.5, fract((p.y - p.z) * 420.))); rough = .95; return false; }
-    if (part == A_SOFT) { alb = vec3(.030, .030, .031); rough = .55; return false; }
+    if (part == A_CLOTH) { float w = smoothstep(.0035, .001, px); alb = vec3(.034, .035, .037) * (1. - .35 * w * step(.5, fract((p.x + p.z) * 420.)) * step(.5, fract((p.y - p.z) * 420.))); rough = .95; return false; }
+    if (part == A_SOFT) { alb = vec3(.019, .019, .020); rough = .55; return false; }
     if (part == A_SATIN) { float w = vnoise(p.xz * 5. + p.y * 7.); alb = mix(vC.rgb * vC.rgb * (.8 + .5 * w), dust, .09 * film); rough = mix(.42, .7, film); return false; }
     if (part == A_MIRROR) { alb = vec3(.62, .65, .68); rough = .04; emit = vec3(0); return false; }
     bool turn = (sw & (p.x > 0. ? 32 : 64)) != 0;
