@@ -1,6 +1,6 @@
 // A stretch of speech on its way (docs/ONLINE.md, "Voice"): the page writes and reads it with this file, and the server checks with it what it passes on. Nothing here knows of sound cards or the network.
-// From a player: u8 5, u8 flags, u16 number, u8 how many packets, then for each u16 length and the packet of Opus. From the server the same with u32 who behind the number.
-export const KIND = 5, FIRST = 1, LAST = 2, SPAN = 60, BYTES = 600;      // the flags of the first and last message of a stretch; ms of sound in one message at most, and its length
+// From a player: u8 7, u8 flags, u16 number, u8 how many packets, then for each u16 length and the packet of Opus. From the server the same with u32 who behind the number.
+export const KIND = 7, FIRST = 1, LAST = 2, SPAN = 60, BYTES = 600;      // the flags of the first and last message of a stretch; ms of sound in one message at most, and its length
 
 const MS = c => c < 12 ? [10, 20, 40, 60][c & 3] : c < 16 ? [10, 20][c & 1] : [2.5, 5, 10, 20][c & 3];
 // How many ms a packet of Opus holds, if it is put together as RFC 6716, section 3, wants it, with one channel; else 0. What is in its frames only the decoder can tell, and that gets along with anything.

@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS voiceless(person INTEGER PRIMARY KEY, until REAL NOT 
 CREATE TABLE IF NOT EXISTS usage(day INTEGER PRIMARY KEY, requests INTEGER NOT NULL, spoken INTEGER NOT NULL);`;
 export const REACH = 25, VOICES = 6;                          // metres; how many one hears at a time, the nearest
 const STILL = 500, STAYS = 2, MUTES = 250;                    // ms without a packet after which somebody has stopped; metres that whoever is heard already counts as nearer, so that two at one distance do not take turns; how many one page may have muted among those who are here
-const HOUR = 3600000, WITNESSES = 3, FRESH = 600000, EARS = 12;      // ms, how many reports take the voice away and for how long; how long the server knows that somebody was heard, and of how many
+const HOUR = 3600000, WITNESSES = 3, SETTLED = 600, FRESH = 600000, EARS = 12;      // ms, how many reports take the voice away and for how long; seconds that a reporter's character has to be old; how long the server knows that somebody was heard, and of how many
 const EACH = 20, SAVED = 40;                                  // messages a second from one player (the page sends 17), and how many at once after a pause
 const OBJECT = 1000, PACKETS = 17;                            // messages a second that one object at Cloudflare is good for, and what one speaker sends
 const OWN = .4, ALL = .7;                                     // of the requests of a day: voice stops when it has used so much itself, or everything together so much, so that walking goes on
@@ -18,7 +18,7 @@ export class Voice {
     constructor(campus) {
         this.campus = campus; this.sql = campus.sql; this.sql.exec(SCHEMA); const v = campus.env.DAY_REQUESTS; this.day = v === undefined || v === "" ? 100000 : +v || 0;      // 0: no limit
         this.on = campus.env.VOICE !== "0"; this.speaking = new Map(); this.lost = new Map();      // id -> ms of their last packet; id -> until when they cannot speak, 0 for not at all
-        this.today = -1; this.requests = this.messages = this.spoken = 0; this.saved = "";
+        this.today = -1; this.requests = this.messages = this.spoken = 0; this.saved = ""; this.unsaid = this.unsent = 0; this.settled = +(campus.env.SETTLED ?? SETTLED) * 1000;      // SETTLED: only the tests set it
     }
 
     // ---- who has it turned on
@@ -47,7 +47,7 @@ export class Voice {
             if (o.deaf.has(s.id) || !this.among(s, o, far, now)) continue;
             this.campus.say(o, message ??= signed(data, s.id)); o.hears ??= new Map(); o.hears.set(s.id, now); this.remember(o, s.id, now);
         }
-        if (v.last) this.speaking.delete(s.id);
+        if (v.last) { this.speaking.delete(s.id); if (this.spoken - this.unsaid >= 100) this.save(); }      // the object may sleep soon, and would forget it
     }
     speaks(id, now) { return now - (this.speaking.get(id) ?? -Infinity) <= STILL; }
     among(s, o, far, now) {      // is s one of the six whom o hears?
@@ -64,10 +64,11 @@ export class Voice {
         if (hush?.until > now) return { why: "hushed", words: "You cannot speak or write at the moment. You can still walk about, read and listen.", until: hush.until };
         if (until > now) return { why: "reported", words: "Several people have reported what you said. You cannot speak for an hour. You can still walk about, listen and write.", until };
         if (chat.fresh(s.id, now)) return { why: "new", words: "You can speak in a moment. A new character waits for a minute." };
-        if (this.usedUp(now)) return { why: "day", words: "So much was said today that voice is used up. It comes back tomorrow; walking and writing go on.", until: (this.today + 1) * DAY };
+        if (this.usedUp(now)) return { why: "day", words: "Voice is resting until tomorrow. So much has been said today that nothing is left for it; walking and writing go on.", until: (this.today + 1) * DAY };
         return null;
     }
-    stop(s, no, now) { if ((s.refusals = (s.refusals || 0) + 1) > 400) return this.campus.shut(s, 1008, "flood"); this.no(s, no, now); }      // the page closes the microphone at that word; whoever goes on for half a minute is no page of ours
+    stop(s, no, now) { if (no.why === "day" && this.rested !== this.today) { this.rested = this.today; for (const o of this.campus.here.values()) if (o !== s && o.voice) this.no(o, no, now); }      // whoever only listens should know why it is so quiet
+        if ((s.refusals = (s.refusals || 0) + 1) > 400) return this.campus.shut(s, 1008, "flood"); this.no(s, no, now); }      // the page closes the microphone at that word; whoever goes on for half a minute is no page of ours
     no(s, { why, words, until }, now) { if (s.told === why && now - s.toldAt < 3000) return; s.told = why; s.toldAt = now; this.campus.say(s, { t: "voice", why, words, ...until ? { until: until / 1000 } : {} }); }
     until(id) { if (!this.lost.has(id)) this.lost.set(id, this.sql.exec("SELECT until FROM voiceless WHERE person = ?", id).toArray()[0]?.until || 0); return this.lost.get(id); }
 
@@ -81,10 +82,11 @@ export class Voice {
         return { heard: ear ? new Date(Math.max(ear[1], mine.hears?.get(p.id) || 0)).toISOString() : null, near: near.slice(0, 30) };
     }
     reported(id, now) {      // three different people within an hour who were really sent that voice
-        if (this.until(id) > now) return; const by = new Set(); for (const { data } of this.sql.exec("SELECT data FROM reports WHERE at > ?", now - HOUR).toArray()) { const r = JSON.parse(data); if (r.about === "voice" && r.who.id === id && r.heard) by.add(r.by.id); } if (by.size < WITNESSES) return;
+        if (this.until(id) > now) return; const by = new Set(); for (const { at, data } of this.sql.exec("SELECT at, data FROM reports WHERE at > ?", now - HOUR).toArray()) { const r = JSON.parse(data); if (r.about === "voice" && r.who.id === id && r.heard && at - this.born(r.by.id) >= this.settled) by.add(this.sql.exec("SELECT hash FROM marks WHERE person = ?", r.by.id).toArray()[0]?.hash || r.by.id); } if (by.size < WITNESSES) return;
         const until = now + HOUR, s = this.campus.here.get(id), [had] = this.sql.exec("SELECT hash FROM marks WHERE person = ?", id).toArray(), mark = had ? null : randomBytes(16).toString("hex"); if (mark && s) this.campus.say(s, { t: "mark", mark });      // as in chat.js: the next character of the same browser is not free of it
         this.write(id, until, had?.hash || sha(mark)); this.speaking.delete(id); if (s?.voice) { s.told = null; this.no(s, this.refuses(s, now), now); }
     }
+    born(id) { return (this.sql.exec("SELECT min(made) AS at FROM tokens WHERE person = ?", id).one().at ?? Infinity) * 1000; }      // ms: when the character was made. Whoever is gone again does not count
     write(id, until, hash) { this.lost.set(id, until); this.sql.exec("INSERT OR REPLACE INTO voiceless(person, until, hash) VALUES(?, ?, ?)", id, until, hash); }
     marked(id, hash) { this.sql.exec("UPDATE voiceless SET hash = ? WHERE person = ?", hash, id); }      // the chat has given that browser another mark
     joined(id, hash) { const [h] = this.sql.exec("SELECT max(until) AS until FROM voiceless WHERE hash = ?", hash).toArray(); if (h?.until > Date.now()) this.write(id, h.until, hash); }
@@ -94,11 +96,11 @@ export class Voice {
     // ---- what the day has room for. Cloudflare counts a question as one request and twenty messages of a socket as one; so does this, once for everything and once for voice alone
 
     count(message) {
-        const day = Math.floor(Date.now() / DAY); if (day !== this.today) { if (this.today >= 0) this.save(); const [r] = this.sql.exec("SELECT requests, spoken FROM usage WHERE day = ?", day).toArray(); this.today = day; this.requests = r?.requests || 0; this.messages = 0; this.spoken = r?.spoken || 0; }
-        if (message) this.messages++; else this.requests++;
+        const day = Math.floor(Date.now() / DAY); if (day !== this.today) { if (this.today >= 0) this.save(); const [r] = this.sql.exec("SELECT requests, spoken FROM usage WHERE day = ?", day).toArray(); this.today = day; this.requests = r?.requests || 0; this.messages = this.unsent = 0; this.spoken = this.unsaid = r?.spoken || 0; }
+        if (message) { if (++this.messages - this.unsent >= 1000) this.save(); } else this.requests++;
     }
     get used() { return Math.round(this.requests + this.messages / 20); }
     usedUp() { return this.day > 0 && (this.spoken / 20 >= this.day * OWN || this.used >= this.day * ALL); }
-    save() { const now = `${this.today} ${this.used} ${this.spoken}`; if (now === this.saved || this.today < 0) return; this.saved = now; this.sql.exec("INSERT OR REPLACE INTO usage(day, requests, spoken) VALUES(?, ?, ?)", this.today, this.used, this.spoken); }
+    save() { const now = `${this.today} ${this.used} ${this.spoken}`; if (now === this.saved || this.today < 0) return; this.saved = now; this.unsaid = this.spoken; this.unsent = this.messages; this.sql.exec("INSERT OR REPLACE INTO usage(day, requests, spoken) VALUES(?, ?, ?)", this.today, this.used, this.spoken); }
     days() { this.save(); return this.sql.exec("SELECT day, requests, spoken FROM usage ORDER BY day DESC").toArray().map(r => ({ day: new Date(r.day * DAY).toISOString().slice(0, 10), requests: r.requests, spoken: r.spoken, hours: +(r.spoken * .06 / 3600).toFixed(1) })); }
 }

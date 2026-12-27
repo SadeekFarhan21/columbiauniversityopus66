@@ -76,7 +76,7 @@ export class Chat {
     mark(s, h) { const mark = randomBytes(16).toString("hex"); h.marked = true; this.sql.exec("INSERT OR REPLACE INTO marks(person, hash, step, last, until) VALUES(?, ?, ?, ?, ?)", s.id, sha(mark), h.step, h.last, h.until); this.campus.voice?.marked(s.id, sha(mark)); this.campus.say(s, { t: "mark", mark }); }
     joined(id, mark) {
         const now = Date.now(); if (this.wait) this.made.set(id, now); if (typeof mark !== "string" || !/^[0-9a-f]{32}$/.test(mark)) return;
-        const [h] = this.sql.exec("SELECT step, last, until FROM marks WHERE hash = ?", sha(mark)).toArray(); if (h && now - Math.max(h.last, h.until) < REMEMBERED) this.write(id, h); this.campus.voice?.joined(id, sha(mark));
+        const [h] = this.sql.exec("SELECT step, last, until FROM marks WHERE hash = ?", sha(mark)).toArray(); if (h && now - Math.max(h.last, h.until) < REMEMBERED) { this.write(id, h); this.sql.exec("INSERT OR REPLACE INTO marks(person, hash, step, last, until) VALUES(?, ?, ?, ?, ?)", id, sha(mark), h.step, h.last, h.until); } this.campus.voice?.joined(id, sha(mark));
     }
 
     // ---- reports: for the owner alone

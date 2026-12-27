@@ -127,7 +127,7 @@ The free plan ends each kind of use for the day (until midnight UTC) once its al
 | 50 | 90,000 | 30,000 | 87,000 | 1.8 cents |
 | 200 | 108,000 | 69,000 (23 at once, the limit) | 69,000 | 2.7 cents |
 
-  On the free plan voice gives way first. The server counts what Cloudflare counts and stops passing voices on when they have used 40,000 requests (13 hours of speech) or everything together 70,000; players are told so, and it comes back at midnight UTC. The other 30,000 are for walking and writing. On the paid plan set `DAY_REQUESTS = "0"`, or to what a day may cost. The count takes one row every half minute, 2,880 a day.
+  On the free plan voice gives way first. The server counts what Cloudflare counts and stops passing voices on when they have used 40,000 requests (13 hours of speech) or everything together 70,000; players read "Voice is resting until tomorrow", and it comes back at midnight UTC. The other 30,000 are for walking and writing. **On the paid plan change one line, `DAY_REQUESTS = "0"`** (no limit), or put in what a day may cost. The count is written down every half minute, after some seconds of speech and after every thousand messages, so that it outlives a sleep: some 12,000 rows on a very full day.
 * **Rows read, 5 million a day.** The list of people is read once and then kept in memory: at most 1,700 rows whenever somebody comes in after a pause.
 * **Storage, 5 GB.** About 80 KB for a face: 60,000 faces. Joining is refused at 4.5 GB.
 

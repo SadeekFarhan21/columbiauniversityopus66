@@ -57,7 +57,7 @@ export class Client {
     open() {
         this.ws.on("message", (data, binary) => {
             this.bytes += data.length;
-            if (binary && data[0] === 5) { const m = readVoice(data, true); if (!m) throw new Error("a malformed piece of sound from the server"); m.at = performance.now(); this.voice.push(m); this.onVoice?.(m); return; }
+            if (binary && data[0] === 7) { const m = readVoice(data, true); if (!m) throw new Error("a malformed piece of sound from the server"); m.at = performance.now(); this.voice.push(m); this.onVoice?.(m); return; }
             if (binary && data[0] > 2) { const m = readUses(data); this.uses.push(m); this.uwaits = this.uwaits.filter(w => !w(m)); return; }
             if (binary) { const m = readMoves(data); this.moves.push(m); this.onMoves?.(m); return; }
             const m = JSON.parse(data); if (m.t === "hi") this.hi = m; this.all.push(m); this.waits = this.waits.filter(w => !w(m));

@@ -3,13 +3,13 @@ const $ = i => document.getElementById(i), COARSE = matchMedia('(pointer:coarse)
 const HOW = { hold: COARSE ? 'Listen, and speak while I hold a button' : 'Listen, and speak while I hold V', open: 'Listen, and leave my microphone open', listen: 'Only listen' };
 
 export function createMic(net, hud, { ask, say, store, muted, here }) {      // say: a line in the chat; here: may I be heard at this moment? Only on the campus; with a held key only while nothing is open that has the keys
-  const button = $('voiceopen'), words = $('voicesay'), pad = $('talkpad'); let engine = null, voice = null, how = '', held = false, tapped = false, shut = false, sent = '', off = 0, opening = false, all = false, waits = 0;
+  const button = $('voiceopen'), words = $('voicesay'), pad = $('talkpad'); let engine = null, voice = null, how = '', held = false, tapped = false, shut = false, rests = false, sent = '', off = 0, opening = false, all = false, waits = 0;
   const plays = typeof AudioDecoder !== 'undefined' && typeof AudioWorkletNode !== 'undefined', sends = typeof AudioEncoder !== 'undefined' && !!navigator.mediaDevices;
   const open = () => !!voice?.mouth && here(how !== 'open') && !document.hidden && Date.now() > off && (how === 'open' ? !shut : held || tapped);
   // My microphone is open exactly while this sign says so: both follow from open(), and nothing else opens it
   function show(loud = 0) {
     const on = open(); if (voice?.mouth) voice.speak(on); const is = !voice ? '' : on ? 'live' : voice.mouth ? 'ready' : 'hears'; button.hidden = !engine || !net.hears; if (button.dataset.is !== is) { button.dataset.is = is; button.classList.toggle('live', on); }
-    const text = !voice ? '' : on ? 'Microphone open' : Date.now() < off ? 'You cannot speak' : !voice.mouth ? 'Listening' : how === 'open' ? 'Microphone off' : COARSE ? 'Listening' : 'Hold V to speak'; if (words.textContent !== text) words.textContent = text; words.hidden = !text;
+    const text = !voice ? '' : on ? 'Microphone open' : Date.now() < off ? rests ? 'Voice is resting until tomorrow' : 'You cannot speak' : !voice.mouth ? 'Listening' : how === 'open' ? 'Microphone off' : COARSE ? 'Listening' : 'Hold V to speak'; if (words.textContent !== text) words.textContent = text; words.hidden = !text;
     button.setAttribute('aria-label', `Voice: ${text || 'off'}`); pad.hidden = !voice?.mouth || how === 'open'; pad.classList.toggle('held', on); button.style.setProperty('--loud', on ? loud.toFixed(2) : 0); $('hearnone').closest('label').hidden = !voice;
   }
   const mine = (is, loud) => { hud.speaks(0, is); show(loud); };
@@ -31,7 +31,7 @@ export function createMic(net, hud, { ask, say, store, muted, here }) {      // 
 
   net.on('voice', m => {
     if (m.t !== 'voice' || !voice) return; if (m.why === 'again') return tellServer(true);      // the server has slept and forgotten whom I have muted
-    if (m.why === 'free') off = 0; else off = m.until ? m.until * 1000 : Date.now() + (m.why === 'busy' ? 2000 + Math.random() * 2000 : 5000); clearTimeout(waits); waits = setTimeout(show, Math.min(2 ** 31 - 1, Math.max(0, off - Date.now() + 50))); tapped = false; if (m.words && voice.mouth) say(m.until ? `${m.words} (Until ${new Date(m.until * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.)` : m.words); show();
+    rests = m.why === 'day'; if (m.why === 'free') off = 0; else off = m.until ? m.until * 1000 : Date.now() + (m.why === 'busy' ? 2000 + Math.random() * 2000 : 5000); clearTimeout(waits); waits = setTimeout(show, Math.min(2 ** 31 - 1, Math.max(0, off - Date.now() + 50))); tapped = false; if (m.words && (voice.mouth || rests)) say(m.until ? `${m.words} (Until ${new Date(m.until * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.)` : m.words); show();
   });
   net.on('state', s => { if (s === 'on' && voice) { if (net.hears) tellServer(true); else stop(true); } if (s === 'off' || s === 'refused' || s === 'elsewhere') stop(true); show(); }); net.on('people', () => tellServer());
   button.onclick = question; $('hearnone').onchange = () => { all = $('hearnone').checked; voice?.mute(all); tellServer(); };

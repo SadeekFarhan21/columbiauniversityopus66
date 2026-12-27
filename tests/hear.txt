@@ -4,7 +4,8 @@ doors shut
 online hear 53 40.3 48.5 58 40.3 48.5
 doors open
 online hear 53 40.3 48.5 58 40.3 48.5
-# through its outside wall: .7 or 1; from the lobby round into the reading room: .4 or more; two on College Walk: 0
+# straight through a window, then through its outside wall beside one: .7 or 1; from the lobby round into the reading room: .4 or more; two on College Walk: 0
+online hear 53 30.5 48.5 58.5 30.5 48.5
 online hear 53 28 48.5 58.5 28 48.5
 online hear 53 36 48.5 58.5 30 48.5
 online hear 58 40.3 48.5 63 30 48.5

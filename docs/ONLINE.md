@@ -122,12 +122,12 @@ Whoever stands near is heard. Off until a player turns it on, at every visit, he
 
     client  {"t":"voice","on":true,"mute":[ids],"all"?:true}      voice is on, and of these nothing is to be passed on; `all`: of nobody. Said again whenever it changes. At most 250, those who are here now
     client  {"t":"voice","on":false}
-    client  u8 5, u8 flags, u16 number, u8 n, then n times: u16 length, a packet of Opus
+    client  u8 7, u8 flags, u16 number, u8 n, then n times: u16 length, a packet of Opus
     server  the same with u32 who behind the number                to everybody who is to hear it, never to the speaker
     server  {"t":"voices","ids":[...]}                             after "on": who else has it on; then {"t":"voiced","id":n,"on":true|false}
     server  {"t":"voice","why":...,"words"?:"for the player","until"?:unix}      hushed, reported, new, busy, day: you are not heard at the moment, stop sending; "free": you are again; "again": say once more whom you have muted
 
-Flags: 1 the first of a stretch, 2 the last. Number: one more with each message, so that a gap can be seen. At most 60 ms and 600 bytes in one message, one channel, packets put together as RFC 6716 says (`opusTime`): anything else is dropped, counted, and after twenty of them the connection ends. What lies inside a packet only a decoder can tell; the page's gets along with anything, and leaves whoever sends it nonsense alone for a minute.
+7 is the number of these messages ("Numbers": 5 is what is out, 6 washed squares). Flags: 1 the first of a stretch, 2 the last. Number: one more with each message, so that a gap can be seen. At most 60 ms and 600 bytes in one message, one channel, packets put together as RFC 6716 says (`opusTime`): anything else is dropped, counted, and after twenty of them the connection ends. What lies inside a packet only a decoder can tell; the page's gets along with anything, and leaves whoever sends it nonsense alone for a minute.
 
 **The server passes a message on** to whoever has voice on, is within 25 m by the places that the server itself knows, has not muted the speaker, and has the speaker among the six nearest who are speaking. After a sleep it knows again who has voice on, but not whom they have muted (that is never written down); it then passes nothing on to a page until the page has said it again.
 
@@ -139,7 +139,7 @@ Flags: 1 the first of a stretch, 2 the last. Number: one more with each message,
 
 `loud`, 0 to 1, is how loud they speak at that moment. **For lips:** `gOthers.speaks(id, nowSeconds())` in `src/online.h` gives it back, 0 while they are silent and always 0 for who has logged out; id 0 is the player. The campus itself goes down by up to 5 dB while somebody near speaks (`soundVoice`).
 
-**Safety.** Mute is the same as in the chat, and works for both. Whoever is silenced there is here too, and a character less than a minute old cannot speak. A report with `"about":"voice"` holds `who` and `by` (names), when, `heard` (when the reporter was last sent that voice, null if never) and `near` (who stood within 25 m). Three different people within an hour, each of whom was really sent that voice in the last ten minutes or so, take it away for an hour; that goes over to the next character of the same browser, as silence in the chat does. `DELETE /api/silence/<id>` gives it back. Three people who agree to it can do that to somebody who has done nothing: that is the price of acting without a recording, and why it lasts an hour only.
+**Safety.** Mute is the same as in the chat, and works for both. Whoever is silenced there is here too, and a character less than a minute old cannot speak. A report with `"about":"voice"` holds `who` and `by` (names), when, `heard` (when the reporter was last sent that voice, null if never) and `near` (who stood within 25 m). Three different people within an hour, each of whom was really sent that voice in the last ten minutes or so and whose character was at least ten minutes old when they reported, take it away for an hour; that goes over to the next character of the same browser, as silence in the chat does. `DELETE /api/silence/<id>` gives it back. Characters that are known to come from one browser count as one; the server knows that only of a browser that carries a mark because somebody in it was silenced, and goes by no address, because a dormitory shares one. Three people who agree to it can do that to somebody who has done nothing: that is the price of acting without a recording, and why it lasts an hour only.
 
     GET    /api/usage            Bearer ADMIN_KEY -> {limit, days: [{day, requests, spoken, hours}]}      what the days have used, by the server's own count; spoken: messages with sound, hours: of speech
 

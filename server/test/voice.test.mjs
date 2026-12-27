@@ -1,7 +1,7 @@
 // Voice by nearness (src/voice.js, web/packet.js, docs/ONLINE.md): who hears whom, muting, silence, reports, limits, rubbish, and pages of before.
 import test, { after, before } from "node:test"; import assert from "node:assert/strict"; import { randomBytes } from "node:crypto";
 import { ADMIN, Server, pause } from "./help.mjs"; import { opusTime, readVoice, signed, writeVoice } from "../../web/packet.js";
-const server = new Server({ BEAT: 1, SILENCE: 60 }), slow = new Server({ NEW_WAIT: 2, BEAT: 1 }), poor = new Server({ DAY_REQUESTS: 40, BEAT: 1 }), none = new Server({ VOICE: 0 }), all = [server, slow, poor, none];
+const server = new Server({ BEAT: 1, SILENCE: 60, SETTLED: 0 }), slow = new Server({ NEW_WAIT: 2, BEAT: 1 }), poor = new Server({ DAY_REQUESTS: 40, BEAT: 1 }), none = new Server({ VOICE: 0 }), all = [server, slow, poor, none];
 before(() => Promise.all(all.map(s => s.start()))); after(async () => { for (const s of all) { await s.stop(); s.clean(); } });
 const NEW = { hello: { use: 1, chat: 1 } }; let n = 0;
 async function visitor(at = [0, -98], { on = true, how = NEW, where = server, name, more } = {}) {
@@ -16,7 +16,7 @@ test("the frame of a packet", () => {
     assert.equal(o(75, 128 | 3, 1, 1, 7, 7, 7, 7), 60); assert.equal(o(75, 128 | 3, 9, 9, 1), 0); assert.equal(o(75, 64 | 3, 2, 1, 2, 3, 0, 0), 60, "with padding"); assert.equal(o(75, 64 | 3, 255), 0); assert.equal(o(75, 64 | 3, 9, 1), 0);
     const p = Uint8Array.from([88, 1, 2, 3]), m = writeVoice({ first: true, last: false, number: 300, packets: [p] }), r = readVoice(signed(m, 4000000000), true); assert.deepEqual([r.first, r.last, r.number, r.who, r.ms, [...r.packets[0]]], [true, false, 300, 4000000000, 60, [...p]]); assert.equal(readVoice(m).number, 300);
     assert.equal(readVoice(writeVoice({ number: 1, packets: [p, p] })), null, "120 ms"); assert.equal(readVoice(writeVoice({ number: 1, packets: [] })), null); assert.ok(readVoice(writeVoice({ number: 1, last: true, packets: [] }))); let through = 0;
-    for (let k = 0; k < 200000; k++) { const b = randomBytes(1 + k % 40); b[0] = 5; if (k & 1 && b.length > 4) b[1] &= 3, b[4] = 1; const v = readVoice(b); if (v) { through++; assert.ok(v.ms <= 60 && v.packets.every(q => q.length && q.byteOffset + q.length <= b.byteOffset + b.length)); } } assert.ok(through < 2000);
+    for (let k = 0; k < 200000; k++) { const b = randomBytes(1 + k % 40); b[0] = 7; if (k & 1 && b.length > 4) b[1] &= 3, b[4] = 1; const v = readVoice(b); if (v) { through++; assert.ok(v.ms <= 60 && v.packets.every(q => q.length && q.byteOffset + q.length <= b.byteOffset + b.length)); } } assert.ok(through < 2000);
 });
 test("heard within 25 m by those who have it on, and by nobody else", async () => {
     const a = await visitor([0, -98]), near = await visitor([3, -98]), edge = await visitor([24.5, -98]), far = await visitor([26, -98]), above = await visitor([0, -98, 60]), off = await visitor([2, -98], { on: false }), old = await visitor([1, -98], { on: false, how: {} }); assert.equal(a.hi.voice, 1);
@@ -46,10 +46,17 @@ test("three people who heard it take a voice away for an hour; the next characte
     const { mark } = await bad.next(q => q.t === "mark"); assert.equal((await server.ask("DELETE", "/api/me", { token: bad.token })).status, 200); const next = await visitor([401, 1], { more: { mark } }); await no(next, "reported"); await talk(next, 2); assert.equal(all[0].from(next), 0);
     await ask("DELETE", `/api/silence/${next.id}`); assert.match((await no(next, "free")).words, /speak again/); await talk(next, 2); assert.equal(all[0].from(next), 2); await leave(next, deaf, far, ...all);
 });
+test("three quick characters silence nobody, and one browser counts once", async () => {
+    const t = await visitor([50, 0], { where: slow }), three = await Promise.all([1, 2, 3].map(d => visitor([50 + d, 0], { where: slow }))); await pause(2100); await talk(t, 3); for (const c of three) { assert.equal(c.from(t), 3); assert.equal((await slow.ask("POST", "/api/report", { token: c.token, body: { who: t.id, about: "voice" } })).status, 201); } await talk(t, 2); assert.equal(three[0].from(t), 5, "their characters are too young"); await leave(t, ...three);
+    const v = await visitor([640, 0]), old = await visitor([642, 0]); await ask("POST", `/api/silence/${old.id}`, { body: { minutes: 1 } }); const { mark } = await old.next(m => m.t === "mark"), two = []; for (const y of [1, 2]) two.push(await visitor([642, y], { more: { mark } })); await talk(v, 3); for (const c of [old, ...two]) assert.equal((await server.ask("POST", "/api/report", { token: c.token, body: { who: v.id, about: "voice" } })).status, 201); await talk(v, 2); assert.equal(old.from(v), 5, "three from one browser are one"); await leave(v, old, ...two);
+});
+test("what was used is still known after a sudden end", async () => {
+    const s = new Server({ BEAT: 600 }); await s.start(); try { const a = await visitor([0, 0], { where: s }); for (let k = 0; k < 110; k++) { a.speak({ last: k === 109 }); await pause(45); } await pause(300); await s.stop(); await s.start(); const u = (await s.ask("GET", "/api/usage", { token: ADMIN })).json.days[0]; assert.ok(u.spoken >= 105, String(u.spoken)); } finally { await s.stop(); s.clean(); }
+});
 test("nothing malformed is passed on, and nobody goes on with it", async () => {
     const a = await visitor([500, 0]), b = await visitor([501, 0]), good = writeVoice({ number: 1, packets: [Uint8Array.from([88, 1, 2])] }); let sent = 0; const put = v => { sent++; a.send(v); };
-    put(Uint8Array.from([5, 0])); put(good.subarray(0, 6)); put(Uint8Array.from([...good, 0])); { const c = good.slice(); c[1] = 4; put(c); } { const c = good.slice(); c[4] = 9; put(c); } { const c = good.slice(); c[7] = 92; put(c); } put(writeVoice({ number: 1, packets: [new Uint8Array(700).fill(88)] })); for (let k = 0; k < 8; k++) { const r = randomBytes(60); r[0] = 5; r[4] = 200; put(r); }
-    await pause(200); assert.equal(b.voice.length, 0); assert.equal(a.closed, null); a.speak(); await pause(100); assert.equal(b.voice.length, 1); for (; sent < 25; ) put(Uint8Array.from([5, 9, 9])); assert.equal((await a.gone())?.code, 1008); const { status } = await server.ask("GET", "/api/world"); assert.equal(status, 200); await leave(b);
+    put(Uint8Array.from([7, 0])); put(good.subarray(0, 6)); put(Uint8Array.from([...good, 0])); { const c = good.slice(); c[1] = 4; put(c); } { const c = good.slice(); c[4] = 9; put(c); } { const c = good.slice(); c[7] = 92; put(c); } put(writeVoice({ number: 1, packets: [new Uint8Array(700).fill(88)] })); for (let k = 0; k < 8; k++) { const r = randomBytes(60); r[0] = 7; r[4] = 200; put(r); }
+    await pause(200); assert.equal(b.voice.length, 0); assert.equal(a.closed, null); a.speak(); await pause(100); assert.equal(b.voice.length, 1); for (; sent < 25; ) put(Uint8Array.from([7, 9, 9])); assert.equal((await a.gone())?.code, 1008); const { status } = await server.ask("GET", "/api/world"); assert.equal(status, 200); await leave(b);
 });
 test("a measure of its own: who speaks still walks, and who sends too much is cut", async () => {
     const a = await visitor([600, 0]), b = await visitor([601, 0]); a.moved = 0; for (let k = 0; k < 40; k++) { a.speak(); a.move({ x: 600 + k * .05, y: 0 }); await pause(60); } await pause(150); assert.equal(b.from(a), 40); const last = b.moves.flatMap(m => m.list).filter(m => m.id === a.id).at(-1); assert.ok(Math.abs(last.x - 601.95) < .1);
