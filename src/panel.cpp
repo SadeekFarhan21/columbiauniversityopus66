@@ -57,16 +57,22 @@ static std::string keepFile() {
 void load() {
     auto& s = S(); std::string all, l;
 #ifdef __EMSCRIPTEN__
-    char* q = (char*)EM_ASM_PTR({ let t = ''; try { t = localStorage.getItem('morningside') || ''; } catch (e) {} return stringToNewUTF8(t); }); if (q) { all = q; free(q); }
+    char* q = (char*)EM_ASM_PTR({ let t = ''; try { t = localStorage.getItem('morningside') || ''; const u = t.split('\n').filter(l => !l.startsWith('Graphics/Render scale=')).join('\n'); if (u !== t) localStorage.setItem('morningside', t = u); } catch (e) {} return stringToNewUTF8(t); }); if (q) { all = q; free(q); }
 #else
     if (std::ifstream f(keepFile()); f) all.assign(std::istreambuf_iterator<char>(f), {});
 #endif
     for (size_t p = 0; p < all.size();) { size_t e = all.find('\n', p); if (e == std::string::npos) e = all.size(); l = all.substr(p, e - p); p = e + 1; const size_t c = l.rfind('='); if (c == std::string::npos) continue; char* end = nullptr; const float v = std::strtof(l.c_str() + c + 1, &end); if (end != l.c_str() + c + 1 && std::isfinite(v)) s.kept[l.substr(0, c)] = v; }
     s.loaded = true; for (auto& t : s.tabs) for (auto& r : t.rows) restore(t.name, r);
 }
+static void store();
+float recall(const char* n) { const auto it = S().kept.find(std::string("memory/") + n); return it == S().kept.end() ? 0 : it->second; }
+void remember(const char* n, float v) { S().kept[std::string("memory/") + n] = v; if (S().loaded) store(); }
 void save() {
     auto& s = S(); if (!s.loaded) return; const auto before = s.kept; for (auto& t : s.tabs) for (auto& r : t.rows) if (r.keep && r.known) { const float v = r.get(); const std::string k = keyOf(t.name, r); if (std::fabs(v - r.was) < 1e-4f) s.kept.erase(k); else s.kept[k] = v; } if (s.kept == before) return;      // only what differs from the way the program starts
-    std::string o; for (auto& q : s.kept) { char b[32]; snprintf(b, sizeof b, "=%g\n", q.second); o += q.first + b; }
+    store();
+}
+static void store() {
+    auto& s = S(); std::string o; for (auto& q : s.kept) { char b[32]; snprintf(b, sizeof b, "=%g\n", q.second); o += q.first + b; }
 #ifdef __EMSCRIPTEN__
     EM_ASM({ try { localStorage.setItem('morningside', UTF8ToString($0)); } catch (e) {} }, o.c_str());
 #else

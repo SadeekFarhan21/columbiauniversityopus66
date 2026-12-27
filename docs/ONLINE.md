@@ -62,6 +62,25 @@ state: bits 0-1 ground, rising, falling; bit 2 crouched; bit 3 first person; bit
 
 Closing the socket is logging out: the character then walks on by itself.
 
+## Hands and things
+
+What people do with their hands and what they use (`src/interact.cpp`, `server/src/use.js`). Nothing of it is written into the database. **Only between pages and servers that both know of it**: the page says `"use":1` in its hello, the server in its "hi"; without the first the server tells a page none of this, without the second the page sends none. An old server closes a connection after 20 messages it does not know, which is why the page waits for that word. The page passes the bytes through between socket and engine (`Module.say`, `on_use`) and does not look into them. Little endian.
+
+    client  u8 3, u8 hands                                                          what my hands do, when it changes
+    client  u8 4, u8 kind << 4 | state, u16 a, u16 b, u16 c                         I use this, or let go of it
+    server  u8 3, u8 0, u16 n, then n times: u32 id, u8 hands, u8 age, u16 0        never oneself
+    server  u8 4, u8 0, u16 n, then n times: u8 kind << 4 | state, u8 age, u16 a, u16 b, u16 c, u32 who
+
+`age`: tenths of a second since it began. `hands`: lower half the pose (0 none, 1 wave, 2 point, 3 clap, 4 come here, 5 a hand held up for a high five, 6 sits on steps, 7 leans back there), upper half what is held (nothing yet; the server refuses anything else). A thing goes by its place: a, b, c are x, y, z + 900 metres in steps of 1800 / 65536 (2.7 cm), so that two versions of the campus agree by themselves; for what stands still the nearest of its kind within 30 cm is meant. Whoever comes in is told of everything that is not at rest.
+
+| kind | state | |
+|---|---|---|
+| 1 a seat | 1 mine, 0 free | One each, within 4 m of where one is and half a metre from any other that is taken, also by people on old pages, who are seen to sit. Everybody hears `1` with who has it. Who came second hears alone, for the place they asked for, whose it is (`who` 0: too far, or too often) and steps back before they have sat down. Free at 0, at log-out, or when they walk about |
+| 2 the button beside a door | 1 | Only those in `server/src/things.js`, from within 4 m. Holds for 10 s |
+| 3 a person | 1 I hold up a hand to them, 0 not any more | a + 65536 b is their id. They alone are told. If they answer with the same within 5 s, everybody hears state 2 with both |
+
+At most 5 uses at once and one a second after that. `{"t":"find","on":true|false}`: whether others may read in the list of people where I am (also `find` in the hello; a person in "hi", "in" and "out" has `"find":true` only while it is so, others hear `{"t":"find","id":n,"on":...}`). Who has a page of before was never asked and is not shown.
+
 ## Logged out
 
 Where such a character is follows from its id, the place and time it was left at and the clock alone, so that every browser shows the same without the server sending anything: time is cut into slots of ten minutes, which begin at another moment for everybody (hash(id)); every slot belongs to another place of the campus (Low Plaza, College Walk, South Lawn, Butler, Uris, Avery, Revson Plaza ...) and has five legs, one of 200 seconds to get there and four of 100 seconds about there. For each leg hash(id, leg) names a stop on the paths there (nav.bin); it walks from stop to stop at 1.2 to 1.5 m/s and spends the rest of the leg standing, looking about, or with its telephone. The first leg starts from where the player left. `src/stroll.cpp` is the function; `ONLINETEST=1 ./build/morningside` checks it.
@@ -108,12 +127,16 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     on_away(int id, double since, float x, float y, float z, float heading)      logged out: walks on by itself
     on_gone(int id)
     on_face(int id /* 0: mine */, const uint8_t* rgba /* 512*512*4 */, const int8_t* shape /* 48*48*3 */)
-    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held), 16 sit down or get up (once each time it comes)
+    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held), 16 use what is there, as the key E (once each time it comes), 32 wave, 64 point, 128 clap, 256 come here (held)
     on_zoom(float clicks); on_keys(int on)                  clicks of a wheel or parts of one, positive nearer, through to first person; 0: the page has the keyboard (menu, player list, typing)
     on_camera()                                             the key C: far, near, first person, and out again
+    on_server(int knows, int me)                            whether this server passes on hands and things, and my number there; 0 when the line is cut
+    on_use(const uint8_t* bytes, int n)                     a message of it, type 3 or 4, as it came; what the engine has to say it gives to Module.say(bytes)
+    const char* use_words()                                 what the button would do now: "sit down", "open the door", "high five"
+    const char* web_where(float x, float y, float z)        a place in words
     on_thumbs(int yes)                                      the player has no keyboard: no words about keys on the picture
     on_crowd(int most, int close)                           how many of the others are drawn at most (100), and how many of them with the full gait (8): less for weak devices
-    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person), 1 when there is something to sit on right here, 2 while sitting; 1 while the engine's own menu or sheet of settings is open; 1 while the note of a flag (key P) is being typed, which has the keys to itself. Each flag kept is a download: a zip with all flags of the walk so far
+    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person), 1 when there is something to use right here, 2 while sitting, 3 while sitting on steps (then the button leans back); 1 while the engine's own menu or sheet of settings is open; 1 while the note of a flag (key P) is being typed, which has the keys to itself. Each flag kept is a download: a zip with all flags of the walk so far
     const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), CSS pixels a metre has there, opacity (0 behind walls and behind somebody who stands in front), distance, 1 if logged out. The player's own, while they see themselves from outside, has id 0. Everybody within 60 m is told, those behind the camera with opacity 0
 
 on_keys(0) also lets go of the mouse pointer (without opening the engine's own menu, although the browser reports the pointer as free) and forgets keys that are down; on_keys(1) takes it again if it was held before; where the browser refuses that, no menu opens, and the next click gets it.
@@ -148,6 +171,27 @@ What a tier means is in src/quality.h. The engine sizes the canvas by itself (it
 `without: ["EXT_color_buffer_float"]` in the object that createEngine is given makes the engine do without that extension, as a lesser telephone would.
 
 The world is not made in the page: `morningside --cook DIR TIER` writes it down (src/cook.cpp), tools/web_build.sh does that for all tiers and tools/web_bundle.py packs it. Whoever adds something to the engine that is worked out from the finished world at the start has to name it to the Ark there, or it is missing in the browser. Squares of 64 m and packs of things are files of their own that the engine asks for when somebody gets near (src/nearby.cpp); `morningside --cooked DIR` starts from the same blocks in a window, to see just that.
+
+## Few pixels: what is known
+
+Fewer pixels are drawn than shown wherever the share of the lines is below 1 (Standard begins at .70, telephones at .62); `gather()` in shaders/taa.frag puts the shown picture together from several drawn ones. What was found on 26 December, so that nobody has to look for it again:
+
+- **A regular screen of dark dots over sky and houses, more with every picture** (seen by a player at .25). Below half of the lines some shown pixels had no drawn one near enough: their weights came to less than the 1e-4 that the shader divides by at least. Since then nearness is measured in drawn pixels from there on (`uWide`, src/render.cpp). From .5 up nothing about a standing view was changed.
+- **Never under .5 of the shown lines** at Standard and High, .4 on telephones, by hand neither (`hold::least`). Below that houses and crowns smear, without dots. What does not hold with the floor shows an even 30, then less detail. Only the last place of "Test this device" is drawn with less, on purpose.
+- **How the player came to .25**: + and - counted from the size that hold.cpp had lowered for a while, Cmd and - reached the engine, and the browser kept the result for every later visit. Now they count from what was set, with Cmd, Ctrl or Alt they are the browser's, and "Render scale" is not kept in a browser. web/test/scale.mjs tries all of it.
+- **Chequered rims on whatever moves** (people, stripes of a crossing, branches) at .5: every other shown pixel hardly took part in a frame and kept its old picture. Below .7 the drawn pixels therefore reach as far in motion as at .7. A little is left. More reach removes nearly all of it, but blurs.
+- **Dark specks on thin bare twigs** are no fault of putting together: the fully drawn picture has them too. Twigs are thinner than a pixel, one frame hits them and the next does not. Lone dark points, in % of the points, at .5 / .70 / fully drawn:
+
+| | 6 pictures after a cut | 40 pictures | walking | turning |
+|---|---|---|---|---|
+| a crown over the lawn | 6.2 / 3.9 / 3.5 | 1.3 / 1.7 / 1.8 | .7 / .9 / .6 | 1.2 / 1.2 / 1.4 |
+| College Walk | 8.9 / 8.1 / 4.6 | 2.5 / 2.6 / 3.0 | 1.6 / 1.4 / 1.3 | 2.2 / 1.9 / 2.1 |
+
+- **Nothing builds up**: 400 pictures of a standing view at .5 have fewer specks than 40 (1.0 and 1.4 %) and the same brightness.
+
+All of this was seen with the processor drawing, at 640 x 360 and less, not on a graphics card. To look again: in a list for `--shots` the lines `share .5` and `move 40,.023,0,0` (pictures, metres ahead and aside and degrees of turning for each) hold for the views that follow; `PICTURES=16` lets the list line `check 6` draw so many pictures more before each one that it keeps, with people in them.
+
+**Pieces near by after a jump or a flight.** One piece came with each picture. Until nothing was missing that shows, that took 65 to 105 pictures after a jump: 1.1 to 1.8 s at 60 a second, 2.1 to 3.5 s at 30, with every file already there. While something that shows is missing (`lacks`), hold.cpp now lets up to 12 ms of the time that the page has to spare go into more of them. In Chromium at 30 pictures a second four jumps then took 1.1 to 2.0 s instead of 1.8 to 2.2, and on a first visit over 100 Mbit the first jump 3.9 s instead of 5.1, the other three 1.2 to 2.0 instead of 2.1 to 2.3 (one run each, nothing really drawn): from there on it is mostly the files that are waited for. The list line `pieces NAME x y z yaw [m/s] [pictures a second] [pieces a picture]` measures it without drawing (`SPARE=12`: the ms). **Whoever takes pictures of a moving view natively has to have the pieces fetched first** (`stepNearby(camera, 1000)`, as `move` and `check` do): a few pictures bring a few pieces, and trees, railings and window glass are simply not there.
 
 ## Every device
 
