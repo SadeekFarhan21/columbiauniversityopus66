@@ -89,7 +89,6 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
    The ground round Low, ours above the lidar: west (x -44 to -36, y -60 to 50) 0.24 to 0.35 m, east (x 36 to 50) 0.21 to 0.36, north (y 36 to 48) 0.10 to 0.33, south (plaza, y -82 to -62) 0.13 to 0.29. From x -46 outwards to the west it is right within 0.05, so the walk there climbs 0.25 m in 4 m that is level in life.
 
 ## Asked for on 24 and 25 December
-- The east end of the sitting wall before Lerner (-50.6, -189.0): a grey frame with open triangles, brown earth behind it (view `lerner overcast -47.9 -188.3 1.66 180 -30 60`). IN PROGRESS: side A, 27 Dec.
 - Two faults of shadow seen by side B on 27 December (side A): a leaf held above a walker bites a ragged piece out of the walker's shadow; a pale gap in the head's shadow on the lowest tier.
 - Snow, left over (approved by the owner on 27 December; side A, small things): a faint dark band on deep snow under a grey sky, some 3.4 to 4.2 m before the camera and going with it (first suspect: `main()` of `shaders/gtao.frag`, the sum `left` and the block with uOpen after it); dark dashes at the joints of granite slabs, where the snow is whitened but the depth keeps the pit (`shaders/soak.frag`, `shaders/light.frag` near sunShadow); print on the coping of the Law School wall not yet looked at.
 - Fine white dashes on the brick of College Walk near (4, -90), seen from standing height (side A).
