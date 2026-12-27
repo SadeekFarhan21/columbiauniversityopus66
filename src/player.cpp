@@ -133,7 +133,7 @@ void Player::tick(const Intent& in, vec3 want, float along) {
         if (vn > .05f) { const float ease = clampf(fix, -covered * .3f, covered * .3f); fix -= ease; const float q = now.phase + covered / s.stride + ease; const int f = q >= 1 ? 0 : now.phase < .5f && q >= .5f ? 1 : -1; if (f >= 0) footfall(f, v * (1 / vn), vn); now.phase = q - std::floor(q); } }
     { const float to2 = ground ? smoothstep(.2f, 1.2f, vn) * (.010f + .0035f * std::min(vn, 6.f)) : 0; now.amp += clampf(to2 - now.amp, -H * .12f, H * .12f); }
     // where the hips point: with the eyes; seen from outside, where one goes, and at rest they stay as they are: the camera goes round and sees the face
-    if (!set.third) { const float d = turned(in.yaw - tilt); tilt = cam < .25f || std::fabs(d) < 12 * H ? in.yaw : turned(tilt + clampf(d, -12 * H, 12 * H)); /* while the camera still comes in from behind, the body turns under it */ } else if (vn > .25f) { const float d = turned(std::atan2(v.y, v.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); }
+    if (!set.third) { const float d = turned(in.yaw - tilt); tilt = cam < .25f || std::fabs(d) < 12 * H ? in.yaw : turned(tilt + clampf(d, -12 * H, 12 * H)); /* while the camera still comes in from behind, the body turns under it */ } else if (vn > .25f && !in.keep) { const float d = turned(std::atan2(v.y, v.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); }
 }
 bool Player::climb(vec3 dir, float least) {
     vec3 to; const float most = std::min(1.4f, from + LEDGE + .05f - now.p.z); const vec3 q = slide(now.p, dir * .2f) - now.p; const bool shut = ground && dot(q, dir) < .1f; hump = 0;      // shut: something bars the way

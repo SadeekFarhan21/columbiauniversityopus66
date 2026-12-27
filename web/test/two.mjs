@@ -1,6 +1,7 @@
 // Two visitors in two browsers with the real engine and the real server, from the door to the end: each sees the other in the right place, one leaves and walks on as an NPC, comes back, the server goes away and returns, a character is deleted. Slow without a graphics card (ten to fifteen minutes) and it takes 7 GB: look at the pictures too.
 //   --use: they use things instead: one seat for two, waves, a high five, steps, where a friend is; --old DIR2: the second visitor has the page of an older build (its site folder, published with the same --server), the first a new one
 //   --wheel: one visitor alone tries the wheel of gestures, G, the right button and fingers; with --fingers these only
+//   --doors: one visitor alone at the door of Low Library
 //   --use --leave: only who leaves while seated
 //   --small: pictures of a quarter, for trying things rather than looking at them
 //   --server DIR3: the server in that folder, an older one for example (with --use: new pages have to live with it)
@@ -91,6 +92,12 @@ async function wheel(a) {
   for (const [n, w, h] of [['upright', 390, 844], ['across', 844, 390]]) { await p.setViewportSize({ width: w, height: h }); await a.frames(3); await p.touch(w * .7, h * .4); await a.frames(3); ok(await p.isVisible('#pads'), n + ': thumbs'); { const b = await p.locator('#ringopen').boundingBox(); await p.touch(b.x + b.width / 2, b.y + b.height / 2); } await wait(open, 'its button opens it'); await a.frames(4); await a.shot('wheel-' + n); await says(); got.length = 0; const f = await p.evaluate(([w, h]) => Math.min(h * 1.42, w * 1.45), [w, h]); await p.touch(w / 2 + .082 * f, h / 2 + .226 * f); await wait(async () => { got.push(...await says()); return got.includes(11); }, 'a tap at the bottom: a bow'); say('     ', (await p.evaluate(() => diary.splice(0))).join(' | ')); await wait(async () => !await open() && await p.isHidden('#ringlay'), 'and the picture is free again'); await a.shot('bow-' + n); await sleep(2500); await a.frames(3); }
   ok(await p.evaluate(() => { return !morningside.faults?.length; }), 'nothing went wrong in the page');
 }
+// one visitor alone at the door of Low Library: shut it stays shut, E opens it, one goes in, it shuts
+async function door(a) {
+  const p = a.p, pose = (...q) => p.evaluate(q => morningside.engine._web_pose(...q), q), words = () => p.evaluate(() => { const e = morningside.engine; return e.UTF8ToString(e._use_words()); }), walk = async (n, what) => { await p.keyboard.down('KeyW'); await a.frames(n); await p.keyboard.up('KeyW'); const s = await a.state(); say('     ', what, [s.x.toFixed(2), s.y.toFixed(2)].join(' ')); return s; };
+  await pose(.55, -29.6, 90); await a.look(Math.PI / 2, 0); let w = ''; for (let k = 0; k < 120 && w !== 'open the door'; k++) { await a.frames(1); w = await words(); if (!w && k % 20 === 19) await walk(3, 'nearer'); } ok(w === 'open the door', 'before the shut door one is told what E does', w); let s = await walk(25, 'against the shut door'); ok(s.y < -27.4, 'it stays shut, and one stays outside'); await a.shot('door-shut'); for (let k = 0; k < 20 && await words() !== 'open the door'; k++) await a.frames(1);
+  await key(a, 'KeyE'); await a.frames(6); await a.shot('door-open'); for (let k = 0; k < 4 && s.y < -26; k++) s = await walk(10, 'through it'); ok(s.y > -26.9, 'E, and one gets in'); await a.shot('door-within'); ok(await p.evaluate(() => !morningside.faults?.length), 'nothing went wrong in the page');
+}
 // one visitor goes into houses by their doors, along ways of tests/walks.txt, and stands in the room
 const TEN = 'low_in,butler_in,lerner_in,kent_in,chapel_in,ham_in+ham_stair,havemeyer_in+havemeyer_wing,uris_in,riverside_in,pupin_hall';
 async function houses(a, which) {
@@ -109,7 +116,7 @@ async function houses(a, which) {
 
 try {
   await up(); browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
-  const a = await visitor('Alexander', 'cc', 'man', TIERS[0]); ok((await a.state()).camera > 2.5, 'one begins seeing oneself from outside'); if (args.includes('--wheel')) { await wheel(a); throw null; } if (value('houses')) { await houses(a, value('houses')); throw null; } const b = await visitor('Beatrice', 'barnard', PHOTO ? 'own' : 'woman', TIERS[1], OLD ? PAGE0 : PAGE); if (args.includes('--use')) { await uses(a, b, !!OLD); throw null; }
+  const a = await visitor('Alexander', 'cc', 'man', TIERS[0]); ok((await a.state()).camera > 2.5, 'one begins seeing oneself from outside'); if (args.includes('--doors')) { await door(a); throw null; } if (args.includes('--wheel')) { await wheel(a); throw null; } if (value('houses')) { await houses(a, value('houses')); throw null; } const b = await visitor('Beatrice', 'barnard', PHOTO ? 'own' : 'woman', TIERS[1], OLD ? PAGE0 : PAGE); if (args.includes('--use')) { await uses(a, b, !!OLD); throw null; }
   if (args.includes('--rooms')) { await rooms(a, b); throw null; }
   // ---- face to face
   const sb = await b.state(); await a.p.evaluate(p => morningside.engine._web_pose(p.x + .5, p.y + 1.9, -105), sb); await a.frames(3); const sa = await a.state(); await b.look(Math.atan2(sa.y - sb.y, sa.x - sb.x)); await a.look(Math.atan2(sb.y - sa.y, sb.x - sa.x)); await a.frames(4); await b.frames(4);

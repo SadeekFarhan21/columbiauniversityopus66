@@ -31,7 +31,7 @@ struct Walker {
     float camera = 0;                    // metres from the camera to the head, 0 in first person: hide the body when it is under about .5
 };
 // What the player wants, from keys, a gamepad or a script. ahead and aside: -1..1, together no more than 1; fast: Shift, twice in quick succession to sprint; duck: held down to crouch.
-struct Intent { float ahead = 0, aside = 0, up = 0; bool fast = false, sprint = false, slow = false, jump = false, duck = false; float yaw = 0, pitch = 0; };
+struct Intent { float ahead = 0, aside = 0, up = 0; bool fast = false, sprint = false, slow = false, keep = false /* the body goes on looking where it looks: a step back */, jump = false, duck = false; float yaw = 0, pitch = 0; };
 // How to walk and to look, for the keys and the settings panel.
 struct WalkSet {
     bool third = false;                  // the camera behind the shoulder
