@@ -18,6 +18,7 @@ export function createHud(net) {
   }
   let then = 0, rank = []; const near = new Map(); net.near = () => near;
   function tags() {
+    box.classList.toggle('off', !!engine._ring_open?.());      // no names over the wheel of gestures
     const o = engine._on_tags() >>> 2, h = engine.HEAPF32, n = o ? Math.min(400, h[o] | 0) : 0, seen = []; near.clear();
     for (let i = 0, k = o + 1; i < n; i++, k += 7) { const id = h[k] | 0; near.set(id, h[k + 5]); if (h[k + 4] > .02 && h[k + 1] > -.2 && h[k + 1] < 1.2 && h[k + 2] > -.2 && h[k + 2] < 1.1) seen.push(k); }
     const own = k => !h[k] || h[k] === net.me?.id, clock = performance.now(), dt = Math.min(.1, (clock - then) / 1000); then = clock;

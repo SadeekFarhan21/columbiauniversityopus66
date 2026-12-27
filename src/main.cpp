@@ -210,7 +210,7 @@ static void drawHud(App& a, int w, int h, float dt) {
 #ifdef __EMSCRIPTEN__      // the page has told the keys while it was loading: here they go by themselves after a while, and H brings them back; speed and size are at ?fps=1 (web/fps.js)
     { static float left = 24; static bool was = true; if (a.help && !was) left = 1e9f; was = a.help; left -= dt; stay = online::thumbs() ? 0 : clampf(left * .5f, 0, 1); }
 #endif
-    if (a.help && stay > 0 && !panel::paused() && !flags::writing()) { const char* L[] = {"W A S D to walk, mouse to look, Shift to jog, Space to jump", kAlone ? "Tab to go to the next place, C or the wheel for the camera" : "Y to go to the next place, C or the wheel for the camera", "M for day, hour and weather", "Esc for the menu: settings and all keys", "Hold G for gestures, the right mouse button or U to zoom", "P to flag something wrong", "H to hide this"}; float y = h - 34 * k - 7 * 22 * k; for (auto* s : L) { T(28 * k, y, 16 * k, s, .85f * stay); y += 22 * k; }
+    if (a.help && stay > 0 && !panel::paused() && !flags::writing() && !ring::open()) { const char* L[] = {"W A S D to walk, mouse to look, Shift to jog, Space to jump", kAlone ? "Tab to go to the next place, C or the wheel for the camera" : "Y to go to the next place, C or the wheel for the camera", "M for day, hour and weather", "Esc for the menu: settings and all keys", "Hold G for gestures, the right mouse button or U to zoom", "P to flag something wrong", "H to hide this"}; float y = h - 34 * k - 7 * 22 * k; for (auto* s : L) { T(28 * k, y, 16 * k, s, .85f * stay); y += 22 * k; }
 #ifndef __EMSCRIPTEN__
         char b[96]; snprintf(b, sizeof b, "%s   %.0f fps   render scale %.0f %%", a.r.look.name, a.fps, a.r.scale * 100); T(28 * k, 24 * k, 16 * k, b, .85f);
 #endif
@@ -227,7 +227,7 @@ static void drawHud(App& a, int w, int h, float dt) {
         for (int q = 0; q < 2; q++) { const float o = q ? 1 : 2; const vec4 e = q ? vec4{1, .75f, .1f, 1} : vec4{0, 0, 0, .6f}; R(X - 13 * k, Y - o * k, X - 4 * k, Y + o * k, e); R(X + 4 * k, Y - o * k, X + 13 * k, Y + o * k, e); R(X - o * k, Y - 13 * k, X + o * k, Y - 4 * k, e); R(X - o * k, Y + 4 * k, X + o * k, Y + 13 * k, e); }
         R(X0, Z, X1, Z + 104 * k, {.03f, .05f, .07f, .80f}); R(X0 + 18 * k, Z + 74 * k, X1 - 18 * k, Z + 75 * k, {1, .75f, .1f, .9f}); T(X0 + 18 * k, Z + 14 * k, 17 * k, "Flag " + std::to_string(flags::number()) + "   What is wrong here? (may stay empty)"); std::string l = flags::line(); while (l.size() > 1 && text(v, 0, 0, 18 * k, l, c, true) > 670 * k) l.erase(0, 1); T(X0 + 18 * k, Z + 46 * k, 18 * k, l + "_"); T(X0 + 18 * k, Z + 82 * k, 13 * k, "Enter keeps it, Esc drops it", .8f);
     }
-    if (a.place > 0) { a.place -= dt; float al = std::min(1.f, a.place); float px = 34 * k; float tw = text(v, 0, 0, px, a.placeName, c, true); T(w * .5f - tw / 2, h * .16f, px, a.placeName, al); } panel::draw(v, w, h, penText); ring::larger(online::thumbs() ? 1.42f : 1.f); ring::draw(v, w, h, dt, penText); a.r.drawHud(v, w, h);
+    if (a.place > 0) { a.place -= dt; float al = std::min(1.f, a.place); float px = 34 * k; float tw = text(v, 0, 0, px, a.placeName, c, true); T(w * .5f - tw / 2, h * .16f, px, a.placeName, al); } panel::draw(v, w, h, penText); ring::larger(online::thumbs() ? 1.42f : clampf(760.f / h, 1, 1.38f)); ring::draw(v, w, h, dt, penText); a.r.drawHud(v, w, h);
 }
 static void tick() {
     App& a = *A; double t = glfwGetTime();

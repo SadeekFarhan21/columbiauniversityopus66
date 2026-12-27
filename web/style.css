@@ -112,6 +112,7 @@ body.over #photo{display:none}body.over #door{background:rgba(8,16,24,.45)}body.
 
 /* ---- over the picture */
 #tags{position:fixed;inset:0;z-index:5;overflow:hidden;pointer-events:none;contain:strict}
+#tags{transition:opacity .12s}#tags.off{opacity:0}
 .tag{position:absolute;left:0;top:0;transform-origin:50% 100%;display:flex;flex-direction:column;align-items:center;gap:3px;opacity:0;white-space:nowrap;user-select:none;-webkit-user-select:none}
 .tag b{font-weight:500;font-size:21px;line-height:1.15;letter-spacing:.015em;color:#fff;max-width:300px;overflow:hidden;text-overflow:ellipsis;padding:0 6px;text-shadow:0 0 2px #06101a,0 0 2px #06101a,0 0 4px #06101a,0 1px 6px rgba(6,16,26,.9),0 0 12px rgba(6,16,26,.6)}
 .tag .chips{display:flex;gap:3px}
