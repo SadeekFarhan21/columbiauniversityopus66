@@ -46,7 +46,7 @@ static bool ready(Made& m) {
 }
 void send(Renderer&) { G.n = int(gGear.size()); for (auto& d : gGear) ready(all()[size_t(d.model)]); }
 static void draw(GearArt::Prog& p, const Draw& d) {
-    float m[60][4]; for (int w = 0; w < 2; w++) for (int k = 0; k < PARTS; k++) { const Frame& f = w ? d.was : d.now; const Turn& q = w ? d.partWas[k] : d.part[k]; const Turn t = k ? f.t * q : f.t; const vec3 o = k ? f.p + f.t * (d.pivot[k] - q * d.pivot[k]) : f.p; float (*r)[4] = &m[w * 30 + k * 3]; const float a[3][4] = {{t.x.x, t.y.x, t.z.x, o.x}, {t.x.y, t.y.y, t.z.y, o.y}, {t.x.z, t.y.z, t.z.z, o.z}}; memcpy(r, a, sizeof a); }
+    float m[60][4]; for (int w = 0; w < 2; w++) for (int k = 0; k < PARTS; k++) { const Frame& f = w ? d.was : d.now; const Turn& q = w ? d.partWas[k] : d.part[k]; const Turn t = k ? f.t * q : f.t; const vec3 o = k ? f.p + f.t * (d.pivot[k] - q * d.pivot[k] + (w ? d.slidWas[k] : d.slid[k])) : f.p; float (*r)[4] = &m[w * 30 + k * 3]; const float a[3][4] = {{t.x.x, t.y.x, t.z.x, o.x}, {t.x.y, t.y.y, t.z.y, o.y}, {t.x.z, t.y.z, t.z.z, o.z}}; memcpy(r, a, sizeof a); }
     const Made& M = all()[size_t(d.model)]; glUniform4fv(p.u("uM"), 60, m[0]); glUniform2f(p.u("uSpin"), d.spin, d.glow); glDrawArrays(GL_TRIANGLES, M.first, M.count); gMeter.draws++; gMeter.tris += M.count / 3;
 }
 void see(Renderer& R, const Camera& cam, const vec4 pl[6]) {

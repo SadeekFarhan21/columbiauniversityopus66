@@ -1,4 +1,6 @@
 #include "drone.h"
+#include "board.h"
+#include "pogo.h"
 #include "player.h"
 #include "render.h"
 #include "things.h"
@@ -10,7 +12,7 @@ constexpr float MASS = .65f, G = 9.81f, MOST = 4.2f * MASS * G /* all four motor
 Craft c, before; bool isOut = false; double lag = 0; float mx = 0, my = 0, yawWant = 0, flown = 0, charge = 1, shake = 0, noise = 0, sight = 0; vec3 home; int mode = 0 /* 0 levels itself, 1 free */, model_ = -1; float phase[4] = {}, hit = 0; uint32_t seed = 7; float bank = 1; int lens = 100;
 float rnd() { seed = seed * 1664525u + 1013904223u; return float(seed >> 8) / 16777216.f * 2 - 1; }
 void build(gear::Kit& k) {      // an X of woven carbon on a wheelbase of 22 cm, 5 inch blades, a small camera ahead that looks up, the battery on top under its strap
-    using gear::Skin; const Skin carbon{{.030f, .031f, .033f}, .36f, 0, 3}, alu{{.60f, .08f, .05f}, .30f, 1}, steel{{.55f, .55f, .56f}, .30f, 1}, bell{{.045f, .045f, .05f}, .28f, 1}, magnet{{.50f, .50f, .52f}, .42f, 1}, black{{.022f, .022f, .024f}, .55f, 0}, tpu{{.60f, .16f, .02f}, .62f, 0}, pcb{{.012f, .02f, .035f}, .45f, 0}, gold{{.75f, .52f, .18f}, .3f, 1}, wrap{{.030f, .035f, .055f}, .33f, 0}, label{{.62f, .60f, .08f}, .40f, 0}, strap{{.030f, .030f, .032f}, .88f, 0}, wire{{.42f, .02f, .02f}, .5f, 0}, glass{{.004f, .004f, .006f}, .06f, 0}, blade{{.10f, .32f, .50f}, .22f, 0, 2}, disc{{.12f, .30f, .44f}, .4f, 0, 1};
+    using gear::Skin; const Skin carbon{{.030f, .031f, .033f}, .36f, 0, 3}, alu{{.40f, .038f, .026f}, .30f, 1}, steel{{.55f, .55f, .56f}, .30f, 1}, bell{{.045f, .045f, .05f}, .28f, 1}, magnet{{.34f, .34f, .36f}, .46f, 1}, black{{.022f, .022f, .024f}, .55f, 0}, tpu{{.34f, .070f, .010f}, .66f, 0}, pcb{{.012f, .02f, .035f}, .45f, 0}, gold{{.75f, .52f, .18f}, .3f, 1}, wrap{{.030f, .035f, .055f}, .33f, 0}, label{{.33f, .27f, .022f}, .42f, 0}, strap{{.030f, .030f, .032f}, .88f, 0}, wire{{.42f, .02f, .02f}, .5f, 0}, glass{{.004f, .004f, .006f}, .06f, 0}, blade{{.030f, .070f, .105f}, .20f, 0, 2}, disc{{.04f, .085f, .12f}, .4f, 0, 1};
     const float D = .0795f; const vec3 M[4] = {{D, -D, 0}, {-D, -D, 0}, {D, D, 0}, {-D, D, 0}};      // ahead right, behind right, ahead left, behind left
     for (int a = 0; a < 4; a++) {      // arms 5 mm thick, wider at the root and round the motor
         const float s = std::atan2(M[a].y, M[a].x), l = length(M[a]); k.at.t = gear::about({0, 0, 1}, s); k.skin = carbon; std::vector<vec2> o{{.012f, -.013f}, {.040f, -.0085f}, {l - .022f, -.0075f}}; for (int i = -5; i <= 5; i++) o.push_back({l + .015f * std::cos(i * .27f), .015f * std::sin(i * .27f)}); o.push_back({l - .022f, .0075f}); o.push_back({.040f, .0085f}); o.push_back({.012f, .013f}); k.plate(o, -.0025f, .0025f, .0006f);
@@ -93,8 +95,8 @@ int test() {
 }
 }
 namespace gear {
-bool line(const std::string& l, const Player& me) {
+bool line(const std::string& l, const std::function<float(float, float)>& ground) {
     if (l.compare(0, 4, "gear")) return false; char n[32] = ""; vec3 p; float y = 0, t = 0, r = 0, s = 0; const int got = sscanf(l.c_str() + 4, "%31s %f %f %f %f %f %f %f", n, &p.x, &p.y, &p.z, &y, &t, &r, &s); if (got < 1) { gGear.clear(); return true; } if (got < 4) return false;
-    if (p.z < 10) p.z += std::max(-50.f, me.floorAt({p.x, p.y, 200}, 0, 260)); if (!strcmp(n, "drone")) drone::place(p, facing(y * PI / 180, t * PI / 180, r * PI / 180), s); else fprintf(stderr, "gear: no %s\n", n); return true;
+    if (p.z < 10) p.z += ground(p.x, p.y); if (!strcmp(n, "drone")) drone::place(p, facing(y * PI / 180, t * PI / 180, r * PI / 180), s); else if (!strcmp(n, "pogo")) pogo::place(p, facing(y * PI / 180, t * PI / 180, r * PI / 180)); else if (!strcmp(n, "board")) board::place(p, facing(y * PI / 180, t * PI / 180, r * PI / 180)); else fprintf(stderr, "gear: no %s\n", n); return true;
 }
 }
