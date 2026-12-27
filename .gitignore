@@ -15,3 +15,6 @@ crash.txt
 web/bodies/
 web/vision/
 /flags/
+
+preview/
+preview-*.zip
