@@ -167,7 +167,6 @@ bool heard(vec3 ear, vec3& at, float& open) { for (size_t k = 0; k < gPlans.size
 // How light the surfaces of each room are. A camera that takes every picture to the same middle tone makes white rooms grey: all of ours had a mean of 100 to 106 by day, dark Rotunda and white lounge alike, while telephones give the same white
 // rooms 117 to 147 (docs/INTERIORS.md, "How bright a room comes out").
 const float kPaleFrom = .40f, kPaleStops = .9f, kPaleMost = .9f;
-static const float kTryKey = getenv("ROOMKEY") ? float(atof(getenv("ROOMKEY"))) : 0.f;
 static void paleOf(const Part& p, std::vector<double>& A, std::vector<double>& R) {
     static const float K[] = {
 #define X(n, k, m) k,
@@ -325,7 +324,7 @@ struct InsideArt {      // what may look into the renderer
         s.lit = true;
     }
     // the meter knows how light the room is (docs/INTERIORS.md)
-    static void raise(Renderer& r, const Camera& c) { static const float how = getenv("PALE") ? float(atof(getenv("PALE"))) : 1.f; float to = 0; for (size_t k = 0; k < inside::gPlans.size(); k++) if (inside::gSites[k]->st == Site::HERE) if (const int m = roomAt(inside::gPlans[k], c.p); m != inside::OUT) { auto& q = inside::gSites[k]->pk.pale; if (size_t(m) < q.size()) to = how * clampf(inside::kPaleStops * std::log2(std::max(q[size_t(m)], .01f) / inside::kPaleFrom), 0, inside::kPaleMost) + inside::kTryKey; break; } to *= mixf(.4f, 1, smoothstep(-3.f, 6.f, r.look.el)); /* by lamplight alone the whole room is evenly lit and needs less */ const float in = inside::gCur >= 0, k = r.accum >= 0 || !r.haveLast ? 1.f : .06f; inside::gKey += (to - inside::gKey) * k; inside::gLit += (in - inside::gLit) * k; }
+    static void raise(Renderer& r, const Camera& c) { static const float how = getenv("PALE") ? float(atof(getenv("PALE"))) : 1.f; float to = 0; for (size_t k = 0; k < inside::gPlans.size(); k++) if (inside::gSites[k]->st == Site::HERE) if (const int m = roomAt(inside::gPlans[k], c.p); m != inside::OUT) { auto& q = inside::gSites[k]->pk.pale; if (size_t(m) < q.size()) to = how * clampf(inside::kPaleStops * std::log2(std::max(q[size_t(m)], .01f) / inside::kPaleFrom), 0, inside::kPaleMost); break; } to *= mixf(.4f, 1, smoothstep(-3.f, 6.f, r.look.el)); /* by lamplight alone the whole room is evenly lit and needs less */ const float in = inside::gCur >= 0, k = r.accum >= 0 || !r.haveLast ? 1.f : .06f; inside::gKey += (to - inside::gKey) * k; inside::gLit += (in - inside::gLit) * k; }
     // the light of the moment, in the units of the picture
     // Clocks (Kit::clock in inside_things.cpp): the pack has their hands at 320 and 130 degrees, the hour's a millimetre behind the minute's. Once a minute their corners are turned to where they belong; all clocks of a house are right together
     static void clocks(Site& s) {
