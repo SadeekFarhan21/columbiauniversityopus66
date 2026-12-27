@@ -60,7 +60,9 @@ void build(World& w) {
         const Height top = [](vec2 q) { return lernerWallTop(q.x); };
         sitWall(w, {{-77.82f, -189.02f}, {-54.9f, -189.02f}}, .50f, top, g, {10.92f, 14.52f, 18.12f, 21.72f}, .82f); sitWall(w, {{-54.89f, -188.88f}, {-50.62f, -188.88f}}, .46f, [](vec2) { return 40.60f; }, g, {}, .82f);
         int k = 0; for (float x = -70.6f; x < -51.2f; x += .77f, k++) { const float u = hashf(k, 188), v = hashf(k, 187); if (std::fabs(x + 68.1f) < .55f) continue; plant(w, "box", x + (u - .5f) * .14f, -187.32f + (v - .5f) * .16f, .37f + .08f * u, .60f + .14f * v, {206, 220, 178}); }
-        rk::meshFence(w, {{-73.3f, -186.50f}, {-52.3f, -186.50f}}, .95f, 2.43f); }
+        rk::meshFence(w, {{-73.3f, -186.50f}, {-52.3f, -186.50f}}, .95f, 2.43f);
+        // the raised earth ends upright behind the hedge at the walk; below the hedge one looked under it
+        { auto& m = w.st; m.frame({0, 0, 0}); m.tint = {122, 108, 92}; m.box({-50.66f, -188.80f, 39.9f}, {-50.595f, -187.86f, lernerWallTop(-50.6f) - .055f}, M_SOIL, 16); m.tint = {}; } }
     const Height bed = [&](vec2 q) { return q.y > -208.2f ? 40.545f : 40.545f - (40.08f - w.groundZ(-46.2f, q.y)); };
     sitWall(w, {{-38.4f, -207.37f}, {-43.0f, -207.37f}}, .30f, [&](vec2 q) { return std::max(40.545f, w.groundZ(q.x, -207.0f) + .13f); }, [&](vec2 q) { return w.groundZ(q.x, -207.0f); });
     sitWall(w, {{-43.0f, -207.37f}, {-45.67f, -207.37f}, {-45.67f, -256.f}}, .48f, bed, g, {3.05f, 4.93f, 11.5f, 18.1f, 24.7f, 31.3f, 37.9f, 44.5f});
