@@ -20,12 +20,13 @@ export class Mouth {
 
 // Between two pieces lie 60 ms, but they come by the pictures of the page and the ways of the net. So one waits before the first (`slack`, more when they come late, less again when they do not) and has something in hand.
 export class Ear {
-  constructor() { this.q = []; this.have = 0; this.at = 0; this.plays = false; this.over = true; this.waited = 0; this.slack = 60 * MS; this.least = Infinity; this.looked = 0; this.calm = 0; this.level = 0; this.tail = 0; this.dry = 0; this.cut = 0; this.was = 0; }
+  constructor() { this.q = []; this.have = 0; this.at = 0; this.plays = false; this.over = true; this.waited = 0; this.slack = 60 * MS; this.most = 140 * MS; this.least = Infinity; this.looked = 0; this.calm = 0; this.level = 0; this.tail = 0; this.dry = 0; this.cut = 0; this.was = 0; }
+  slow(is) { this.most = (is ? 290 : 140) * MS; this.slack = is ? Math.max(this.slack, 200 * MS) : Math.min(this.slack, this.most); }      // a page with few pictures a second gets the pieces in lots: there it may wait up to 350 ms, elsewhere 200
   get delay() { return (this.slack + PIECE) / MS; }      // ms from the arrival to the ear
   push({ pcm, gap = 0, first, last }) {
     const x = pcm; for (let i = 0; i < x.length; i++) x[i] = clean(x[i]);
     if (first && !this.plays) this.over = false; if (gap && !first && this.have) { const end = this.q.at(-1); for (let i = 0; i < SOFT && i < end.length; i++) end[end.length - 1 - i] *= i / SOFT; const no = new Float32Array(Math.min(3, gap) * PIECE); this.q.push(no); this.have += no.length; for (let i = 0; i < SOFT && i < x.length; i++) x[i] *= i / SOFT; }      // something got lost: a short silence in its place, and the rest stays in time
-    if (x.length) { this.q.push(x); this.have += x.length; } this.over = !!last; const MOST = 400 * MS;
+    if (x.length) { this.q.push(x); this.have += x.length; } this.over = !!last; const MOST = Math.max(400 * MS, this.slack + 4 * PIECE);
     if (this.have > MOST) { while (this.q.length > 1 && this.have > this.slack + 2 * PIECE) { this.have -= this.q[0].length - this.at; this.q.shift(); this.at = 0; } const h = this.q[0]; for (let i = 0; i < SOFT && this.at + i < h.length; i++) h[this.at + i] *= i / SOFT; if (this.plays) this.tail = this.was; this.cut++; }      // the page stood still and all came at once: what is long past is left out
   }
   read(n) { n += this.at; for (const p of this.q) { if (n < p.length) return p[n]; n -= p.length; } return 0; }
@@ -37,7 +38,7 @@ export class Ear {
     const k = Math.min(n, this.have), ending = this.over && this.have <= SOFT + n; let v = 0;
     for (let i = 0; i < k; i++) { this.level = Math.min(1, this.level + 1 / SOFT); v = this.read(i) * this.level; if (ending) v *= Math.max(0, Math.min(1, (this.have - i) / SOFT)); out[i] = v; } this.was = v; this.skip(k); if (this.tail) this.release(out);
     if (k < n || !this.have && this.over) {      // the end, or nothing has come in time
-      const end = this.over; this.plays = false; this.waited = 0; this.tail = end ? 0 : v; out.fill(0, k); if (k < n) this.release(out, k); if (!end) { this.dry++; this.calm = 0; this.slack = Math.min(140 * MS, this.slack + 30 * MS); } else this.over = true; return !end;
+      const end = this.over; this.plays = false; this.waited = 0; this.tail = end ? 0 : v; out.fill(0, k); if (k < n) this.release(out, k); if (!end) { this.dry++; this.calm = 0; this.slack = Math.min(this.most, this.slack + 30 * MS); } else this.over = true; return !end;
     }
     this.least = Math.min(this.least, this.have); if ((this.looked += n) > FS) {      // once a second: how much was in hand at the least? More than was needed is waited for in vain
       const spare = this.least; this.looked = 0; this.least = Infinity; if (++this.calm > 6 && spare > 30 * MS) { this.slack = Math.max(20 * MS, this.slack - 10 * MS); this.calm = 3; } if (spare > this.slack + 10 * MS && this.have > 25 * MS) this.shorten(out); }
@@ -56,7 +57,7 @@ if (globalThis.registerProcessor) {
     process([[x]]) { if (x) this.m.take(x); if (++this.k % 24 === 0 && this.m.want) this.port.postMessage({ loud: this.m.loud, sends: this.m.on }); return true; }      // some fifteen times a second how loud it is
   });
   registerProcessor('voice-ear', class extends AudioWorkletProcessor {
-    constructor() { super(); this.e = new Ear(); this.k = 0; this.sum = 0; this.was = false; this.port.onmessage = e => { if (e.data.close) this.done = true; else this.e.push(e.data); }; }
+    constructor() { super(); this.e = new Ear(); this.k = 0; this.sum = 0; this.was = false; this.port.onmessage = e => { if (e.data.close) this.done = true; else if ('slow' in e.data) this.e.slow(e.data.slow); else this.e.push(e.data); }; }
     process(_, [[y]]) {
       if (this.done) return false; const on = this.e.pull(y); for (let i = 0; i < y.length; i++) this.sum += y[i] * y[i]; if (++this.k < 16 && on === this.was) return true;      // 43 ms
       if (on || this.was) this.port.postMessage({ loud: Math.sqrt(this.sum / this.k / y.length), on, delay: this.e.delay, dry: this.e.dry, cut: this.e.cut }); this.was = on; this.k = 0; this.sum = 0; return true;

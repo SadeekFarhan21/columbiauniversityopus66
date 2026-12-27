@@ -32,7 +32,7 @@ export async function createVoice({ net, engine, onSpeaks, onMine, onError, mute
   function speaker(id) {
     const ear = new AudioWorkletNode(ctx, 'voice-ear', { numberOfInputs: 0, outputChannelCount: [1] }), wall = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 18000, Q: .5 }), gain = new GainNode(ctx, { gain: 0 }), side = new PannerNode(ctx, { panningModel: 'HRTF', rolloffFactor: 0, distanceModel: 'linear', positionZ: -1 }), send = new GainNode(ctx, { gain: 0 });
     ear.connect(wall).connect(gain).connect(side).connect(out); wall.connect(send).connect(echo); const s = { id, ear, wall, gain, side, send, decoder: null, next: -1, metas: [], time: 0, at: performance.now(), loud: 0, on: false, placed: false };
-    ear.port.onmessage = ({ data }) => { s.loud = loudness(data.loud); s.stats = data; if (data.on !== s.on) { s.on = data.on; onSpeaks(id, s.on); } if (!s.on) engine._on_voice?.(id, 0); }; others.set(id, s); place(s); return s;
+    ear.port.onmessage = ({ data }) => { s.loud = loudness(data.loud); s.stats = data; if (data.on !== s.on) { s.on = data.on; onSpeaks(id, s.on); } if (!s.on) engine._on_voice?.(id, 0); }; if (slow) ear.port.postMessage({ slow }); others.set(id, s); place(s); return s;
   }
   function drop(s) { s.ear.port.postMessage({ close: true }); s.ear.port.onmessage = null; for (const n of [s.ear, s.wall, s.gain, s.side, s.send]) n.disconnect(); try { s.decoder?.close(); } catch { /* it is closed */ } others.delete(s.id); if (s.on) onSpeaks(s.id, false); engine._on_voice?.(s.id, 0); }
   function decoder(s) {
@@ -52,7 +52,9 @@ export async function createVoice({ net, engine, onSpeaks, onMine, onError, mute
     if (w < 0 || !Number.isFinite(d)) { s.gain.gain.setTargetAtTime(0, ctx.currentTime, .05); return false; } const t = ctx.currentTime, k = 1 / Math.max(.3, d), [less, hz] = behind(w), g = level(d), soon = s.placed ? .05 : .001; s.placed = true;
     s.side.positionX.setTargetAtTime(x * k, t, soon); s.side.positionY.setTargetAtTime(y * k, t, soon); s.side.positionZ.setTargetAtTime(-z * k - .02, t, soon); s.gain.gain.setTargetAtTime(g * less, t, soon); s.wall.frequency.setTargetAtTime(hz, t, soon); s.send.gain.setTargetAtTime(Math.sqrt(g) * less, t, soon); return true;      // farther off the room is more of what one hears
   }
-  const beat = setInterval(() => { const t = performance.now(); for (const s of others.values()) if (s.on || t - s.at < 500) place(s); else if (t - s.at > KEPT) drop(s); if (mouth?.sends) engine._on_voice?.(0, mouth.loud); }, 50);
+  // Is the page slow? This runs between two pictures like everything else here, so it comes as seldom as they do
+  let slow = false, last = 0, gap = 50;
+  const beat = setInterval(() => { const t = performance.now(); if (last && !document.hidden) gap += (Math.min(1000, t - last) - gap) * .08; last = t; if (gap > (slow ? 66 : 80) !== slow) { slow = !slow; for (const s of others.values()) s.ear.port.postMessage({ slow }); } for (const s of others.values()) if (s.on || t - s.at < 500) place(s); else if (t - s.at > KEPT) drop(s); if (mouth?.sends) engine._on_voice?.(0, mouth.loud); }, 50);
 
   // ---- my own
   const reach = new Set(); let mouth = null, number = 0, wants = false;
@@ -79,6 +81,6 @@ export async function createVoice({ net, engine, onSpeaks, onMine, onError, mute
   function speak(on) { if (on === wants && mouth) return; wants = !!on && !!mouth; if (!mouth) return; const me = mouth, track = me.stream.getAudioTracks()[0]; if (wants) track.enabled = true; else setTimeout(() => { if (!wants || mouth !== me) track.enabled = false; }, 90); /* cut off at once it would click */ me.node.port.postMessage({ want: wants }); if (!wants) { mouth.sends = false; onMine(false, 0); } }      // the last piece still comes and goes out, fading
 
   let closed = false; net.heard = heard;
-  return { microphone, quiet, speak, anybody, ctx, out: hand, others, get mouth() { return mouth; }, get reach() { return reach; }, mute(on) { mute = on; if (on) for (const s of [...others.values()]) drop(s); }, forget(id) { if (others.has(id)) drop(others.get(id)); },
+  return { microphone, quiet, speak, anybody, ctx, out: hand, others, get mouth() { return mouth; }, get reach() { return reach; }, get slow() { return slow; }, mute(on) { mute = on; if (on) for (const s of [...others.values()]) drop(s); }, forget(id) { if (others.has(id)) drop(others.get(id)); },
     close() { if (closed) return; quiet(); closed = true; net.heard = null; clearInterval(beat); for (const s of [...others.values()]) drop(s); ctx.close(); } };
 }
