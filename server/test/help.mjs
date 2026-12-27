@@ -37,6 +37,7 @@ export class Server {
     }
     get url() { return "http://127.0.0.1:" + this.port; }
     stop(signal = "SIGKILL") { return new Promise(r => { if (this.child.exitCode !== null || this.child.signalCode) return r(); this.child.once("exit", r); process.kill(-this.child.pid, signal); }); }
+    freeze() { process.kill(-this.child.pid, "SIGSTOP"); } thaw() { process.kill(-this.child.pid, "SIGCONT"); }      // it neither answers nor closes: as when the line has died
     clean() { rmSync(this.dir, { recursive: true, force: true }); }
 
     async ask(method, path, { token, body, headers } = {}) {

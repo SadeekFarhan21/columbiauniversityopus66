@@ -79,7 +79,8 @@ export function createNet() {
   net.findable = store.get('find') !== 'no'; net.setFindable = on => { net.findable = on; store.set('find', on ? null : 'no'); if (net.use && ws?.readyState === 1) ws.send(JSON.stringify({ t: 'find', on })); tell('people'); };
   // ---- chat (chat.js). talks: this server passes lines on; chat: and the player wants them. A line goes out only while the line stands: false when it did not
   net.talks = false; net.chat = store.get('chat') !== 'no'; net.setChat = on => { net.chat = on; store.set('chat', on ? null : 'no'); if (net.talks && ws?.readyState === 1) ws.send(JSON.stringify({ t: 'chat', on })); tell('people'); };
-  net.say = (text, to) => { if (ws?.readyState !== 1 || net.state !== 'on') return false; ws.send(JSON.stringify(to ? { t: 'dm', to, text } : { t: 'say', text })); return true; };
+  net.say = (text, to, n, again) => { if (ws?.readyState !== 1 || net.state !== 'on') return false; ws.send(JSON.stringify({ ...to ? { t: 'dm', to } : { t: 'say' }, text, n, ...again ? { again } : {} })); return true; };      // that it has left is not yet that it has arrived: chat.js waits for the answer
+  net.poke = () => poke();
   net.report = what => api('POST', 'report', what);
   net.where = p => { if (!engine?._web_where || ![p.x, p.y, p.z].every(Number.isFinite)) return ''; return engine.UTF8ToString(engine._web_where(p.x, p.y, p.z)); };      // "Butler 301", "Low steps"
   net.attach = (eng, decodeFace) => {      // from here on the world shows who is here; may be called before or after the connection stands
