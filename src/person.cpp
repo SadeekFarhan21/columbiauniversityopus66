@@ -146,7 +146,7 @@ static vec3 floorTilt(vec3 p, float yaw) {
     const vec3 F{std::cos(yaw), std::sin(yaw), 0}, L{-F.y, F.x, 0}; float z[4]; const vec3 q[4] = {p + F * .09f, p - F * .09f, p + L * .05f, p - L * .05f}; for (int k = 0; k < 4; k++) { z[k] = floorOf({q[k].x, q[k].y, p.z}, .3f, .3f); if (z[k] < -1e8f) return {0, 0, 1}; }
     const float a = (z[0] - z[1]) / .18f, b = (z[2] - z[3]) / .10f; if (std::fabs(a) > .4f || std::fabs(b) > .4f) return {0, 0, 1}; return normalize(vec3{0, 0, 1} - F * a - L * b);
 }
-static const int THIGH[2] = {30, 34}, ARM[2] = {7, 20}, HAND[2] = {11, 23};
+static const int THIGH[2] = {30, 34}, ARM[2] = {7, 19}, HAND[2] = {11, 23};
 static float dutyAt(float v) { static const float V[8] = {.5f, 1.3f, 2, 2.6f, 3.2f, 4.2f, 6, 8}, D[8] = {.68f, .62f, .58f, .40f, .35f, .30f, .24f, .21f}; int k = 0; while (k < 6 && v > V[k + 1]) k++; return mixf(D[k], D[k + 1], clampf((v - V[k]) / (V[k + 1] - V[k]), 0, 1)); }      // share of the stride for which a foot is down, the same as in tools/person/motion.py
 // sitting down and up (sit.cpp): the clip of those who sit on benches, more or less of it; its origin lies on the seat
 void Figure::seated(const Walker& w, float dt) {
