@@ -10,7 +10,7 @@ void main() {
         vec4 S = uGl[2 * k + 1]; vec3 e = S.rgb * F * (x * mix(1., smoothstep(0., .3, l.z), S.w)); float s = dot(e, vec3(.3, .6, .1)); sum += e; all += s; if (s > best) best = s, to = vec4(L, G.w); }
     if (all <= 1e-5) return; float open = 1.; if (best > .1 * all) {      // a short way through the picture towards the strongest
         float len = length(to.xyz); vec4 p = uVP * vec4(P + N * (.004 * linZ(d) + .012), 1.), w = uVP * vec4(to.xyz / len, 0.); len = max(0., len - to.w * 1.6 - .05); if (p.w + w.w * len < .3) len = (.3 - p.w) / w.w; float rnd = ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)), was = 0.;
-        for (int i = 0; i < 12; i++) { float u = (float(i) + rnd) / 12., t = len * u * u; vec4 q = p + w * t; vec3 s = q.xyz / q.w * .5 + .5; if (any(lessThan(s.xy, vec2(0))) || any(greaterThan(s.xy, vec2(1)))) break; float dz = linZ(s.z) - linZ(textureLod(uDepth, s.xy, 0.).r); if (dz > .01 && dz < max(.25, (t - was) * 1.4)) { open = .1; break; } was = t; } }
+        for (int i = 0; i < 12; i++) { float u = (float(i) + rnd) / 12., t = len * u * u; vec4 q = p + w * t; vec3 s = q.xyz / q.w * .5 + .5; if (any(lessThan(s.xy, vec2(0))) || any(greaterThan(s.xy, vec2(1)))) break; float dz = linZ(s.z) - linZ(textureLod(uDepth, s.xy, 0.).r); if (dz > .01 && dz < max(.50, (t - was) * 1.4)) { open = .1; break; } was = t; } }
     sum /= 1. + dot(sum, vec3(.3, .6, .1)) / uTop;      // round lamps are drawn darker than they are (inside.frag, held): their images must not outshine them
-    o = vec4(sum * fade * open * mix(1., textureLod(uShade, vUV, 0.).r, .6), 0.);
+    o = vec4(sum * fade * open * mix(.5, .8, smoothstep(.15, .35, P.z - uLo.z)) /* floors less: most of what they show hangs outside the picture and nobody can tell where it comes from */ * mix(1., textureLod(uShade, vUV, 0.).r, .6), 0.);
 }
