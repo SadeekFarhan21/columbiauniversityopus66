@@ -4,7 +4,7 @@
 namespace ring {
 namespace {
 struct Wheel { std::string name; int key, button; bool stays = false; std::vector<Row> rows; std::vector<int> kind; int held = -1, last = -1; };
-struct State { std::vector<Wheel> all; int on = -1, at = -1, took = -1; Pick pick; vec2 dir{0, 0}; float since = 0, seen = 0; bool shut = false, down = false, byHand = false, still = false, stay = false /* without a key that is held */, again = false /* its key was let go since */, enter = false; int digit = 0; float grow[12] = {}, big = 1, unit = 1 /* what sizes go by, in heights of the picture */; };
+struct State { std::vector<Wheel> all; int on = -1, at = -1, took = -1; Pick pick; vec2 dir{0, 0}; float since = 0, seen = 0; bool shut = false, down = false, byHand = false, still = false, stay = false /* without a key that is held */, again = false /* its key was let go since */, enter = false; int digit = 0, polls = 0 /* pictures since it was opened: where one takes longer than a tap, the key is found up in the first of them */; float grow[12] = {}, big = 1, unit = 1 /* what sizes go by, in heights of the picture */; };
 State& S() { static State s; return s; }
 constexpr float TAP = .20f, REACH = 90, DEAD = 24;      // seconds; units of the mouse
 constexpr vec4 GLASS{.05f, .07f, .10f, .74f}, BLUE{.725f, .851f, .922f, .96f}, WHITE{1, 1, 1, 1}, INK{.04f, .09f, .15f, 1};
@@ -18,9 +18,9 @@ void field(std::vector<float>& v, vec2 m, float r0, float r1, float t0, float t1
     for (int k = 0; k < n; k++) { quad(v, in(r0 + .5f, k, .5f), in(r0 + .5f, k + 1, .5f), in(r1 - .5f, k + 1, .5f), in(r1 - .5f, k, .5f), c, c); quad(v, in(r1 - .5f, k, .5f), in(r1 - .5f, k + 1, .5f), in(r1 + .5f, k + 1, -.5f), in(r1 + .5f, k, -.5f), c, z); quad(v, in(r0 + .5f, k, .5f), in(r0 + .5f, k + 1, .5f), in(r0 - .5f, k + 1, -.5f), in(r0 - .5f, k, -.5f), c, z); }
     for (int e = 0; e < 2; e++) quad(v, in(r0 + .5f, e ? n : 0, .5f), in(r1 - .5f, e ? n : 0, .5f), in(r1 + .5f, e ? n : 0, -.5f), in(r0 - .5f, e ? n : 0, -.5f), c, z);
 }
-void open(State& s, int k) { s.on = k; s.at = -1; s.dir = {0, 0}; s.since = 0; s.digit = 0; s.byHand = s.stay = s.again = false; s.enter = true; }
+void open(State& s, int k) { s.on = k; s.at = -1; s.dir = {0, 0}; s.since = 0; s.polls = 0; s.digit = 0; s.byHand = s.stay = s.again = false; s.enter = true; }
 void point(State& s) { const Wheel& w = s.all[s.on]; const int n = int(w.rows.size()); if (!n || length(s.dir) < DEAD) { if (!s.byHand) s.at = -1; return; } s.byHand = false; float t = std::atan2(s.dir.x, -s.dir.y); if (t < 0) t += 2 * PI; s.at = int(t / (2 * PI) * n + .5f) % n; }
-void close(State& s, bool take) { if (s.on < 0) return; Wheel& w = s.all[s.on]; if (take && s.stay && s.at >= 0 && w.rows[s.at].no && !w.rows[s.at].no().empty()) return; /* it says why not, and stays */ if (take) { if (s.since < TAP && s.at < 0 && !w.stays) { s.took = s.on; s.pick = {-1, w.last >= 0 ? w.kind[w.last] : 0}; } else if (s.at >= 0 && (!w.rows[s.at].no || w.rows[s.at].no().empty())) { s.took = s.on; s.pick = {s.at, w.kind[s.at]}; w.last = s.at; } } s.shut = true; s.stay = false; }
+void close(State& s, bool take) { if (s.on < 0) return; Wheel& w = s.all[s.on]; if (take && s.stay && s.at >= 0 && w.rows[s.at].no && !w.rows[s.at].no().empty()) return; /* it says why not, and stays */ if (take) { if ((s.since < TAP || s.polls < 2) && s.at < 0 && !w.stays) { s.took = s.on; s.pick = {-1, w.last >= 0 ? w.kind[w.last] : 0}; } else if (s.at >= 0 && (!w.rows[s.at].no || w.rows[s.at].no().empty())) { s.took = s.on; s.pick = {s.at, w.kind[s.at]}; w.last = s.at; } } s.shut = true; s.stay = false; }
 }
 void Pen::tri(vec2 a, vec2 b, vec2 c) { const auto q = [&](vec2 p) { return vec2{at.x + p.x * size, at.y + p.y * size}; }; ring::tri(v, q(a), q(b), q(c), col, col, col); }
 void Pen::disc(vec2 m, float r) { const vec2 c{at.x + m.x * size, at.y + m.y * size}; const float R = r * size; vec4 z = col; z.w = 0; const int n = R < 6 ? 16 : 32; for (int k = 0; k < n; k++) { const float a = 2 * PI * k / n, b = 2 * PI * (k + 1) / n; ring::tri(v, c, on(c, R - .5f, a), on(c, R - .5f, b), col, col, col); quad(v, on(c, R - .5f, a), on(c, R - .5f, b), on(c, R + .5f, b), on(c, R + .5f, a), col, z); } }
@@ -44,12 +44,12 @@ void poll(GLFWwindow* win, float dt, bool free) {
     const auto want = [&](const Wheel& w) { return K(w.key) || (pad && w.button >= 0 && g.buttons[w.button]); };
     if (s.shut) { bool any = K(GLFW_KEY_ESCAPE) || K(GLFW_KEY_ENTER); for (auto& w : s.all) any |= want(w); s.on = -1; if (!any) s.shut = false; return; }
     if (s.on < 0) { if (free) for (int k = 0; k < int(s.all.size()); k++) if (!s.all[k].rows.empty() && want(s.all[k])) { open(s, k); break; } return; }
-    if (!free || K(GLFW_KEY_ESCAPE)) { close(s, false); return; } s.since += dt; const int n = int(s.all[s.on].rows.size());
+    if (!free || K(GLFW_KEY_ESCAPE)) { close(s, false); return; } s.since += dt; s.polls++; const int n = int(s.all[s.on].rows.size());
     if (pad) { const float x = g.axes[GLFW_GAMEPAD_AXIS_RIGHT_X], y = g.axes[GLFW_GAMEPAD_AXIS_RIGHT_Y]; if (x * x + y * y > .3f) { s.dir = {x * REACH, y * REACH}; point(s); } }
     int d = 0; for (int k = 0; k < 9; k++) if (K(GLFW_KEY_1 + k)) d = k + 1; if (K(GLFW_KEY_LEFT)) d = -1; if (K(GLFW_KEY_RIGHT)) d = -2; if (d != s.digit) { s.digit = d; if (d > 0 && d <= n) { s.at = d - 1; s.byHand = true; s.dir = {0, 0}; if (s.stay) { close(s, true); return; } } if (d < 0) { s.at = s.at < 0 ? 0 : (s.at + (d == -2 ? 1 : n - 1)) % n; s.byHand = true; s.dir = {0, 0}; } }
     const bool enter = K(GLFW_KEY_ENTER), now = enter && !s.enter; s.enter = enter; if (now && s.at >= 0) { close(s, true); return; }
     if (s.stay) { if (!want(s.all[s.on])) s.again = true; else if (s.again) close(s, false); return; }
-    if (!want(s.all[s.on])) { if (s.since < TAP && s.at < 0 && s.all[s.on].stays) s.stay = s.again = true; else close(s, true); }
+    if (!want(s.all[s.on])) { if ((s.since < TAP || s.polls < 2) && s.at < 0 && s.all[s.on].stays) s.stay = s.again = true; else close(s, true); }
 }
 bool move(float dx, float dy) { auto& s = S(); if (s.on < 0) return false; s.dir = {s.dir.x + dx, s.dir.y + dy}; if (const float l = length(s.dir); l > REACH) s.dir = {s.dir.x * REACH / l, s.dir.y * REACH / l}; point(s); return true; }
 bool wheel(float c) { auto& s = S(); if (s.on < 0) return false; auto& w = s.all[s.on]; if (s.at >= 0 && w.rows[s.at].kinds.size() > 1 && c) { const int n = int(w.rows[s.at].kinds.size()); w.kind[s.at] = (w.kind[s.at] + (c < 0 ? 1 : n - 1)) % n; } return true; }
