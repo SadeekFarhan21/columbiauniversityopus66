@@ -7,8 +7,8 @@ void Renderer::loadAutos() {
     mk(texCarN, GL_RG16F, N, N, GL_RG, GL_HALF_FLOAT, r.data(), GL_CLAMP_TO_EDGE, 3 - less); mk(texCarT, GL_RGBA8, N * 2, N, GL_RGBA, GL_UNSIGNED_BYTE, r.data() + a, GL_REPEAT, 5 - less);      // the panels lie 12 dots apart: coarser pictures would mix them
     pCarGlass[3] = build("gbuffer.vert", "carglass.frag", "#define INST\n#define CARPANE\n#define KIND 3\n");
 }
-// the surface shader has no leaves and no rooms on a car: their two units are free for its maps
-void Renderer::autoMaps(Prog& p) { bind(2, GL_TEXTURE_2D, texCarN, p, "uCarN"); bind(10, GL_TEXTURE_2D, texCarT, p, "uCarT"); }
+// Units 13 and 14 belong to the borders of the still world, which no placed thing has. (With those of the leaves and the rooms, 2 and 10, browsers drew no car at all at High: the program for vehicles knows rooms too, and two kinds of texture may not share a unit)
+void Renderer::autoMaps(Prog& p) { bind(13, GL_TEXTURE_2D, texCarN, p, "uCarN"); bind(14, GL_TEXTURE_2D, texCarT, p, "uCarT"); }
 void Renderer::carGlass() {
     static const bool off = getenv("NOCARGLASS"); if (off || !pCarGlass[3].id) return; panes.draws.clear(); for (auto& d : seenList.draws) if (world->protos[size_t(d.proto)].clear && d.lod < 2) panes.draws.push_back(d); if (panes.draws.empty()) return; panes.buf = seenList.buf;
     glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND);
