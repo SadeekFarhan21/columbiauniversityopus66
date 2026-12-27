@@ -48,6 +48,7 @@ struct Kit : MeshBuilder {
     int entrance(vec2 at, float yaw, float w, float z0, float z1, int leaves = 2, float leafH = 2.2f, float in = .2f, int to = -2 /* the room here */, float leafW = 0 /* breadth of all leaves together, without the frame they hang in; 0: the whole opening */, float glass = .25f /* share of the light that comes in while it is shut: 0 for boards, .6 for a door all of glass */);      // a door of the building as b_NAME.cpp has it: at on the outer face; its leaves (what fits the opening up to leafH) swing by themselves, hung `in` behind the face
     int window(vec2 at, float yaw, float w, float z0, float z1, const Frame& f = {}, bool arch = false, float glass = .72f);      // at on the outer face of the wall; z1: top, of an arch its crown
     int opening(vec2 at, float yaw, float w, float z0, float z1, int a, int b, bool arch = false, const Look& reveal = look::WHITE);      // between two rooms, at in the middle of the wall
+    void hinged(const DoorLook& d, float in = -.025f);      // right after opening(): two leaves hang in it, `in` along its +Y, and are opened with a hand as those to the street; they swing to the side of its first room. For a = the room here
     void door(vec2 at, float yaw, float w, float z0, float h, const DoorLook& d = {});      // a door that stays shut: at on the face of the wall, yaw: where one stands who looks at it (0: south of it)
     void niche(vec2 at, float yaw, float w, float z0, float z1, float deep, const Look& l, bool arch = true);
     // ---- the shell of a room
