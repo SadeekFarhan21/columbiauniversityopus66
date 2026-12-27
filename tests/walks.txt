@@ -158,7 +158,8 @@ ec_stair             228 -20.85 0 16 0 30.2
 ec_lane              222 -25.8 0 46 0 59.6
 ec_lookout           210.5 -25.0 -48 8 0 6.9
 ec_ramp              228 45.4 0 16 0 30.3      # the west door of the Heyman Center opens; into its hall
-ec_court             253 -12.5 90 38 0 48.4
+ec_court             259.5 -12.5 90 38 0 58.6      # and in by the west door of the Heyman Center
+# East Campus: up the steps into the passage; down the long stair, under the block; the lane to the gate at Morningside Drive; into the round lookout; the ramp of the Heyman Center. The steps end at the doors where the photograph of 2025 has them; the court is crossed east of the planters
 # Revson Plaza: the two pavements of Amsterdam Avenue under it, steps into the lane of Casa Italiana, over the raised lawn, up to the doors of the International Affairs Building
 covered_walk         146.2 -76 90 20 1 103.5
 west_walk_piers      119.6 -76 90 20 1 103.5
@@ -245,6 +246,7 @@ route mudd_down  49.6 163.5 46.30  61.6 202.2 33.5  90:13 33:4.6 0:10.55 270:3.2
 route mudd_up  61.6 202 33.5  56.4 174.6 48.17  270:7.2 0:.7 270:5.6 0:1.0 270:13.5 180:1.8 270:1.15 180:4.7 90:2.25 0:4.7 270:2.25 180:4.7 90:2.25 0:4.7 270:2.25 180:4.7 90:2.25 0:4.7 270:2.25 180:5.0
 route mudd_plaza  35.9 184.8 46.3  42 189.6 46.335  0:6.1 90:4.8
 route mudd_terrace  49.5 197 46.3  49.8 193.9 46.335  270:3.1
+route mudd_bay  64.0 179.0 46.335  95.0 185.7 50.01  270:3.2 180:2.6 270:1.3 180:4.7 90:2.25 0:4.7 270:.9 0:3.4 90:9.9 0:30.4
 # Pupin: over the plaza, through the porch and the lobby, down to the fourth floor and in at the back of hall 301, down its aisle; and from the lobby up the stair to the great dome (src/in_pupin.cpp)
 route pupin_hall  -61.9 172.5 46.9  -81.6 184 40.0  90:5 180:.96 90:13.95 180:5.8 270:2.5 0:1.28 270:4.7 180:2.57 90:4.7 0:1.29 90:2.55 180:7.2 90:6.25 180:5.7 270:13.7
 route pupin_dome  -68.68 191.4 46.92  -64.6 189 83.0  270:2.4 180:1.29 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 0:2.8
@@ -398,7 +400,7 @@ route wien_up  237.2 -60.9 44.3  235.9 -70.2 47.35  0:4.65 90:4.3 180:6.6 180:0.
 route wien_down  235.9 -70.2 47.35  237.2 -60.9 44.3  90:6 180:1.15 90:7.6 0:7.1 270:4.3 180:4.65
 
 # East Campus: in from the plaza, round the desk to the landing, up the stair to the lounge; out again by the court
-route east_campus_in  247.0 -18.85 49.55  264.0 -17.68 53.05  0:2.6 90:3.35 0:17.25 270:3.5 0:4.1 90:1.32 180:6.95
+route east_campus_in  239.9 -18.30 49.55  264.0 -17.68 53.05  0:9.7 90:2.80 0:17.25 270:3.5 0:4.1 90:1.32 180:6.95
 route east_campus_court  262.8 -15.5 49.55  258.1 -11.5 49.55  180:4.7 90:4.0
 
 # Heyman Center: in from the court, up the stair, first right into the Common Room; in by the west door
@@ -447,7 +449,7 @@ route butler_209  -8.3 -219.9 41.18  -29.35 -252 41.18  180:21.05 270:32.1
 # into Faculty House by the north door, up the stair to the ballroom and on to the dining rooms under the roof, and down again (src/in_facultyhouse.cpp)
 route faculty_in  268.55 -26.5 42.55  273.0 -32.5 55.70  270:3.3 180:2.6 270:2.1 180:4.45 270:6.7 180:1.9 90:6.6 0:1.9 270:8.0 180:1.9 90:7.6 0:1.9 270:6.7 180:1.9 90:6.6 0:13.4
 route faculty_ball  261.4 -31.9 51.65  265.5 -39.3 51.65  0:4.1 270:7.4
-route faculty_drive  268.4 -34.0 42.50  283.2 -40.425 42.45  270:6.4 0:14.8
+route faculty_drive  268.4 -34.0 42.50  280.9 -40.425 42.50  270:6.4 0:12.5
 route faculty_garden  268.4 -34.0 42.50  274.2 -44.95 42.50  270:10.95 0:5.8
 route faculty_seminar  261.4 -31.9 46.40  275.5 -33.6 46.40  0:2.9 90:2.0 0:11.2 270:3.7
 # into Casa Italiana by the iron door, through the passage and up the stair to the Teatro and its stage end; on to the library and down again (src/in_casa.cpp)
@@ -512,13 +514,13 @@ route tc_chapel  -31.9 247.6 36.82  -35.7 257.4 36.07  90:5.3 180:3.8 90:4.5
 route tc_seats  -35.6 257.45 36.07  -42.3 259.5 36.82  163:7.0
 route tc_back  -35.7 257.4 36.07  -31.9 244.5 36.82  270:4.55 0:3.8 270:8.35
 # Gottesman Libraries, Russell Hall: in by the tower, under the painted vaults, up the stair to the service floor and the reading floor, and down (src/in_gottesman.cpp)
-route gt_in  26.15 229.0 34.0  26.15 242.2 34.9  90:13.2
+route gt_in  25.17 229.0 34.0  25.17 242.2 34.9  90:13.2
 route gt_up  28.4 242.2 34.9  33.6 244.6 42.0  180:3.6 90:5.0 180:2.1 270:5.0 0:2.1 90:6.0 180:2.1 270:6.0 0:5.6 90:2.4 0:5.2
 route gt_services  28.4 244.6 37.5  50.0 242.2 37.5  0:7.0 270:2.4 0:14.6
 route gt_reading  33.6 244.6 42.0  66.0 240.6 42.0  270:4.0 0:32.4
 route gt_down  28.4 242.2 42.0  28.4 242.2 34.9  180:5.7 90:6.0 0:2.1 270:6.0 180:2.1 90:5.0 0:2.1 270:5.0 0:3.6
 # Union Theological Seminary: in from Broadway, along corridor and cloister to the hall on Claremont Avenue, up into the James Chapel; round the piers up to the Burke Library and down (src/in_union.cpp)
-route un_in  -161.6 237.4 34.5  -179.0 238.4 35.8  180:6.2 90:1.0 180:11.2
+route un_in  -161.6 238.4 34.5  -179.0 238.4 35.8  180:17.4
 route un_cloister  -179.0 238.4 35.8  -213.8 249.0 35.6  90:4.8 180:32.2 90:5.8 180:2.6
 route un_chapel  -213.8 249.0 35.6  -216.0 279.6 40.4  90:17.4 180:2.2 90:13.2
 route un_hall  -213.8 249.0 35.6  -218.0 254.5 35.6  180:4.2 90:5.5
