@@ -227,3 +227,4 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
   - Cathedral, south side seen from (300, -490): rust runs down the wall from places where no metal is; the low house left of it is an even pinkish plaster.
   - Snow on a hedge close by, (25, -30): thin torn sheets stand off its corner.
 - Cars far off (side A): a faint weave of 2 x 2 dots on bonnets and flanks at 1600 x 1000 since the speckles went; hard patches of light at 38 m and more; faint teeth on the sedan's rear door in sun at 5 m; blocky edge of the band of sunlight on the road.
+- People in summer clothes, seen in a row before Low, 27 December (side A; after the rooms' landing, with `cast.bin`): shirts without sleeves end in torn black corners at the shoulder; legs have no knees and ankles to speak of (one tone from the picture of a forearm, helped in `person.frag`); two walkers side by side in the same outfit.
