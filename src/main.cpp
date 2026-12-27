@@ -456,7 +456,8 @@ EMSCRIPTEN_KEEPALIVE double web_heap() { return double(size_t(mallinfo().uordblk
 EMSCRIPTEN_KEEPALIVE void web_sound() { soundReady(); }      // the recordings have come
 EMSCRIPTEN_KEEPALIVE void web_light() { if (A) { if (A->want >= 0) choosePreset(*A, A->want); else giveMoment(*A, A->wantAt); } }      // the light that was asked for is here
 EMSCRIPTEN_KEEPALIVE void web_hours() { if (A) A->r.bounce.arrived(A->r); }      // so is some that the present hour can do with
-EMSCRIPTEN_KEEPALIVE void web_pose(float x, float y, float yawDeg) { if (A) teleport(*A, x, y, yawDeg); }
+EMSCRIPTEN_KEEPALIVE void web_pose(float x, float y, float yawDeg) { if (A) teleport(*A, x, y, yawDeg); }      // on the ground: in a room that comes afterwards one then stands up to the waist in its floor
+EMSCRIPTEN_KEEPALIVE void web_stand(float x, float y, float yawDeg, float z) { if (A) { teleport(*A, x, y, yawDeg); A->me.teleport(x, y, yawDeg, z); } }      // on the floor of a room that is there; both are for tests
 }
 #else
 int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLBF, 1 << 16); /* also into a file or a pipe line by line: a crash must not take the last ones with it */
