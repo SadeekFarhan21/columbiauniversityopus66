@@ -363,7 +363,7 @@ int Renderer::programs(int k) {
     const int n = int(sizeof all / sizeof *all); if (k >= 0 && k < n) all[k](); return n;
 }
 void Renderer::shadowMaps() {      // four, or those of sunmaps.cpp
-    shKey = -1; /* there is nothing in them */ shadowLayers = sw(SW_KEPT) ? 9 : 4; if (!shadowTex) glGenTextures(1, &shadowTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, shadowLayers, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);      /* 16 bits would do with half the memory, but their steps are 3.7 cm along the light: the shade beside the frames of windows broke up into dots, on telephones too */
+    shKey = -1; /* there is nothing in them */ shadowLayers = sw(SW_KEPT) ? twice ? 13 : 9 : 4; if (!shadowTex) glGenTextures(1, &shadowTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, shadowLayers, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);      /* 16 bits would do with half the memory, but their steps are 3.7 cm along the light: the shade beside the frames of windows broke up into dots, on telephones too */
     for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_REPEAT);
     for (int k = 0; k < shadowLayers; k++) { if (!shadowFbo[k]) glGenFramebuffers(1, &shadowFbo[k]); glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[k]); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0, k); GLenum none = GL_NONE; glDrawBuffers(1, &none); }
 }
@@ -518,7 +518,7 @@ std::vector<vec3> Renderer::viewFan(const Camera& cam, const mat4& m, float r, f
 }
 void Renderer::placeShadows(const Camera& cam) {      // where the maps lie in this frame and which parts of them are drawn
     if (keptWas != sw(SW_KEPT)) { if (keptWas >= 0 && shadowLayers < (sw(SW_KEPT) ? 9 : 4)) shadowMaps(); keptWas = sw(SW_KEPT); shKey = -1; for (auto& s : sm) s.ok = false; } if (keptWas) { placeKept(cam); return; }
-    for (int c = 0; c < KEPT; c++) { const float m = 6.f / shadowSize; F.held[c] = c < 4 ? vec4{m, m, 1 - m, 1 - m} : vec4{2, 2, -1, -1}; F.move[c] = {0, 0, 0, 0}; } F.cascade = {0, 0, 0, 0};
+    for (int c = 0; c < KEPT; c++) { const float m = 6.f / shadowSize; F.held[c] = c < 4 ? vec4{m, m, 1 - m, 1 - m} : vec4{2, 2, -1, -1}; F.move[c] = {0, 0, 0, 0}; } F.cascade = {0, 0, 0, 0}; F.turn = {0, 0, 0, 0};
     static const int test = getenv("SHADOWKEEP") ? atoi(getenv("SHADOWKEEP")) : 0;      // to compare: 1 stills keep the maps too, 2 and without the tiles, 3 the window draws everything as stills do
     const bool keep = test ? test < 3 : accum < 0; const vec3 now = sunDirOf(look); const float key = float(preset * 2 + showDay()) * 1000 + dayShown; const int N = shadowSize; static const float ends[5] = {0, 13, 44, 150, 620}; static const int grid[4] = {1, 2, 3, 4};
     if (!keep || key != shKey || length(now - shL) > 3.5e-4f) { shKey = key; shL = now; for (auto& s : sm) s.ok = false; }      // the sun may run 1/50 of a degree ahead of the maps
@@ -550,14 +550,14 @@ void Renderer::placeShadows(const Camera& cam) {      // where the maps lie in t
     }
 }
 void Renderer::shadows() {
-    const int N = shadowSize; if (keptDue && turning.copy >= 0) { glDisable(GL_SCISSOR_TEST); glBindFramebuffer(GL_READ_FRAMEBUFFER, shadowFbo[9]); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, shadowFbo[turning.copy]); glBlitFramebuffer(0, 0, N, N, 0, 0, N, N, GL_DEPTH_BUFFER_BIT, GL_NEAREST); turning.copy = -1; }
+    const int N = shadowSize; if (keptDue && turning.copy >= 0) { glDisable(GL_SCISSOR_TEST); glBindFramebuffer(GL_READ_FRAMEBUFFER, shadowFbo[13]); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, shadowFbo[turning.copy < KEPT ? turning.copy : turning.copy + 4]); glBlitFramebuffer(0, 0, N, N, 0, 0, N, N, GL_DEPTH_BUFFER_BIT, GL_NEAREST); turning.copy = -1; }
     if (!nCast) return; glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.5f, 2.f); glEnable(GL_SCISSOR_TEST);
     for (size_t k = 0; k < nCast; k++) {
-        auto& t = casts[k]; const mat4& M = t.turned ? turning.m : F.shadow[t.map]; const float* m = t.lamp < 0 ? M.m : t.part.m; const bool other = !k || casts[k - 1].layer != t.layer; if (other) glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[t.layer]); if (t.lamp < 0 && !t.moves) glViewport(t.vx, t.vy, N, N); else glViewport(t.x, t.y, t.w, t.h); if (!t.moves || other) { if (t.moves) glScissor(0, 0, N, N); else glScissor(t.x, t.y, t.w, t.h); glClear(GL_DEPTH_BUFFER_BIT); } /* a layer of what moves is emptied as a whole: then a chip with tiles need not read in what was there */ glScissor(t.x, t.y, t.w, t.h);
+        auto& t = casts[k]; const bool keeps = t.lamp < 0 && keptDue; const int base = keeps && t.map >= KEPT ? t.map - KEPT : t.map; const mat4& M = t.turned ? turning.m : F.shadow[!keeps || !t.moves ? t.map : t.people ? KEPT2 + t.map : KEPT2 + KEPT]; const float* m = t.lamp < 0 ? M.m : t.part.m; const bool other = !k || casts[k - 1].layer != t.layer; if (other) glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[t.layer]); if (t.lamp < 0 && !t.moves) glViewport(t.vx, t.vy, N, N); else glViewport(t.x, t.y, t.w, t.h); if (!t.adds && (!t.moves || other)) { if (t.moves) glScissor(0, 0, N, N); else glScissor(t.x, t.y, t.w, t.h); glClear(GL_DEPTH_BUFFER_BIT); } /* a layer of what moves is emptied as a whole: then a chip with tiles need not read in what was there */ glScissor(t.x, t.y, t.w, t.h);
         if (!t.list.runs.n.empty()) { glUseProgram(pShS.id); glUniformMatrix4fv(pShS.u("uLVP"), 1, 0, m); glUniform1i(pShS.u("uTable"), Slabs::TABLE); glDisable(GL_CULL_FACE); glBindVertexArray(vaoSS && sw(SW_SLIM) ? vaoSS : vaoS); drawRuns(t.list.runs, squares.get()); }
         drawInst(t.list, pShI, [&](Prog& p) { glUniformMatrix4fv(p.u("uLVP"), 1, 0, m); if (&p == &pShI[2]) bind(0, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); });
-        if (t.squares) { vec4 q[6]; frustum(t.part, q); Distant::cast(*this, m, q, t.lamp < 0 && keptDue ? t.map - 3 : -1); } if (t.lamp < 0 && keptDue && !t.moves) inside::cast(*this, M, t.map, &t.part); if (t.ready && (!t.moves || !t.people)) continue; casting = t.moves ? &t : nullptr;      // what moves has a layer of its own (sunmaps.cpp)
-        castPeople(F.shadow[t.map], t.map); if (gQ.animals) birdsCast(*this, F.shadow[t.map], t.map), dogsCast(*this, F.shadow[t.map], t.map); casting = nullptr; if (t.lamp < 0 && !keptDue) inside::cast(*this, F.shadow[t.map], t.map);
+        if (t.squares) { vec4 q[6]; frustum(t.part, q); Distant::cast(*this, m, q, keeps ? base - 3 : -1); } if (t.lamp < 0 && keptDue && !t.moves && !t.adds) inside::cast(*this, M, base, &t.part); if (t.ready && (!t.moves || !t.people)) continue; casting = t.moves ? &t : nullptr;      // what moves has a layer of its own (sunmaps.cpp)
+        castPeople(M, base); if (gQ.animals) birdsCast(*this, M, base), dogsCast(*this, M, base); casting = nullptr; if (t.lamp < 0 && !keptDue) inside::cast(*this, F.shadow[t.map], t.map);
     }
     glDisable(GL_SCISSOR_TEST); glDisable(GL_POLYGON_OFFSET_FILL); glEnable(GL_CULL_FACE);
 }
