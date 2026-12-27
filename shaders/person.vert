@@ -24,6 +24,7 @@ void main() {
         P.x -= off * (1. - smoothstep(-.10, -.05, P.x));
     }
 #endif
+    if (aX.w > 5.5 && aX.w < 6.5 && P.z < 1.40 && (int(texelFetch(uBones, ivec2(265, row), 0).w + .5) >> 14 & 3) != 0) P.x += .014 * smoothstep(1.40, 1.25, P.z);      // the end of a scarf over a long coat, which moves a little otherwise than the pullover it was laid on
     if (aX.w > 5.5 && aX.w < 6.5) { float ahead = texelFetch(uBones, ivec2(272, row), 0).w; if (ahead != 0.) {      // cap or scarf over a head of face.cpp: skull and neck of those lie elsewhere than the body's own, round which both were made (hatsOf() in person.cpp)
         if (P.z > 1.625) P.x = .012 + (P.x + ahead - .012) * 1.05;
         else { vec2 c = vec2(texelFetch(uBones, ivec2(273, row), 0).w, 0.), d = P.xy - c; float base = texelFetch(uBones, ivec2(274, row), 0).w, r = max(length(d), .001), back = .5 - .5 * d.x / r; P = mix(P, vec3(vec2(-.018, 0.) + d / r * (r - mix(.002, .016, back)), P.z - .022 * back), smoothstep(base - .10, base - .055, P.z)); }      // the ring only, not the end that hangs down
