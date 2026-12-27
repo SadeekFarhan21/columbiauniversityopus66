@@ -2,6 +2,7 @@
 // horizon those columns draw around the eye is traced outwards, and a box whose top stays under that horizon in every direction it covers cannot be seen.
 #include "inside.h"
 #include "render.h"
+#include "switches.h"
 #include <cstring>
 float roofAt(vec2 q, int skip);
 static const float OX = -470, OY = -780; static const int GW = 960, GH = 1761, AZ = 720;
@@ -48,8 +49,8 @@ static const int S = 16, CW = (GW + S - 1) / S, CH = (GH + S - 1) / S; static fl
 void Occluder::raised(size_t k, float z) { if (high.empty()) return; const bool ground = k >= h.size(); const size_t wide = ground ? 3 : 1, w = size_t(GW) / wide; if (ground) k -= h.size(); const size_t i = k % w * wide, j = k / w * wide; top = std::max(top, z);      // columns of h, and behind them those of land, three metres wide
     for (size_t y : {j, j + wide - 1}) for (size_t x : {i, i + wide - 1}) if (x / S < size_t(CW) && y / S < size_t(CH)) { float& m = high[y / S * CW + x / S]; m = std::max(m, z); } }
 void Occluder::look(vec3 e) {
-    const float still = tierNow() < 2 ? .3f : 0.f;      // on small devices the horizon of a place a step away does: the columns are taken half a metre lower than they are, and this is the dearest thing a walking eye asks for
-    if (h.empty() || (on && std::fabs(e.x - eye.x) <= still && std::fabs(e.y - eye.y) <= still && std::fabs(e.z - eye.z) <= still * .3f)) return; turn++; eye = e; int i = int(e.x - OX), j = int(e.y - OY); on = !(i >= 0 && j >= 0 && i < GW && j < GH && h[size_t(j) * GW + i] > e.z);
+    const float still = tierNow() < 2 ? .3f : sw(SW_STEP) ? .15f : 0.f;      // the horizon of a place a step away does: the columns are taken a metre narrower all round and 40 cm lower than they are (build), and in a browser this is the dearest thing a walking eye asks for
+    if (h.empty() || (on && std::fabs(e.x - eye.x) <= still && std::fabs(e.y - eye.y) <= still && std::fabs(e.z - eye.z) <= still * .3f)) return; turn = ++turns; made = columns; eye = e; int i = int(e.x - OX), j = int(e.y - OY); on = !(i >= 0 && j >= 0 && i < GW && j < GH && h[size_t(j) * GW + i] > e.z);
     inside::Box own; const bool in = inside::within(e, &own); if (in) { on = true; own.lo = own.lo - vec3{3, 3, 0}; own.hi = own.hi + vec3{3, 3, 0}; }      // the walls round the eye have doors and windows
     // hz lies ring by ring, all directions side by side: whoever asks (hidden) looks along one ring
     static std::vector<vec2> way; static float at[RINGS]; if (way.empty()) { for (int k = 0; k < RINGS; k++) at[k] = ringAt(k); way.resize(AZ); for (int a = 0; a < AZ; a++) { const float t = (a + .5f) * 2 * PI / AZ; way[size_t(a)] = {std::cos(t), std::sin(t)}; } }

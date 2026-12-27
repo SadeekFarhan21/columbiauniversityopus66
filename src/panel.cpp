@@ -57,7 +57,7 @@ static std::string keepFile() {
 void load() {
     auto& s = S(); std::string all, l;
 #ifdef __EMSCRIPTEN__
-    char* q = (char*)EM_ASM_PTR({ let t = ''; try { t = localStorage.getItem('morningside') || ''; } catch (e) {} return stringToNewUTF8(t); }); if (q) { all = q; free(q); }
+    char* q = (char*)EM_ASM_PTR({ let t = ''; try { t = localStorage.getItem('morningside') || ''; const u = t.split('\n').filter(l => !l.startsWith('Graphics/Render scale=')).join('\n'); if (u !== t) localStorage.setItem('morningside', t = u); } catch (e) {} return stringToNewUTF8(t); }); if (q) { all = q; free(q); }
 #else
     if (std::ifstream f(keepFile()); f) all.assign(std::istreambuf_iterator<char>(f), {});
 #endif
