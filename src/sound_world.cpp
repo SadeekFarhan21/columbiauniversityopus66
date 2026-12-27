@@ -420,5 +420,9 @@ int soundListen(World& w, const std::string& script, const std::string& wav) {
 }
 void soundArk(Ark& a, World& w, const Bvh& walls) { if (a.out && S.ways.empty()) { S.walls = &walls; S.w = &w; S.collect(w); } a(S.ways, S.sites, S.trees, S.poles, S.doors, S.shafts); if (!a.out) { S.walls = &walls; S.w = &w; } }
 #ifdef __EMSCRIPTEN__
-void soundReady() { if (S.started) return; menu(); S.started = true; some(); if (mixer().bank.open()) { S.open = true; deviceOpen(); } }      // the recordings are there (web/loader.js brings them after the start)
+// The recordings are there (web/loader.js brings them after the start). Some milliseconds of what has to be done; true: once more, please. The loudspeaker itself is opened in one go
+bool soundReady() {
+    static int at = 0; Bank& b = mixer().bank; if (!at) { if (S.started) return false; menu(); S.started = true; some(); b.later = true; at = b.open() ? 1 : 3; return at == 1; }
+    if (at == 1) { if (!b.windsBit(12000)) at = 2; return true; } if (at == 2) { at = 3; S.open = true; deviceOpen(); } return false;
+}
 #endif

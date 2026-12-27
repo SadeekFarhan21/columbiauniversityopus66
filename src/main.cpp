@@ -411,7 +411,7 @@ static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropP
 #endif
     }, [](bool take) { const bool held = A->grabbed; if (held != take) lookRound(*A, take); return held; }}); }
 #ifdef __EMSCRIPTEN__
-void soundReady();      // sound_world.cpp
+bool soundReady();      // sound_world.cpp
 int askedLeft();      // render.cpp: programs that the driver has not finished
 extern "C" {
 // The page (web/loader.js) calls web_start once and then web_step until it says 1000. tier: 0 telephones, 1 ordinary computers, 2 strong ones. Below zero: what is missing.
@@ -458,7 +458,7 @@ EMSCRIPTEN_KEEPALIVE const char* web_panel() { static std::string s; s = panel::
 EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, float v) { if (*page) panel::press(page, name, v); else panel::save(); }
 EMSCRIPTEN_KEEPALIVE int web_lacks() { return A && A->r.lacks; }      // something that shows from here is still on its way, for tests
 EMSCRIPTEN_KEEPALIVE double web_heap() { return double(size_t(mallinfo().uordblks)); }      // bytes of the page's memory that the engine uses of those it has taken, for tests
-EMSCRIPTEN_KEEPALIVE void web_sound() { soundReady(); }      // the recordings have come
+EMSCRIPTEN_KEEPALIVE int web_sound() { return soundReady(); }      // the recordings have come; 1: call it again after the next picture
 EMSCRIPTEN_KEEPALIVE void web_light() { if (A) { if (A->want >= 0) choosePreset(*A, A->want); else giveMoment(*A, A->wantAt); } }      // the light that was asked for is here
 EMSCRIPTEN_KEEPALIVE void web_hours() { if (A) A->r.bounce.arrived(A->r); }      // so is some that the present hour can do with
 EMSCRIPTEN_KEEPALIVE void web_pose(float x, float y, float yawDeg) { if (A) teleport(*A, x, y, yawDeg); }      // on the ground: in a room that comes afterwards one then stands up to the waist in its floor
