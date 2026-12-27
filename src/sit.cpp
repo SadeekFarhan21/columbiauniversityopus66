@@ -51,18 +51,18 @@ void Player::stepBack() { if (!sat.on || sat.rise) return; if (sat.t > .5f) retu
 void Player::face(float yaw, float dt) { if (!sat.on && s.onGround() && s.speed < .3f) tilt += clampf(wrapped(yaw - tilt) * std::min(1.f, dt * 7), -3.4f * dt, 3.4f * dt); }
 void Player::getUp() { if (sat.on && !sat.rise) { sat.rise = true; if (!sat.p.chair) sat.from = sat.p.front; else sat.t = std::min(sat.t, 1.f); } }
 // A chair at a table: up to its back, which one draws out; between it and the table, down, and up to the table with it. The same backwards, and it stays out (inside::chairs)
-constexpr float DRAWN = .34f, ROUND = .54f, DOWN = .80f;      // the parts of it: the chair is out, one stands before it, one sits
+constexpr float DRAWN = .24f, ROUND = .46f, DOWN = .76f;      // the parts of it: the chair is out, one stands before it, one sits
 bool Player::onChair(const Intent& in, float dt, float& turn) {
     if (!sat.rise && sat.t >= .97f && (std::fabs(in.ahead) + std::fabs(in.aside) > .3f || in.jump)) getUp();
-    const Perch& P = sat.p; const float was = sat.t; sat.t = clampf(sat.t + (sat.rise ? -dt / 2.3f : dt / 3.0f), 0, 1); const float t = sat.t; const vec3 fwd{std::cos(P.yaw), std::sin(P.yaw), 0};
-    const auto at = [&](float q) { if (q < .22f) return mix(sat.from, P.by, smoothstep(0, .22f, q)); if (q < DRAWN) return P.by; const float g = smoothstep(DRAWN, ROUND, q); const vec3 side = P.by + fwd * dot(P.front - P.by, fwd); return g < .5f ? mix(P.by, side, g * 2) : mix(side, P.front, g * 2 - 1); };
+    const Perch& P = sat.p; const float was = sat.t; sat.t = clampf(sat.t + (sat.rise ? -dt / 2.0f : dt / 2.6f), 0, 1); const float t = sat.t; const vec3 fwd{std::cos(P.yaw), std::sin(P.yaw), 0};
+    const auto at = [&](float q) { if (q < DRAWN) return mix(sat.from, P.by, smoothstep(0, .12f, q)); const float g = smoothstep(DRAWN, ROUND, q); const vec3 side = P.by + fwd * dot(P.front - P.by, fwd); return g < .5f ? mix(P.by, side, g * 2) : mix(side, P.front, g * 2 - 1); };
     const float u = smoothstep(ROUND, DOWN, t), in_ = smoothstep(DOWN + .02f, 1, t), dive = std::sin(PI * u) * .13f; const vec3 g = at(t), hips = mix(P.out, P.p, in_); const float x = mixf(g.x, hips.x, u), y = mixf(g.y, hips.y, u);
     const float to = smoothstep(DRAWN, ROUND, t), to0 = smoothstep(DRAWN, ROUND, was), first = std::atan2(P.out.y - P.by.y, P.out.x - P.by.x); if (!sat.rise) turn = wrapped(P.yaw - sat.yaw) * (to - to0);
     const float eyes = mixf(g.z + STAND * tall, P.p.z + EYES * tall, u) - .13f * tall * sat.lean * u, far = .09f * u + dive; now.p = {x + fwd.x * far, y + fwd.y * far, eyes - STAND * tall}; now.lift = now.dip = now.duck = now.amp = now.steep = 0; last = now; eyeAt = eye(now);
-    const vec3 old = s.feet; s.feet = {x, y, g.z}; s.ground = eyes - STAND * tall; s.eye = eyes - s.feet.z; const float gone = dt > 0 && u <= 0 ? length(vec2{x - old.x, y - old.y}) : 0, sp = dt > 0 ? std::min(1.6f, gone / dt) : 0; s.vel = {0, 0, 0}; s.speed = sp; s.walk = smoothstep(.05f, .5f, sp); s.phase = std::fmod(s.phase + gone / 1.15f, 1.f);
+    s.feet = {x, y, g.z}; s.ground = eyes - STAND * tall; s.eye = eyes - s.feet.z; s.vel = {0, 0, 0}; s.speed = s.walk = 0;
     s.jog = s.sprint = s.crouch = s.air = s.climb = s.slope = 0; s.stand = Walker::GROUND; s.sit = u > 0 ? std::max(u, 1e-3f) : 0; s.seat = {x, y, P.p.z}; left = 0;
-    { const float a = sat.yaw + wrapped(first - sat.yaw) * smoothstep(0, .22f, t); s.heading = a + wrapped(P.yaw - a) * to; }      // to the chair first, then round to the table
-    if (sat.rise && t <= 0) { const float w = s.view, p = s.pitch, h = s.heading; const vec3 f = sat.from; sat.on = false; teleport(f.x, f.y, w * 180 / PI, f.z); s.pitch = p; tilt = h; s.sit = 0; return false; }
+    { const float a = sat.yaw + wrapped(first - sat.yaw) * smoothstep(0, .12f, t); s.heading = a + wrapped(P.yaw - a) * to; }      // to the chair first, then round to the table
+    if (sat.rise && t <= 0) { const float w = s.view, p = s.pitch, h = s.heading; const vec3 f = P.by; sat.on = false; teleport(f.x, f.y, w * 180 / PI, f.z); s.pitch = p; tilt = h; s.sit = 0; return false; }
     return true;
 }
 // one frame of it, instead of update(); false when one stands again
