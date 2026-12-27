@@ -62,6 +62,126 @@ state: bits 0-1 ground, rising, falling; bit 2 crouched; bit 3 first person; bit
 
 Closing the socket is logging out: the character then walks on by itself.
 
+## Hands and things
+
+What people do with their hands and what they use (`src/interact.cpp`, `server/src/use.js`). Nothing of it is written into the database. **Only between pages and servers that both know of it**: the page says `"use":1` in its hello, the server in its "hi"; without the first the server tells a page none of this, without the second the page sends none. An old server closes a connection after 20 messages it does not know, which is why the page waits for that word. The page passes the bytes through between socket and engine (`Module.say`, `on_use`) and does not look into them. Little endian.
+
+    client  u8 3, u8 hands                                                          what my hands do, when it changes
+    client  u8 4, u8 kind << 4 | state, u16 a, u16 b, u16 c                         I use this, or let go of it
+    server  u8 3, u8 0, u16 n, then n times: u32 id, u8 hands, u8 age, u16 0        never oneself
+    server  u8 4, u8 0, u16 n, then n times: u8 kind << 4 | state, u8 age, u16 a, u16 b, u16 c, u32 who
+
+`age`: tenths of a second since it began. `hands`: lower half the pose (0 none, 1 wave, 2 point, 3 clap, 4 come here, 5 a hand held up for a high five, 6 sits on steps, 7 leans back there, 8 thumbs up, 9 shrug, 10 cheer, 11 bow, 12 to 15 free; from 8 on only to a server that says `"out":1`), upper half what is held (numbers below). A thing goes by its place: a, b, c are x, y, z + 900 metres in steps of 1800 / 65536 (2.7 cm), so that two versions of the campus agree by themselves; for what stands still the nearest of its kind within 30 cm is meant. Whoever comes in is told of everything that is not at rest.
+
+| kind | state | |
+|---|---|---|
+| 1 a seat | 1 mine, 0 free | One each, within 4 m of where one is and half a metre from any other that is taken, also by people on old pages, who are seen to sit. Everybody hears `1` with who has it. Who came second hears alone, for the place they asked for, whose it is (`who` 0: too far, or too often) and steps back before they have sat down. Free at 0, at log-out, when they are more than 2 m away from it, or when they were seen seated and are not any more |
+| 2 the button beside a door | 1 | Only those in `server/src/things.js`, from within 4 m. Holds for 10 s |
+| 3 a person | 1 I hold up a hand to them, 0 not any more | a + 65536 b is their id. They alone are told. If they answer with the same within 5 s, everybody hears state 2 with both |
+
+At most 5 uses at once and one a second after that. `{"t":"find","on":true|false}`: whether others may read in the list of people where I am (also `find` in the hello; a person in "hi", "in" and "out" has `"find":true` only while it is so, others hear `{"t":"find","id":n,"on":...}`). Who has a page of before was never asked and is not shown.
+
+### Numbers
+
+Whoever builds a thing takes its number from here and writes new ones in. Messages, first byte: 1 and 2 who is where, 3 hands, 4 uses, 5 what is out, 6 washed squares (not built), 7 voice; 8 upwards is free.
+
+| In the hand (upper half of `hands`) | | What is out (message 5) | |
+|---|---|---|---|
+| 1 the drone's control | 2 skateboard under the arm | 1 drone | 2 skateboard |
+| 3 pogo stick | 4 lance of the washer | 3 pogo stick | 4 bicycle |
+| 5 snowball | 6, 7 free | 5 to 15 free | |
+| 8 cup | 9 camera | | |
+| 10 book | 11 umbrella | | |
+| 12 to 15 free | | | |
+
+A page sends something in the hand only to a server that says `"out":1`; one of before throws out who does.
+
+### What is out
+
+What flies or rolls beside its owner (`src/out.h`, `server/src/out.js`). The page says `"out":1` in its hello, the server in its "hi"; without both nothing of it is sent. All little-endian:
+
+    client  u8 5, u8 kind, u8 state, u8 speed, u16 yaw, i16 pitch, i16 roll, u16 0, f32 x, f32 y, f32 z       24 bytes; kind 0: put away
+    server  u8 5, u8 0, u16 n, then n times: u32 id, u8 kind, u8 state, u8 speed, u8 0, u16 yaw, i16 pitch, i16 roll, u16 0, f32 x, f32 y, f32 z       28 each
+
+`speed` in tenths of a metre a second. Angles in 65536ths of a turn: yaw as in message 1, pitch nose up, roll right side down. `state` belongs to the kind. One thing each. At most ten a second while it moves (fewer in a crowd), one every two seconds while it stands; what is not heard of for six seconds is gone. It has a measure of its own beside that of walking. The server passes it to pages within 250 m of it, takes none farther than 300 m from its owner, keeps nothing, and does not know the kinds: a new one needs nothing there. When the owner leaves, everybody hears kind 0.
+
+### Washed squares (agreed, not built)
+
+Fine stripes are only for oneself. A square of 2 x 2 m that somebody has washed for the most part is clean for everybody until 4 in the morning New York time (the true clock, not the hour of the campus). Word in hello and "hi": `"wash":1`.
+
+    client  u8 6, u8 face, i16 i, i16 j, i16 k                                      this square is clean
+    server  u8 6, u8 whole, u16 n, then n times: u8 face, u8 0, i16 i, i16 j, i16 k       whole 1: this is all there is, 0: these too
+
+i, j, k are x, y, z divided by 2 m and rounded down, so every page has the same squares; `face` is the nearest axis in which the surface looks: 0 up, 1 +x, 2 -x, 3 +y, 4 -y. The server takes a square only from within 8 m, at most one in 20 seconds and 30 an hour from each player, and refuses silently. Table `clean (face, i, j, k)`, one row a square, nobody's name in it, at most 20,000, emptied at 4.
+
+## Chat
+
+Everybody can write to everybody, or to one. `web/say.js` knows what a line in the bar means, `web/chat.js` is the bar and what stands over it, `server/src/chat.js` passes the lines on, `server/src/words.js` judges them first. JSON over the same WebSocket. **Only between pages and servers that both know of it**: the page says `"chat":1` in its hello (0: switched off in the list of people), the server `"chat":1` in its "hi". Without the first a page is sent nothing of this, without the second the page offers no bar.
+
+    client  {"t":"say","text":...}                    to everybody
+    client  {"t":"dm","to":id,"text":...}             to one. Names are looked up in the page, for only the page can ask which of two is meant
+    client  {"t":"chat","on":true|false}
+    server  {"t":"past","lines":[{id,who,name,school,text,m?}]}      after "hi" and after "on": the last 50 of the last hour
+    server  {"t":"line","id":n,"who":id,"text":...,"m"?}              to all who have the chat on, the sender too. n: the ms at which it was said, and its number
+    server  {"t":"dm","who":id,"text":...,"m"?}                       to the one; the sender gets the same with "to" in place of "who"
+    server  {"t":"told","why":...,"words":"for the player","until"?:unix}      only to the sender: it was not sent. why: slur, threat, hushed, long, often, twice, link, away, off, new (a character less than a minute old cannot write yet); "free": may write again
+    server  {"t":"unsay","id":n} or {"t":"unsay","who":id}            take this line away, or all public ones of this person
+
+**No line vanishes without a word.** The page gives each line a name, `"n":"8 to 16 of a-z0-9"`, and it counts as sent only when the server has answered it: `line`, `dm` with `to`, or `told`, each with the same `n`. Until then it stands there paler. Lines go one after the other, so what was written first comes first. Without an answer for 6 s the page asks whether anybody is there, and connects anew if not. Back within a minute, it sends the line once more with `"again":true`; otherwise it says "Not sent: the others cannot be reached." The server knows the last ten names of each person for two minutes and gives the same answer again. After it has slept or begun anew, it finds public lines by their `n` in the table; a private line is written down nowhere, so the page of whoever gets it recognises it by its `n`. An offence that was already counted is not counted twice.
+
+`m`: places of swear words in `text`, [[from, to], ...] in UTF-16 units. Swearing is not stopped; the page covers it unless the player has switched that off. **Text comes from strangers: it is only ever put in with textContent, and links stay text.**
+
+**Nothing meant for one goes to all.** Opened with "/" the bar is empty, and many think the slash is there already. So a line that begins with "/" and is no command, or with `dm`, `pm`, `msg`, is never sent to everybody; where it could be either (`w Mei ...`, `tell Mei ...` after "/") the page asks. While one types the bar says who will read the line. An answer with `/r` goes to whoever it was begun for, even when somebody else writes meanwhile. `server/test/say.test.mjs` has the cases.
+
+**What is stopped** (`server/test/words.test.mjs`): slurs in their disguises, threats, and telling somebody to harm themselves; also in private lines, in names that are new or changed, and in pieces over several lines of at most 12 characters within a minute. It is a list and rules, no understanding: somebody who tries for long enough gets something through, and that is what Mute, Report and the owner's tools are for. The lists stand in rot13. The first time the sender is told why; again within ten minutes they are silent for one minute, then ten, then a day. Who has been silent once goes on from the last step for a week. The server gives a silenced player's page a mark, `{"t":"mark","mark":32 hex digits}`. The page keeps it and sends it along with `POST /api/join` (`mark`), and the silence and its step go over to the new character. Whoever empties the store of the browser gets round that; nothing goes by the address, because a whole dormitory shares one. A new character cannot write in its first minute.
+
+At most 200 characters, 5 lines in 10 seconds, the same line again only after ten minutes, one line with a link a minute.
+
+    POST   /api/report           Bearer {who, about: "line"|"private"|"name"|"face"|"voice", line?: number, words?: [{mine, text}, at most 20]} -> 201      5 at once, then one every five minutes
+    GET    /api/reports          Bearer ADMIN_KEY -> {reports: [{id, at, about, who: {id, name, school, face}, by: {id, name}, line?, lines?, theirs?}]}
+    DELETE /api/reports[/<id>]   Bearer ADMIN_KEY
+    GET    /api/lines            Bearer ADMIN_KEY: the public lines of the last hour; DELETE /api/lines/<id> takes one away everywhere
+    POST   /api/silence/<id>     Bearer ADMIN_KEY {minutes: 1 to 525600, a day if missing}; DELETE takes it back
+
+`lines` in a report are written by the server. `theirs`, a private conversation, is what the reporter's page sent: the server has nothing to compare it with, so it can be made up.
+
+What is kept: public lines 59 minutes, private ones nowhere, not in a log either; of a mark only its SHA-256, for a week after the silence is over; reports 30 days, also when one of the two deletes the character; steps of silence a week. Cloudflare's own history of the database, for restoring it, reaches back 30 days. Whom one has muted is only on one's own device.
+
+`(cd server && npm ci); NODE_PATH=$(npm root -g) node web/test/chat.mjs` tries it with the real server and dev/mock.js for the engine, also with a page and a server of before.
+
+## Voice
+
+Whoever stands near is heard. Off until a player turns it on, at every visit, hearing as well as speaking. `web/mic.js` is the button at the top right, what it explains, and the key V; `web/voice.js`, `web/voice-codec.js` and `web/voice-worklet.js` are fetched only when somebody turns it on; `server/src/voice.js` decides who hears whom; `web/packet.js` is the form of a message, one file for page and server. Everything goes through the server, so that nobody learns another player's internet address. **Nothing is recorded**: there is no place in the server where a sound could be kept.
+
+**Only between pages and servers that both know of it**: the server says `"voice":1` in its "hi" (not with `VOICE = "0"` in `wrangler.toml`, which takes the button from every page). The page says nothing of it until the player has turned it on, and until then it is sent nothing.
+
+    client  {"t":"voice","on":true,"mute":[ids],"all"?:true}      voice is on, and of these nothing is to be passed on; `all`: of nobody. Said again whenever it changes. At most 250, those who are here now
+    client  {"t":"voice","on":false}
+    client  u8 7, u8 flags, u16 number, u8 n, then n times: u16 length, a packet of Opus
+    server  the same with u32 who behind the number                to everybody who is to hear it, never to the speaker
+    server  {"t":"voices","ids":[...]}                             after "on": who else has it on; then {"t":"voiced","id":n,"on":true|false}
+    server  {"t":"voice","why":...,"words"?:"for the player","until"?:unix}      hushed, reported, new, busy, day: you are not heard at the moment, stop sending; "free": you are again; "again": say once more whom you have muted
+
+7 is the number of these messages ("Numbers": 5 is what is out, 6 washed squares). Flags: 1 the first of a stretch, 2 the last. Number: one more with each message, so that a gap can be seen. At most 60 ms and 600 bytes in one message, one channel, packets put together as RFC 6716 says (`opusTime`): anything else is dropped, counted, and after twenty of them the connection ends. What lies inside a packet only a decoder can tell; the page's gets along with anything, and leaves whoever sends it nonsense alone for a minute.
+
+**The server passes a message on** to whoever has voice on, is within 25 m by the places that the server itself knows, has not muted the speaker, and has the speaker among the six nearest who are speaking. After a sleep it knows again who has voice on, but not whom they have muted (that is never written down); it then passes nothing on to a page until the page has said it again.
+
+**The page sends nothing** while nobody speaks (from half a second of silence on) and while nobody with voice on is within 28 m. V held, or the microphone left open and V to close and open it, or only listening; on telephones a button to hold or to tap. A held key ends with the chat, the list, any menu, another window; an open microphone rests while the page is hidden, for its sign could not be seen. Whenever the microphone is open the button is yellow and says so; sign and microphone follow from the same line of code (`open` in web/mic.js). In the native program, and only there, V is the weather.
+
+**How it sounds.** 48 kHz, 24 kbit/s, 60 ms in a packet. Between the arrival of a piece and the ear lie 80 to 200 ms, more where pieces come late, less again when they do not (`Ear`). The page hears the net between its pictures, so where it makes fewer than some 14 a second the pieces come in lots, and it may wait up to 350 ms there, until it is quicker again. Encoder and decoder run in a Worker with ways of their own to the worklets (`web/voice-codec.js`), for in the page their answers come only between two pictures, about one for each, and the decoder falls seconds behind. Holes in nine seconds of speech at 60, 100 and 200 ms of work a picture: 0, 0 and 2, and 2, 12 and 20 without the Worker, which is how it goes on where a Worker has no Opus or dies. From the direction of the speaker's head (HRTF), clear up to 4 m, nothing at 25 (`level`). The engine says where that is and what stands between, some rays four times a second for each speaker:
+
+    const float* on_voice(int id, float loud)      metres to the right, up and ahead of the player's own head as the camera looks, distance, what stands between (0 nothing, .4 round a corner, .7 a wall or a shut door, 1 more than that, -1 nobody of that number is here); then the answer of the room: seconds until it is gone, strength, Hz, how much roof (0 to 1). id 0: the player's own voice
+
+`loud`, 0 to 1, is how loud they speak at that moment. **For lips:** `gOthers.speaks(id, nowSeconds())` in `src/online.h` gives it back, 0 while they are silent and always 0 for who has logged out; id 0 is the player. The campus itself goes down by up to 5 dB while somebody near speaks (`soundVoice`).
+
+**Safety.** Mute is the same as in the chat, and works for both. Whoever is silenced there is here too, and a character less than a minute old cannot speak. A report with `"about":"voice"` holds `who` and `by` (names), when, `heard` (when the reporter was last sent that voice, null if never) and `near` (who stood within 25 m). Three different people within an hour, each of whom was really sent that voice in the last ten minutes or so and whose character was at least ten minutes old when they reported, take it away for an hour; that goes over to the next character of the same browser, as silence in the chat does. `DELETE /api/silence/<id>` gives it back. Characters that are known to come from one browser count as one; the server knows that only of a browser that carries a mark because somebody in it was silenced, and goes by no address, because a dormitory shares one. Three people who agree to it can do that to somebody who has done nothing: that is the price of acting without a recording, and why it lasts an hour only.
+
+    GET    /api/usage            Bearer ADMIN_KEY -> {limit, days: [{day, requests, spoken, hours}]}      what the days have used, by the server's own count; spoken: messages with sound, hours: of speech
+
+**Browsers.** Both directions need WebCodecs with Opus: Chrome and Edge from 94 on, Firefox from 130 on (not on Android), Safari from 26 on, by Mozilla's tables. Elsewhere the button says that it cannot be done, or offers listening only.
+
+`node web/test/voice.mjs` tries it with the real server in Chromium and a made-up voice for a microphone (`--only talk|both|sound|line|quiet|slow|time`), `server/test/voice.test.mjs` the server, `server/test/ears.test.mjs` the buffer, `server/test/voices-now.mjs` how many may speak, `tests/hear.txt` real walls and doors, `web/test/live-voice.mjs DIR` the built page with the real engine.
+
 ## Logged out
 
 Where such a character is follows from its id, the place and time it was left at and the clock alone, so that every browser shows the same without the server sending anything: time is cut into slots of ten minutes, which begin at another moment for everybody (hash(id)); every slot belongs to another place of the campus (Low Plaza, College Walk, South Lawn, Butler, Uris, Avery, Revson Plaza ...) and has five legs, one of 200 seconds to get there and four of 100 seconds about there. For each leg hash(id, leg) names a stop on the paths there (nav.bin); it walks from stop to stop at 1.2 to 1.5 m/s and spends the rest of the leg standing, looking about, or with its telephone. The first leg starts from where the player left. `src/stroll.cpp` is the function; `ONLINETEST=1 ./build/morningside` checks it.
@@ -91,12 +211,17 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     on_away(int id, double since, float x, float y, float z, float heading)      logged out: walks on by itself
     on_gone(int id)
     on_face(int id /* 0: mine */, const uint8_t* rgba /* 512*512*4 */, const int8_t* shape /* 48*48*3 */)
-    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held), 16 sit down or get up (once each time it comes)
+    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held), 16 use what is there, as the key E (once each time it comes), 32 wave, 64 point, 128 clap, 256 come here (held)
     on_zoom(float clicks); on_keys(int on)                  clicks of a wheel or parts of one, positive nearer, through to first person; 0: the page has the keyboard (menu, player list, typing)
     on_camera()                                             the key C: far, near, first person, and out again
+    on_server(int knows, int me)                            whether this server passes on hands and things, and my number there; 0 when the line is cut
+    on_use(const uint8_t* bytes, int n)                     a message of it, type 3 or 4, as it came; what the engine has to say it gives to Module.say(bytes)
+    const char* use_words()                                 what the button would do now: "sit down", "open the door", "high five"
+    const char* web_where(float x, float y, float z)        a place in words
     on_thumbs(int yes)                                      the player has no keyboard: no words about keys on the picture
     on_crowd(int most, int close)                           how many of the others are drawn at most (100), and how many of them with the full gait (8): less for weak devices
-    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person), 1 when there is something to sit on right here, 2 while sitting; 1 while the engine's own menu or sheet of settings is open; 1 while the note of a flag (key P) is being typed, which has the keys to itself. Each flag kept is a download: a zip with all flags of the walk so far
+    const float* on_voice(int id, float loud)               somebody speaks: see "Voice"
+    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person), 1 when there is something to use right here, 2 while sitting, 3 while sitting on steps (then the button leans back); 1 while the engine's own menu or sheet of settings is open; 1 while the note of a flag (key P) is being typed, which has the keys to itself. Each flag kept is a download: a zip with all flags of the walk so far
     const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), CSS pixels a metre has there, opacity (0 behind walls and behind somebody who stands in front), distance, 1 if logged out. The player's own, while they see themselves from outside, has id 0. Everybody within 60 m is told, those behind the camera with opacity 0
 
 on_keys(0) also lets go of the mouse pointer (without opening the engine's own menu, although the browser reports the pointer as free) and forgets keys that are down; on_keys(1) takes it again if it was held before; where the browser refuses that, no menu opens, and the next click gets it.
@@ -223,7 +348,7 @@ At most 2 KB; from one address 20 at once, then one a minute. The server adds th
 
 Whoever enters sees the true date and hour of New York, worked out from the server's clock (`campusMoment`, src/campusday.cpp), and a weather that follows from the hour by a fixed rule: fronts come by every few days, in lots of three hours, and cold spells decide between rain and snow. It is not the weather outside, but everybody has the same, and nothing is sent for it. Every three minutes, every minute while the sun is low and every quarter of a minute while it rises or sets, the engine goes on to the hour that is then (`campusTime` in src/main.cpp) and the renderer blends from one to the next; another weather draws up over two to three minutes.
 
-Any change by hand (slider, keys `[ ]`, `V`, `1` to `6`, "Changes by itself") gives the player a day of their own; the row "Same as everybody" on the page "Weather" says which it is and leads back. "Fly" and "Everything faster" and their keys are not there in a browser.
+Any change by hand (slider, keys `[ ]`, `1` to `6`, "Changes by itself") gives the player a day of their own; the row "Same as everybody" on the page "Weather" says which it is and leads back. "Fly" and "Everything faster" and their keys are not there in a browser.
 
 **The picture at the door** goes by the month in New York (`index.html` sets `data-season`, `style.css` names the files; a browser fetches only the one that is used): December to March, April and May, June to September, October and November (`still.jpg`, also the picture that others see when somebody shares the address). Made by `--shots` at 1920 x 1200 and 1000 x 1200, `--frames 40`, then WebP under 350 KB:
 

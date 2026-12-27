@@ -56,6 +56,20 @@ EARLY=0 ./build/morningside --bench
 
 runs the same without the step that draws the depth of nearby buildings first. That step pays on the graphics card it was measured on; on one that works in tiles, such as Apple's, compare both.
 
+## Things one can use
+
+`src/interact.cpp` is the one way for all of them ([INTERACT.md](INTERACT.md) is the list). A kind is a row of `ROW` (name, words, reach, how long it stays), a thing a place, a direction and its kind; four times a second, and when the key goes down, `use::step` looks for what is there: somebody who looks back, a thing before one, a seat. One line says what E would do, until one has done it three times (menu, Controls: "Say what E does"); the count is kept with the settings.
+
+- **Arms** (`src/gesture.cpp`) are laid over a finished pose, whoever made it, so nothing in `person.cpp` knows of them: a wrist to a place, each joint on its own arc, the shoulder first. Wave, point, clap, "come here", high five, a hand on a door or a button, sitting on steps and leaning back. What others do comes as one byte, a hand on a door is worked out from where they walk.
+- **Seats on steps**: `Player::perchStep` finds the edge of a tread, squares itself to it and sets the feet two steps down, or one where treads are deep.
+- **Doors** (`arrives`, `grip` in `src/inside.cpp`) wait. At a walk from outside the leaf goes as far as the hand on it has come; for who jogs, sprints or comes from within it is open when they arrive, about a second after they can be told to come. A button opens it slowly and holds it for ten seconds.
+- **Buttons** stand in `src/pushplates.cpp`, which is not in the browser's program. `THINGS=1 ./build/morningside --city -2 --film LIST DIR` writes `src/things.inc` and `server/src/things.js` anew; a start says when they no longer fit.
+- **A new thing to use at a fixed place**: its number in `Kind` (`src/interact.h`), its row in `ROW`, in the same order: name, the words after E, reach in metres, seconds until it is as before. Fill `all` in `use::begin` with place, direction and kind; say what E does in the block "if (k.use" of `use::step` and what others see in `use::heard`. If others are to know: the number and its checks in `server/src/use.js` and `uses()` of `server/src/campus.js`, with a test in `server/test/use.test.mjs`.
+- **A thing that flies or rolls** (`src/out.h`) needs none of that: a file of its own calls `out::mine()` every picture and `out::away()` at the end, and draws `out::others()`, which are smoothed. `use::take(n)` says what is in the hand, `use::inHand(id)` what somebody else holds. The numbers stand in [ONLINE.md](ONLINE.md).
+- **Where somebody is** (`src/places.cpp`): "Butler 301", "Low steps", "Broadway at 116th Street".
+
+`GESTURETEST=1`, `USETEST=1` and `PLACETEST=1` try all of this in some seconds without a window or a world. In lists for `--shots`: `gesture wave .8`, `gesture meet .66` (the last two persons), `gesture touch SECONDS X Y Z`; there and in scripts for `--film` lines `use ...` (end of `src/interact.cpp`), and the keys `e i 7 8 9` in `go`.
+
 ## Controls
 
 | Key | Action |
@@ -66,7 +80,8 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | Shift | Jog (3 m/s; plain walking is 1.4 m/s, 1.7 after some seconds); press it twice and hold to sprint (5.8 m/s) |
 | Left Alt | Stroll |
 | Space | Jump; with W before an edge of up to 1.3 m, climb onto it, or over a fence or a wall of that height |
-| E | Sit down on the bench or chair in front of you; again, or walk off, to get up (pad: X) |
+| E | Use what is before you (pad: X): sit down on a bench, a chair or a step, press the button beside a door, hold up a hand to somebody who looks at you. Again, or walk off, to get up; on steps it leans back |
+| I, 7, 8, 9 | Wave, point, clap, "come here"; held down they go on. Pad: left bumper, with the cross up, left, right |
 | X, or hold left Ctrl | Crouch (Ctrl not in a browser, where Ctrl and W close the page) |
 | Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
 | C, mouse wheel | The wheel moves the camera from behind the shoulder nearer, through to the walker's eyes, and away again; C does the same in steps: far, near, first person. Who stands stays as they are while the camera goes round them |

@@ -1,6 +1,7 @@
 // Others who are played by a script, for pictures and films; and what ONLINETEST=1 checks without a window and without the world (online.h, stroll.h).
 #include "online.h"
 #include "look.h"
+#include "inside.h"
 #include <algorithm>
 namespace online {
 namespace {
@@ -12,20 +13,22 @@ Intent want(const std::string& keys, float yaw, double t) {      // w walk, f jo
     Intent in; const auto has = [&](char c) { return keys.find(c) != std::string::npos; }; in.ahead = has('w') || has('f') || has('r') ? 1.f : has('s') ? -1.f : 0.f; in.fast = has('f'); in.sprint = has('r'); in.duck = has('c'); in.jump = has('j') && std::fmod(t, 1.5) < .1; in.yaw = yaw + (has('l') ? 1 : has('k') ? -1 : 0) * float(std::fmod(t, 1e4)) * .6f; in.pitch = has('u') ? .5f : has('d') ? -.5f : 0; if (has('o')) in.yaw += .9f; return in;
 }
 void onward(float dt) {
-    here += dt; for (auto& q : cast) { Actor& a = *q; std::swap(a.p.col, real->col); a.p.set.third = a.keys.find('o') == std::string::npos; const Intent in = want(a.keys, a.yaw, here); if (Perch b; !a.p.seated() && a.keys.find('b') != std::string::npos && a.p.perch(a.yaw, b)) a.p.sitDown(b); if (float turn; !a.p.seated() || !a.p.sitting(in, dt, turn)) a.p.update(in, dt); std::swap(a.p.col, real->col); if (here >= a.due) { a.due = here + .1; tell(a, unix0 + here - .04); } }
+    here += dt; for (auto& q : cast) { Actor& a = *q; std::swap(a.p.col, real->col); a.p.set.third = a.keys.find('o') == std::string::npos; const Intent in = want(a.keys, a.yaw, here); if (Perch b; !a.p.seated() && a.keys.find('b') != std::string::npos && (a.p.perch(a.yaw, b) || a.p.perchStep(a.yaw, b))) a.p.sitDown(b); if (float turn; !a.p.seated() || !a.p.sitting(in, dt, turn)) a.p.update(in, dt); std::swap(a.p.col, real->col); if (here >= a.due) { a.due = here + .1; tell(a, unix0 + here - .04); } }
 }
 }
 // "online act ID X Y YAW KEYS {look}"   somebody who is online: see want() for the keys
 // "online away ID X Y YAW SECONDS {look}"  who logged out there so many seconds ago
+// "online hear X Y Z X Y Z"  what a voice from the second place has to get through to the first (Others::between)
 // "online crowd N"  so many who logged out here and there; "online spawn N" so many who just came in; "online clock UNIX", "online wait SECONDS", "online face ID FILE" (a picture of 512 x 512 as raw RGBA), "online own {look}" (the player), "online off"
 bool line(const std::string& l, Player& me, Figure& body) {
     if (l.rfind("online ", 0)) return false; time0(me); char what[16] = "", keys[32] = ""; int id = 0, at = 0; float x = 0, y = 0, yaw = 0; PersonDraw d; personLoad(); const size_t j = l.find('{'); lookDraw(j == std::string::npos ? "{}" : l.substr(j), d); sscanf(l.c_str(), "online %15s %n", what, &at); const std::string w = what; const char* rest = l.c_str() + at;
-    const auto enter = [&](int id, float x, float y, float yaw, const char* keys) { auto a = std::make_unique<Actor>(); a->id = id; a->p.w = me.w; a->keys = keys; a->yaw = yaw * PI / 180; std::swap(a->p.col, me.col); a->p.teleport(x, y, yaw); std::swap(a->p.col, me.col); cast.push_back(std::move(a)); tell(*cast.back(), unix0 + here - .04); };
+    const auto enter = [&](int id, float x, float y, float yaw, const char* keys) { auto a = std::make_unique<Actor>(); a->id = id; a->p.w = me.w; a->keys = keys; a->yaw = yaw * PI / 180; std::swap(a->p.col, me.col); a->p.teleport(x, y, yaw); if (strchr(keys, 't')) a->p.teleport(x, y, yaw, a->p.floorAt({x, y, me.w->groundZ(x, y) + 5}, 0, 9)); /* t: on what is built there, steps or a porch */ std::swap(a->p.col, me.col); cast.push_back(std::move(a)); tell(*cast.back(), unix0 + here - .04); };
     if (w == "own") { body.wear(d); me.tall = clampf(d.height * personEye(d.build), .86f, 1.14f); } else if (w == "off") { cast.clear(); gOthers.all.clear(); } else if (w == "clock") { unix0 = atof(rest) - here; gOthers.clock(unix0 + here, here); gOthers.clock(unix0 + here, here); } else if (w == "wait") { const int n = int(atof(rest) * 30); Camera c; c.p = {0, 0, -900}; for (int k = 0; k < n; k++) { std::vector<PersonDraw> none; pass(c, nullptr, 1 / 30.f, none); } }
     else if (w == "act" && sscanf(rest, "%d %f %f %f %31s", &id, &x, &y, &yaw, keys) == 5) { gOthers.look(id, d); enter(id, x, y, yaw, keys); }
     else if (w == "spawn" && sscanf(rest, "%d", &id) == 1) { float near = 1e9f; std::vector<vec3> at; for (int k = 0; k < id; k++) { PersonDraw q; dress(q, uint32_t(k * 53 + 9), 11, false); const vec3 p = gOthers.spawn(me, 0, -98, true); gOthers.look(500 + k, q); enter(500 + k, p.x, p.y, 90, "-"); gOthers.all[500 + k].p = p; for (auto& o : at) near = std::min(near, length(o - p)); at.push_back(p); fprintf(stderr, "arrived at %.1f %.1f %.2f, %s\n", p.x, p.y, p.z, me.openAt(p) ? "free" : "SHUT IN"); } fprintf(stderr, "the nearest two %.2f m apart\n", near); }
     else if (w == "away" && sscanf(rest, "%d %f %f %f %31s", &id, &x, &y, &yaw, keys) == 5) { gOthers.look(id, d); gOthers.away(id, unix0 + here - atof(keys), {x, y, me.w->groundZ(x, y)}, yaw * PI / 180); }
     else if (w == "crowd" && sscanf(rest, "%d", &id) == 1) { for (int k = 0; k < id; k++) { PersonDraw q; dress(q, uint32_t(k * 37 + 5), 11, false); gOthers.look(1000 + k, q); const float a = k * 2.39996f, r = 4 + k * .4f; const vec2 p{std::cos(a) * r, -98 + std::sin(a) * std::min(r, 6.f)}; gOthers.away(1000 + k, unix0 + here - 700 - k * 911, {p.x, p.y, me.w->groundZ(p.x, p.y)}, a); } }
+    else if (vec3 a, b; w == "hear" && sscanf(rest, "%f %f %f %f %f %f", &a.x, &a.y, &a.z, &b.x, &b.y, &b.z) == 6) { inside::settle(a); inside::follow(a, 0); me.col.also = inside::solid(); if (me.col.nodes.empty()) fprintf(stderr, "no walls: the list needs the word act\n"); else fprintf(stderr, "heard through %.2f: %s\n", gOthers.between(a, b), rest); }
     else if (w == "face" && sscanf(rest, "%d", &id) == 1) { std::vector<uint8_t> f; const std::vector<int8_t> none(48 * 48 * 3, 0); const std::string file = strchr(rest, ' ') ? strchr(rest, ' ') + 1 : ""; if (readFile(file, f) && f.size() == 512 * 512 * 4) gOthers.giveFace(id, f.data(), none.data()); else fprintf(stderr, "no face in %s\n", file.c_str()); }
     else fprintf(stderr, "not understood: %s\n", l.c_str());
     return true;
@@ -95,7 +98,14 @@ void names() {      // name tags: over the head in the picture, not through wall
     float near = 99; int shut = 0; std::vector<vec3> all; for (int k = 0; k < 30; k++) { const vec3 p = O.spawn(P, X + 10 * (k % 2), Y, false); shut += !P.openAt(p); for (auto& q : all) near = std::min(near, length(q - p)); all.push_back(p); O.look(100 + k, d); tell(100 + k, p); O.step(t += .01, .01f, nullptr, c); } say(near > .75f && !shut, "arriving at one place", "30 of them, the nearest two %.2f m apart, %.0f shut in", near, shut);
 }
 }
+namespace { void voices() {      // who is heard through what (Others::hear), and the number for the lips
+    std::vector<vec3> v; box(v, {X - 50, Y - 50, -1}, {X + 50, Y + 50, 0}); box(v, {X + 6, Y - 30, 0}, {X + 6.3f, Y + 30, 6}); box(v, {X + 9, Y - 30, 0}, {X + 9.3f, Y + 30, 6}); box(v, {X - 6, Y - 1, 0}, {X - 5.7f, Y + 1, 6}); Bvh col; col.build(v, {}, 4); Others O; O.begin(col, ""); O.clock(5e8, 10); double t = 10; PersonDraw d; const vec3 ear{X, Y, 1.63f};
+    const auto at = [&](int k, vec3 p) { O.look(k, d); for (int n = 0; n < 4; n++) { Others::Sample s; s.t = 5e8 + t - 10; s.p = p; O.move(k, s, t); O.step(t += .1, .1f, nullptr, Camera()); } }; at(1, {X + 3, Y + 1, 0}); at(2, {X + 8, Y, 0}); at(3, {X + 12, Y, 0}); at(4, {X - 9, Y, 0});
+    float w[5] = {0}; for (int k = 1; k < 5; k++) w[k] = O.hear(k, .5f, ear, t += .1); say(w[1] == 0 && w[2] > .6f && w[2] < .8f && w[3] == 1 && w[4] > .3f && w[4] < .5f, "voices and walls", "%.2f free, %.2f behind a wall, %.2f behind two, %.2f round a post", w[1], w[2], w[3], w[4]);
+    O.away(1, 5e8 - 5, {X + 3, Y + 1, 0}, 0); say(O.speaks(4, t) == .5f && O.speaks(4, t + 1) == 0 && O.speaks(1, t) == 0 && O.hear(1, .5f, ear, t) < 0 && O.hear(77, .5f, ear, t) < 0 && O.all.count(77) == 0, "loudness for the lips", "%.2f now, %.2f a second later, and none of who has logged out", O.speaks(4, t), O.speaks(4, t + 1));
+    double T0 = nowSeconds(); for (int k = 0; k < 6000; k++) { t += .25 / 6; O.hear(2 + k % 3, .5f, ear, t); } say(nowSeconds() - T0 < 1, "time for it", "%.1f thousandths of a millisecond a look", (nowSeconds() - T0) / 6000 * 1e6);
+} }
 int onlineTest() {
     std::vector<vec3> v; box(v, {X - 150, Y - 60, -1}, {X + 150, Y + 60, 0}); for (int k = 0; k < 12; k++) box(v, {X + 20 + k * .30f, Y - 20, -1}, {X + 20 + (k + 1) * .30f, Y - 10, .17f * (k + 1)}); box(v, {X + 23.6f, Y - 20, -1}, {X + 60, Y - 10, 2.04f}); Bvh col; col.build(v, {}, 4);
-    follow(col); slow(col); bodies(col); names(); walks(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
+    follow(col); slow(col); bodies(col); names(); voices(); walks(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
 }

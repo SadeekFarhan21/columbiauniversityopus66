@@ -23,10 +23,14 @@ void ark(Ark& a, World& w);               // for a world that is cooked (cook.h)
 bool within(vec3 p, Box* all = nullptr);   // inside a building that can be entered; all: a box round its interior
 bool doorstep(vec3& p, float* yaw = nullptr);      // p lies in a room, or on the ground under one: moves it before the nearest door of that building, looking away from it. For who comes back after having left in there: its rooms may not be here yet, and nobody walks through walls
 int hollow(vec3 p);                        // 0 no interior here, 1 one that stands, -1 one whose pack is not here yet: nobody may walk in
-void follow(vec3 feet, float dt);          // once a frame for the walker: fetches and gives back packs, opens doors
+float opened(vec3 p);      // how far the outer door nearest to p stands open, for tests; -1 while its house is not here
+struct Goer { vec3 at, v; /* metres a second */ }; void follow(vec3 feet, float dt, const std::vector<Goer>& others = {} /* whoever else walks about: doors open for them as well */, vec3 own = {} /* how fast the walker himself goes */);          // once a frame for the walker: fetches and gives back packs, opens doors
+struct Grip { vec3 at, into /* the way the palm looks */; bool pull = false; }; bool grip(vec3 feet, vec3 v, float yaw, Grip& g);      // where the hand of somebody who walks through goes on the leaf that is opening before them
+struct Shut { vec3 at; float wide; }; std::vector<Shut> shuts();      // doors that have fallen shut since this was last asked for: sound_world.cpp
 const Bvh* solid();                        // walls and furniture of the building one is near, or none: Bvh::also of the walker's mesh
 void settle(vec3 eye);                     // waits until everything near is there (stills and tests)
 bool heard(vec3 ear, vec3& door, float& open);      // is the ear inside, and where and how far open is the door by which sound comes in
+float shutBetween(vec3 a, vec3 b);      // 0 .. 1: how far shut the doors are that lie on the straight way from a to b; a window is always shut. The walls of solid() have a hole there, whatever the leaves do
 struct Leaf { int plan = -2 /* -1: hangs on no door */, gate = 0; float side = 1, turn[4] = {0, 0, 1, 0}; }; bool swung(vec3 lo, vec3 hi, Leaf& l);      // does something printed that lies there turn with an open leaf now? round which place and by how much (cosine, sine)
 void hold(float doors);                    // stills: how far the doors stand open, -1 by who is near
 // ---- the renderer's side
