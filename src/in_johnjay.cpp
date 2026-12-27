@@ -236,7 +236,6 @@ void kingsTable(Kit& k, int me) {
 }
 void build(Kit& k) {
     k.lampsByDay = .9f; const int hall = k.room("Dining hall", {{{DX0, DY0, FL}, {DX2, DY1, CZ + .03f}}}, {XM - 1.1f, YM - .4f, FL + 1.9f}), pass = k.room("Passage", {{{75.6f, -241.7f, FL}, {77.9f, -238.9f, FL + 3.05f}}}), lob = k.room("Lobby", {{{LX0, LY0, FL}, {LX1, LY1, CZ}}}, {86.f, -238.2f, FL + 1.7f}), st = k.room("Stair hall", {{{SX0, SY0, FL - .1f}, {SX1, SY1, CZ - .2f}}, {{SX0 + .02f, SY0, FL - 3.2f}, {SX1, -242.9f, FL}}}, {97.f, -240.2f, FL + 1.7f}), lo = k.room("Lounge", {{{QX0, QY0, FL}, {QX1, QY1, CZ - .04f}}}, {109.5f, -243.4f, FL + 1.7f}), ki = k.room("King's Table", {{{QX0, KY0, FL}, {QX1, KY1, CZ - .04f}}}, {106.6f, -254.6f, FL + 1.7f});
-    k.plan.key = .35f;      // a dining hall under full lamps is bright, by night too
     dining(k, hall, pass); passage(k, pass, lob); lobby(k, lob, st); stairHall(k, st, lo); lounge(k, lo, ki); kingsTable(k, ki);
 }
 Reg reg("johnjay", "John Jay Hall", build);
