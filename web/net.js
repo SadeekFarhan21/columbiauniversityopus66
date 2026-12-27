@@ -73,13 +73,13 @@ export function createNet() {
     try { const got = await decode(await net.face(who)); if (people.get(who.id)?.look.face === f) { net.giveFace(who.id, got); given.set(who.id, f); } } catch (e) { if (e.status === undefined || e.status === 404) broken.add(f); else rest = performance.now() + 5000; } finally { fetching = 0; }
   }
   // ---- hands and things (docs/ONLINE.md): the engine writes and reads these messages itself, here they only pass through. A server of before does not know them: `use` in its "hi" says that it does
-  net.use = false; let early = []; const older = ([b, at]) => { const more = Math.round((performance.now() - at) / 100), size = b[0] === 3 ? 8 : 12, o = b[0] === 3 ? 5 : 1; for (let k = 4; k + size <= b.length; k += size) b[k + o] = Math.min(255, b[k + o] + more); return b; };      // what came while the engine was still loading has grown older meanwhile
+  net.use = net.out = false; let outAt = 0, early = []; const older = ([b, at]) => { const more = Math.round((performance.now() - at) / 100), size = b[0] === 3 ? 8 : 12, o = b[0] === 3 ? 5 : 1; for (let k = 4; k + size <= b.length; k += size) b[k + o] = Math.min(255, b[k + o] + more); return b; };      // what came while the engine was still loading has grown older meanwhile
   const server = () => engine?._on_server?.(net.use && net.state === 'on' ? 1 : 0, net.me?.id || 0);
   const used = b => { if (!engine) { early.push([b, performance.now()]); if (early.length > 400) early.shift(); return; } if (!engine._on_use) return; const at = engine._malloc(b.length) >>> 0; if (!at) return; engine.HEAPU8.set(b, at); engine._on_use(at, b.length); engine._free(at); };
   net.findable = store.get('find') !== 'no'; net.setFindable = on => { net.findable = on; store.set('find', on ? null : 'no'); if (net.use && ws?.readyState === 1) ws.send(JSON.stringify({ t: 'find', on })); tell('people'); };
   net.where = p => { if (!engine?._web_where || ![p.x, p.y, p.z].every(Number.isFinite)) return ''; return engine.UTF8ToString(engine._web_where(p.x, p.y, p.z)); };      // "Butler 301", "Low steps"
   net.attach = (eng, decodeFace) => {      // from here on the world shows who is here; may be called before or after the connection stands
-    engine = eng; decode = decodeFace; engine._on_clock(net.now()); for (const p of people.values()) put(p); engine.say = b => { if (!net.use || ws?.readyState !== 1) return; if (b[0] === 4) move(true); ws.send(b); };      /* the server goes by where it knows me to be, and alone here one tells it only now and then */ if (net.state === 'on') move(true); server(); for (const q of early) used(older(q)); early = [];
+    engine = eng; decode = decodeFace; engine._on_clock(net.now()); for (const p of people.values()) put(p); engine.say = b => { if (!net.use || ws?.readyState !== 1) return; if (b[0] === 3 && !net.out) b[1] &= 15; if (b[0] === 5) { const t = performance.now(); if (!net.out || (b[1] && t - outAt < Math.max(90, (others + 1) * 5 / 3))) return; outAt = t; } if (b[0] === 4) move(true); ws.send(b); };      /* the server goes by where it knows me to be, and alone here one tells it only now and then */ if (net.state === 'on') move(true); server(); for (const q of early) used(older(q)); early = [];
     setInterval(() => { awake(); engine._on_clock(net.now()); }, 5000); setInterval(faces, 150); setInterval(move, 100);
   };
 
@@ -92,7 +92,7 @@ export function createNet() {
   const on = {
     hi(m) {
       clock(m.now, local() - asked); byHand = false; mine(m.you); tries = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
-      for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; net.use = m.use === 1; early = []; setState('on'); if (engine) move(true); server(); tell('people'); ping(); setTimeout(ping, 1500);
+      for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; net.use = m.use === 1; net.out = net.use && m.out === 1; early = []; setState('on'); if (engine) move(true); server(); tell('people'); ping(); setTimeout(ping, 1500);
     },
     in(m) { learn(m.p); tell('people'); }, out(m) { learn(m.p); tell('people'); },
     look(m) { const p = m.p; if (p.id === net.me?.id) return void mine({ ...net.me, ...p }); const old = people.get(p.id); if (old?.look?.face !== p.look?.face) bare(p.id); people.set(p.id, { ...old, ...p }); if (engine) words('on_person', p.id, p.look); tell('people'); },
@@ -112,8 +112,8 @@ export function createNet() {
   function open() {
     clearTimeout(again); if (!want || !net.token || ws) return; setState('trying'); let s; try { s = ws = new WebSocket(SERVER.replace(/^http/, 'ws') + 'api/ws'); } catch { return later(); } s.binaryType = 'arraybuffer';
     let slow = setTimeout(() => { slow = setTimeout(() => s.close(), 2000); }, 9000);      // in two steps: where pictures take seconds the answer may be waiting behind this very timer
-    s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand, use: 1, find: net.findable })); };
-    s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { clearTimeout(slow); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); const kind = d.byteLength ? d.getUint8(0) : 0; if (d.byteLength >= 12 && kind === 2) moved(d); else if (kind === 3 || kind === 4) used(new Uint8Array(e.data)); } };
+    s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand, use: 1, out: 1, find: net.findable })); };
+    s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { clearTimeout(slow); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); const kind = d.byteLength ? d.getUint8(0) : 0; if (d.byteLength >= 12 && kind === 2) moved(d); else if ((kind >= 3 && kind <= 5) && (kind < 5 || engine)) used(new Uint8Array(e.data)); } };
     s.onclose = () => { clearTimeout(slow); if (s !== ws) return; ws = null; if (want) { setState('trying'); later(); } };
   }
   const later = () => { clearTimeout(again); again = setTimeout(open, Math.min(30000, 700 * 2 ** tries++) * (.7 + Math.random() * .6)); };      // not everybody at the same moment after the server was away

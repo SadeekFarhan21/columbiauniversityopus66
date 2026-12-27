@@ -56,6 +56,7 @@ export class Client {
     open() {
         this.ws.on("message", (data, binary) => {
             this.bytes += data.length;
+            if (binary && data[0] === 5) { this.outs ??= []; this.outs.push(...readOuts(data)); return; }
             if (binary && data[0] > 2) { const m = readUses(data); this.uses.push(m); this.uwaits = this.uwaits.filter(w => !w(m)); return; }
             if (binary) { const m = readMoves(data); this.moves.push(m); this.onMoves?.(m); return; }
             const m = JSON.parse(data); if (m.t === "hi") this.hi = m; this.all.push(m); this.waits = this.waits.filter(w => !w(m));
@@ -75,6 +76,7 @@ export class Client {
         const at = this.uses.findIndex(m => m.some(fits)); if (at >= 0) return Promise.resolve(this.uses.splice(at, 1)[0].find(fits));
         return new Promise((yes, no) => { const w = m => m.some(fits) && (clearTimeout(t), this.uses.splice(this.uses.indexOf(m), 1), yes(m.find(fits)), true), t = setTimeout(() => { this.uwaits = this.uwaits.filter(q => q !== w); no(new Error("no such use: " + fits)); }, ms); this.uwaits.push(w); });
     }
+    out(t) { this.send(outBytes(t)); }
     hands(b) { this.send(new Uint8Array([3, b])); }
     use(kind, state, a, b = 0, c = 0) { const q = new Uint8Array(8), v = new DataView(q.buffer); q[0] = 4; q[1] = kind << 4 | state; v.setUint16(2, a, true); v.setUint16(4, b, true); v.setUint16(6, c, true); this.send(q); }
     async gone(ms = 5000) { for (let i = 0; i < ms / 20 && !this.closed; i++) await pause(20); return this.closed; }
@@ -85,6 +87,13 @@ export class Client {
 export function moveBytes({ state = 0, pitch = 0, speed = 0, heading = 0, view = 0, x = 0, y = 0, z = 29 }) {
     const b = new Uint8Array(20), v = new DataView(b.buffer);
     v.setUint8(0, 1); v.setUint8(1, state); v.setInt8(2, pitch); v.setUint8(3, speed); v.setUint16(4, heading, true); v.setUint16(6, view, true); v.setFloat32(8, x, true); v.setFloat32(12, y, true); v.setFloat32(16, z, true); return b;
+}
+export function outBytes({ kind = 1, state = 0, speed = 0, yaw = 0, pitch = 0, roll = 0, x = 0, y = 0, z = 50 }) {
+    const b = new Uint8Array(24), v = new DataView(b.buffer); b[0] = 5; b[1] = kind; b[2] = state; b[3] = speed; v.setUint16(4, yaw, true); v.setInt16(6, pitch, true); v.setInt16(8, roll, true); v.setFloat32(12, x, true); v.setFloat32(16, y, true); v.setFloat32(20, z, true); return b;
+}
+export function readOuts(b) {
+    const v = new DataView(b.buffer, b.byteOffset, b.length), n = v.getUint16(2, true), list = []; if (b[0] !== 5 || b.length !== 4 + 28 * n || !n) throw new Error("a malformed message from the server");
+    for (let o = 4; o < b.length; o += 28) list.push({ id: v.getUint32(o, true), kind: b[o + 4], state: b[o + 5], speed: b[o + 6], yaw: v.getUint16(o + 8, true), pitch: v.getInt16(o + 10, true), roll: v.getInt16(o + 12, true), x: v.getFloat32(o + 16, true), y: v.getFloat32(o + 20, true), z: v.getFloat32(o + 24, true) }); return list;
 }
 export function readUses(b) {      // what the hands do (3) and what is used (4), as a list
     const v = new DataView(b.buffer, b.byteOffset, b.length), n = v.getUint16(2, true), size = b[0] === 3 ? 8 : 12, list = []; if (b[0] > 4 || b.length !== 4 + size * n || !n) throw new Error("a malformed message from the server");
