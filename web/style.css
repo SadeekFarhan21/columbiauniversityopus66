@@ -125,6 +125,14 @@ body.over #photo{display:none}body.over #door{background:rgba(8,16,24,.45)}body.
 body.sheet #pill{opacity:0;pointer-events:none}
 #pill svg{width:22px;height:22px;color:var(--blue)}#pill b{font-weight:500;font-variant-numeric:tabular-nums}
 #dayopen{display:none;position:absolute;top:calc(14px + var(--top));right:calc(104px + var(--right));min-height:46px;width:46px;padding:0;border-color:transparent;background:rgba(12,24,34,.72);place-items:center}#dayopen svg{width:24px;height:24px;color:var(--blue)}body.thumbs #dayopen:not([hidden]){display:grid}
+/* voice: the button under the list, and a sign beside whoever speaks */
+#voiceopen{position:absolute;top:calc(62px + var(--top));right:calc(14px + var(--right));display:flex;align-items:center;gap:8px;min-height:40px;min-width:46px;padding:0 11px;border-color:transparent;background:rgba(12,24,34,.72);font-size:16px;justify-content:center}
+#voiceopen svg{width:22px;height:22px;color:var(--blue)}#voiceopen[data-is=ready] .no,#voiceopen[data-is=live] .no{display:none}#voiceopen[data-is=ready] svg,#voiceopen[data-is=hears] svg{color:var(--ink)}
+#voiceopen.live{z-index:3;background:#ffd27a;border-color:#ffd27a;color:#0a1823;font-weight:500;box-shadow:0 0 0 calc(1px + 7px*var(--loud,0)) rgba(255,210,122,.45)}#voiceopen.live svg{color:#0a1823}
+body.sheet #voiceopen:not(.live){opacity:0;pointer-events:none}body.thumbs #voiceopen{top:calc(68px + var(--top));min-height:46px}
+#askwords{white-space:pre-line}#talkpad{grid-column:1/-1;justify-self:end}#pads #talkpad.held{background:#ffd27a;border-color:#ffd27a;color:#0a1823}
+.tag.speaks::before,#people li.speaks .who::after,#people li.speaks>b::after{content:"";width:22px;height:22px;background:#ffd27a;-webkit-mask:var(--speaks) center/contain no-repeat;mask:var(--speaks) center/contain no-repeat;--speaks:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath fill='%23000' d='M4 9.5h3.5L12 6v12l-4.5-3.5H4z'/%3E%3Cpath d='M15.5 9a4.4 4.4 0 0 1 0 6M18.4 6.2a8.4 8.4 0 0 1 0 11.6'/%3E%3C/svg%3E")}
+.tag.speaks::before{position:absolute;right:calc(50% + var(--name,60px)/2 + 6px);top:1px;filter:drop-shadow(0 0 2px #06101a)}#people li.speaks .who::after,#people li.speaks>b::after{display:inline-block;width:18px;height:18px;margin-left:8px;vertical-align:-3px}
 kbd{font:400 13px/1 var(--sans);letter-spacing:.03em;padding:4px 6px;border:1px solid var(--line);border-radius:2px;color:var(--dim)}
 #note{position:absolute;left:50%;top:calc(14px + var(--top));transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 200px));padding:8px 14px;background:rgba(12,24,34,.78);border-radius:2px;font-size:16px;line-height:1.35;text-wrap:balance}
 #note button{min-height:0;padding:0;border:0;background:none;color:var(--blue);text-decoration:underline;text-underline-offset:3px}

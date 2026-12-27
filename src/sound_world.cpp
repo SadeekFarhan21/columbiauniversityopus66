@@ -25,7 +25,7 @@ namespace chapel { inline bool within(vec3) { return false; } }
 #include <sstream>
 namespace {
 constexpr float FULL = 86, SHOT = -20, LOOP = -26;      // the levels to which tools/cook_sound.py brings every sound
-float hush = 1; float row[SND_ROWS] = {.7f, .3f, .7f, .7f, .7f, .7f, 0}; float vol(int r) { return row[r] * row[r] / .49f; }
+float hush = 1, spoken = 0, duck = 1 /* voices of other players (soundVoice) */; float row[SND_ROWS] = {.7f, .3f, .7f, .7f, .7f, .7f, 0}; float vol(int r) { return row[r] * row[r] / .49f; }
 float gainOf(float db) { return std::pow(10.f, db / 20); }
 float lg(float x) { return 10 * std::log10(std::max(x, 1e-6f)); }
 float fall(float hour, float a, float b, float soft = .5f) { const float h = hour < a - 12 ? hour + 24 : hour; return smoothstep(a - soft, a + soft, h) * (1 - smoothstep(b - soft, b + soft, h)); }      // 1 between two hours
@@ -354,6 +354,7 @@ struct Sound {
         const float fallen = season(m.day, 300, 352, 8) * (1 - wet) * (1 - snow); if (fallen > .1f && mat != M_LEAFBED && mat != M_LITTER && roof < .5f && g.f() < (mat == M_LAWN ? .55f : under > 0 ? .28f : .05f) * fallen) toe("step_leaves.w", spl - (mat == M_LAWN ? 2.f : 6.f), 1, 16000, L);
         toe("cloth", spl - 14 + (how == 'r' ? 3.f : 0.f) + g.range(-2, 2), 1, 9000, L); if (logging) { char b[160]; snprintf(b, sizeof b, "step %s %s.%c %.1f m/s (ground %d)", L ? "L" : "R", G.name, how, q.speed, mat); note(b, down, s->feet); }
     }
+    SoundRoom room() const { SoundRoom q; if (roomAt == 0) return q; q.tail = rtNow; q.wet = wetNow; q.damp = mixf(mixf(5200, 3800, cover), 4600, church); q.roof = std::max(cover, nave); return q; }
     void walkerSounds() {
         if (!any || s->flying) { feet = s->footfalls; jumps = s->jumps; lands = s->landings; any = true; wasView = s->heading; walking = false; return; } const std::string f = std::string("step_") + groundSound(underfoot()).name;
         if (s->footfalls != feet) { feet = s->footfalls; const auto& q0 = s->fell; Gait q; q.speed = std::max(q0.speed, .5f); q.left = q0.left; q.crouch = s->crouch; q.stair = q0.kind == Walker::STAIR_UP || q0.kind == Walker::STAIR_DOWN; q.rise = q0.rise; q.slope = !q.stair && q0.run > .2f && q0.run < 3 ? clampf(q0.rise / q0.run, -.4f, .4f) : 0; sole(q0.mat, q); walking = true; }
@@ -366,7 +367,8 @@ struct Sound {
     void frame(const Walker& S, vec3 eye, float yw, const Moment& mo, float dt) {
         if (!started) return; if (!open.load(std::memory_order_acquire)) return; if (!threaded) mixer().bank.step(.002);      // on the web a little of the recordings is unpacked in every frame
         if (group.empty()) groups(); dt = clampf(dt, .0005f, .1f); now += dt; s = &S; ear = eye; yaw = yw; F = {std::cos(yaw), std::sin(yaw), 0}; R = {F.y, -F.x, 0}; m = mo; a = airNow(mo, now); light = sunAt(mo).z; { const float x = smoothstep(.02f, .28f, a.wind / std::max(a.mean, .4f) - 1); puff += (x - puff) * std::min(1.f, dt / .7f); } if (length(ear - was) > 25) { probed = false; roomAt = 0; nearAt = {1e9f, 1e9f}; waysAt = -9; singers.clear(); settled = false; } was = ear;
-        const float g0 = row[SND_MUTE] > .5f ? 0.f : hush * (row[SND_MASTER] / .7f) * (row[SND_MASTER] / .7f); if (g0 != master) { master = g0; mixer().gain(g0); }
+        if (spoken > 0 || duck < 1) { const float to = 1 - .44f * std::min(1.f, spoken); duck += (to - duck) * (1 - std::exp(-dt / (to < duck ? .12f : .7f))); if (to == 1 && duck > .995f) duck = 1; spoken = std::max(0.f, spoken - dt * .8f); }      // somebody speaks near by
+        const float g0 = row[SND_MUTE] > .5f ? 0.f : hush * duck * (row[SND_MASTER] / .7f) * (row[SND_MASTER] / .7f); if (g0 != master) { master = g0; mixer().gain(g0); }
         around(); streets(); through(dt); weathered(dt); look(dt); goOn(dt); events(dt); birds(dt); perched(); bells(dt); thunder(); moveShots(dt); walkerSounds();
     }
 } S;
@@ -393,6 +395,8 @@ void soundStart(World& w, const Bvh& walls, bool device) {
 struct Once { const char* name; vec3 at; float spl; }; static std::vector<Once> gOnce;
 void soundAt(const char* n, vec3 at, float spl) { if (gOnce.size() < 16) gOnce.push_back({n, at, spl}); }
 void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt) { if (S.started) for (auto& q : gOnce) S.once(q.name, q.at, q.spl); gOnce.clear(); S.frame(s, eye, yaw, m, dt); }
+void soundVoice(float near) { spoken = std::max(spoken, clampf(near, 0, 1)); }
+SoundRoom soundRoom() { return S.room(); }
 float birdVoice(int id) { return S.voiceOf(id); }
 void soundHush(float l) { hush = clampf(l, 0, 1); }
 void soundStop() { if (!S.started) return; S.quit = true; if (S.loader.joinable()) S.loader.join(); deviceClose(); S.started = false; }

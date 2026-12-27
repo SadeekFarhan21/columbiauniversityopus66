@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
+import { readVoice, writeVoice } from "../../web/packet.js";
 
 export const ORIGIN = "http://localhost:8123", ADMIN = "only-for-the-tests";
 const HOME = fileURLToPath(new URL("..", import.meta.url)), ENV = { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" };
@@ -22,7 +23,9 @@ export class Server {
             if (kv) { const r = spawnSync("node_modules/.bin/wrangler", ["kv", "key", "put", name, "--path", p, "--binding", "WORLD", "--local", "--persist-to", this.dir, "-c", "wrangler.kv.toml"], { cwd: HOME, env: ENV, encoding: "utf8" }); if (r.status) throw new Error(r.stdout + r.stderr); }
         }
     }
-    async start() {
+    // A free port can be taken by another server of the tests before this one has it: wrangler then ends at once, and another port is tried
+    async start() { const own = this.port; for (let k = 0; ; k++) try { return await this.begin(); } catch (e) { if (k > 2 || this.child.exitCode === null) throw e; this.port = own; await pause(300); } }
+    async begin() {
         this.port ??= await freePort(); this.log = "";
         const args = ["dev", "--local", "--ip", "127.0.0.1", "--port", this.port, "--inspector-port", await freePort(), "--persist-to", this.dir, "--show-interactive-dev-session=false", "--log-level", "warn"];
         args.push(...(this.kv ? ["-c", "wrangler.kv.toml"] : ["--assets", this.assets])); for (const [k, v] of Object.entries({ ADMIN_KEY: ADMIN, NEW_WAIT: 0, ...this.vars })) args.push("--var", `${k}:${v}`);
@@ -33,7 +36,7 @@ export class Server {
             try { if ((await fetch(this.url + "/api/world")).ok) return this; } catch { }
             await pause(100);
         }
-        this.stop(); throw new Error("the server did not start:\n" + this.log);
+        const over = this.child.exitCode !== null; if (!over) this.stop(); throw new Error("the server did not start" + (over ? ", ended with " + this.child.exitCode : "") + ":\n" + this.log);
     }
     get url() { return "http://127.0.0.1:" + this.port; }
     stop(signal = "SIGKILL") { return new Promise(r => { if (this.child.exitCode !== null || this.child.signalCode) return r(); this.child.once("exit", r); process.kill(-this.child.pid, signal); }); }
@@ -53,10 +56,11 @@ export class Server {
 }
 
 export class Client {
-    constructor(server, { origin = ORIGIN, ping = true, from } = {}) { this.ws = new WebSocket(server.url.replace("http", "ws") + "/api/ws", { origin, perMessageDeflate: false, headers: from ? { "CF-Connecting-IP": from } : {} }); /* from: as if from another address */ this.ping = ping; this.all = []; this.moves = []; this.uses = []; this.uwaits = []; this.waits = []; this.bytes = 0; this.closed = null; }
+    constructor(server, { origin = ORIGIN, ping = true, from } = {}) { this.ws = new WebSocket(server.url.replace("http", "ws") + "/api/ws", { origin, perMessageDeflate: false, headers: from ? { "CF-Connecting-IP": from } : {} }); /* from: as if from another address */ this.ping = ping; this.all = []; this.voice = []; this.moves = []; this.uses = []; this.uwaits = []; this.waits = []; this.bytes = 0; this.closed = null; }
     open() {
         this.ws.on("message", (data, binary) => {
             this.bytes += data.length;
+            if (binary && data[0] === 7) { const m = readVoice(data, true); if (!m) throw new Error("a malformed piece of sound from the server"); m.at = performance.now(); this.voice.push(m); this.onVoice?.(m); return; }
             if (binary && data[0] === 5) { this.outs ??= []; this.outs.push(...readOuts(data)); return; }
             if (binary && data[0] > 2) { const m = readUses(data); this.uses.push(m); this.uwaits = this.uwaits.filter(w => !w(m)); return; }
             if (binary) { const m = readMoves(data); this.moves.push(m); this.onMoves?.(m); return; }
@@ -81,6 +85,8 @@ export class Client {
     hands(b) { this.send(new Uint8Array([3, b])); }
     use(kind, state, a, b = 0, c = 0) { const q = new Uint8Array(8), v = new DataView(q.buffer); q[0] = 4; q[1] = kind << 4 | state; v.setUint16(2, a, true); v.setUint16(4, b, true); v.setUint16(6, c, true); this.send(q); }
     async gone(ms = 5000) { for (let i = 0; i < ms / 20 && !this.closed; i++) await pause(20); return this.closed; }
+    // a piece of speech; `more` packets of Opus in one message, 60 ms in one packet unless `toc` says otherwise
+    speak({ n = this.spoken = (this.spoken ?? 0) + 1, first = n === 1, last = false, size = 120, toc = 88, more = 1 } = {}) { this.send(writeVoice({ first, last, number: n & 65535, packets: Array.from({ length: more }, () => { const b = new Uint8Array(size).fill(n); b[0] = toc; return b; }) })); }
     move(m) { this.send(moveBytes(m)); }
     close() { this.ws.close(); return this.gone(); }
 }

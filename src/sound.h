@@ -8,6 +8,8 @@ void soundStart(World& w, const Bvh& walls, bool device = true);      // before 
 void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt);
 void soundAt(const char* name, vec3 at, float spl);      // one short sound of that family at a place, so loud (dB(A) at a metre): things that are used, hands
 void soundHush(float level);      // 1 as it is, 0 nothing: fades there in a third of a second (menu open, window not in front)
+void soundVoice(float near);     // somebody speaks near by, 0 .. 1 how near and loud: the campus goes down a little meanwhile, five decibels at the most. To be said again as long as it lasts
+struct SoundRoom { float tail = 0 /* seconds until an echo is gone, 0: nothing known yet */, wet = 0 /* its strength against the sound itself */, damp = 5000 /* Hz */, roof = 0 /* 0 open sky .. 1 indoors */; }; SoundRoom soundRoom();      // how the place round the walker answers, for voices, which the page plays itself (web/voice.js)
 void soundStop();
 float birdVoice(int id);      // how loud the bird of this number (birds.h) is at this moment, 0 silent .. 1: its beak and throat follow
 enum { SND_MASTER, SND_STEPS, SND_BIRDS, SND_CITY, SND_WEATHER, SND_THINGS, SND_MUTE, SND_ROWS };      // the sliders 0..1, .7 being as recorded; footsteps start at .3, as the owner likes them; mute 0 or 1
