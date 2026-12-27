@@ -51,7 +51,7 @@ float sunSoft(vec3 P, vec3 N, float z, vec2 rnd, int most) {
 // As the program for the desktop has it (LOOK_SHADE, src/looks.h): one lot of looks out to where the shadow of something 1.2 m away can begin, one edge of one width for all that it finds
 float sunPlain(vec3 P, vec3 N, float z, vec2 rnd) {      // turned and moved within the ring, as in bodyShadow: turned alone, the shade of leaves on a pale wall looked like woven cloth
     for (int c = 0; c < 5; c++) {
-        float tx = uWrap[c].z; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd)) continue;
+        float tx = uWrap[c].z; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd.x)) continue;
         float range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * SMN; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
         for (int i = 0; i < 8; i++) { float d = shadowDepth(u.xy + vogel(i, 8, rnd) * search, c); if (d < u.z) { b += d; bn += 1.; } }
         if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * mix(.9, 1.9, smoothstep(.70, .90, slope)) /* a wall that the sun only grazes stretches every texel to a hand or an arm: the edge of the shadow under a ledge stood there in teeth */, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += step(u.z, shadowDepth(u.xy + vogel(i, 12, rnd + vec2(.37, 0.)) * rad, c)); return s2 / 12.;
