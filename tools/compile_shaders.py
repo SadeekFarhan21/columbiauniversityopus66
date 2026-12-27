@@ -25,10 +25,13 @@ def source(f, d=0):
 TIER = sys.argv[1] if len(sys.argv) > 1 else '2'      # the kind of device: src/quality.h
 LOOKS = sys.argv[2] if len(sys.argv) > 2 else '1'      # 0: the picture as the program for the desktop draws it by itself (src/looks.h)
 JOBS = [('soak.frag', ''), ('washing.frag', ''), ('washed.frag', ''), ('gear.frag', ''), ('gbuffer.frag', '#define SURFACE\n#define KIND 0\n#define DMIN 0\n')] + [('gbuffer.frag', '#define SURFACE\n#define INST\n#define DMIN 0\n#define KIND %d\n' % k) for k in range(4)] + [('sprig.frag', '#define INST\n#define SPRIG\n#define KIND 2\n'), ('glass.frag', '#define KIND 0\n'), ('mirror.frag', ''), ('light.frag', ''), ('post.frag', ''), ('grass.frag', '#define SURFACE\n'), ('cover.frag', '#define SURFACE\n'), ('person.frag', '#define SURFACE\n'), ('water.frag', ''), ('clouds.frag', ''), ('print.frag', '#define SURFACE\n'), ('lying.frag', ''), ('lying.frag', '#define PRINTS\n')]
+fin = re.findall(r'X\((\w+),', re.search(r'#define FINISHES\(X\)(.*?)\n(?!.*\\\n)\s*\n', open(R + '/src/inside_mats.h').read() + '\n\n', re.S)[1])      # rooms (InsideArt::defs in src/inside.cpp); an error there leaves the rooms out of the picture without a word
+rooms = '#define SURFACE\n' + ''.join('#define F_%s %d\n' % (a, 160 + i) for i, a in enumerate(fin))
+JOBS += [(f, rooms + d) for f in ('inside.vert', 'inside.frag') for d in ('', '#define THING\n')] + [('clear.frag', '')]
 def one(j):
     f, d = j; t = '#version 410 core\n#define WEB 0\n#extension GL_GOOGLE_cpp_style_line_directive : enable\n#define TIER ' + TIER + '\n#define SMN 2048.\n' + ''.join('#define LOOK_%s %s\n' % (q, LOOKS) for q in ('SHADE', 'EYE', 'PEOPLE')) + '#define FACE_AT vec3(.5, .5, .5)\n' + d + ids + '\n'.join(source('frame.glsl') + source(f)) + '\n'
-    with tempfile.NamedTemporaryFile('w', suffix='.frag', delete=False) as q: q.write(t)
-    r = subprocess.run([gl, q.name], capture_output=True, text=True); os.unlink(q.name); return [l for l in r.stdout.split('\n') if l.startswith('ERROR')][:4], f, d.replace('#define ', '').replace('\n', ' ')
+    with tempfile.NamedTemporaryFile('w', suffix=f[-5:], delete=False) as q: q.write(t)
+    r = subprocess.run([gl, q.name], capture_output=True, text=True); os.unlink(q.name); return [l for l in r.stdout.split('\n') if l.startswith('ERROR')][:4], f, ' '.join(q for q in d.replace('#define ', '').split('\n') if not q.startswith('F_'))
 bad = 0
 with ThreadPoolExecutor(3) as p:
     for e, f, d in p.map(one, JOBS):
