@@ -27,7 +27,7 @@ struct People {
     std::function<bool(vec3)> keeps;      // is that seat a player's already, or promised to one? Whoever keeps the seats says so (none: only those who are seen there count)
     bool seatDue(vec3 p) const;      // somebody of the timetable sits there now, whether this device shows them or not: no seat for a player
     void push(vec2& p, float r, float z) const;      // moves a circle out of those who stand or walk there
-    void arrived();      // the player has just come in, behind the loading screen: for a second whoever should be there may stand there at once
+    void readNow(); void arrived();      // the player has just come in, behind the loading screen: for a second whoever should be there may stand there at once, for two more those farther off
     bool chart(const std::string& file) { return !nav.nodes.empty() || nav.load(file); }      // reads the map before anybody is wanted
     double spent = 0, longest = 0; long times = 0; void took(double ms) { spent += ms; longest = std::max(longest, ms); times++; } std::string said() const;      // for tests: how many, how far off the timetable, what the ways cost
     ~People(); std::vector<Folk> all; bool near(vec2 p, float r) const; int count() const { return nOn; } bool ready() const { return built; } bool placing() const { return built && want != OFF && !full; } const Nav& map() const { return nav; } bool hidden(vec3 from, vec3 dir, float far) const { return col && col->occluded(from, dir, far); }
@@ -39,6 +39,6 @@ private:
     // ways are looked for by a thread of its own: some for those who will come next, some for those who stand there and want to go on
     struct Errand { int who = -1, round = 0; uint32_t id = 0; int from = -1, to = -1, at = -1, seat = -1, end = -1; bool dog = false; vec3 p; std::vector<vec3> way; }; std::vector<Errand> ready_, ask, done; struct Works; Works* works = nullptr; void work(); void errands(); int far(Rng& r, vec3 from) const;
     struct Shown { int who = -1; uint32_t id = 0; int age = 0; std::shared_ptr<Bones> b; }; std::vector<Shown> shown; std::map<int, size_t> index_; int drawn = 0, wanted = 0;
-    struct Clock; Clock* clk = nullptr; long clkLost = 0; double utc_ = 0, start_ = 0; bool shared_ = false, self_ = false; void clockFresh(); void clockStep(float dt); void clockSearch(int work); void clockScan(int n); bool clockPlace(uint32_t id, bool openly); void clockNext(Folk& f); void clockLeave(int who); bool clockHidden(vec3 p) const; bool clockFree(vec3 seat) const; bool clockAsk(Folk& f, int to, int seat); float reach() const; bool byOther(const Folk& f, float dt); bool asideOf(Folk& f, float dt, vec3 feet, vec2 pv); friend void clockTest(World& w, People& P);
+    struct Clock; Clock* clk = nullptr; long clkLost = 0; double utc_ = 0, start_ = 0; bool shared_ = false, self_ = false; void clockFresh(); void clockStep(float dt); void clockTable(); void clockSearch(int work); void clockScan(int n); bool clockPlace(uint32_t id, bool openly); void clockNext(Folk& f); void clockLeave(int who); bool clockHidden(vec3 p) const; bool clockFree(vec3 seat) const; bool clockAsk(Folk& f, int to, int seat); float reach() const; bool byOther(const Folk& f, float dt); bool asideOf(Folk& f, float dt, vec3 feet, vec2 pv); friend void clockTest(World& w, People& P);
 };
 extern People gPeople;
