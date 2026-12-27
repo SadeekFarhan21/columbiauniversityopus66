@@ -6,7 +6,7 @@
 #include <functional>
 struct Others;
 namespace use {
-enum Kind : uint8_t { NOTHING, SEAT, PLATE /* the button beside a door */, PERSON /* a high five */, KINDS };      // the same numbers in server/src/use.js
+enum Kind : uint8_t { NOTHING, SEAT, PLATE /* the button beside a door */, PERSON /* a high five */, DOOR /* a shut leaf; the server knows nothing of it */, KINDS };      // the first three have the same numbers in server/src/use.js
 struct Thing { vec3 at; float yaw = 0 /* where its front looks */; uint8_t kind = NOTHING, state = 0; int16_t of = -1 /* the building it belongs to */; int gate = -1; };
 struct Keys { bool use = false /* pressed just now */, wave = false, point = false, clap = false, come = false /* down */; };      // of this picture
 void begin(World& w);                                                                 // the things of the finished world; once
@@ -25,6 +25,7 @@ void server(bool knows, int me);                                                
 void heard(const uint8_t* d, int n);                                                  // a message of it, type 3 or 4, as it came
 extern std::function<void(const uint8_t*, int)> say;                                  // tests hear here what would be sent; in the browser it goes to the page (Module.say)
 bool keeps(vec3 seat);                                                                // has the server given that seat to a player, me included? (passers-by ask)
+bool opens(int id);                                                                    // has somebody else just set a door going
 uint8_t hands();                                                                      // the byte of my own hands
 // ---- doors (inside.cpp asks)
 float held(int plan, int gate);                                                       // 0, or the seconds for which the button beside this door still holds it open

@@ -1,5 +1,6 @@
 // Interiors in the running program (inside.h): doors cut into the shells, packs fetched and given back, what can be seen through doors and windows, drawing, light of the hour, walls to bump into.
 #include "inside.h"
+#include <set>
 #include "interact.h"
 #include "cook.h"
 #include <atomic>
@@ -32,7 +33,8 @@ std::vector<std::unique_ptr<Site>> gSites;      // one for each plan
 bool onLeaf(const Plan& p, vec3 m, int& gate, float& side) {      // which leaf: side is where its hinges are, +1 at +x
     if (!p.all.has(m, 2)) return false; for (size_t g = 0; g < p.gate.size(); g++) { auto& G = p.gate[g]; if (G.kind != 'd' || !G.leaves) continue; const vec3 l = G.from(m); if (std::fabs(l.x) > G.lw / 2 || l.z < .2f || l.z > G.leafH || l.y < G.in - .16f || l.y > G.in + .16f) continue; gate = int(g); side = G.leaves == 1 || l.x > 0 ? 1.f : -1.f; return true; } return false;
 }
-float turnOf(const Gate& G, float a, float side) { return -side * a * a * (3 - 2 * a) * G.swing * PI / 180; }
+static std::map<const Gate*, float> gSolo;      // doors of which only one leaf is open: which
+float turnOf(const Gate& G, float a, float side) { if (!gSolo.empty()) if (const auto s = gSolo.find(&G); s != gSolo.end() && s->second * side < 0) return 0; return -side * a * a * (3 - 2 * a) * G.swing * PI / 180; }
 void hang(World& w, size_t k) {      // looked up by where they are: a browser gets them bit by bit
     static std::vector<int> id; static size_t known = 0; if (known != w.protos.size()) { known = w.protos.size(); id.clear(); for (size_t q = 0; q < known; q++) for (const char* n : {"paper_", "note_", "notice_", "decal_"}) if (w.protos[q].name.rfind(n, 0) == 0) { id.push_back(int(q)); break; } }
     size_t all = 0; for (int q : id) all += w.inst[size_t(q)].size(); Site& s = *gSites[k]; if (all == s.hungOf) return; for (auto& h : s.hung) if (h.turned != 0) return; /* while a door moves nothing is looked up anew */
@@ -186,6 +188,7 @@ void tread(vec3 at, float yaw, int foot) {
 const Bvh* solid() { return gSolid; }
 void hold(float d) { gHold = d; }
 bool swung(vec3 lo, vec3 hi, Leaf& l) { if (l.plan == -2) { l.plan = -1; const vec3 m = (lo + hi) * .5f; if (length(hi - lo) < 1.1f) for (size_t k = 0; k < gPlans.size(); k++) if (onLeaf(gPlans[k], m, l.gate, l.side)) { l.plan = int(k); break; } } if (l.plan < 0) return false; auto& G = gPlans[size_t(l.plan)].gate[size_t(l.gate)]; auto& s = *gSites[size_t(l.plan)]; const float a = turnOf(G, s.st == Site::HERE && s.gpu ? gHold >= 0 ? gHold : s.door[size_t(l.gate)] : 0.f, l.side); if (a == 0) return false; const vec3 o = G.to(l.side * G.lw / 2, G.in, 0); l.turn[0] = o.x; l.turn[1] = o.y; l.turn[2] = std::cos(a); l.turn[3] = std::sin(a); return true; }
+float leafTurn(const Gate& G, float a, float side) { return turnOf(G, a, side); }
 float opened(vec3 p) { float best = 1e9f, o = -1; for (size_t k = 0; k < gPlans.size(); k++) for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd' || G.a != OUT) continue; const float d = std::hypot(G.at.x - p.x, G.at.y - p.y); if (d < best) best = d, o = here(k) ? gSites[k]->door[g] : -1; } return o; }
 bool heard(vec3 ear, vec3& at, float& open, float* deep) { for (size_t k = 0; k < gPlans.size(); k++) if (roomAt(gPlans[k], ear) != OUT) { float best = 1e9f; for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd') continue; const vec3 m = G.to(0, 0, G.h * .4f); const float d = length(m - ear) * (1.2f - gSites[k]->door[g]); if (d < best) { best = d; at = m; open = gSites[k]->door[g]; if (deep) { const vec3 l = G.from(ear); *deep = std::hypot(std::max(0.f, std::fabs(l.x) - G.w / 2), l.y); } } } return true; } return false; }
 // How light the surfaces of each room are. A camera that takes every picture to the same middle tone makes white rooms grey: all of ours had a mean of 100 to 106 by day, dark Rotunda and white lounge alike, while telephones give the same white
@@ -249,30 +252,93 @@ static void policy(vec3 at, bool wait) {      // the nearest first, one at a tim
             drop(s); continue; } if (i < most && d[i].first < in && s.st == Site::NONE && (!busy || wait)) { ask(d[i].second); busy++; } progress(d[i].second, wait); }
 }
 static std::vector<Shut> gShut; std::vector<Shut> shuts() { std::vector<Shut> v; v.swap(gShut); return v; }
+static std::map<std::pair<size_t, size_t>, float> gWaits, gTold;      // so long it has waited for somebody who stands in its way; somebody else has said that he opens it
+static std::set<int> gOld;      // players whose page says nothing of doors: they went through a shut one
 static std::map<std::pair<size_t, size_t>, float> gStay;      // so many seconds longer, that it does not touch anybody's heels
 // Doors wait until somebody comes through: they are open when he arrives, about a second after he can be told to come. Who only stands before one has to walk at it, or press the button beside it; and none falls shut on whoever stands in it.
 // At a walk one pushes it when the arm reaches it. Whoever runs, or comes from the side on which it is pulled, finds it open.
-static float reachOn(const Gate& G, float x, float side) { const float L = G.lw / float(G.leaves); return clampf(std::fabs(side * G.lw / 2 - x), .42f * L, .88f * L); }      // how far from the hinges the hand lies
-static float sideOf(const Gate& G, float x) { return G.leaves == 1 || x > 0 ? 1.f : -1.f; }
-static float arrives(const Gate& G, vec3 at, vec3 v, float& quick) {
-    const vec3 l = G.from(at); if (std::fabs(l.z) > 1.5f || std::fabs(l.x) > G.w / 2 + 7 || l.y < -8 || l.y > G.d1 + 9) return 0; const float leaf = G.leaves ? G.lw / float(G.leaves) : .8f, to = G.swing < 0 ? -1.f : 1.f /* the side on which the leaf comes to stand */, deep = (l.y - G.in) * to; if (std::fabs(l.x) < G.w / 2 + .15f && deep > -.45f && deep < std::max(to > 0 ? G.d1 - G.in : G.in, leaf) + .25f && (deep > -.1f || v.x * v.x + v.y * v.y < .06f)) return 1;
+static float leafOf(const Gate& G) { return G.lw / float(std::clamp(G.leaves, 1, 2)); }      // four are drawn as two halves
+static float reachOn(const Gate& G, float x, float side) { const float L = leafOf(G); return clampf(std::fabs(side * G.lw / 2 - x), .42f * L, .88f * L); }      // how far from the hinges the hand lies
+static float sideOf(const Gate& G, float x) { if (!gSolo.empty()) if (const auto s = gSolo.find(&G); s != gSolo.end()) return s->second; return G.leaves == 1 || x > 0 ? 1.f : -1.f; }
+static float arrives(const Gate& G, vec3 at, vec3 v, float& quick, bool shut /* then it opens for nobody who only stands or passes where it would sweep */) {
+    const vec3 l = G.from(at); if (std::fabs(l.z) > 1.5f || std::fabs(l.x) > G.w / 2 + 7 || l.y < -8 || l.y > G.d1 + 9) return 0; const float leaf = G.leaves ? G.lw / float(G.leaves) : .8f, to = G.swing < 0 ? -1.f : 1.f /* the side on which the leaf comes to stand */, deep = (l.y - G.in) * to; if (std::fabs(l.x) < G.w / 2 + .15f && deep > -.45f && deep < std::max(to > 0 ? G.d1 - G.in : G.in, leaf) + .25f && (deep > -.1f || v.x * v.x + v.y * v.y < .06f) && !shut) return 1;
     const float speed = std::sqrt(v.x * v.x + v.y * v.y); if (speed < .25f) return 0; const vec3 w = G.from(G.at + vec3{v.x, v.y, 0}); const float on = deep < 0 ? w.y * to : -w.y * to; if (on < .35f * speed) return 0; const float far = std::fabs(deep) - (deep > 0 ? leaf : 0); /* whoever pulls needs it sooner: it comes towards him */
     if (far > std::max(.9f, speed * 1.02f)) return 0; const float x = l.x + w.x * (std::max(0.f, far) / std::max(on, .2f)); if (std::fabs(x) > G.w / 2 + .35f) return 0; quick = std::max(quick, speed);
     if (speed < 2.2f && G.leaves && deep < 0 && -deep > clampf(.36f + .64f * speed, .55f, 1.5f)) return 0;      // a push at arm's length, a step before the leaf; it runs ahead of whoever gave it and is out of the way when he is there. It used to go only as far as he had come: he walked up to a shut door until it filled the picture, and then the room was there at once
     return 1;
 }
+static bool gAuto = true; void automatic(bool on) { gAuto = on; } bool automatic() { return gAuto; }
+struct Asked { size_t k, g; float since; bool pulls; /* he stood on the side to which it swings */ float waits = 0; /* until he is near enough for the handle */ float stuck = 0; /* it waits for him, and he cannot step back */ bool near = false; /* has been at the handle */ bool free() const { return since > 3.6f; } };
+struct Swing { size_t k, g; float waits; }; static std::vector<Swing> gSwings;      // the leaves that somebody else sets going just now, and for how long they have waited for whoever stands there
+static float gTell = 0; bool opens() { return gTell > 0; } static std::vector<Asked> gAsked; constexpr float STAYS = 4.5f;      // seconds that a door stays open for whoever has opened it and does not go through
+static float leafSide(const Gate& G) { return G.swing < 0 ? -1.f : 1.f; }      // to which side of its plane it swings: 1 inwards, -1 outwards
+static float deepOn(const Gate& G, vec3 l) { return (l.y - G.in) * leafSide(G); }      // so far on that side; there one pulls, on the other one pushes
+bool before(vec3 feet, float yaw, int& K, int& g_) {
+    if (gAuto) return false; float best = 1e9f; for (size_t k = 0; k < gPlans.size(); k++) { if (!here(k) || !gPlans[k].all.has(feet, 3)) continue; for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd' || !G.leaves || gSites[k]->door[g] > .02f) continue; const vec3 l = G.from(feet); const float d = std::fabs(l.y - G.in); if (std::fabs(l.z) > 1.2f || std::fabs(l.x) > G.lw / 2 + .30f || d > (deepOn(G, l) > 0 ? std::max(1.45f, leafOf(G) + .80f) : 1.45f) /* a step and a half away on the side to which it swings */ || d > best) continue;
+        const vec3 e = G.to(clampf(l.x, -G.lw / 2 + .2f, G.lw / 2 - .2f), G.in, 0) - feet; if (std::fabs(std::remainder(std::atan2(e.y, e.x) - yaw, 2 * PI)) > 1.0f) continue; best = d; K = int(k); g_ = int(g); } } return best < 1e9f;
+}
+void ask(int k, int g, vec3 feet) { if (k < 0 || size_t(k) >= gPlans.size() || size_t(g) >= gPlans[size_t(k)].gate.size() || !here(size_t(k))) return; auto& G = gPlans[size_t(k)].gate[size_t(g)]; if (G.leaves > 1 && gSites[size_t(k)]->door[size_t(g)] < .02f) gSolo[&G] = G.from(feet).x > 0 ? 1.f : -1.f; for (auto& q : gAsked) if (q.k == size_t(k) && q.g == size_t(g)) { q.since = 0; return; } gAsked.push_back({size_t(k), size_t(g), 0, deepOn(G, G.from(feet)) > 0}); }
+static bool inWay(const Gate& G, vec3 feet) { const vec3 l = G.from(feet); const float d = deepOn(G, l), side = sideOf(G, l.x); return d > 0 && d < leafOf(G) + .32f && l.x * side > -.35f && std::fabs(l.x) < G.lw / 2 + .35f; }
+// How far the leaf may turn that swings towards somebody who stands there: as far as their body leaves it room
+static float room(const Gate& G, vec3 feet) {
+    const vec3 l = G.from(feet); const float side = sideOf(G, l.x), L = leafOf(G), x = G.lw / 2 - l.x * side, y = deepOn(G, l), r = std::sqrt(x * x + y * y); constexpr float BODY = .27f; if (y < 0 || r > L + BODY || std::fabs(l.z) > 1.5f) return 1; if (r < BODY + .02f) return .03f;
+    const float turn = (std::atan2(y, x) - std::asin(BODY / r)) * 180 / PI / std::fabs(G.swing); if (turn >= 1) return 1; return std::max(.03f, .5f - std::sin(std::asin(1 - 2 * std::max(0.f, turn)) / 3));      // the turn as turnOf() makes it from this number
+}
+static bool past(const Gate& G, float a, vec3 feet) { const vec3 l = G.from(feet); const float side = sideOf(G, l.x), x = G.lw / 2 - l.x * side, d = deepOn(G, l); return std::fabs(turnOf(G, a, side)) > std::min(std::atan2(d, x) + std::asin(std::min(1.f, .27f / std::max(.01f, std::hypot(x, d)))), std::fabs(G.swing) * .97f * PI / 180); }      // the leaf has gone by him
+constexpr float REACHES = .42f;      // seconds until the hand is there
+// So far is the handle: nobody opens a door by the air. Whoever pulls steps up to it first, takes it, and goes back with it
+static vec3 handleOf(const Gate& G, vec3 feet) { const vec3 e = G.to(sideOf(G, 0) * (G.lw / 2 - .88f * leafOf(G)), G.in, 0) - feet; return {e.x, e.y, 0}; }
+static bool farOff(const Asked& q, const Gate& G, vec3 feet) { return q.pulls && !q.near && q.waits < 1.4f && deepOn(G, G.from(feet)) > .45f && length(handleOf(G, feet)) > .78f; }
+// Where he makes room: straight back; if that does not help, along the wall, away from the hinges
+static vec3 roomier(const Gate& G, vec3 feet, bool along) { const vec3 e = along ? G.to(-sideOf(G, G.from(feet).x), 0, 0) - G.to(0, 0, 0) : G.to(0, leafSide(G), 0) - G.to(0, 0, 0); return normalize(vec3{e.x, e.y, 0}); }
+bool aside(vec3 feet, vec3& way) { for (auto& q : gSwings) { auto& G = gPlans[q.k].gate[q.g]; if (q.waits < .9f || q.waits > 9 || !inWay(G, feet) || room(G, feet) >= 1 || past(G, gSites[q.k]->door[q.g], feet)) continue; way = roomier(G, feet, std::fmod(q.waits, 3.f) > 2.1f); return true; } return false; }
+bool asking(vec3 feet, vec3& way, float& step) {
+    for (size_t n = gAsked.size(); n-- > 0;) { auto& q = gAsked[n]; auto& G = gPlans[q.k].gate[q.g]; const float a = gSites[q.k]->door[q.g]; /* the last one first */ if (q.free()) continue; const float side = sideOf(G, 0), L = leafOf(G); const vec3 e = q.pulls ? handleOf(G, feet) : G.to(side * (G.lw - L) / 2, G.in, 0) - feet; way = normalize(vec3{e.x, e.y, 0}); const bool on = q.pulls && inWay(G, feet) && room(G, feet) < 1 && !past(G, a, feet); step = q.since < REACHES * .7f ? farOff(q, G, feet) ? 1.f : 0.f : on ? -1.f : 0.f; if (step < 0) way = roomier(G, feet, q.stuck > .4f) * -1.f; if (q.since < 1.1f || on || (q.since < 1.8f && a < .88f) /* the hand stays on it as long as it goes with it */) return true; } return false;
+}
+// Who walks on while the leaf he pulls swings towards him: 1 as he likes, less the nearer he comes to where it sweeps, below 0 a step back out of it. Free again as soon as it is past him.
+float yields(vec3 feet, vec3 way) {
+    float k = 1; for (auto& q : gAsked) { auto& G = gPlans[q.k].gate[q.g]; const vec3 l = G.from(feet), w = G.from(G.at + way); if (q.since < REACHES * .7f) { if (!farOff(q, G, feet)) k = std::min(k, .15f); continue; } const float side = sideOf(G, l.x), d = deepOn(G, l), x = G.lw / 2 - l.x * side, r = std::hypot(x, d); constexpr float BODY = .27f; if (!q.pulls || q.free() || d < .05f || w.y * leafSide(G) > -.3f || std::fabs(l.x) > G.lw / 2 + .5f || std::fabs(l.z) > 1.5f) continue;
+        if (past(G, gSites[q.k]->door[q.g], feet)) continue; k = std::min(k, clampf((r - leafOf(G) - BODY - .02f) * 5, -.8f, 1)); }
+    for (auto& q : gSwings) { auto& G = gPlans[q.k].gate[q.g]; const vec3 l = G.from(feet), w = G.from(G.at + way); const float side = sideOf(G, l.x), d = deepOn(G, l), x = G.lw / 2 - l.x * side; if (d < .05f || d > leafOf(G) + 1 || w.y * leafSide(G) > -.3f || std::fabs(l.x) > G.lw / 2 + .5f || std::fabs(l.z) > 1.5f || past(G, gSites[q.k]->door[q.g], feet)) continue; k = std::min(k, clampf((std::hypot(x, d) - leafOf(G) - .29f) * 5, -.8f, 1)); }      // nor does he walk into one that somebody else opens
+    return k;
+}
+vec3 barred(vec3 from, vec3 to) {
+    if (gAuto) return to; for (size_t k = 0; k < gPlans.size(); k++) { if (!here(k) || !gPlans[k].all.has(to, 2)) continue; for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd' || !G.leaves) continue; vec3 l = G.from(to); if (std::fabs(l.z) > 1.6f || std::fabs(l.x) > G.lw / 2 + .22f || std::fabs(l.y - G.in) > .30f + std::fabs(G.from(from).y - l.y)) continue;
+        const float a = gHold >= 0 ? gHold : gSites[k]->door[g], was = G.from(from).y - G.in, s = was < 0 ? -1.f : 1.f, keep = std::min(.30f, std::fabs(was)); if (s * (l.y - G.in) >= keep) continue; if (a > .12f) { const auto solo = gSolo.find(&G); if (solo == gSolo.end()) continue; const float in = .26f - l.x * solo->second; if (in <= 0) continue; if (in < .75f) { l.x += solo->second * std::min(in, .5f * std::fabs(l.y - G.from(from).y) + .004f); if (l.x * solo->second > .02f) { to = G.to(l.x, l.y, l.z); continue; } } }      // past the leaf of two that stays shut one is led round to the open one
+        l.y = G.in + s * keep; to = G.to(l.x, l.y, l.z); } } return to;
+}
 bool grip(vec3 feet, vec3 v, float yaw, Grip& out) {
     const float speed = std::sqrt(v.x * v.x + v.y * v.y); if (speed < .3f || speed > 2.3f) return false;
-    for (size_t k = 0; k < gPlans.size(); k++) { if (!here(k) || !gPlans[k].all.has(feet, 4)) continue; for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; const float a = gSites[k]->door[g]; if (G.kind != 'd' || !G.leaves || a > .93f) continue; const vec3 l = G.from(feet); if (std::fabs(l.z) > 1.2f || std::fabs(l.x) > G.w / 2 + .5f || l.y < G.in - 1.5f || l.y > G.in + 1.9f) continue; const vec3 w = G.from(G.at + v); const bool in = w.y > 0; if (std::fabs(w.y) < .35f * speed || (in && G.in - l.y > 1.05f) || (!in && a <= .02f)) continue; if ((in ? G.in - l.y : l.y - G.in) < -.75f) continue;
-        const float L = G.lw / float(G.leaves), side = sideOf(G, l.x + (in ? .16f : -.16f)), far = in ? reachOn(G, l.x + .16f, side) : .88f * L, t = turnOf(G, a, side), c = std::cos(t), s = std::sin(t); const auto turn = [&](vec3 q) { return vec3{q.x * c - q.y * s, q.x * s + q.y * c, q.z}; }; const float out_ = in ? -1.f : 1.f; const vec3 h{side * G.lw / 2, G.in, 0}, p = h + turn({-side * far, out_ * .035f, 0}), n = turn({0, -out_, 0});
-        out.at = G.to(p.x, p.y, in ? 1.22f : 1.08f); const vec3 o = G.to(0, 0, 0); const vec3 q = G.to(n.x, n.y, 0); out.into = normalize(q - o); const vec3 e = out.at - feet; if (std::fabs(std::remainder(std::atan2(e.y, e.x) - yaw, 2 * PI)) > 1.15f || e.x * e.x + e.y * e.y > .86f * .86f) continue; out.pull = !in; return true; } }
+    for (size_t k = 0; k < gPlans.size(); k++) { if (!here(k) || !gPlans[k].all.has(feet, 4)) continue; for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; const float a = gSites[k]->door[g]; if (G.kind != 'd' || !G.leaves || a > .93f) continue; const vec3 l = G.from(feet); if (std::fabs(l.z) > 1.2f || std::fabs(l.x) > G.w / 2 + .5f || deepOn(G, l) < -1.5f || deepOn(G, l) > 1.9f) continue; const vec3 w = G.from(G.at + v); const float deep = deepOn(G, l); const bool in = w.y > 0, push = w.y * leafSide(G) > 0; if (std::fabs(w.y) < .35f * speed || (push && -deep > 1.05f) || (!push && a <= .02f)) continue; if ((push ? -deep : deep) < -.75f) continue;
+        const float L = leafOf(G), side = sideOf(G, l.x + (in ? .16f : -.16f)), far = push ? reachOn(G, l.x + (in ? .16f : -.16f), side) : .88f * L, t = turnOf(G, a, side), c = std::cos(t), s = std::sin(t); const auto turn = [&](vec3 q) { return vec3{q.x * c - q.y * s, q.x * s + q.y * c, q.z}; }; const float out_ = in ? -1.f : 1.f; const vec3 h{side * G.lw / 2, G.in, 0}, p = h + turn({-side * far, out_ * .035f, 0}), n = turn({0, -out_, 0});
+        out.at = G.to(p.x, p.y, !push ? 1.08f : G.swing < 0 ? 1.05f /* flat on the bar */ : 1.22f); const vec3 o = G.to(0, 0, 0); const vec3 q = G.to(n.x, n.y, 0); out.into = normalize(q - o); const vec3 e = out.at - feet; if (std::fabs(std::remainder(std::atan2(e.y, e.x) - yaw, 2 * PI)) > 1.15f || e.x * e.x + e.y * e.y > .86f * .86f) continue; out.pull = !push; return true; } }
     return false;
 }
 void follow(vec3 feet, float dt, const std::vector<Goer>& others, vec3 own) {
     if (gPlans.empty()) return; for (size_t k = 0; k < gPrints.size();) if ((gPrints[k].wet -= dt / 110) <= 0) gPrints.erase(gPrints.begin() + long(k)); else k++; gFeet = feet; { const vec3 v = vec3{own.x, own.y, 0} - gGoes; gGoes = length(v) > 30 ? vec3{0, 0, 0} : gGoes + v * std::min(1.f, dt / .25f); } policy(feet, false); gSolid = nullptr; float best = 6; for (size_t k = 0; k < gPlans.size(); k++) if (gSites[k]->st == Site::HERE) if (const float q = dist(gPlans[k], feet); q < best) best = q, gSolid = &gSites[k]->col;
-    for (size_t k = 0; k < gPlans.size(); k++) for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd') continue; float& a = gSites[k]->door[g]; const float had = a; float comes = 0, quick = 0; const bool open = here(k) && dist(gPlans[k], feet) < 60; const float by = open ? use::held(int(k), int(g)) : 0;
-        if (open) { comes = arrives(G, feet, own, quick); for (auto& o : others) comes = std::max(comes, arrives(G, o.at, o.v, quick)); if (comes > 0) gStay[{k, g}] = .5f; else if (auto it = gStay.find({k, g}); it != gStay.end()) { if ((it->second -= dt) > 0) comes = a; else gStay.erase(it); } }
-        a += comes > 0 ? std::max(0.f, std::min(comes - a, dt / clampf(1.05f - .13f * quick, .35f, .85f))) : by > 0 ? std::min(1 - a, dt / 3.2f) /* the motor takes its time */ : -std::min(a, dt / 2.0f); if (had > 0 && a <= 0 && gShut.size() < 8) gShut.push_back({G.to(0, 0, G.h * .4f), G.w}); }
+    gSwings.clear(); gTell = std::max(0.f, gTell - dt); for (auto it = gTold.begin(); it != gTold.end();) it = (it->second -= dt) <= 0 ? gTold.erase(it) : std::next(it);
+    for (auto& o : others) if (o.opens) {      // somebody else has set one going: the nearest one to him
+        float near = 2.4f; size_t K = 0, g_ = 0; bool is = false; for (size_t k = 0; k < gPlans.size(); k++) if (here(k) && gPlans[k].all.has(o.at, 3)) for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd' || !G.leaves) continue; const vec3 l = G.from(o.at); if (std::fabs(l.z) > 1.5f) continue; if (const float q = std::hypot(std::max(0.f, std::fabs(l.x) - G.lw / 2), l.y - G.in); q < near) near = q, K = k, g_ = g, is = true; }
+        if (is) { auto& G = gPlans[K].gate[g_]; if (G.leaves > 1 && gSites[K]->door[g_] < .02f && !gTold.count({K, g_}) && !gAuto) gSolo[&G] = G.from(o.at).x > 0 ? 1.f : -1.f; gTold[{K, g_}] = .4f; }
+    }
+    for (size_t k = 0; k < gPlans.size(); k++) for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd') continue; float& a = gSites[k]->door[g]; const float had = a; float comes = 0, quick = 0; bool mine = false; const bool open = here(k) && dist(gPlans[k], feet) < 60; const float by = open ? use::held(int(k), int(g)) : 0;
+        auto asked = gAsked.begin(); while (asked != gAsked.end() && (asked->k != k || asked->g != g)) ++asked; if (asked != gAsked.end() && (!open || (asked->since > REACHES * .6f && farOff(*asked, G, feet) ? (asked->waits += dt) < 0 : (asked->since += dt) > STAYS))) gAsked.erase(asked), asked = gAsked.end();
+        if (asked != gAsked.end() && asked->since > REACHES * .5f && !farOff(*asked, G, feet)) asked->near = true;
+        if (open) {
+            const bool shut = a <= .02f, own_ = asked == gAsked.end(); if (gAuto || !G.leaves || !shut || !own_) comes = arrives(G, feet, own, quick, shut); const bool mine_ = comes > 0 || !own_; if (!own_) { const bool walks = own.x * own.x + own.y * own.y > 1.f; mine = true; comes = (walks && !asked->pulls) || asked->since >= REACHES ? 1.f : std::max(a, .025f); }
+            for (auto& o : others) {
+                if (shut && o.player && G.leaves && !gOld.count(o.player)) { const vec3 l = G.from(o.at); if (std::fabs(l.y - G.in) < .2f && std::fabs(l.x) < G.lw / 2 && std::fabs(l.z) < 1.5f && length(o.v) > .5f) gOld.insert(o.player); else continue; }
+                comes = std::max(comes, arrives(G, o.at, o.v, quick, shut));
+            }
+            if (gTold.count({k, g})) comes = 1, mine = true; if (mine_ && had <= .03f && comes > .03f) gTell = 1.2f;
+            // It goes through nobody. Whoever has pulled it steps back; for anybody else who stands or passes there it waits, and he makes room (aside)
+            if (G.leaves && comes > a) {
+                if (!own_ && asked->pulls && !past(G, a, feet)) if (const float k = std::max(a, room(G, feet)); k < comes) { comes = k; if (asked->since > REACHES && k <= a + 1e-4f && a < .8f) asked->stuck += dt; }
+                float lets = 1; const auto stands = [&](vec3 at, vec3 v) { const vec3 w = G.from(G.at + v); if ((gAuto && w.y * leafSide(G) < -.4f) || past(G, a, at)) return; /* he comes for the door himself */ lets = std::min(lets, room(G, at)); }; if (own_) stands(feet, own); for (auto& o : others) stands(o.at, o.v); float& t = gWaits[{k, g}]; if (lets < comes) { comes = std::max(a, lets); if (comes <= a + 1e-4f) t += dt; if (const auto it = gTold.find({k, g}); it != gTold.end() && t < 8) it->second = std::max(it->second, .4f); /* whoever opens it holds it so long */ } if (own_ && !gAuto) gSwings.push_back({k, g, t});
+            } else if (a <= 0) gWaits.erase({k, g});
+            if (comes > 0) gStay[{k, g}] = .5f; else if (auto it = gStay.find({k, g}); it != gStay.end()) { if ((it->second -= dt) > 0) comes = a; else gStay.erase(it); }
+        }
+        a += comes > 0 ? std::max(0.f, std::min(comes - a, dt / (mine && quick < 2.2f ? 1.25f /* a heavy one */ : clampf(1.05f - .13f * quick, .35f, .85f)))) : by > 0 ? std::min(1 - a, dt / 3.2f) /* the motor takes its time */ : -std::min(a, dt / 2.0f); if (a <= 0 && asked == gAsked.end() && !gSolo.empty()) gSolo.erase(&G); if (had > 0 && a <= 0 && gShut.size() < 8) gShut.push_back({G.to(0, 0, G.h * .4f), G.w}); }
 }
 void settle(vec3 eye) { if (gPlans.empty()) return; gGpu = false; /* until something is drawn */ policy(eye, true); policy(eye, true); }
 #ifdef __EMSCRIPTEN__
