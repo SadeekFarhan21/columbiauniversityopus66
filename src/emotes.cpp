@@ -16,13 +16,13 @@ void wave(Pen& p) { head(p, {-.12f, -.52f}); p.box({-.46f, -.20f}, {.20f, .86f},
 void thumb(Pen& p) {      // a fist from the side, the thumb up
     p.box({-.92f, -.02f}, {-.56f, .74f}, .07f); p.path({{-.28f, .02f}, {.02f, -.36f}, {.10f, -.74f}}, .27f); p.box({-.44f, -.06f}, {.30f, .74f}, .14f); for (int k = 0; k < 4; k++) p.line({.12f, .03f + .205f * k}, {.60f - .05f * float(k > 1) * float(k - 1), .03f + .205f * k}, .175f);
 }
-void clap(Pen& p) {      // two hands that meet, and the sound of it
-    p.path({{-.86f, .70f}, {-.50f, .34f}, {-.16f, -.22f}}, .30f); p.path({{.86f, .70f}, {.50f, .34f}, {.16f, -.22f}}, .30f); p.line({0, -.56f}, {0, -.88f}, .085f); p.line({-.34f, -.48f}, {-.50f, -.76f}, .085f); p.line({.34f, -.48f}, {.50f, -.76f}, .085f);
+void clap(Pen& p) {      // two hands with their cuffs, and the sound of it
+    for (float s : {-1.f, 1.f}) { p.line({s * .84f, .82f}, {s * .78f, .72f}, .34f); p.line({s * .54f, .36f}, {s * .16f, -.26f}, .31f); p.line({s * .50f, .16f}, {s * .56f, -.20f}, .15f); } p.line({0, -.64f}, {0, -.92f}, .085f); p.line({-.32f, -.56f}, {-.46f, -.80f}, .085f); p.line({.32f, -.56f}, {.46f, -.80f}, .085f);
 }
 void cheer(Pen& p) { head(p, {0, -.40f}); p.box({-.30f, -.08f}, {.30f, .88f}, .18f); for (float s : {-1.f, 1.f}) { p.path({{s * .24f, .06f}, {s * .60f, -.22f}, {s * .56f, -.70f}}, W); p.disc({s * .56f, -.78f}, .13f); } }
-void bow(Pen& p) { p.path({{-.42f, .88f}, {-.42f, .16f}}, .30f); p.path({{-.42f, .10f}, {.22f, -.28f}}, .40f); p.disc({.62f, -.30f}, .225f); p.path({{.12f, -.10f}, {.10f, .30f}, {-.12f, .24f}}, .15f); }
+void bow(Pen& p) { p.path({{-.34f, .90f}, {-.34f, .24f}}, .30f); p.path({{-.32f, .14f}, {.14f, -.30f}}, .42f); p.disc({.50f, -.58f}, .225f); }
 void shrug(Pen& p) { head(p, {0, -.52f}); p.box({-.30f, -.22f}, {.30f, .88f}, .16f); for (float s : {-1.f, 1.f}) { p.path({{s * .24f, -.10f}, {s * .44f, .34f}, {s * .74f, .12f}}, W); p.path({{s * .74f, .10f}, {s * .90f, -.06f}}, .13f); p.path({{s * .72f, .08f}, {s * .70f, -.10f}}, .09f); } }
-void come(Pen& p) { head(p, {-.20f, -.56f}); p.box({-.54f, -.24f}, {.12f, .86f}, .20f); p.path({{.04f, .04f}, {.36f, .40f}, {.62f, -.02f}}, W); p.disc({.63f, -.10f}, .125f); p.arc({.36f, -.14f}, .50f, -.55f, .85f, .08f); p.path({{.03f, -.42f}, {.08f, -.57f}, {.24f, -.55f}}, .08f); }
+void come(Pen& p) { head(p, {-.46f, -.56f}); p.box({-.80f, -.24f}, {-.14f, .86f}, .20f); p.path({{-.22f, .04f}, {.14f, .34f}, {.52f, .06f}}, W); p.disc({.56f, .02f}, .125f); p.path({{.90f, -.26f}, {.78f, -.54f}, {.20f, -.56f}}, .11f); p.path({{.38f, -.74f}, {.18f, -.56f}, {.38f, -.38f}}, .11f); }
 void point(Pen& p) {      // the hand alone, as the thumb: a whole figure with its arm out looks as if it held a weapon
     p.box({-.94f, -.24f}, {-.62f, .56f}, .07f); p.box({-.50f, -.24f}, {.10f, .56f}, .15f); p.line({-.10f, -.13f}, {.84f, -.13f}, .21f); p.path({{-.34f, -.18f}, {-.10f, -.42f}, {.14f, -.44f}}, .17f); for (int k = 0; k < 3; k++) p.line({0, .10f + .18f * k}, {.27f - .05f * k, .10f + .18f * k}, .16f);
 }

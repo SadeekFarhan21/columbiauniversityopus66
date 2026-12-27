@@ -4,7 +4,7 @@
 namespace ring {
 namespace {
 struct Wheel { std::string name; int key, button; bool stays = false; std::vector<Row> rows; std::vector<int> kind; int held = -1, last = -1; };
-struct State { std::vector<Wheel> all; int on = -1, at = -1, took = -1; Pick pick; vec2 dir{0, 0}; float since = 0, seen = 0; bool shut = false, down = false, byHand = false, still = false, stay = false /* without a key that is held */, again = false /* its key was let go since */, enter = false; int digit = 0, polls = 0 /* pictures since it was opened: where one takes longer than a tap, the key is found up in the first of them */; float grow[12] = {}, big = 1, unit = 1 /* what sizes go by, in heights of the picture */; };
+struct State { std::vector<Wheel> all; int on = -1, at = -1, took = -1; Pick pick; vec2 dir{0, 0}; float since = 0, seen = 0; bool fingers = false, shut = false, down = false, byHand = false, still = false, stay = false /* without a key that is held */, again = false /* its key was let go since */, enter = false; int digit = 0, polls = 0 /* pictures since it was opened: where one takes longer than a tap, the key is found up in the first of them */; float grow[12] = {}, big = 1, unit = 1 /* what sizes go by, in heights of the picture */; };
 State& S() { static State s; return s; }
 constexpr float TAP = .20f, REACH = 90, DEAD = 24;      // seconds; units of the mouse
 constexpr vec4 GLASS{.05f, .07f, .10f, .74f}, BLUE{.725f, .851f, .922f, .96f}, WHITE{1, 1, 1, 1}, INK{.04f, .09f, .15f, 1};
@@ -71,7 +71,7 @@ float pace() {
 bool taken(int k, Pick& p) { auto& s = S(); if (s.took != k) return false; p = s.pick; s.took = -1; return true; }
 void holds(int k, int r) { S().all[k].held = r; }
 void stage(int k, float dx, float dy) { auto& s = S(); open(s, k); s.since = 1; s.still = true; s.seen = 1; s.dir = {dx * REACH, dy * REACH}; point(s); for (int q = 0; q < 12; q++) s.grow[q] = q == s.at; }
-void larger(float k) { S().big = k; }
+void larger(float k, bool fingers) { S().big = k; S().fingers = fingers; }
 void draw(std::vector<float>& v, int W, int full, float dt, panel::Text text) {
     auto& s = S(); const int H = int(std::min(full * s.big, W * 1.45f)); s.unit = float(H) / std::max(1, full); static int shown = 0; const bool there = s.on >= 0 && !s.shut && s.since > TAP * .5f; if (there) shown = s.on; s.seen = s.still ? 1 : clampf(s.seen + (there ? dt : -dt) / .11f, 0, 1); if (s.seen <= 0 || shown >= int(s.all.size())) return;
     const Wheel& w = s.all[shown]; const int n = int(w.rows.size()); if (!n) return; const float e = s.seen * s.seen * (3 - 2 * s.seen), R1 = .31f * H * (.94f + .06f * e), R0 = .17f / .31f * R1; const vec2 m{W * .5f, full * .5f}; const float step = 2 * PI / n; const auto fade = [&](vec4 c, float q = 1) { c.w *= e * q; return c; };
@@ -82,12 +82,13 @@ void draw(std::vector<float>& v, int W, int full, float dt, panel::Text text) {
         const bool here = k == s.at && s.on == shown; s.grow[k] = s.still ? float(here) : s.grow[k] + (float(here) - s.grow[k]) * (1 - std::exp(-dt * 22)); const float q = s.grow[k], t = k * step; const std::string no = w.rows[k].no ? w.rows[k].no() : ""; const float dim = no.empty() ? 1.f : .38f; vec4 c = blend(GLASS, BLUE, no.empty() ? q : q * .35f);
         field(v, m, R0, R1 * (1 + .04f * q), t - step / 2, t + step / 2, std::max(3.f, .0035f * H), fade(c)); const float r = (R0 + R1) / 2 * (1 + .02f * q), px = std::min(.021f * H, r * step * .20f); vec2 at = on(m, r, t); const vec4 ink = blend(WHITE, INK, no.empty() ? q : 0);
         if (w.rows[k].draw) { Pen p{v, {at.x, at.y - px * .55f}, std::min(.040f * H, r * step * .27f), fade(no.empty() ? ink : vec4{.50f, .55f, .61f, 1})}; /* not by its alpha: parts lie over each other */ w.rows[k].draw(p); } put(w.rows[k].name, at.x, at.y + (w.rows[k].draw ? std::min(.048f * H, r * step * .34f) : 0), px, fade(ink, dim * .95f), std::min(r * step * .86f, (R1 - R0) * 1.25f));
+        if (s.stay && !s.fingers && k < 9) put(std::to_string(k + 1), on(m, R1 * (1 + .04f * q) - .020f * H, t + step * .36f).x, on(m, R1 * (1 + .04f * q) - .020f * H, t + step * .36f).y, .0165f * H, fade(ink, .6f * dim), .1f * H);
         if (k == w.held) { Pen p{v, on(m, R1 * (1 + .04f * q) - .011f * H, t), 1, fade(ink)}; p.disc({0, 0}, .0035f * H); }
     }
     if (s.on == shown && length(s.dir) > 4) { const float l = length(s.dir) / REACH; Pen p{v, {m.x + s.dir.x / REACH * (R0 - .035f * H), m.y + s.dir.y / REACH * (R0 - .035f * H)}, 1, fade(BLUE, .35f + .65f * l)}; p.disc({0, 0}, .0045f * H); }
     const float room = R0 * 1.55f; if (s.at >= 0 && s.at < n) {
         const Row& r = w.rows[s.at]; const std::string no = r.no ? r.no() : "", l = no.empty() ? r.line : no; put(r.name, m.x, m.y - .030f * H, .034f * H, fade(WHITE), room); std::vector<std::string> L(1); std::vector<float> none; const float C[4] = {1, 1, 1, 1}, px = .0185f * H; size_t a = 0; while (a < l.size()) { size_t b = l.find(' ', a); if (b == std::string::npos) b = l.size(); const std::string wd = l.substr(a, b - a), more = L.back().empty() ? wd : L.back() + " " + wd; if (!L.back().empty() && text(none, 0, 0, px, more, C, true) > room) L.push_back(wd); else L.back() = more; a = b + 1; }
         for (size_t k = 0; k < std::min<size_t>(3, L.size()); k++) { put(L[k], m.x, m.y + (.012f + .024f * k) * H, px, fade(no.empty() ? vec4{.86f, .90f, .94f, 1} : vec4{1, .78f, .52f, 1}), room); } if (r.kinds.size() > 1) { put(r.kinds[size_t(w.kind[s.at]) % r.kinds.size()], m.x, m.y + .088f * H, .019f * H, fade(BLUE), room); put("mouse wheel changes it", m.x, m.y + .110f * H, .014f * H, fade(WHITE, .6f), room * .8f); }
-    } else { put(w.name, m.x, m.y - .012f * H, .030f * H, fade(WHITE), room); put(s.stay ? "click one, or press its number" : "point and let go", m.x, m.y + .022f * H, .0175f * H, fade(WHITE, .7f), room); }
+    } else { put(w.name, m.x, m.y - .012f * H, .030f * H, fade(WHITE), room); put(s.fingers ? "tap one" : s.stay ? "click one, or press its number" : "point and let go", m.x, m.y + .022f * H, .0175f * H, fade(WHITE, .7f), room); }
 }
 }
