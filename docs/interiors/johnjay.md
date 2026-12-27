@@ -61,6 +61,7 @@ Documented: row of rooms, ceiling ornament, panelling, terrazzo, fireplace, mott
 - Ceiling: between two crosses the ribs run straight for more than a third of the way and only then narrow to the point (EverGreene pictures 5 and 6); a coffer is a square with a notch in the middle of each side, not an octagon.
 - Wood is brown mahogany under varnish, tables and chairs one step more orange (EverGreene 1 and 4); telephones draw it redder (bwog 2025/03, "In defense of John Jay dining hall").
 - `behind()` takes the wall away behind door heads, the cause of the dark fans in the lounge.
-- Chairs: `bankerChair` here is `bowChair` of in_halls.h with slats that end inside the rail; there they still come through it as short black strokes.
+- Chairs: `bowChair` of in_halls.h, whose slats now turn with the rail and end inside it (before they came through as short black strokes).
+- In pictures of the lobby alone (`--inside`) black bars hang in the doorways: laths of the kit behind the joints of the entrance doors, which only the campus draws.
 - On the campus a black sheet fills the window at y -252.7 of the west wall and part of the wall beside it. It stood there with the old pack too; probably the dark sheet the shell has behind its faces, which is not cleared there. Not mended here.
 - Cost: the dining hall looking west draws 3.8 M triangles on the campus (3.7 M before; its rooms .75 M of them), over the guide of 3 M; 510 draws. The lounge .8 M, 136 draws.
