@@ -14,8 +14,8 @@ float smear(vec2 p, float px) {
     return d; }
 // rain on the outer panes of windows: beads that come and go, some that run down; xy: where in the bead, z: how much
 vec3 beads(vec2 p, float px) {
-    vec3 b = vec3(0.); float f = sat(2.2 - px * 420.) * smoothstep(.05, 2.5, uFall.x); if (f <= 0.) return b; float T = uCam.w;
-    for (int k = 0; k < 2; k++) { float s = k == 0 ? .021 : .0095; vec2 g = p / s, c = floor(g), h = hash22(c + float(k) * 31.); float life = fract(T * (.03 + .05 * h.x) + h.y), r = (.16 + .22 * hash12(c + 7.)) * smoothstep(0., .1, life) * smoothstep(1., .8, life); vec2 q = (fract(g) - .3 - .4 * h) / max(r, .02); float m = step(hash12(c + 19.), .55) * smoothstep(1.1, .75, length(q * vec2(1., .85))); if (m > b.z) b = vec3(q, m); }
+    vec3 b = vec3(0.); float f = sat(2.2 - px * 110.) * smoothstep(.05, 2.5, uFall.x); if (f <= 0.) return b; float T = uCam.w;
+    for (int k = 0; k < 2; k++) { float s = k == 0 ? .021 : .0095; vec2 g = p / s, c = floor(g), h = hash22(c + float(k) * 31.); float life = fract(T * (.03 + .05 * h.x) + h.y), r = (.16 + .22 * hash12(c + 7.)) * smoothstep(0., .1, life) * smoothstep(1., .8, life); vec2 q = (fract(g) - .3 - .4 * h) / max(r, .02); float m = (k == 0 ? 1. : sat(2. - px * 330.)) * step(hash12(c + 19.), .55) * smoothstep(1.1, .75, length(q * vec2(1., .85))); if (m > b.z) b = vec3(q, m); }
     float w = .085, x = p.x / w, c = floor(x); vec2 h = hash22(vec2(c, 5.)); float head = 3.4 * (1. - fract(T * (.05 + .07 * h.x) + h.y)), dx = (fract(x) - .3 - .4 * h.x + .10 * sin(p.y * 9. + h.y * 40.)) * w, up = p.y - head; vec2 q = vec2(dx / .0042, up / .007); float m = max(smoothstep(1.1, .75, length(q)), .55 * smoothstep(1., .5, abs(dx) / .0019) * step(0., up) * smoothstep(.55, .0, up)); if (m > b.z) b = vec3(clamp(q, -1., 1.), m);
     return vec3(b.xy, b.z * f); }
 void main() {
