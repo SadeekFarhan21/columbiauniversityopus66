@@ -63,7 +63,7 @@ void Ark::buffer(GLenum target, GLuint& id, size_t size, const void* data, size_
 size_t bytesOf(GLuint b) { if (!b) return 0; GLint64 n = 0; glBindBuffer(GL_COPY_READ_BUFFER, b); glGetBufferParameteri64v(GL_COPY_READ_BUFFER, GL_BUFFER_SIZE, &n); return size_t(n); }
 void bytesFrom(GLuint b, void* to, size_t n) { glBindBuffer(GL_COPY_READ_BUFFER, b); if (n) glGetBufferSubData(GL_COPY_READ_BUFFER, 0, GLsizeiptr(n), to); }
 #endif
-static const struct { GLenum in, f, t; int b; } kForms[] = {{GL_R8, GL_RED, GL_UNSIGNED_BYTE, 1}, {GL_RG8, GL_RG, GL_UNSIGNED_BYTE, 2}, {GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, 4}, {GL_R16F, GL_RED, GL_HALF_FLOAT, 2}, {GL_RG16F, GL_RG, GL_HALF_FLOAT, 4}, {GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT, 8}, {GL_RGBA32F, GL_RGBA, GL_FLOAT, 16},
+static const struct { GLenum in, f, t; int b; } kForms[] = {{GL_R8, GL_RED, GL_UNSIGNED_BYTE, 1}, {GL_RG8, GL_RG, GL_UNSIGNED_BYTE, 2}, {GL_RGB8, GL_RGB, GL_UNSIGNED_BYTE, 3} /* the ground under snow: falling.cpp */, {GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, 4}, {GL_R16F, GL_RED, GL_HALF_FLOAT, 2}, {GL_RG16F, GL_RG, GL_HALF_FLOAT, 4}, {GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT, 8}, {GL_RGBA32F, GL_RGBA, GL_FLOAT, 16},
     {GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, 4}, {GL_RG32UI, GL_RG_INTEGER, GL_UNSIGNED_INT, 8}, {GL_RGBA32UI, GL_RGBA_INTEGER, GL_UNSIGNED_INT, 16}, {GL_RGBA16UI, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, 8}};
 void Ark::texture(GLenum target, GLuint& id) {
     static const GLenum PAR[] = {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}; int32_t h[9] = {};      // internal format, width, height, layers (0: no texture), the four of PAR, levels made by the card itself
