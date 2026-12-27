@@ -269,3 +269,4 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - Copper roofs show single darker sheets by lot (Schermerhorn, Barnard), which the films do not have so sharply.
 - The white tower near 125th Street (b_tower125.cpp) is far too bright under a grey sky (drone2 262); St. John's and Riverside's walls are blotchy from the air.
 - John Jay, Hartley and Wallach, Pulitzer: the dark openings in the copper are real (light wells and dormers, drone1 142, 150); do not close them.
+- Uris, black front roof: under a grey sky pale scaly flecks showed on it (drone2 304). The silt rim in shaders/deckroof.glsl was made fainter for that as the last step; no picture has been drawn since. Look there first.
