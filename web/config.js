@@ -9,5 +9,7 @@ export const DATA = slash(local && ask.get('data') || BUILT.data || here.href);
 export const WORLD = BUILT.world;
 export const TIERS = local && ask.get('tiers') ? [...ask.get('tiers')].map(Number) : BUILT.tiers;      // the details that this version has a world for, from the lightest on
 export const PHONES = BUILT.phones && TIERS.includes(0);      // false: telephones and tablets are told that their version comes later (web/gate.js)
+// How long the day is that everybody shares: false, twenty-four hours, New York's own; true, half an hour (docs/ONLINE.md). ?day=30 and ?day=24 choose for one visitor alone. The server knows nothing of it and sends nothing for it
+export const SHORT_DAY = ask.has('day') ? ask.get('day') === '30' : false;
 export const big = name => new URL(name, DATA).href;      // the address of a big file
 export const file = name => { const m = /^(vision|bodies)\/(.*)$/.exec(name); return m ? big(BUILT[m[1]] + m[2]) : new URL(name, here).href; };      // the address of whatever belongs to the page

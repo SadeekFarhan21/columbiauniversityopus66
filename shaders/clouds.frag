@@ -49,6 +49,13 @@ float veil(vec3 d, float cone, out float dist) {      // optical depth of long s
     for (int k = 0; k < 4; k++) { f += a * (nz(vec3(q, .17 + .21 * float(k)), max(0., log2(px * 128. / (S.y * exp2(-1.1 * float(k)))))).a - .5) * 2.; q = q * vec2(1.7, 2.15) + .31; a *= .60; }
     return uVeil[0].y * pow(max(0., (big - .5) * 1.7 + .42 + .62 * f - uVeil[0].z), 1.45);
 }
+#ifdef LAY      // a program of its own (Daylight::lay): the shared course goes from one finished sky to the next
+vec4 sail(sampler2D sky, vec3 d, vec2 by) { if (d.z < .004) return textureLod(sky, vUV, 0.); vec3 p = d * (shell(d.z, 1400.) / 1400.); return textureLod(sky, skyUV(normalize(vec3(p.xy - by, p.z))), 0.); }      // where the clouds of a sky are now that have gone so far since (in heights)
+void main() {
+    if (uPick.x < -3.5) { vec3 e = skyDirOf(vUV) - uStar[0].xyz; o = vec4(vec3(uStar[0].w * exp(-dot(e, e) / (1.28 * uPick.y * uPick.y))), 0.); return; }      // a star, laid over the finished sky
+    vec3 d = skyDirOf(vUV); o = mix(sail(uAir, d, uSee.xy), sail(uTr, d, -uSee.zw), uPick.y);      // the shared course: from one sky to the next (Daylight::lay)
+}
+#else
 void main() {
     if (uPick.x < -1.5) { o = texelFetch(uAir, ivec2(gl_FragCoord.xy), 0); return; }
     float rnd = fract(ign(gl_FragCoord.xy) + uSee.x * .61803); vec3 d = skyDirOf(vUV); bool look = uSee.w > 0. && gl_FragCoord.y > uSee.w; if (look) { float a = gl_FragCoord.x * 2.39996, r = sqrt(gl_FragCoord.x / 64.) * .035; vec3 S = normalize(vec3(uSun.xy, max(uSun.z, .004))), X = normalize(vec3(-S.y, S.x, 0)), Y = cross(S, X); d = normalize(S + X * (cos(a) * r) + Y * (sin(a) * r)); d.z = max(d.z, .002); }
@@ -70,3 +77,4 @@ void main() {
     }
     o = vec4(min(bg, vec3(3e4)), T);
 }
+#endif
