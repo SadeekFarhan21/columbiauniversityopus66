@@ -80,6 +80,7 @@ int thing(const Player& me, float yaw) {
 static size_t nearest(vec3 p) { size_t b = ~size_t(0); float d = .30f; for (size_t t = 0; t < all.size(); t++) if (const float l = length(all[t].at - p); all[t].kind == PLATE && l < d) d = l, b = t; return b; }      // another version of the campus may have it some centimetres away
 std::function<void(const uint8_t*, int)> say;
 const std::vector<Thing>& things() { return all; }
+bool keeps(vec3 p) { for (auto& s : seats) if (length(vec2{s.second.at.x - p.x, s.second.at.y - p.y}) < NEARBY && std::fabs(s.second.at.z - p.z) < 1) return true; return false; }
 uint8_t hands() { const Peer& p = self(); return p.pose ? p.pose : p.seat; }
 void left(int id) { seats.erase(id); offers.erase(id); if (const auto it = peers.find(id); it != peers.end()) { it->second.pose = it->second.seat = 0; it->second.sat = false; } }
 void gone(int id) { peers.erase(id); seats.erase(id); offers.erase(id); }
@@ -146,7 +147,7 @@ void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vec
     // the body turns to whom or what the hand goes: seen from outside it would else reach behind itself
     { float to = 1e9f; if (offered >= 0 || (I.mate >= 0 && now - I.met < 1)) { const auto g = gOthers.all.find(offered >= 0 ? offered : I.mate); if (g != gOthers.all.end()) to = std::atan2(g->second.p.y - me.s.feet.y, g->second.p.x - me.s.feet.x); } else if ((I.pose == gesture::POINT || I.pose == gesture::WAVE || I.pose == gesture::COME) && std::fabs(turned(c.yaw - me.s.heading)) > .8f) to = c.yaw; { const Peer& p = peers[0]; const int k = goal >= 0 ? goal : p.plate >= 0 && now - p.press < .75 ? p.plate : -1; if (k >= 0) to = std::atan2(all[size_t(k)].at.y - me.s.feet.y, all[size_t(k)].at.x - me.s.feet.x); } if (to < 9) me.face(to, dt); }
     Intent go = in; if (const int o = offered >= 0 ? offered : I.mate; o > 0 && !me.seated() && (offered >= 0 || now - I.met < gesture::MEET) && in.ahead == 0 && in.aside == 0) if (const auto g = gOthers.all.find(o); g != gOthers.all.end()) {      // half a step closer, if the arms would not reach: each does it for themselves
-        const vec3 e = g->second.p - me.s.feet; const float d = flat(e), a = std::atan2(e.y, e.x) - in.yaw; if (d > .98f) go.ahead = .7f * std::cos(a), go.aside = -.7f * std::sin(a), go.slow = true; }
+        const vec3 e = g->second.p - me.s.feet; const float d = flat(e), a = std::atan2(e.y, e.x) - in.yaw; if (d > .90f) { const float v = clampf((d - .84f) * 2.4f, .22f, .48f); go.ahead = v * std::cos(a); go.aside = -v * std::sin(a); go.slow = true; } }      /* slowly: a long stride there looks like fencing */
     if (goal >= 0 && in.ahead == 0 && in.aside == 0) { const vec3 e = before(all[size_t(goal)], me.s.feet) - me.s.feet; const float a = std::atan2(e.y, e.x) - in.yaw, v = clampf(flat(e) * 5, .35f, 1.f); go.ahead = v * std::cos(a); go.aside = -v * std::sin(a); go.slow = true; }
     float turn = 0; if (!me.seated() || !me.sitting(in, dt, turn)) me.update(go, dt); c.yaw += turn; if (!me.seated() || me.rising()) { if (seats.count(0)) { seats.erase(0); sendUse(SEAT, 0); } if (me.rising() && I.seat == gesture::BACK) I.seat = gesture::STEPS; if (!me.seated()) onSteps = false, I.seat = 0, I.arms.back = 0; }
     { const float b = gesture::leaning(I.arms); me.recline(b * std::min(1.f, .35f + I.on.back)); } tellHands();
