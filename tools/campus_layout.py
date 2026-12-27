@@ -939,7 +939,13 @@ strip(-87.11, 34.10, -85.0, 34.10, .28, 1.27, t=[148, 150, 152])      # across t
 strip(LX, -15.49, -85.6, -15.49, .18, 1.4, t=[214, 210, 200]); iron("drain", -90.2, 62.45, 17.3, .12); iron("grate", -96.2, 75.2, 7.2, 1.5); iron("grate", -74.02, 40.3, .34, 1.45)      # where the path meets the ring round the plane
 strip(-24.0, 36.95, 23.8, 36.95, 1.08, 1.5, t=[160, 155, 146])                         # flags between the beds north of Low and the brick walk; the benches stand on them (tour 394 to 398)
 for x0, x1 in CROSS: strip(x0, HEX_N, x1, HEX_N, .32, 1.27); strip(x1, HEX_S, x0, HEX_S, .32, 1.27)
-for x in (-49, -42.3, -18.1, -11.7, -5.3, 4.3, 10.7, 17.1, 41.2, 47.4): band(x, -115.34, x, -119.92)      # double band across the southern brick walk, in line with the corners of the beds (tour 1304), and every 6.4 m along the steps (sept 60; the east half mirrored)
+# Strips across the southern brick walk: along, across, along, a joint of dark metal 16 mm wide, and the same three mirrored. One in line with each corner of the hexagons, one on the axis (sept 1892), the
+# others between them every 6.4 m by the steps (sept 52, 504, 506) and every 6 m beside the hedges (tour 1304, 1306). They start behind the first two courses along the kerb (border() in src/paving.cpp); at the hexagons two more follow those (sept 1888, 1892)
+WALKX, WALKY = (-49, -42.3, -36.25, -30.2, -24.15, -18.1, -11.7, -5.3, -.5, 4.3, 10.7, 17.1, 23.1, 29.15, 35.2, 41.2, 47.4), -115.0
+for x in WALKX: y1 = -119.92 if -24 < x < 23.05 else -119.45; EDGING.append(dict(k="joint", p=[x, WALKY, x, y1], w=.016)); band(x - .008, WALKY - .2655, x - .008, y1, "sSs", at=-1); band(x + .008, WALKY - .2655, x + .008, y1, "sSs", at=1)
+for x0, x1 in CROSS:
+    q = [x for x in WALKX if x0 <= x <= x1]
+    for a, b in zip(q, q[1:]): band(a + .3325, WALKY - .2655, b - .3325, WALKY - .2655, "Ss", at=-1)
 band(-24.0, -119.86, 23.0, -119.86, "sSs", at=1)      # along the stone at the head of the steps; the round lights sit in its soldiers (sept 62)
 for x in (-25.6, -14.32, -13.50): band(x, 37.3, x, 43.4, "sSs")                    # the walk north of Low (tour 394, 402)
 for x in (-26.4, 26.35): iron("slot", x, 40.65, .12, 3.9)      # a slot drain across it at either end of the terrace (tour 402, drone2 390)
