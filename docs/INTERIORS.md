@@ -171,6 +171,31 @@ If a white room still looks grey, it is the room: Mudd's white card was white al
 
 A telephone reads the same pack and stops earlier: the four rounds in which surfaces were divided to follow their light are left out (`inside::gLighter`, `TELEPHONE`), and of things with more than 1000 triangles that stand there four times or more the closest version. At 844 by 390 the difference is about 1 of 255 on average; chairs and mouldings right before the eye are plainer. The browser does so when the graphics card has no S3TC textures, as nearly every telephone. `LIGHTER=4` before `--inside NAME` shows it, `./build/morningside --insidelight sizes` prints for every building the file, the corners and the megabytes on the card, whole and for a telephone. It presumes packs baked with even cells (25 December 2026 or later): older ones show their streaks again. Where that is still more than 19 MB on the card, more things give up their closest version, those that take most first; pictures, painted papers and sculpture keep theirs. All buildings are then under 21 MB but Low (23.6) and Riverside (23.0). Indices take two bytes in every room of at most 65536 corners, for everybody. The plainer versions of things are never darker than half in their own shade: it was traced against the closest version, and corners that lie a little within it came out black.
 
+### How a house is lifted
+
+Written after some eleven rounds with Room 301 of Butler, 27 December 2026. The new kit alone changes an old room only a little: Low, Lerner, the chapel, Hamilton and Avery, baked anew without a change to their own files, came out calmer in their stone, cleaner behind their cases and rounder at their edges, no more. What made 301 another room was looking at photographs and modelling what they show.
+
+**Order of work**
+
+1. *Photographs first.* One along the axis by day, one by night, some from a chair's distance. Take the newest where they differ. Crop them large: most of what was wrong in 301 (straight rows of black squares, pierced splats, grey table tops, windows between the cases) was wrong because nobody had looked closely.
+2. *The same camera.* Find eye, direction and lens until the horizon and one far and one near thing lie where the photograph has them; about 53 degrees upright is a telephone held level. Put both pictures into one, side by side, and write down every difference before mending any.
+3. *Mend by size in the picture*: light and tones, then what fills the foreground, then patterns, then small things. Lamps that burn out spoil every picture, so they come first.
+4. *Bake properly for every judgement.* The quick light of `--inside` with a newer source shows clouds and fans that are not there after `--insidelight NAME`. Six to ten views in one run cost little more than one.
+5. *Look from a chair as well as from the door*, and once in its place on the campus (`--shots`): what stands behind the windows changes a room more than anything in it.
+6. *A blind reader at the end*: somebody who has not worked on it gets the photographs and pairs of old and new without being told which is which, their order mixed from pair to pair, and says what still gives it away.
+
+**What costs what.** 301 near by went from 394 to 589 thousand triangles at its fullest place, its pack from 3.93 to about 4.2 MB. Finest versions of chairs reach 5.5 m, not 7: with thirty in sight that decides. A face of the room (`litTop` in `in_butler.cpp`) takes light corner by corner, a thing only from six sides; so tops of tables under lamps are worth being faces.
+
+**Traps**
+
+- A plain face behind a raised rim or grooves comes out black, for the shade of a thing is asked at its corners only: lay corners across it, or model rim and field as one skin.
+- Two faces less than a millimetre apart flicker or hide one another; corners of a large room lie on a grid of about .9 mm.
+- A thing is made once under its name: put every measure that changes its shape into the name, or the second size gets the first one's model (the frames of the portraits).
+- Things set on a table: check from above that they lie on it. Those of 301 hung before its edge for days.
+- Repeats in the wood (large figure) betray panels; `args(gloss, 2)`.
+- Changes to `shaders/inside.frag` reach every house at once. Draw Lerner (floors below the box of the room) and the chapel (terrazzo) after each: the first scuffs covered whole walls there, the first polish made the floor a mirror.
+- `ASTRAY=1` for walls of one room that stand in another, before searching for smudges elsewhere.
+
 ### What is near and what is worn
 
 Since 27 December 2026 the kit does by itself what used to make rooms look like models; Room 301 of Butler (`src/in_butler.cpp`) is the room to compare others with.
