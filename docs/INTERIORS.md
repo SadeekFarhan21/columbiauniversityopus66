@@ -219,7 +219,9 @@ Since 27 December 2026 the kit does by itself what used to make rooms look like 
 
 **A dark table top** was a small thing standing on its exact middle: the light of a top is taken there. Since 27 December 2026 the bake looks for a free place on the top; packs baked before keep the fault until their next `--insidelight`.
 
-**Waxed floors and dust.** The mirror in the picture is sharp under a roughness of .08 and spread over it (`ssr.frag`): a finish whose roughness wavers across that value tears lamps into white blots. Keep it on one side. Dust lies only on plaster, paint, iron and wood of low gloss (a0 under 66), at no height on floors. Drawn alone (`--inside`) a room has no building round it: sun may shine in along coffers and pilasters, and rain falls in it; on the campus neither happens.
+**Lamps of glass and carpets.** Round lamp glass (`F_GLOW`, and `F_SHADE` with a0 of 4 and more) with a radius of more than some 3 cm is held below the point where the picture burns to a white disc and falls off to its rim; bare bulbs, tubes and flat panels stay as they are, and what lights the room is `k.light` as before. Carpets have a pile that leans, seams every 3.66 m (tiles: a quarter turn) and paler places where many walk. Both are in `inside.frag` and need no bake.
+
+**Waxed floors and dust.** The mirror in the picture is sharp under a roughness of .08 and spread over it (`ssr.frag`): a finish whose roughness wavers across that value tears lamps into white blots. Keep it on one side. Dust lies only on plaster, paint, iron and wood of low gloss (a0 under 66), at no height on floors. Drawn alone (`--inside`) a room has no building round it: sun may shine in along coffers and pilasters; on the campus it does not.
 
 **Mirror of a room.** Reflections are looked up in the box of the hull that holds the mirror point. Where the hull is only a strip of the room, as in Lerner's glass hall, floors show a hard straight edge: name the true box with `k.mirrorIn(lo, hi)` after `k.room`, lo.z on the floor one walks on (scuffs and dust are measured from it; in a house of several levels the topmost, or upper ramps come out brown with dust). It needs a bake.
 
