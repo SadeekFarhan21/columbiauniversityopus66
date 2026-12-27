@@ -167,7 +167,7 @@ def coils(H, r, h):
     layer(420, inside * (1 + 1.2 * smooth(EYE_E[2] + .01, EYE_E[2] - .05, z)), .58, .020, 3, (6, 6, 5), .5, .85, .35, (.9, 1.), 0); layer(330, inside, .85, .014, 3, (6, 6), .9, .35, .75, (.9, 1.1), 1)
     patches(560, inside, .45, .025, 1, .35); patches(760, inside, .70, .022, 2, .75); patches(1250, inside, .92, .0165, 3, 1.15); layer(60, inside, .98, .007, 4, 6, 1.0, .15, .8, (.8, 1.1), 3)
     edge = smooth(-.002, .001, H.in_) * smooth(.014, .006, H.in_); patches(170, edge, .35, .012, 2, .3); layer(120, edge, .45, .008, 2, (5, 6), .7, .75, .6, (1, .9), 3); down_ = smooth(-.0075, .003, H.in_) ** 2 * smooth(.012, .005, H.in_); k = H.roots(r, 620, down_); nn = H.n[k]; a = unit(np.cross(nn, unit(r.normal(0, 1, (len(k), 3))))); a = unit(a - .5 * UP + .25 * nn); t = np.linspace(0, 1, 5)[None, :, None]; l = r.uniform(.006, .011, len(k))[:, None, None]; C.add(H, r, H.p[k][:, None] + nn[:, None] * .0006 + a[:, None] * t * l + unit(np.cross(a, nn))[:, None] * t * t * l * r.normal(0, .5, len(k))[:, None, None], l[:, 0, 0], 2, .0026, 3, .3, (1, .6), .8, 1., 2, lit=.35); return C      # fine short hairs tie the edge to the skin
-def fade(H, r, h):
+def fade(H, r, h, tops=True):
     """short, longer on top and pushed to one side, the sides run out to nothing over the ears and in the nape"""
     C = Cards(); whorl = np.array([H.mid[0] - .050, -.010, 0]); L0 = h.get('length', .042); z = H.p[:, 2]; low = EYE_E[2] + h.get('low', .018); u = np.clip((z - low - .012 * smooth(H.mid[0], H.mid[0] - .08, H.p[:, 0]) * -1) / .058, 0, 1.); top = smooth(.72, 1., u) * smooth(.004, .012, H.in_) * smooth(.80, .30, np.abs(H.p[:, 1]) / .085); inside = smooth(.000, .005, H.in_); sideL = .003 + .016 * u ** 1.4
     def layer(n, dens, L, lie, wide, seg, col, twist, sweep, thin=(1, .6), lay=0, high=.004, jit=.16, lit=1., uneven=1., whirl=1.):
@@ -175,10 +175,16 @@ def fade(H, r, h):
         def way(p, dd, t, g): h_, m = H.off(p); e = unit(d - m * (d * m).sum(1, keepdims=True)); return unit(e + m * (1 - lie) * (1 - 1.3 * t[:, None]) - UP * .15 * t[:, None])
         q, g = grow(H, r, k, d0, l, max(.002, l.max() / 14), lambda g: .0006 + high * smooth(0, .012, g), way, .6, None, .10); C.add(H, r, q, l, seg, wide if np.isscalar(wide) else wide[k], col, twist, thin, uneven=uneven, layer=lay, lit=lit * (1 - .7 * np.exp(-(np.linalg.norm((H.p[k] - whorl)[:, :2], axis=1) / .011) ** 2)))      # in the middle of the whorl one looks down between the hairs
     sides = inside * (1 - top) * smooth(.22, .72, u); layer(1300, sides, .006 + .012 * u ** 1.4, .92, .0022 + .0052 * smooth(.35, .85, u), 2, 3, .15, (-.55, 0, -.75), (1, .7), 0, .0008, .10, lit=.45); layer(700, sides * smooth(.3, .6, u), sideL * 1.25, .74, .0065, 3, (5, 1), .35, (-.6, 0, -.6), (1, .8), 1, .003)
-    front = smooth(H.mid[0] - .02, H.mid[0] + .07, H.p[:, 0]); T = L0 * (.72 + .28 * front); layer(380, top, T * .75, .82, .0090, 4, (0, 0, 1), .25, (.25, -.75, 0), (1, .9), 0, .004); layer(860, top, T, .62, .0043, 3, (1, 2), .30, (.42, -.62, 0), (1, .9), 1, .009, .15, uneven=1.6); layer(820, top, T * 1.1, .54, .0035, 4, (3, 2, 3), .40, (.5, -.55, 0), (1, .9), 2, .011, .17, uneven=1.7); layer(50, top, T * 1.05, .60, .007, 5, 3, .3, (.5, -.55, 0), (1, .8), 3, .010, .15)
+    front = smooth(H.mid[0] - .02, H.mid[0] + .07, H.p[:, 0]); T = L0 * (.72 + .28 * front)
+    if tops: layer(380, top, T * .75, .82, .0090, 4, (0, 0, 1), .25, (.25, -.75, 0), (1, .9), 0, .004); layer(860, top, T, .62, .0043, 3, (1, 2), .30, (.42, -.62, 0), (1, .9), 1, .009, .15, uneven=1.6); layer(820, top, T * 1.1, .54, .0035, 4, (3, 2, 3), .40, (.5, -.55, 0), (1, .9), 2, .011, .17, uneven=1.7); layer(50, top, T * 1.05, .60, .007, 5, 3, .3, (.5, -.55, 0), (1, .8), 3, .010, .15)
     mid = np.exp(-((H.p[:, 0] - whorl[0] + .003) ** 2 + (H.p[:, 1] - whorl[1] - .005) ** 2) / .0085 ** 2) * (z > EYE_E[2] + .05); layer(46, mid, T * .55, .84, .0052, 3, (0, 1), .3, (.42, -.62, 0), (1, .8), 1, .004, .22, whirl=0.)      # and a few that cross the middle of the whorl, where the others leave the skin bare
     edge = smooth(-.001, .002, H.in_) * smooth(.012, .005, H.in_) * smooth(.8, 1., u); layer(130, edge, np.full(len(z), .013), .72, .008, 3, (5, 3), .3, (.1, -.4, .3), (1, .6), 3, .003, .3); return C
-STYLES = dict(straight=straight, coils=coils, fade=fade)      # and those of styles.py: main
+def cropped(H, r, h):
+    """the cards of the short cut: sides as in fade, on top the same locks as in strands.py, so that nothing moves where one gives way to the other"""
+    import strands; C = fade(H, r, h, False); strands.fade(H, H.c['rng']('strands'), h, strands.Out()); G, P, flat = H.tufts; far = lambda q: np.linalg.norm(np.diff(q, axis=1), axis=2).sum(1); o = r.permutation(len(P)); lock, base = o[~flat[o]][:1300], o[flat[o]][:380]
+    for q, wide, col, lay, twist in ((G, .0095, (0, 0, 1), 0, .12), (P[base], .0060, (0, 1), 0, .12), (P[lock[:600]], .0046, (1, 2), 1, .20), (P[lock[600:]], .0036, (3, 2, 3), 2, .24)): C.add(H, r, q, far(q), 4, wide, col, twist, (1, .55), uneven=1.2, layer=lay)
+    return C
+STYLES = dict(straight=straight, coils=coils, fade=cropped)      # and those of styles.py: main
 def light(C, H):
     """a grid of how much hair there is (its own surface in a cube of 4 mm) and the light that comes through it"""
     G = .004; q = C.lod[0]; pts, w = [], []; cover = np.array([.86, .62, .58, .34, .07, .6, .7, .6])
