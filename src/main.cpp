@@ -365,6 +365,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         if (l.rfind("route ", 0) == 0) { gHeadless = true; route(a, l); gHeadless = false; std::fill(gFake, gFake + 512, 0); a.r.people.clear(); continue; }      // as in --walk, for lists that build the campus anyway
         if (l.rfind("doors ", 0) == 0) { inside::hold(l == "doors open" ? 1.f : l == "doors shut" ? 0.f : -1.f); continue; }      // "doors open", "doors shut", "doors by themselves": of the buildings one can enter
         if (l.rfind("birds ", 0) == 0) { birdsLine(l, startMoment(a), a.cam.p); continue; }      // "birds on", off; "birds eye x y z", "birds wait SECONDS", "birds walker x y vx vy": lets them live between pictures, somebody walks there
+        if (float x = 0; sscanf(l.c_str(), "people earned %f", &x) == 1) { gFolkMore = x; continue; }      // as a device with time to spare shows them (hold.cpp)
         if (double t = 0; sscanf(l.c_str(), "people clock %lf", &t) == 1) { gPeople.byClock(nullptr); gPeople.startAt(t); gPeople.set(People::FEW); continue; }      // as online, at that time of the shared clock
         if (l.rfind("people ", 0) == 0) { gPeople.set(l == "people filmed" ? People::FILMED : l == "people few" ? People::FEW : People::OFF); continue; }
         if (l.rfind("tune ", 0) == 0) { float* q = a.r.tune; sscanf(l.c_str() + 5, "%f %f %f %f %f %f %f %f", q, q + 1, q + 2, q + 3, q + 4, q + 5, q + 6, q + 7); continue; }
