@@ -129,7 +129,8 @@ static void edgesArk(Ark& a, GLuint& id) {
     if (!a.out) for (auto p : {std::pair<GLenum, GLint>{GL_TEXTURE_MIN_FILTER, GL_NEAREST}, {GL_TEXTURE_MAG_FILTER, GL_NEAREST}, {GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE}, {GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE}}) glTexParameteri(GL_TEXTURE_2D, p.first, p.second);
 }
 // ---- what is written ---------------------------------------------------------------------------------------------------------------------------------
-static void protoArk(Ark& a, Proto& p) { a(p.name, p.dist, p.radius, p.body, p.tree, p.foliage, p.shadow, p.collide, p.day, p.eve, p.fair, p.veil, p.leafy, p.nlod, p.vehicle, p.farAs, p.shadeAs, p.shadowLod, p.wideLod); }
+static void protoArk(Ark& a, Proto& p) {      // all of them by name, as in kept.cpp: a new member does not build before it is thought of here (without `snowy` the snow on the hedges lay there in every weather)
+    auto& [name, ink, lod, dist, radius, body, tree, foliage, shadow, collide, day, eve, snowy, fair, veil, leafy, nlod, vehicle, farAs, shadeAs, shadowLod, wideLod] = p; (void)ink; (void)lod; a(name, dist, radius, body, tree, foliage, shadow, collide, day, eve, snowy, fair, veil, leafy, nlod, vehicle, farAs, shadeAs, shadowLod, wideLod); }
 // the laid ground as corners, to a millimetre, and triangles; its squares are found again on the device
 void indexGround(World& w);
 static void groundArk(Ark& a, World& w) {
@@ -145,7 +146,7 @@ static void worldArk(Ark& a, World& w) {
     // trees and ground for the leaves that fall (seasons.cpp): only where they lie
     std::vector<vec4> t; std::vector<std::string> s; std::vector<uint16_t> of; if (a.out) { std::map<std::string, uint16_t> id; for (auto& q : w.trees) { auto it = id.find(q.species); if (it == id.end()) { it = id.emplace(q.species, uint16_t(s.size())).first; s.push_back(q.species); } t.push_back({q.p.x, q.p.y, q.p.z, q.dbh}); of.push_back(it->second); } }
     a(t, s, of); if (!a.out) for (size_t k = 0; k < t.size() && k < of.size(); k++) w.trees.push_back({{t[k].x, t[k].y, t[k].z}, t[k].w, of[k] < s.size() ? s[of[k]] : std::string()});
-    std::map<std::string, std::vector<SurfTri>> g; if (a.out) for (const char* q : {"lawn", "ivy", "mulch", "leafbed", "litter", "brick", "hex", "courtbrick", "plazabrick", "paver"}) if (auto it = w.ground.find(q); it != w.ground.end()) for (auto& v : it->second) if (std::max({v.a.x, v.b.x, v.c.x}) > -190 && std::min({v.a.x, v.b.x, v.c.x}) < 214 && std::max({v.a.y, v.b.y, v.c.y}) > -330 && std::min({v.a.y, v.b.y, v.c.y}) < 330) g[q].push_back(v);
+    std::map<std::string, std::vector<SurfTri>> g; if (a.out) for (const char* q : {"lawn", "ivy", "mulch", "leafbed", "litter", "brick", "hex", "courtbrick", "plazabrick", "paver", "bedsoil" /* where nobody walks: people.cpp */}) if (auto it = w.ground.find(q); it != w.ground.end()) for (auto& v : it->second) if (std::max({v.a.x, v.b.x, v.c.x}) > -190 && std::min({v.a.x, v.b.x, v.c.x}) < 214 && std::max({v.a.y, v.b.y, v.c.y}) > -330 && std::min({v.a.y, v.b.y, v.c.y}) < 330) g[q].push_back(v);
     a(g); if (!a.out) w.ground.swap(g);
 }
 // What one bumps into: corners once, triangles in the order of the leaves, and of the tree only its shape; the boxes are worked out again from the foot upwards, for every node stands before its children.
@@ -271,7 +272,7 @@ int Cook::rest(int k, std::string* needs, const char** words) {
     if (step("Preparing the light", "")) { R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); } if (!R.web && step("Setting the signs", "assets/type/*")) R.printPictures();      /* in a browser with the letters, later */
     if (step("Opening the view", "cooked/seen*")) Sight::load(R, cookedDir() + "seen.blk");      // a star: what a tier does not have is not waited for
     if (step("Opening the view", "")) { Distant::load(R, cookedDir() + "far.blk"); Plants::load(R, cookedDir() + "plants.blk"); }      // in a browser each asks for its file while one is walking already
-    if (step("Waking the people", "assets/person/*")) R.loadPeople(); if (!R.web && step("Waking the birds", "assets/birds/*,assets/dogs/*")) birdsLoad(R), dogsLoad(R), gear::load(R), aloftLoad(R); if (step("Hanging the leaves", "assets/world/sprigs.bin")) R.loadSprigs(); if (step("Laying the paving", "assets/light/open.pak")) { R.loadOpenMap(); std::vector<uint8_t>().swap(R.openData); }
+    if (step("Waking the people", "assets/person/*")) R.loadPeople(); if (!R.web && step("Waking the birds", "assets/birds/*,assets/dogs/*")) birdsLoad(R), dogsLoad(R), gear::load(R), aloftLoad(R); if (step("Hanging the leaves", "assets/world/sprigs.bin")) R.loadSprigs(); if (step("Laying the paving", "assets/light/open.pak,assets/world/doors.txt" /* packed, and the passers-by read it whenever they are first wanted */)) { R.loadOpenMap(); std::vector<uint8_t>().swap(R.openData); }
     for (int j = 0, m = R.materials(-1); j < m; j++) if (n++ == k) { if (words) *words = "Weathering brick and stone"; R.materials(j, needs); }
     return n;
 }
