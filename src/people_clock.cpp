@@ -122,6 +122,11 @@ bool People::byOther(const Folk& f, float dt) { for (auto& o : others) if (std::
 void People::push(vec2& p, float r, float z) const {
     if (!clk || want == OFF || !built) return; const int k0 = int((p.y + 800) / 4) * 512 + int((p.x + 700) / 4); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { auto it = cell.find(k0 + j * 512 + i); if (it == cell.end()) continue; for (int k : it->second) { if (k >= int(all.size())) continue; const Folk& f = all[size_t(k)]; if (!f.on || std::fabs(f.p.z - z) > 1.2f) continue; const float R = r + (f.act == Folk::SIT ? .12f : .20f); const vec2 e{p.x - f.p.x, p.y - f.p.y}; const float l = length(e); if (l < R && l > .01f) p = p + e * ((R - l) / l); } }
 }
+float People::wayRound(vec2 p, vec2 h, float z, float is, float speed) const {
+    if (!clk || want == OFF || !built) return 0; const float R = .78f, look_ = .9f + 1.9f * speed; float lo = 0, hi = 0; const int k0 = int((p.y + 800) / 4) * 512 + int((p.x + 700) / 4);      // lo..hi: the gap that is barred, across the way
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { auto it = cell.find(k0 + j * 512 + i); if (it == cell.end()) continue; for (int k : it->second) { if (k >= int(all.size())) continue; const Folk& f = all[size_t(k)]; if (!f.on || std::fabs(f.p.z - z) > 1.6f) continue; const vec2 e{f.p.x - p.x, f.p.y - p.y}; const float on = e.x * h.x + e.y * h.y, side = -e.x * h.y + e.y * h.x, their = f.v * (std::cos(f.yaw) * h.x + std::sin(f.yaw) * h.y); if (on < -.45f || on > look_ + std::max(0.f, -their) * 1.5f || their > speed - .2f) continue; if (side - R < std::max(hi, .05f) && side + R > std::min(lo, -.05f)) lo = std::min(lo, side - R), hi = std::max(hi, side + R); } }
+    if (lo >= 0 || hi <= 0) return 0; return is < -.1f ? lo : is > .1f ? hi : -lo < hi ? lo : hi;      // whoever has begun on one side stays on it
+}
 // for tests in the page: a line of numbers; and who is where, n, then n times number, x, y, z, what they do (Folk::Act)
 extern "C" {
 #ifndef __EMSCRIPTEN__
