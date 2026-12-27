@@ -29,7 +29,7 @@ void main() {
 #ifdef THING
     float c = cos(iP.w), s = sin(iP.w), h = clamp(p.z / max(iC.a * 5.1, .05), 0., 1.); p *= iS.x; p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z); if (aC.a > .99) tint *= iC.rgb; else tint = tint;
     vec3 q = n * n, lo = vec3(0.), hi = vec3(0.); ivec3 k = ivec3(n.x < 0. ? 1 : 0, n.y < 0. ? 3 : 2, n.z < 0. ? 5 : 4); int row = int(iS.y + .5); for (int e = 0; e < 3; e++) { lo += q[e] * texelFetch(uPutL, ivec2(k[e], row), 0).rgb; hi += q[e] * texelFetch(uPutL, ivec2(k[e] + 6, row), 0).rgb; }      // light from six sides, near its foot and near its top
-    vE = mix(lo, hi, smoothstep(.15, .85, h)) * (.12 + .88 * aS1.z);
+    vE = mix(lo, hi, smoothstep(.15, .85, h)) * (.10 + .90 * aS1.z);
 #endif
 #ifdef RSHARE
     } else {

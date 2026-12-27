@@ -32,7 +32,7 @@
     X(PERF, .72f, 0) /* sheet metal full of holes in staggered rows, a lit void with ducts and joists behind it; a0: pitch of the holes in mm (0: 25), a1: blank edge round panels of so many dm across u (0: none), twice that along v */ \
     X(BLOCK, 1.f, 0) /* wall of concrete blocks 40 x 20 cm under gloss paint, joints raked and painted over; a0: gloss 0 .. 100 (0: 55), a1: 1 painted bricks 21 x 6.8 cm instead */ \
     X(TRAVERTINE, 1.f, 0) /* sawn across its beds, not filled: veins and rows of small holes run up the wall; a0: 1 they run along it, 2 polished and filled (floors, tops); a1: breadth of the slabs in dm (0: one piece) */ \
-    X(CLEAR, .05f, 0) /* clear glass one sees through, drawn over the lit picture (shaders/clear.frag): the tint is what a sheet lets through; a0: dirt and finger marks 0 .. 100. Only for what is fixed in a room, not in a thing */ \
+    X(CLEAR, .05f, 0) /* clear glass one sees through, drawn over the lit picture (shaders/clear.frag): the tint is what a sheet lets through; a0: dirt and finger marks 0 .. 100; 100 .. 200: cloudy, so many in a hundred over 100 (only between a room and the open air, its front into the room). Only for what is fixed in a room, not in a thing */ \
     X(RIBBED, .80f, 0) /* rough concrete in upright ribs, as split fluted blocks or columns cast against battens; a0: pitch of the ribs in mm (0: 51), a1: height of a course in cm (0: 20, 255: cast in one piece) */ \
     X(WATER, .45f, 0) /* water of a swimming pool with its lined basin seen through it: texture coordinates in metres from the corner of the basin, lanes along v; a0, a1: breadth and length of the basin in dm; deep where v is 0 */
 enum Finish : uint8_t { F_BEFORE = 159,
