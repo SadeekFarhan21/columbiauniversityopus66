@@ -12,7 +12,7 @@
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
-static constexpr float NEAR = 75, SEEN = .5f /* so many of those within NEAR metres are in the view, with those farther off, at a crowded place */, OUT = 30;      // metres beyond the reach that somebody may go before they are taken away
+static constexpr float NEAR = 75, SEEN = .7f /* so many of those within NEAR metres are in the view, with those farther off, at a crowded place */, OUT = 30;      // metres beyond the reach that somebody may go before they are taken away
 struct People::Clock {
     struct Round { Timetable::Trip trip; Timetable::Way a, b; vec2 yaw; uint8_t ways = 0 /* how many are found */; bool none = false /* there is no way */, gone = false /* they have been here, and through their last door */; int who = -1; float d = 0; };
     std::function<Moment(double)> sky; Timetable table; std::map<uint32_t, Round> rounds; struct Ask { int who; uint32_t id; int goal, seat; }; std::vector<Ask> asks; WaySearch search; uint32_t job = 0 /* whose way is looked for */; bool forAsk = false; Ask asked{};
