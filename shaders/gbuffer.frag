@@ -749,7 +749,7 @@ void main() {
     vec3 dx = dFdx(N), dy = dFdy(N); float var = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? 0. : .25 * (dot(dx, dx) + dot(dy, dy)); rough = sqrt(sqrt(sat(rough * rough * rough * rough + min(var, .18)))); 
     if (gWave != vec2(0) && was < .1) rough = was;      // drops and waves on a pane bend what it mirrors, they do not make it dull
 #if KIND == 3
-    bool fold = (uCar == 1 || uCar == 3) && int(vE.w * 255. + .5) == 1;      // dFdx knows only blocks of two by two: along every crease of the steel some blocks went over .25, lost their coat and stood there as a row of pale teeth. mirror.frag spreads its looks over a fold by itself
+    bool fold = uCar > 0 && uCar < 4 && int(vE.w * 255. + .5) == 1;      // dFdx knows only blocks of two by two: along every crease of the steel some blocks went over .25, lost their coat and stood there as a row of pale teeth. mirror.frag spreads its looks over a fold by itself
 #else
     const bool fold = false;
 #endif
