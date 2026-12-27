@@ -17,5 +17,5 @@ test("ten a second beside walking are no flood; far more are dropped, then shown
 });
 test("a kind that nobody knows yet passes, nonsense and what is too far from its owner does not", async () => {
     const a = await visitor([0, -60]), b = await visitor([20, -60]); a.out({ ...drone, kind: 15 }); await pause(250); assert.equal(b.outs.at(-1)?.kind, 15); b.outs = [];
-    a.out({ ...drone, kind: 16 }); a.out({ ...drone, x: NaN }); a.out({ ...drone, y: 300 }); await pause(300); assert.equal(b.outs.length, 0); a.hands(0x31); assert.equal((await b.nextUse(u => u.id === a.id && u.hands >> 4 === 3)).hands, 0x31, "what is in the hand is passed on"); await a.close(); await b.close();
+    a.out({ ...drone, kind: 16 }); a.out({ ...drone, x: NaN }); a.out({ ...drone, y: 300 }); await pause(300); assert.equal(b.outs.length, 0); a.hands(0x31); assert.equal((await b.nextUse(u => u.id === a.id && u.hands >> 4 === 3)).hands, 0x31, "what is in the hand is passed on"); a.hands(11); assert.ok(await b.nextUse(u => u.id === a.id && u.hands === 11), "and a gesture that came later"); await a.close(); await b.close();
 });

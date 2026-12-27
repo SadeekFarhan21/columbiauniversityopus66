@@ -29,7 +29,7 @@ test("pages of before: they hear nothing new, stay, and their seats count", asyn
 });
 test("what the hands do reaches the others and who comes later", async () => {
     const a = await visitor(here), b = await visitor(here); a.hands(1); assert.equal((await b.nextUse(u => u.id === a.id)).hands, 1); await pause(400); const c = await visitor(here), h = await c.nextUse(u => u.id === a.id); assert.equal(h.hands, 1); assert.ok(h.age >= 3 && h.age < 30); a.hands(0); assert.equal((await b.nextUse(u => u.id === a.id)).hands, 0); await pause(100); assert.ok(!a.uses.flat().some(u => u.id === a.id), "nobody is told of their own");
-    for (let k = 0; k < 25; k++) a.hands(0x7f), await pause(70); assert.equal((await a.gone())?.code, 1008); await b.close(); await c.close();      // nonsense is shown out like any other
+    for (let k = 0; k < 25; k++) a.send(new Uint8Array([3, 1, 1])), await pause(70); assert.equal((await a.gone())?.code, 1008); await b.close(); await c.close();      // nonsense is shown out like any other
 });
 test("a high five needs both", async () => {
     const a = await visitor(here), b = await visitor([11, -50.5, 41.4]), c = await visitor([40, 40, 41]); a.use(PERSON, 1, b.id); assert.equal((await b.nextUse(u => u.kind === PERSON)).who, a.id); await pause(60); assert.equal(c.uses.length, 0); b.use(PERSON, 1, a.id);
