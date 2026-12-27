@@ -197,3 +197,10 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
   - Amsterdam slope (116.6, -9 to 14): kerb 1.2 m inside the fence, film (tour 960) hints at the foot of the railing.
   - Path to Earl Hall (-56.4, -43.2): kerb changes its width; one film (sept 1698) shows an even one.
   - Path at Philosophy (55 to 85, -43.8 to -45.4): poured grey here, pebbly like the chapel path in one film (feb21 1132).
+- Benches and bins of the estates (`area_estates`) and some other things stand in something: `--clips OUT.txt` names 375 of them on `main` of 27 December (found by side B). `--clips-mend` moves what can be moved. — side A, in work
+- People, after the 24 heads (27 December, side A):
+  - Twisted hair of ama and kofi looks grey where it should be black, near and far.
+  - clara: when three quarters shut her eye shows through the lid (12 mm²); has to be right before faces blink.
+  - Elbows come through jackets and shirts, knees of sitters through wide trousers: `tools/person/under.py` is tried over 141 poses (skin through the sleeve in the worst pose from about 300 triangles to 80) and still has to be applied to `cast.bin`; not before the rooms have landed, which change `body.bin`.
+  - The new heads have not been looked at with caps; the old heads are still in `cast.bin`.
+  - Coarser heads for the browser: 9, 4 and 1 of them by tier (`FACES_MOST` in `src/face.cpp` says 12).
