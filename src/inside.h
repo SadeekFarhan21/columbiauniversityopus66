@@ -25,6 +25,12 @@ bool doorstep(vec3& p, float* yaw = nullptr);      // p lies in a room, or on th
 int hollow(vec3 p);                        // 0 no interior here, 1 one that stands, -1 one whose pack is not here yet: nobody may walk in
 struct Goer { vec3 at, v; /* metres a second */ }; void follow(vec3 feet, float dt, const std::vector<Goer>& others = {} /* whoever else walks about: doors open for them as well */, vec3 own = {} /* how fast the walker himself goes */);          // once a frame for the walker: fetches and gives back packs, opens doors
 struct Grip { vec3 at, into /* the way the palm looks */; bool pull = false; }; bool grip(vec3 feet, vec3 v, float yaw, Grip& g);      // where the hand of somebody who walks through goes on the leaf that is opening before them
+// ---- doors with leaves stay shut for the walker until he opens them (interact.cpp); for everybody else they open as they come, and what has an eye opens as ever
+void automatic(bool on); bool automatic();                // the old way: they open for the walker, too. On in tests and scripts, off in the window
+bool before(vec3 feet, float yaw, int& plan, int& gate);  // the shut door he stands before, from either side
+void ask(int plan, int gate, vec3 feet);                  // he opens it: one leaf of two, and it shuts again by itself, never on anybody
+bool asking(vec3 feet, vec3& way, bool& back);            // he has just done so. way: to the leaf; back: it swings towards him, and he stands where it needs room
+vec3 barred(vec3 from, vec3 to);                          // a shut leaf is as good as a wall
 struct Shut { vec3 at; float wide; }; std::vector<Shut> shuts();      // doors that have fallen shut since this was last asked for: sound_world.cpp
 const Bvh* solid();                        // walls and furniture of the building one is near, or none: Bvh::also of the walker's mesh
 void settle(vec3 eye);                     // waits until everything near is there (stills and tests)

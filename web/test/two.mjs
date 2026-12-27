@@ -94,6 +94,7 @@ async function wheel(a) {
 // one visitor goes into houses by their doors, along ways of tests/walks.txt, and stands in the room
 const TEN = 'low_in,butler_in,lerner_in,kent_in,chapel_in,ham_in+ham_stair,havemeyer_in+havemeyer_wing,uris_in,riverside_in,pupin_hall';
 async function houses(a, which) {
+  await a.p.evaluate(() => morningside.engine.ccall('web_panel_set', null, ['string', 'string', 'number'], ['Controls', 'Doors open by themselves', 1]));      // its ways have no hands
   say('at the gate:', await a.memory());
   const W = Object.fromEntries(fs.readFileSync(path.join(ROOT, 'tests/walks.txt'), 'utf8').split('\n').filter(l => l.startsWith('route ')).map(l => l.split(/\s+/)).map(q => [q[1], { from: q.slice(2, 5).map(Number), to: q.slice(5, 8).map(Number), legs: q.slice(8).filter(Boolean).map(l => l.split(':').map(Number)) }])); W.chapel_in ||= { from: [60.6, -.3, 46], to: [80, -.3, 46.55], legs: [[0, 19.4]] };
   const said = []; a.p.on('console', m => { if (/^inside /.test(m.text())) said.push(m.text()); });
