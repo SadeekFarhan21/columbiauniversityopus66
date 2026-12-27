@@ -10,7 +10,7 @@ struct Box { vec3 lo, hi; bool has(vec3 p, float g = 0) const { return p.x > lo.
 struct Room { std::string name; std::vector<Box> hull; };
 // A way from room to room or out. at: middle of its sill, on the outer face of an outside wall or in the middle of an inner one; yaw: as of the faces of buildings (0: the outside lies to the south), the way leads along local +Y from a to b.
 struct Gate { char kind = 'w' /* w window, d door to the outside, o opening between rooms */; vec3 at; float yaw = 0, w = 1, h = 2, d0 = 0, d1 = 0; /* from where to where along +Y the wall is cut */ int a = OUT, b = 0; bool arch = false;
-    int leaves = 0; float leafH = 2.2f, in = 0; /* of doors: how many leaves swing, their height, where they hang along +Y */ float swing = 95; /* degrees, inwards */ float glass = 1; /* windows: share of the light let through */ float lw = 1; /* breadth of the leaves */
+    int leaves = 0; float leafH = 2.2f, in = 0; /* of doors: how many leaves swing, their height, where they hang along +Y */ float swing = 95; /* degrees inwards; below 0: outwards */ float glass = 1; /* windows: share of the light let through */ float lw = 1; /* breadth of the leaves */
     vec3 to(float x, float y, float z) const { const float c = std::cos(yaw), s = std::sin(yaw); return {at.x + x * c - y * s, at.y + x * s + y * c, at.z + z}; } vec3 from(vec3 p) const { const float c = std::cos(yaw), s = std::sin(yaw); p = p - at; return {p.x * c + p.y * s, p.y * c - p.x * s, p.z}; } };
 struct Plan { std::string name, title; std::vector<Room> room; std::vector<Gate> gate; Box all; int plug = -1 /* what closed the shell behind the doors and in the rooms: away when the interior is here */, dark = -1 /* what stood behind the panes: away when the eye is within */; std::vector<std::array<int, 2>> leaf; /* gate and prototype of each leaf that swings */ };
 bool readPlan(const std::string& text, Plan& p); std::string writePlan(const Plan& p);
@@ -31,6 +31,7 @@ void automatic(bool on); bool automatic();                // the old way: they o
 bool before(vec3 feet, float yaw, int& plan, int& gate);  // the shut door he stands before, from either side
 void ask(int plan, int gate, vec3 feet);                  // he opens it: one leaf of two, and it shuts again by itself, never on anybody
 bool asking(vec3 feet, vec3& way, bool& back);            // he has just done so. way: to the leaf; back: it swings towards him, and he stands where it needs room
+float yields(vec3 feet, vec3 way);                         // how fast he may go on (way: where to, of length 1) while the leaf he has pulled swings towards him: 1 as he likes, below 0 a step back
 vec3 barred(vec3 from, vec3 to);                          // a shut leaf is as good as a wall
 struct Shut { vec3 at; float wide; }; std::vector<Shut> shuts();      // doors that have fallen shut since this was last asked for: sound_world.cpp
 const Bvh* solid();                        // walls and furniture of the building one is near, or none: Bvh::also of the walker's mesh
