@@ -3,7 +3,7 @@
 // Only the campus between Broadway and Amsterdam Avenue, Barnard, and the halls over Revson Plaza; every other roof is flatRoof()'s (rears.glsl).
 bool hallRoof(vec3 p) { return p.y < 216. && (abs(p.x) < 126. ? p.y > -272. : p.x < 0. ? p.x > -232. && p.y > -38. : p.x < 282. && p.y > -112. && p.y < 62.); }
 void deckRoof(vec3 tint, vec3 mean, vec3 gN, float dist, inout vec3 alb, inout vec3 N, inout float rough) {
-    vec2 p = vP.xy; float s = hash12(tint.xy * 713. + tint.z * 91.), L = dot(mean, vec3(.3, .59, .11)), px = dist * .0011 + .002; bool pale = L > .20, dark = L < .035; if (s > .5) p = p.yx;
+    vec2 p = vP.xy; vec3 own = floor(vC.rgb * 255. + .5) / 255.; float s = hash12(own.xy * 713. + own.z * 91.) /* in whole steps: the colour handed over trembles in its last digit, and half the lines took another number */, L = dot(mean, vec3(.3, .59, .11)), px = dist * .0011 + .002; bool pale = L > .20, dark = L < .035; if (s > .5) p = p.yx;
     float n0 = vnoise(p * .11 + s * 40.), n1 = vnoise(p * .39 + 7.), n2 = vnoise(p * 1.7 + 3.), n3 = mix(.5, vnoise(p * 9.), sat(1.4 - px * 7.)), n4 = mix(.5, vnoise(p * 43.), sat(1.4 - px * 32.)); vec3 c = mix(mean, alb, dark ? .35 : .5);
     float wd = pale ? 1.95 : .96, r = p.x / wd + s * 7., ri = floor(r), rh = hash11(ri + s * 300.), sx = abs(fract(r) - .5) * wd, e = abs(mod(p.y + rh * 11., 10.) - 5.), w = pale ? .022 : .035;      // sheets side by side, the joints at their ends staggered
     float seam = max(sat((w - abs(sx - wd * .5 + .03)) / px + .5) * min(2. * w / px, 1.), sat((.03 - e) / px + .5) * min(.06 / px, 1.));
