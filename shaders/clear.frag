@@ -13,9 +13,9 @@ float smear(vec2 p, float px) {
     vec2 g = p / vec2(.23, .19), c = floor(g), h = hash22(c + 3.7); float reach = smoothstep(.55, .95, p.y) * smoothstep(1.65, 1.25, p.y); if (hash12(c + 11.3) < .30 * reach) { vec2 q = (fract(g) - .25 - .5 * h) * vec2(.23, .19); float a = (h.x - .5) * 1.4; q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q; float m = 0.; for (int k = 0; k < 4; k++) { vec2 e = q - vec2(float(k) * .021 - .032, .012 * sin(float(k) * 1.1 + h.y * 2.)); m = max(m, smoothstep(1.15, .75, length(e / vec2(.0075, .011)))); } m = max(m, .5 * smoothstep(1.2, .6, length((q + vec2(0., .06)) / vec2(.034, .026)))); d += .10 * m * f * (.6 + .4 * h.y); }
     return d; }
 void main() {
-    vec2 at = gl_FragCoord.xy * uRes.zw; float zb = textureLod(uDepth, at, 0.).r; if (gl_FragCoord.z > zb) discard; vec3 V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V));
+    vec2 fw = fwidth(vUV) /* before the discard: afterwards it is undefined */, at = gl_FragCoord.xy * uRes.zw; float zb = textureLod(uDepth, at, 0.).r; if (gl_FragCoord.z > zb) discard; vec3 V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V));
     // two faces: each gives back F, and light goes to and fro between them; the way through the sheet is longer aslant
-    float F = .043 + .957 * pow(1. - nv, 5.), R2 = 2. * F / (1. + F), way = 1. / sqrt(1. - (1. - nv * nv) * .433); vec3 tint = pow(vC * vC, vec3(way)); vec2 fw = fwidth(vUV); float dirt = min(.5, smear(vUV, max(fw.x, fw.y)) * vM.y * .04 / max(nv, .30));
+    float F = .043 + .957 * pow(1. - nv, 5.), R2 = 2. * F / (1. + F), way = 1. / sqrt(1. - (1. - nv * nv) * .433); vec3 tint = pow(vC * vC, vec3(way)); float dirt = min(.5, smear(vUV, max(fw.x, fw.y)) * vM.y * .04 / max(nv, .30));
     if (uPass == 0) { o = vec4(tint * (1. - R2) * (1. - dirt * .7), 1.); return; }
     vec3 R = reflect(-V, N), T = normalize(vec3(-N.y, N.x, 1e-4)); R = normalize(R + T * (vnoise(vUV * 1.1 + 3.) - .5) * .006 + vec3(0., 0., 1.) * (vnoise(vUV * 1.3 + 9.) - .5) * .004);
     vec3 near = vP + N * .12; bool own = all(greaterThan(near, uOwn[0].xyz)) && all(lessThan(near, uOwn[1].xyz)); vec3 c = own ? roomSeen(vP, R, uOwn[0], uOwn[1], uOwn[2]) : roomSeen(vP, R, uEye[0], uEye[1], uEye[2]);
