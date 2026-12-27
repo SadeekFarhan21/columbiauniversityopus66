@@ -261,6 +261,23 @@ A house is a part of the campus, and nothing in the picture may tell where its s
 
 **The test:** `python3 tools/threshold.py walk DIR`, then `measure DIR`; `strip` and `film` make pictures of a walk, or of two beside each other. It walks at 1.4 m/s from 8 m before the door to 8 m behind it and back, 30 pictures a second. `--quick --size 320 180` where the processor draws. One start of the engine does all walks; it needs 9 GB.
 
+What it measured on 27 December 2026, from 4 m before the door to 4 m behind it at 320 by 180, software drawing, before this work and with it. Of every two pictures that follow each other: how much the brightness of the whole picture changes at worst, and how much that of the things which stay in view (12 is the most it can say). The first cannot be small where a bright door leaves the picture or a dark leaf turns through it; the second is the eye's own doing.
+
+| walk | whole picture, in | in view, in | whole picture, out | in view, out |
+|---|---|---|---|---|
+| Butler, sun | 19.5 -> 10.2 % | 12 -> 2 % | 19.5 -> 5.0 % | 2 -> 1 % |
+| Low, sun | 17.4 -> 19.3 | 4 -> 3 | 7.0 -> 4.2 | 2 -> 1 |
+| Lerner, sun | 42.5 -> 10.0 | 12 -> 1 | 5.4 -> 5.9 | 1 -> 1 |
+| Butler, grey | 21.7 -> 10.1 | 12 -> 2 | 19.8 -> 5.6 | 2 -> 1 |
+| Low, grey | 23.2 -> 11.0 | 12 -> 2 | 13.1 -> 7.8 | 1 -> 1 |
+| Lerner, grey | 10.4 -> 11.8 | 11 -> 1 | 4.7 -> 7.5 | 1 -> 1 |
+| Butler, night | 17.4 -> 22.3 | 12 -> 4 | 56.8 -> 23.2 | 3 -> 4 |
+| Low, night | 96.5 -> 16.6 | 12 -> 3 | 23.5 -> 11.1 | 2 -> 8 |
+| Lerner, night | 31.6 -> 12.5 | 9 -> 1 | 48.2 -> 40.6 | 10 -> 6 |
+| the campus alone, sun / grey / night | 1.7 / 1.3 / 2.6 | 0 / 0 / 1 | | |
+
+So by day the aim of 2 to 3 % in what stays in view is met; at night it is not everywhere (Butler, the ways out of Low and Lerner). Strips, every fourth picture, before over after: `docs/img/threshold/*_before_after.jpg`.
+
 ## In the online game
 
 A cooked world (`src/cook.cpp`, docs/ONLINE.md) has no meshes to look at, so `inside::ark` writes down what `inside::open` found out from them: the plans, which triangles of the sheet of clear glass are panes in doors, and the panes of windows that show the true room. It takes the place of `inside::open`; the pieces cut out of the shells (`in_NAME_plug`, `_dark`, `_leaf0a` ...) are models like others, and their copies stay in the first block, for doors have to swing. The packs are the set `inside` of `world.json`; the engine asks for one with `needInside`, web/loader.js brings it and hands it to `on_inside`. A browser holds one building at a time. Tier 0 leaves out four rounds of light, tier 1 two (`gLighter`), tier 2 none.
