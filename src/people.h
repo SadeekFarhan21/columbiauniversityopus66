@@ -27,6 +27,7 @@ struct People {
     std::function<bool(vec3)> keeps;      // is that seat a player's already, or promised to one? Whoever keeps the seats says so (none: only those who are seen there count)
     bool seatDue(vec3 p) const;      // somebody of the timetable sits there now, whether this device shows them or not: no seat for a player
     void push(vec2& p, float r, float z) const;      // moves a circle out of those who stand or walk there
+    void arrived();      // the player has just come in, behind the loading screen: for a second whoever should be there may stand there at once
     bool chart(const std::string& file) { return !nav.nodes.empty() || nav.load(file); }      // reads the map before anybody is wanted
     double spent = 0, longest = 0; long times = 0; void took(double ms) { spent += ms; longest = std::max(longest, ms); times++; } std::string said() const;      // for tests: how many, how far off the timetable, what the ways cost
     ~People(); std::vector<Folk> all; bool near(vec2 p, float r) const; int count() const { return nOn; } bool ready() const { return built; } bool placing() const { return built && want != OFF && !full; } const Nav& map() const { return nav; } bool hidden(vec3 from, vec3 dir, float far) const { return col && col->occluded(from, dir, far); }

@@ -398,13 +398,20 @@ static int robotTest(App& a, const std::string& csv) {
 }
 // what only the building of the world needs, and nothing afterwards
 static void dropPlans(World& w) { std::vector<GroundEdge>().swap(w.edges); std::vector<vec3>().swap(w.curbFaces); std::vector<vec3>().swap(w.colTri); w.feat = {}; for (auto& b : w.bld) std::vector<Building::Surf>().swap(b.surf); w.gAll.own.shrink_to_fit(); giveBack(); }
+#ifdef __EMSCRIPTEN__
+// The passers-by who will be about at the gate, worked out while the page waits for something else anyway (programs that are made, a name that is typed): the start is no slower for them. true: all there
+static bool folkAhead(App& a, float ms) {
+    static bool begun = false; if (!begun) { begun = true; gPeople.byClock(campusMoment); gPeople.prepare(a.w, a.me.col); gPeople.set(a.r.webTier ? People::FEW : People::OFF); /* telephones: off until somebody wants them */ }
+    if (ms <= 0) return true; const double t = peopleClock(); gPeople.time(t, true); return gPeople.fill(campusMoment(campusClock()), {-.5f, -101, a.w.groundZ(-.5f, -101) + 1.8f}, ms);
+}
+#endif
 static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); 
 #ifdef __EMSCRIPTEN__
     if (preset < 0) { a.r.look = kPresets[0]; a.shared = true; a.r.setMoment(campusMoment(campusClock())); } else      // the light of any hour is what the page has brought (tools/web_bundle.py)
 #endif
     a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); glfwSetScrollCallback(a.win, onWheel); glfwSetCharCallback(a.win, [](GLFWwindow*, unsigned c) { flags::letter(c); }); glfwSetInputMode(a.win, GLFW_STICKY_KEYS, 1); glfwSetInputMode(a.win, GLFW_STICKY_MOUSE_BUTTONS, 1);      /* a short tap counts even when pictures come slowly */ a.last = glfwGetTime(); settings(a); a.me.set.third = true;
 #ifdef __EMSCRIPTEN__
-    gPeople.byClock(campusMoment); gPeople.prepare(a.w, a.me.col); gPeople.set(a.r.webTier ? People::FEW : People::OFF);      // telephones: off until somebody wants them
+    folkAhead(a, 0);
 #endif
     panel::load();
     online::begin({&a.me, &a.cam, &a.shown, &a.r, &a.body, [](float x, float y, float yaw) { teleport(*A, x, y, yaw); }, [](int& w, int& h) {
@@ -441,15 +448,15 @@ EMSCRIPTEN_KEEPALIVE int web_step() {
     if (blk < nb || own < nr || !webHere("assets/light/*")) { if (warmLeft() && EM_ASM_INT({ return Module.fetching ? 1 : 0; })) a.r.warmTake(); return share(); }      // nothing to do but to wait for the net: that is the time for programs which can also come later. With a driver that makes them in the thread that draws they would hold up the pictures otherwise
     static int last = 0; if (!last) {
         if (warmLeft()) a.r.warmTake(); static double since = 0; const float k = a.r.compiled(); const bool first = !gFirst && askedLeft() > warmMaking(); if (!first) { gFirst = true; if (!since) since = nowSeconds(); } const bool wait = first || nowSeconds() - since < LINGER;      // since: what the first picture needs is there; from then on the time runs, whatever else is asked for
-        if (k < 1 && wait) { static char w[60]; snprintf(w, sizeof w, gCan.shares ? "Preparing the light, %d %%" : "Preparing the light", int(100 * k)); gWords = w; if (!first) moreBit(c, false, false); return 990 + int(7 * k); }
+        if (k < 1 && wait) { folkAhead(a, 6); static char w[60]; snprintf(w, sizeof w, gCan.shares ? "Preparing the light, %d %%" : "Preparing the light", int(100 * k)); gWords = w; if (!first) moreBit(c, false, false); return 990 + int(7 * k); }
         if (wait) if (const int m = moreBit(c, false, false); m >= 0 && m < 1000) { gWords = "Opening the gate"; return 997; }      // what stands farther off, if it is here already: put together now it does not hold up the first steps
         if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, -1, 0); gWords = "Opening the gate"; last = 1; a.r.atOnce(); return 998; }      // the browser compiles beside the page
-    if (last == 1) { static int waited = 0; static const double since = nowSeconds(); static bool far = false; if (!far) far = Distant::ready(a.r, a.cam) || nowSeconds() - since > 60; /* these first: only so many files are brought at a time, and things near by have a coarser version until then */ const bool close = a.r.stepNearby(a.cam); if (!far || !close) { beforePeople(a); gPeople.fill(startMoment(a), a.cam.p, 4); } /* the passers-by who are about just now, while there is something to wait for anyway: nothing waits for them */ if (!far || (!close && ++waited < 400)) return 998; last = 2; tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // what stands round the player comes first of all; the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
+    if (last == 1) { static int waited = 0; static const double since = nowSeconds(); static bool far = false; if (!far) far = Distant::ready(a.r, a.cam) || nowSeconds() - since > 60; /* these first: only so many files are brought at a time, and things near by have a coarser version until then */ const bool close = a.r.stepNearby(a.cam); if (!far || !close) { beforePeople(a); gPeople.fill(startMoment(a), a.cam.p, 6); } /* the passers-by who are about just now, while there is something to wait for anyway: nothing waits for them */ if (!far || (!close && ++waited < 400)) return 998; last = 2; gPeople.arrived(); tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // what stands round the player comes first of all; the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
     emscripten_set_main_loop(tick, 0, 0); gMore = gCook; gCook = nullptr; return 1000;
 }
 // In front of the door, when all the rest is done: on Windows the programs take their time, and may go on while somebody still types a name. In hundredths; 100: there is nothing to do.
 // calm: nobody types or points either: then the parts farther off are put together too. Nothing of it is there any more when the first step is taken.
-EMSCRIPTEN_KEEPALIVE int web_ahead(int calm) { if (!gCook) return 100; Renderer& r = A->r; if (const int k = gCan.shares && gCan.parallel ? int(100 * r.compiled()) : 100; k < 100) return k; if (warmLeft()) { r.warmTake(); return 99; } if (!calm) return moreBit(*gCook, true, !gCan.shares) ? 99 : 100; const int m = moreBit(*gCook, false, !gCan.shares); return m >= 0 && m < 1000 ? 99 : 100; }
+EMSCRIPTEN_KEEPALIVE int web_ahead(int calm) { if (!gCook) return 100; Renderer& r = A->r; if (const int k = gCan.shares && gCan.parallel ? int(100 * r.compiled()) : 100; k < 100) return k; if (warmLeft()) { r.warmTake(); return 99; } if (gFirst && !folkAhead(*A, 4)) return 99; if (!calm) return moreBit(*gCook, true, !gCan.shares) ? 99 : 100; const int m = moreBit(*gCook, false, !gCan.shares); return m >= 0 && m < 1000 ? 99 : 100; }
 // Afterwards, while one is walking already: what stands farther from the gate, bit by bit. 1000: all is there; -1: the next one has not come; below that it is damaged.
 static int moreBit(Cook& c, bool only, bool programs) {      // only: is there a bit to do now? nothing is done. programs false: not what asks the driver for programs of its own, which the first picture would then wait for (on Windows each takes seconds)
     static const std::vector<int> want = c.lates(); static size_t at = 0; static bool all = false, open = false; static int bit = 0; static Ark b; App& a = *A; if (all) return only ? 0 : 1000; if (at == want.size()) { if (only) return 1; a.r.arrive(true); all = true; return 1000; } const int k = want[at]; if (!programs && (k == Cook::LETTERS || k == Cook::BIRDS)) return only ? 0 : -1;
