@@ -85,3 +85,11 @@ Also: Satow Room 29 x 49 ft (4th floor in the fact sheet, 5th in the wiki), Room
 
 ## 5 Certainty
 Documented: room sizes from the fact sheet, seats, screen, floors' names, 2023 and 2024 renovations. Measured: glass hall, ramps, levels, doors, windows. Estimated: boxes of the rooms, auditorium height. Guessed: stage end, wall colours, mailbox position, lounge layout, pavilion's place, box-office door.
+
+## 6 Kept from the nine rounds of 27 December 2026
+- Blind readers (new against old, mixed, marks out of 10 against the photographs): after round 3 4.7 to 5.5, after round 7 4.3 to 5.5 and after round 8 4.4 to 5.5; the new state better in 18, 19 and 19 of 19 views. Round 9 was not marked. The aim of 7 was not reached: best the auditorium and Ferris Booth (6 to 6.5), weakest night, landings, lounge and lobby (5).
+- `hollow()` in in_lerner.cpp takes a wall away where a slab or boards stand before it: that was the cause of the dark fans in this house.
+- The hall mirrors by a box of its own (`mirrorIn`), whose foot lies at the topmost floor: dust is drawn from 1.5 m over that foot and lay brown on every ramp before.
+- `cutaway()` takes the brick of the west wing from the topmost landing for eyes within; a hull there left a hole for eyes outside.
+- Judge the waxed floor with 28 pictures or more (`--frames 28`); with 12 its mirroring is grainy.
+- Walk: the mark of `lerner_cafe` in tests/walks.txt (y -217.0) comes from a time when something stopped the walker behind the cafe's door; now the way runs its full length to y -218.2.
