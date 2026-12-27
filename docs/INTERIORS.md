@@ -276,6 +276,8 @@ What it measured on 27 December 2026, from 4 m before the door to 4 m behind it 
 | Lerner, night | 31.6 -> 12.5 | 9 -> 1 | 48.2 -> 40.6 | 10 -> 6 |
 | the campus alone, sun / grey / night | 1.7 / 1.3 / 2.6 | 0 / 0 / 1 | | |
 
+Four metres were not enough: in Butler the passage ends 4.2 m behind the door, and with the room the whole picture jumped by 47 % in one step. The camera now goes from room to room by seconds as well (`raise`). Walks of 8 m after that, sun and night: in view 5 % at most (Butler at night, on the way in), elsewhere 1 to 4. What still changes the whole picture there are leaves that swing past the eye, looked at one by one.
+
 So by day the aim of 2 to 3 % in what stays in view is met; at night it is not everywhere (Butler, the ways out of Low and Lerner). Strips, every fourth picture, before over after: `docs/img/threshold/*_before_after.jpg`.
 
 ## In the online game
