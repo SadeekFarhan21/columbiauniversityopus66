@@ -6,7 +6,7 @@ Run after a change of the ground or of buildings.bin: python3 tools/cook_map.py 
     vertices int16 x y (5 cm), triangles 3 x uint32, points int16 x y, lines uint16 length (a closed ring is said by its first point standing again at the end)
     int32 number of names; each: uint8 kind, float x y (metres), float width there (0: free), float height there, float turn in degrees, uint8 length and the text
 """
-import json, math, os, re, struct, sys
+import hashlib, json, math, os, re, struct, sys
 import multiprocessing as mp
 import numpy as np, shapely
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
@@ -32,7 +32,11 @@ def tiles(g, size=80):      # cut into squares: earcut loses its way in one outl
     x0, y0, x1, y1 = g.bounds
     if max(x1 - x0, y1 - y0) < size * 1.6: return [g]
     shapely.prepare(g); return [p for i in range(math.floor(x0 / size), math.ceil(x1 / size)) for j in range(math.floor(y0 / size), math.ceil(y1 / size)) for q in [box(i * size, j * size, (i + 1) * size, (j + 1) * size)] if g.intersects(q) for p in polys(g.intersection(q), .01)]
-def join(tris, gap=.06):
+def join(tris, gap=.06):      # what was joined once is kept in the folder MAPKEEP, if that is set: names and lots are then tried in seconds
+    d = os.environ.get("MAPKEEP"); f = d and d + "/" + hashlib.sha1(np.concatenate(tris or [np.zeros((0, 3, 2), "f4")]).tobytes()).hexdigest() + ".wkb"
+    if f and os.path.exists(f): return shapely.from_wkb(open(f, "rb").read())
+    g = joined(tris, gap); f and open(f, "wb").write(shapely.to_wkb(g)); return g
+def joined(tris, gap):
     t = np.concatenate(tris).astype(float) if tris else np.zeros((0, 3, 2)); a, b = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; t = t[(np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) > 1e-4) & (np.abs(t).max((1, 2)) < 3000)]
     if not len(t): return Polygon()
     c = t.mean(1); q = np.floor(c / 60).astype(int); _, inv = np.unique(q, axis=0, return_inverse=True); inv = inv.ravel(); part = POOL.map(patch, [(t[inv == k], gap) for k in range(inv.max() + 1)], chunksize=8)      # piece by piece: far quicker than all at once
@@ -68,6 +72,8 @@ def main():
         for s, t in G.items(): seen[s] = len(t); inPark["skip" if any(w in s for w in ("paint", "yellow", "line", "edge", "hkerb", "safe")) else "path" if any(w in s for w in ("path", "hex", "walk", "side", "pav", "slab", "asph", "granite", "conc", "play", "court", "step", "curb", "kerb", "brick", "plat")) else "road" if any(w in s for w in ("road", "hwy")) else "green"].append(t)
     print("parks:", seen); J = {k: join(v) for k, v in L.items()}; road = join(roads); pk = {k: join(v) for k, v in inPark.items()}
     for k in J: J[k] = J[k].difference(cut)
+    more = lambda q: unary_union([box(*b) if len(b) == 4 else Polygon(b) for b in q])      # laid by the program itself, not in the ground files: Revson Plaza (area_revson.cpp), the lawns of Barnard College (b_barnard.cpp)
+    J[BLOCK] = unary_union([J[BLOCK], more([(127.5, -87.5, 315, 58)])]); lawns = more(LAWNS); J[SAND] = unary_union([J[SAND], more([(120.3, -71.2, 162, -13.2), (148.6, -24.2, 247, 51.2)]).difference(lawns)]); J[GREEN] = unary_union([J[GREEN], lawns])
     road = unary_union([road.difference(cut), pk["road"]]); walks = J[SAND].intersection(CAMPUS); J[BLOCK] = unary_union([J[BLOCK], J[SAND]]); J[GREEN] = unary_union([J[GREEN], pk["green"]]); J[PATH] = unary_union([J[PATH], pk["path"]])
     near = unary_union([J[BLOCK].intersection(UPPER), walks.intersection(UPPER)]).difference(box(-200, -90, 340, -82)); B = houses(); print(len(B), "buildings")
     shore = max((l for l in RV["shore"]["line"]), key=len); river = Polygon([(-2000, shore[0][1])] + shore + [(-2000, shore[-1][1])]).buffer(0)
@@ -79,7 +85,7 @@ def main():
     for k, g in lay + [(k, H[k]) for k in (OTHER, KIN, OURS)]:
         V, T, Q, N = [], [], [], []
         for p in [p for h in (g if isinstance(g, list) else [shapely.make_valid(g).intersection(ALL.buffer(1500 if k == WATER else 0))]) for q in polys(h, 0) for p in (tiles(q) if k in (BLOCK, GREEN, PATH, SAND) else [q])]:
-            rings = [np.array(r.coords)[:-1] for r in [p.exterior, *p.interiors]]; pts, tri = triangulate(p); T += list(tri.ravel() + len(V)); V += list(pts)
+            p = shapely.geometry.polygon.orient(p); rings = [np.array(r.coords)[:-1] for r in [p.exterior, *p.interiors]]; pts, tri = triangulate(p); T += list(tri.ravel() + len(V)); V += list(pts)
             if k in (OTHER, KIN, OURS, STEPS): N += [len(r) + 1 for r in rings]; Q += [q for r in rings for q in list(r) + [r[0]]]
         blob += struct.pack("<Biiii", k, len(V), len(T) // 3, len(Q), len(N)) + np.clip(np.round(np.array(V).reshape(-1, 2) * 20), -32767, 32767).astype("<i2").tobytes() + np.array(T, "<u4").tobytes() + np.clip(np.round(np.array(Q, float).reshape(-1, 2) * 20), -32767, 32767).astype("<i2").tobytes() + np.array(N, "<u2").tobytes(); n += 1; print("layer", k, len(V), "points", len(T) // 3, "triangles", len(N), "outlines")
     M = labels(F, B, kin); blob += struct.pack("<i", len(M))
@@ -94,6 +100,7 @@ Milstein:-212,67|Barnard Hall:-205,3|Sulzberger:-179,-40|Hewitt:-217,-56|Brooks:
 Manhattan School\nof Music:-196,421|Jewish Theological\nSeminary:-70,425|International\nHouse:-276,555|P.S. 36:200,419|Cathedral of\nSt. John the Divine:240,-440|Mount Sinai\nMorningside:190,-300|Bank Street\nCollege:-214,-455|Grant's Tomb:-370,459|Notre Dame:277,-246|Casa\nHispánica:-237,-133|Woodbridge:-300,-170"""
 AREAS = [("Barnard\nCollege", -178, 60, 2), ("Teachers College", 0, 262, 2), ("Riverside Park", -440, -40, 2), ("Morningside Park", 372, 20, 2), ("Riverside Park", -440, -520, 2), ("Morningside Park", 470, -420, 2), ("Hudson River", -610, 60, 2), ("Hudson River", -610, -560, 2), ("Sakura Park", -285, 440, 3), ("Low Plaza", 0, -72, 3), ("College Walk", 0, -101, 3), ("South Lawn", 0, -165, 3), ("Alma Mater", -.5, -50, 3), ("Sundial", 0, -112, 3), ("Revson Plaza", 160, -20, 3), ("Dodge Gym", -52, 142, 3)]
 GATES = [(-128, -101, 0), (128, -101, 180), (-128, 0, 0), (128, 0, 180), (-128, -194, 0), (-42, -266, 90), (50, -266, 90), (-108, 208, -90), (2, 208, -90), (-157, 0, 180), (-157, 148, 180), (-233, 148, 0), (-48, 224, 90)]
+LAWNS = [(-191.2, 31, -166.2, 74.3), (-191.2, 74.3, -178.6, 92), (-179.6, 5, -168.4, 28), (-182, -27, -168.4, -4), (-198, 158, -188, 171), (128.4, -61.2, 138.4, -21.3), (145.1, -61, 149.8, -21.4), (175.9, -18.5, 203.2, -9)]
 SUBWAY = [("116 St Columbia University", -137, -92), ("Cathedral Parkway 110 St", -137, -596), ("125 St", -178, 652)]
 def labels(F, B, kin):
     M = []; at = [(float(e[1]), float(e[2])) for e in re.findall(r"([^:|]+):([-.\d]+),([-.\d]+)", HALLS)]

@@ -74,6 +74,7 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **Tab** | Jump to the next place: Low steps, Butler, the chapel, Broadway and more |
 | **C**, mouse wheel | First or third person |
 | **G** or right mouse button, hold | Zoom in; the wheel goes closer or back |
+| **M** | Map of the whole neighborhood: drag, zoom with the wheel, click a building or street and go there |
 | **P** | Flag something wrong: aim, press, type a few words, Enter. Picture and exact place go into one zip per walk in `flags/`; **Shift P** shows it |
 | **Esc** | Pause and settings: weather, graphics, sound, controls |
 
@@ -81,7 +82,7 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 
 | Key | What it does |
 | --- | --- |
-| **M** | Pick the day, hour, weather and wind |
+| **T** | Pick the day, hour, weather and wind |
 | **1** to **6** | Ready-made looks: overcast December, golden hour, clear midday, dusk, June afternoon, blue hour |
 | **[** and **]**, hold | Turn the clock back and forward; with Shift, the date |
 | **V** | Next weather, from clear to thunderstorm and snow |
