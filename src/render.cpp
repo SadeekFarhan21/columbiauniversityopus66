@@ -27,6 +27,7 @@
 #include "meter.h"
 #include "seasons.h"
 #include "switches.h"
+#include "looks.h"
 #include "sight.h"
 #include "distant.h"
 #include "plants.h"
@@ -137,7 +138,7 @@ bool instMap();      // lists.cpp
 // In a browser all programs are handed to the driver first and asked about later (KHR_parallel_shader_compile): it then compiles several beside each other and beside the page. Whoever needs one before that waits for this one alone.
 #define COMPLETION_STATUS 0x91B1
 struct Asked { GLuint id, sh[2]; std::string name, text[2]; bool sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
-static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : ""); }
+static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : "") + lookDefs(); }
 static void told(const Asked& a) {      // the driver has finished with it
     GLint ok = 0; glGetProgramiv(a.id, GL_LINK_STATUS, &ok); char log[4096]; if (ok && gCan.shares) { log[0] = 0; glGetProgramInfoLog(a.id, sizeof log, nullptr, log); if (strstr(log, "failed with skip optimization")) fprintf(stderr, "%s: refused by Direct3D, nothing will be drawn with it: %.600s\n", a.name.c_str(), log); } /* the browser calls such a program well */ if (ok) return; for (int k = 0; k < 2; k++) { GLint good = 0; glGetShaderiv(a.sh[k], GL_COMPILE_STATUS, &good); if (!good) { log[0] = 0; glGetShaderInfoLog(a.sh[k], sizeof log, nullptr, log); fprintf(stderr, "%s, %s:\n%.1800s\n", a.name.c_str(), k ? "pixels" : "corners", log); } }
     log[0] = 0; glGetProgramInfoLog(a.id, sizeof log, nullptr, log); fprintf(stderr, "link %s: %.900s\n", a.name.c_str(), log);
@@ -362,14 +363,14 @@ void Renderer::warmStill(const Camera& cam) {
 }
 // Draws pieces of the still world, given nearest cell first. Up to 90 m class by class, so that programs change seldom; what can throw pixels away comes last: by then most of what hides it is there. Farther off surfaces a few
 // centimetres apart have the same depth and what is drawn later wins: there one program draws everything in the order it was built.
-static const size_t GAP = 256 * 3;      // a few hidden triangles between two pieces cost less than a draw of their own: they are drawn along
+static const uint32_t GAP = 256 * 3;      // a few hidden triangles between two pieces cost less than a draw of their own: they are drawn along
 void Renderer::drawStill(const std::vector<int>& show, const std::function<float(const Chunk&)>& away, const Camera& cam) {
     if (gCan.shares && !idPass) return shareStill(show, cam);
     static std::vector<std::pair<uint32_t, int>> bin[NBAND - 1][NCLASS]; for (auto& b : bin) for (auto& l : b) l.clear(); const Prog* now = nullptr;
     auto use = [&](Prog& p) { if (&p == now) return; drawRuns(runs, squares.get()); load::pump(); now = &p; glUseProgram(p.id); surface(p, cam); bound = true; /* the next programs read the same textures from the same units */ }; const float nearer = std::min(1.f, 1.664f * std::tan(cam.fov * PI / 360)); /* frame.glsl: NEARER */ auto band = [&](const Chunk& c) { const float d = away(c) * nearer; return d < 45 ? 0 : d < 90 ? 1 : 2; };
     for (int q : show) { auto& c = chunks[size_t(q)]; stats[0] += int(c.count / 3); if (!split) { use(stillProg(NCLASS - 1, band(c))); runs.add(c); } else if (const int k = band(c); k < NBAND - 1) { if (!c.parts) { use(stillProg(NCLASS - 1, k)); runs.add(c); } for (uint32_t i = c.part; i < c.part + c.parts; i++) bin[k][classNow(parts[i].cls, tierNow())].push_back({i, c.cell}); } }
-    if (split) { for (int k = 0; k < NBAND - 1; k++) for (int o = 0; o < NCLASS; o++) { const int c = stillOrder(o); if (bin[k][c].empty()) continue; use(stillProg(c, k)); int cell = -1; for (auto& i : bin[k][c]) { stats[0] += int(runs.add(parts[i.first], i.second == cell ? GAP : 0) / 3); cell = i.second; } } int last = -2; const float pixels = float(rh) / (2 * std::tan(cam.fov * PI / 360)); auto version = [&](const Chunk& c) { int l = -1; if (sw(SW_FARWORLD) && !idPass) for (const float d = away(c); l + 1 < COARSE && COARSE_OFF[l + 1] * pixels < COARSE_PIXEL * d;) l++; return l; };
-        for (int q : show) if (auto& c = chunks[size_t(q)]; band(c) == NBAND - 1) { use(stillProg(NCLASS - 1, NBAND - 1)); const int l = version(c); const size_t gap = l == last ? GAP : 0; last = l; stats[0] -= int(c.count / 3); if (l < 0) stats[0] += int(runs.add(c, gap) / 3); else if (c.far[l][1]) stats[0] += int(runs.add(Part{c.far[l][0], c.far[l][1], 0}, gap) / 3); stats[0] += int((l < 0 ? c.count : c.far[l][1]) / 3); } }
+    if (split) { for (int k = 0; k < NBAND - 1; k++) for (int o = 0; o < NCLASS; o++) { const int c = stillOrder(o); if (bin[k][c].empty()) continue; use(stillProg(c, k)); int cell = -1; for (auto& i : bin[k][c]) { stats[0] += int(runs.add(parts[i.first], !squares && i.second == cell ? GAP : 0) / 3); cell = i.second; } } int last = -2; const float pixels = float(rh) / (2 * std::tan(cam.fov * PI / 360)); auto version = [&](const Chunk& c) { int l = -1; if (sw(SW_FARWORLD) && !idPass) for (const float d = away(c); l + 1 < COARSE && COARSE_OFF[l + 1] * pixels < COARSE_PIXEL * d;) l++; return l; };
+        for (int q : show) if (auto& c = chunks[size_t(q)]; band(c) == NBAND - 1) { use(stillProg(NCLASS - 1, NBAND - 1)); const int l = version(c); const size_t gap = !squares && l == last ? GAP : 0; last = l; stats[0] -= int(c.count / 3); if (l < 0) stats[0] += int(runs.add(c, gap) / 3); else if (c.far[l][1]) stats[0] += int(runs.add(Part{c.far[l][0], c.far[l][1], 0}, gap) / 3); stats[0] += int((l < 0 ? c.count : c.far[l][1]) / 3); } }
     drawRuns(runs, squares.get()); bound = false;
 }
 // any day and hour (daylight.cpp); snap: for stills, the whole sky at once

@@ -57,6 +57,7 @@ def pictures(size):
         if f.endswith('.txt'): continue
         yield f'{d}/rooms/{f}', lambda f=f, p=p: (exact(p, half if Image.open(p).size[0] > 512 else half // 2) if f.endswith('.png') else picture(p, half if Image.open(p).size[0] > 512 else half // 2, 72))
     for f in under('assets/person'):
+        if '/first/' in f: continue      # for the desktop alone (src/looks.h)
         if f.endswith(('.jpg', '.png')): yield f, lambda f=f: picture(f'{R}/{f}', min(1024, size), 74)
 def halved(p):  # the light of the campus with probes every four metres instead of two (render.cpp: saveVolume): for telephones, a quarter of the size
     def make():

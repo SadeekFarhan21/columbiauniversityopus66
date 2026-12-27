@@ -167,7 +167,7 @@ void Cook::block(Ark& a, int k) {
         uint32_t mark = 0x4B4F4F43, version = 7; a(mark, version, tier, big); if (!a.out) format = version; a.rounded8 = format < 5; if (mark != 0x4B4F4F43 || version < 4 || version > 7 || (version < 7 && tier < 3)) { if (mark == 0x4B4F4F43) fprintf(stderr, "this world was cooked by another version of the program\n"); a.good = false; return; } if (!a.out) cut(), gPacked = tier < 3;      // from here on every program that draws the world reads packed corners (Renderer::make)
         worldArk(a, w); say("world"); if (!a.out) R.world = &w; inside::ark(a, w); say("inside"); indoorsArk(a); say("indoors"); a(coldTrees()); roomsArk(a); say("rooms");
         uint32_t n = uint32_t(R.pg.size()); a(n); if (!a.out) R.pg.resize(n); for (auto& g : R.pg) a(g.first, g.count, g.lo, g.hi, g.r, g.R, g.A); a(R.kindP, R.chunks, R.cells, R.parts, R.nGlass, R.nStain, R.F.grid); if (format < 6 && !a.out) { std::vector<uint32_t> none; uint32_t n4[4]; float reach; for (int s = 0; s < 2; s++) a(none, n4); a(none, reach, none, none); } else a(R.nearby); say("runs, groups");
-        a(R.occ.h, R.occ.land); if (format >= 7 || a.out) a(R.occ.out); else R.occ.out = R.occ.h; if (!a.out) R.occ.hz.assign(size_t(720) * Occluder::RINGS, -1e9f); say("occluder");
+        a(R.occ.h, R.occ.land); /* without what hides from outside only: seven megabytes, and the answer of sight.cpp is exact there */ if (!a.out) R.occ.hz.assign(size_t(720) * Occluder::RINGS, -1e9f); say("occluder");
         if (!a.out && slice.empty()) arrays();
         return; }
     if (k == WALKFAR && tier < 3) {      // the parts one behind the other, each for itself (walkNear)

@@ -300,7 +300,6 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 - Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
 
 The names and marks of Columbia University and of the businesses shown belong to their owners. This is an unofficial recreation.
-
 ## Map, wheel and drone
 
 - **Map (M):** `src/mapview.*` draws `assets/world/map.bin`, which `tools/cook_map.py` (five minutes) cuts out of the same outlines the world is built from; colours, names and gates are of our own drawing. Sharp at every scale: triangles and letters, no picture. `--map LIST DIR` draws it without the world in two seconds ("name x y scale [px py]").
@@ -310,3 +309,4 @@ The names and marks of Columbia University and of the businesses shown belong to
 - **Skateboard (`src/board.*`):** steps of 1/240 s; pushes, slope, what the ground takes away (lawn, brick, stone), joints, kerbs, jumps, flips; the walker is carried with `Player::carry()` and the body takes its pose from `Walker::ride` (`Figure::riding`): soles, hips and, if wanted, hands are where the thing says. Any other thing one rides fills in the same `Rider`. Its course is in `--drone-test` too. The pogo stick (`src/pogo.*`) does the same with a spring under it and the hands on its handle.
 - **Only the ground:** `BARE=1` with `--film`, `--shots` leaves out halls, trees and streets: 2.7 GB and one and a half minutes instead of 8 GB, to look at things that move.
 - **Pressure washer (`src/washer.*`) and what it leaves (`src/washed.*`, `shaders/washing.frag`, `shaders/washed.*`):** 13 rays in a flat fan find what the water hits, within 6 m. What is washed is kept in squares of 2 m on the six sides of a grid (origin .37, .61, .113), 512 x 512 each, at most 64: red how clean, green how wet (dry after 75 s), blue chalk, alpha its colour (`washed::chalk`, for the sidewalk chalk to come; washing takes it off). They are laid over the picture of surfaces before the light: clean stone is lighter, wet stone much darker, with a sheen where water stands; plants and metal stay as they are. The palms go to the lance through `Walker::holds`. In films `take 3` takes it and the key `x` sprays.
+

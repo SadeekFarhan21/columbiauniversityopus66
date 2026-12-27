@@ -104,7 +104,7 @@ void chapel(Kit& k, int me) {
 }
 // ================ hall behind the great door, the corridor to the chapel
 void corridor(Kit& k, int me) {
-    k.in(me); k.entrance({4.75f, 235.88f}, 0, 2.4f, FL, 39.36f, 2, 2.13f, .05f, -2, 2.24f, .4f) /* the wall of the wing runs through behind the door: what stands .16 m from its leaves goes away with them */;
+    k.in(me); k.entrance({4.75f, 235.88f}, 0, 2.16f, FL, 39.36f, 2, 2.13f, .12f, -2, 2.06f, .4f) /* the wall of the wing runs through behind the door: what stands .16 m from its leaves goes away with them */;
     const std::vector<vec2> o{{.8f, 236.6f}, {9.0f, 236.6f}, {9.0f, 246.0f}, {-30.6f, 246.0f}, {-30.6f, 248.6f}, {-33.2f, 248.6f}, {-33.2f, 243.0f}, {.8f, 243.0f}}; const float T = 41.3f; const Look CR = look::CREAM.tint({228, 214, 182}).args(4, 0), RED = look::QUARRY.tint({168, 122, 96}).args(20, 0), BROWNST{fin(F_STONE), {178, 146, 122}, 32, 9};
     DoorLook d; d.leaf = OAK; d.casing = OAK; d.wide = .16f; d.panels = 3; d.transom = .5f; const std::vector<float> dn{-4.6f, -11.4f, -18.2f, -25.0f}, ds{-6.4f, -14.8f, -21.6f}; for (float x : dn) k.door({x, 246.0f}, 0, .95f, FL, 2.15f, d); for (float x : ds) k.door({x, 243.0f}, PI, .95f, FL, 2.15f, d); d.leaves = 2; k.door({9.0f, 243.4f}, -PI / 2, 1.6f, FL, 2.2f, d);
     WallLook w; w.field = CR; w.base = 0; w.crown = .26f; w.crownKind = 2; w.crownLook = look::PAINTW.tint({224, 212, 184}).args(20, 0); k.walls(o, FL, T, w); k.floor(o, FL, RED); k.border(o, FL + .001f, .10f, .22f, look::QUARRY.tint({74, 54, 48}).args(12, 0)); k.border(o, FL + .001f, .28f, .32f, look::QUARRY.tint({186, 160, 124}).args(4, 0)); k.ceiling(o, T, look::CEILING.args(3, 0)); const std::vector<float> pi{.55f, -8.8f, -16.6f, -23.3f, -30.2f};
