@@ -203,7 +203,7 @@ The campus online has people of its own beside the players: `src/timetable.*` sa
 **Tests.** `CLOCK=UNIX [AT=day,hour,weather] build/morningside --cooked DIR --tex 128 --crowd OUT.ppm` lets two programs that begin four minutes apart at two places run for seven minutes and says how far apart they have the same people, who came or went in plain sight, and then what `--crowd` counts. With `FASTDAY=2` one program goes through the whole day of half an hour from that moment on instead: how many are there each minute, how many came or went away from doors in sight, whether there is a wave. `people clock UNIX` in a list for `--shots` shows them in pictures, `count` behind a view what they give the card. `node web/test/folk.mjs` measures them in Chromium, with `--two` it compares two visitors, with `--bump` people are run into, and characters whose players have left meet them; `--first`: who comes and goes in sight, and whether whoever is there is drawn; `--hold` and `--earn`: fewer on a slow machine, more on a fast one. `VIEWS=1` beside `CLOCK=` counts who walks within 30 m at seven crowded places. `ONLINETEST=1` checks that a way is the same however it is sliced.
 
     const char* web_people()        for tests: how many, how far off their time, what it costs
-    const float* web_folk()         n, then n times: number, x, y, z, what they do (Folk::Act)
+    const float* web_folk()         n, then n times: number less 16 million (a float holds it so), x, y, z, what they do (Folk::Act)
 
 ## Interiors
 
