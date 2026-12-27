@@ -284,7 +284,7 @@ void People::step(const Moment& m, vec3 e, vec3 ft, vec2 vel, float dt) {
         else if (f.act == Folk::WALK || f.act == Folk::WAIT) walk(f, t, close);
         else { if (!aside(f, t)) f.v = std::max(0.f, f.v - 2.4f * t); if ((f.left -= t) < 0) { f.goal = -1; next(f); } }
         if (f.act != Folk::SIT && f.act != Folk::STAND && std::fabs(f.p.x - feet.x) < .8f && std::fabs(f.p.y - feet.y) < .8f) { const float v = f.v; f.v = std::max(v, .6f); asideOf(f, t, feet, pv); f.v = v; }      // the player walks into them from behind, or their friend pulls them there: a step to the side whatever they are doing
-        if (f.gone) { const int me = int(k); if (clk) for (auto& o : all) if (o.on && o.lead == me && seen(o.p, 35)) o.lead = -1, next(o); /* friends who can be seen do not dissolve with whoever has gone in */ for (auto& o : all) if (o.on && o.lead == me) { o.on = false; o.lead = -1; nOn--; } leave(f); continue; }
+        if (f.gone) { const int me = int(k); if (clk) for (auto& o : all) if (o.on && o.lead == me && (seen(o.p, 35) || (length(vec2{o.p.x - f.p.x, o.p.y - f.p.y}) > 1.8f && !clockHidden(o.p)))) o.lead = -1, next(o); /* friends who can be seen do not dissolve with whoever has gone in */ for (auto& o : all) if (o.on && o.lead == me) { o.on = false; o.lead = -1; nOn--; } leave(f); continue; }
         const float w = personStep(f.id), s = length(vec2{f.p.x - a.x, f.p.y - a.y}); f.lean = {f.p.x - a.x, f.p.y - a.y}; if (s > 0 && s < 1.5f) { const float to = f.phase + s / (2 * (.36f * w + .26f * std::max(f.v, .3f))); f.foot = to >= 1 ? 0 : f.phase < .5f && to >= .5f ? 1 : -1; f.phase = to - std::floor(to); f.roll += s / .335f; }
         body(f, t);
         gaze(f, t);
