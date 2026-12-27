@@ -367,7 +367,7 @@ At most 2 KB; from one address 20 at once, then one a minute. The server adds th
 
 In the short day a whole day goes round in half an hour, the same for everybody, from the server's clock alone; nothing is sent for it. Two functions in src/campusday.cpp, both from seconds since 1970, tell the two clocks apart:
 
-**Which day a visitor sees** is one line in `web/config.js`, `SHORT_DAY`: while it is `false` the page has the day of before, New York's true hour with weather in lots of three hours (`slowMoment`), drawn by the shader lines of before; `?day=30` shows the short day to one visitor alone, `?day=24` the long one. Two visitors with different days see each other as always, each in his own light.
+**Which day a visitor sees** is one line in `web/config.js`, `SHORT_DAY`: since 27 December 2026 it is `true`: everybody has the short day. `false` gives back the day of before, New York's true hour with weather in lots of three hours (`slowMoment`), drawn by the shader lines of before; `?day=24` shows that one to one visitor alone, `?day=30` the short one. Two visitors with different days see each other as always, each in his own light.
 
 | | what it is | what goes by it |
 |---|---|---|
