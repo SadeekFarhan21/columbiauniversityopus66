@@ -6,10 +6,10 @@ uniform vec4 uGrass;                               // x: factor on distances (sm
 #define GRASSY (smoothstep(74., 100., DAY) * (1. - smoothstep(344., 358., DAY)))
 const vec3 STRAW = vec3(.270, .226, .122), SOIL = vec3(.082, .060, .040);
 struct Turf { float dry, vig, bare; vec3 live, straw; };  // share of dead leaves, vigour (1 is ordinary), bare soil, colour of the living and of the dead leaves
-// How far a lawn has gone into winter, from the 4K film of 27 December 2021: x olive to straw (1: College Walk, Low Plaza and the lawns before Butler, 86 to 204 s: (90,86,56) in sRGB; half: Revson,
+// How far a lawn has gone into winter, from the 4K film of 27 December 2021: x olive to straw (1: College Walk, Low Plaza and the strip in the middle before Butler, 86 to 204 s: (90,86,56) in sRGB; half: Revson,
 // 984 to 1056 s: (83,89,52)), y still fresh (Avery court, 684 s: (98,126,58)). The upper campus lies between (420 s: (70,91,54)).
 vec2 winter(vec2 p) {
-    float south = smoothstep(58., 54., abs(p.x)) * smoothstep(-206., -202., p.y) * smoothstep(-40., -44., p.y), revson = smoothstep(112., 116., p.x) * smoothstep(210., 206., p.x) * smoothstep(-94., -90., p.y) * smoothstep(28., 24., p.y);
+    float south = smoothstep(58., 54., abs(p.x)) * mix(smoothstep(-206., -202., p.y), smoothstep(-127., -124., p.y), smoothstep(8., 12., abs(p.x))) /* the hedged lawns on both sides of the middle strip are green (150, 1458, 1720 s: (63,98,56)) */ * smoothstep(-40., -44., p.y), revson = smoothstep(112., 116., p.x) * smoothstep(210., 206., p.x) * smoothstep(-94., -90., p.y) * smoothstep(28., 24., p.y);
     float park = smoothstep(218., 230., max(abs(p.x), abs(p.y) - 130.)), avery = smoothstep(30., 34., p.x) * smoothstep(104., 100., p.x) * smoothstep(118., 122., p.y) * smoothstep(182., 178., p.y); return vec2(max(max(south, .52 * revson), .45 * park), avery) * (1. - GRASSY);
 }
 // The turf does not end on a drawn line: it laps over the stone by a finger's breadth here and falls short of it there.
