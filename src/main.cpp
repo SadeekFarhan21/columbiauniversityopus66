@@ -119,7 +119,7 @@ static void campusTime(App& a, float dt) {
     static float left = 0; if (!a.shared || (left -= dt) > 0) return; left = 1; const Moment m = campusMoment(campusClock()), is = startMoment(a); const float low = std::fabs(std::asin(sunAt(m).z)) * 180 / PI, off = std::fabs((m.day - is.day) * 24 + m.hour - is.hour); if (!a.r.day.on || m.weather != is.weather || off > (low < 2.5f ? .25f : low < 9 ? 1.f : 3.f) / 60) giveMoment(a, m, true);
 }
 // The same for the passers-by; while ?at= holds the hour they still walk, and by the seconds of the shared clock, so that two pages with the same ?at= see the same ones
-static double peopleClock() { static const double at = EM_ASM_DOUBLE({ return Module.at || 0; }), from = nowSeconds(); return at > 0 ? at + (gOthers.clocked() && gOthers.now > 1e9 ? std::fmod(gOthers.now, 3600.) : nowSeconds() - from) : campusClock(); }
+static double peopleClock() { static const double at = EM_ASM_DOUBLE({ return Module.at || 0; }); const double t = gOthers.clocked() && gOthers.now > 1e9 ? gOthers.now : emscripten_date_now() * .001; return at > 0 ? at + std::fmod(t, 3600.) : t; }      // until the server has said its time, that of this computer: a second or two apart as a rule
 static constexpr bool kAlone = false;      // others see how one goes: nobody flies or runs at the speed of a car
 #else
 static double peopleClock() { return gOthers.clocked() ? gOthers.now : nowSeconds(); }
