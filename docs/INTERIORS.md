@@ -291,6 +291,8 @@ Nobody arrives in a room: who left in one comes back before its nearest door (`i
 
 **What rooms cost.** `INCOST=1` prints, for every picture, triangles, draws and pixels of the rooms (`rooms` from within, `abroad` through windows and doors), of the panes before true rooms and of clear glass within; `INDBG=1` names the windows and says which room costs what. At 960 by 540, cooked world, thousands of triangles / draws / thousands of pixels:
 
+**The depth first.** Surfaces of rooms are dear, and in a hall desks, shelves, books and walls stand behind each other: Room 301 reckoned 1.9 times as many pixels as one sees. So `InsideArt::depths` lays down the depth of the walls and of everything larger than .35 m before (`deep.frag`, empty), and the surfaces after it come to 1.05 times; the picture is the same to the bit (`ROOMZ=0` leaves it out, `ROOMZ=2` takes the small things too, which gains nothing). For the same reason `inside.frag` has no `discard`: clear glass is left out in `inside.vert`. Grain that distance has faded to nothing is not reckoned (`vn`, `if (f > 0.)`): keep to that in new finishes. Below the full setting the noise comes from a sheet, as for the campus (`NOISEMAP`).
+
 | view | telephone, whole picture | rooms | glass | laptop, whole picture | rooms | glass |
 |---|---|---|---|---|---|---|
 | Low's front from the steps | 1060 / 126 | 67 / 21 / 5 | 4 / 3 | 1190 / 127 | 67 / 21 / 6 | 4 / 4 |
