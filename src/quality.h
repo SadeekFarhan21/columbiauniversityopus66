@@ -22,6 +22,7 @@ struct Quality {
     int animals;             // 0 none, 1 birds, squirrels and dogs, 2 and falling leaves and insects
     float aniso;             // of the textures
     int sky;                 // width of the picture of the sky
+    float crowd, reach; int folk;      // passers-by of the online game (people_clock.cpp): the part of those by the timetable, how far off they are still there, how many are drawn at most
 };
 extern Quality gQ;           // in force; tier 2 is what it always was
 int tierNow(); const Quality& tierOf(int tier);

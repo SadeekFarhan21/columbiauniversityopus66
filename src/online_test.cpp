@@ -1,5 +1,6 @@
 // Others who are played by a script, for pictures and films; and what ONLINETEST=1 checks without a window and without the world (online.h, stroll.h).
 #include "online.h"
+#include "timetable.h"
 #include "look.h"
 #include "inside.h"
 #include <algorithm>
@@ -118,5 +119,5 @@ namespace { void voices() {      // who is heard through what (Others::hear), an
 } }
 int onlineTest() {
     std::vector<vec3> v; box(v, {X - 150, Y - 60, -1}, {X + 150, Y + 60, 0}); for (int k = 0; k < 12; k++) box(v, {X + 20 + k * .30f, Y - 20, -1}, {X + 20 + (k + 1) * .30f, Y - 10, .17f * (k + 1)}); box(v, {X + 23.6f, Y - 20, -1}, {X + 60, Y - 10, 2.04f}); Bvh col; col.build(v, {}, 4);
-    follow(col); slow(col); bodies(col); names(); voices(); walks(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
+    follow(col); slow(col); bodies(col); names(); voices(); walks(); bad += timetableTest(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
 }
