@@ -259,3 +259,13 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
   - Pupin's porch glass is milky with streaks, dark and clear in the film (kid 956): waits for side B's rooms.
   - Other raised lawns whose kerb is lower than the turf: give their item in features.json `"bed":true`, then the stone reaches up to the lawn.
   - Avery's north-west corner: planters by the wall and a gap in the hedge that kid 1240 does not show. feb21 1656: the west gate is more amber. The joints of the hexagons near sept 88 are darker and wider than in the film.
+
+## The campus from above: what is still open (27 December 2026, branch from-above; seen beside drone1 and drone2)
+- Uris, pale low roofs: in drone2 304 and 324 the black growth lies in a few large fields at the ends and round the mends; ours is spread more evenly. The attic of the tower's north side was not looked at.
+- Milbank, east wing (drone2 110): the plant has the right place and mass, not the true run of every duct; the glass houses lack their upright front panes and are too bright.
+- The Diana's facade is more orange than in the films of December; Altschul's bands lack the darker weather marks of drone2 262.
+- Wien's two low tile roofs lie behind their balustrades in every film: their colour is a guess, now duller.
+- Pupin's plaza is bluish and dark where drone1 178 shows it brownish; the brick of East Campus and Wien is more orange than in drone1 244.
+- Copper roofs show single darker sheets by lot (Schermerhorn, Barnard), which the films do not have so sharply.
+- The white tower near 125th Street (b_tower125.cpp) is far too bright under a grey sky (drone2 262); St. John's and Riverside's walls are blotchy from the air.
+- John Jay, Hartley and Wallach, Pulitzer: the dark openings in the copper are real (light wells and dormers, drone1 142, 150); do not close them.
