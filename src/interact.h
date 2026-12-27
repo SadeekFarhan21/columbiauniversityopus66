@@ -24,6 +24,7 @@ void lastKey(bool pad); bool byPad();                                           
 void server(bool knows, int me);                                                      // whether the server passes such messages on, and my own number there
 void heard(const uint8_t* d, int n);                                                  // a message of it, type 3 or 4, as it came
 extern std::function<void(const uint8_t*, int)> say;                                  // tests hear here what would be sent; in the browser it goes to the page (Module.say)
+void take(uint8_t what); int inHand(int id);                                          // what is held (docs/ONLINE.md, the numbers), said to the others; what somebody else holds, 0: nothing. Drawing it is the thing's own affair
 bool keeps(vec3 seat);                                                                // has the server given that seat to a player, me included? (passers-by ask)
 uint8_t hands();                                                                      // the byte of my own hands
 // ---- doors (inside.cpp asks)
