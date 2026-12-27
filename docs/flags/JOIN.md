@@ -85,3 +85,5 @@ Green glass: a merge of 24 December had left two statements of `facade.glsl` beh
 ## The second landing, on top of side A's of 27 December
 
 Main merged with side A's `assets/light/open.pak`. 130 views along the streets and on campus looked at: whole, the new paving meets the streets. One thing of ours no longer fitted and is gone: the filled joint on Morningside Drive before East Campus, which had covered the end of the old paving. `--walk` passes; `--holes quick` 27 to the sky; `--clips` 375, line for line the list of `main`; `--zfight-quick` 617 in a million; `--shimmer` on Amsterdam Avenue .046 and by East Campus .122 levels, as before; shaders and `check_mac` pass.
+
+Again on top of the trees, side A's second landing and the rooms (27 December, noon): `--walk` passes, `--holes quick` 24 to the sky and `--zfight-quick` 676 in a million, both the numbers of `main`; shaders and `check_mac` pass. 13 views beside a plain `main`: they differ in blinds, green glass, the light beside the lamps of a cafe and the joint, Low Plaza not at all.
