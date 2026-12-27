@@ -1,6 +1,7 @@
 // The walker (see player.h): collision, steps, jumps, and what others need to know to show and to hear a person walk.
 #include "cook.h"
 #include "kept.h"
+#include "people.h"
 #include "player.h"
 #include "prints.h"
 #include "render.h"
@@ -44,7 +45,7 @@ vec3 Player::slide(vec3 p, vec3 d, bool low) const {            // push a vertic
     const float R = .30f; vec3 q = p + d; for (int it = 0; it < 4; it++) { bool hit = false; for (float hz : {.73f, 1.1f, 1.55f}) { if (low && hz > 1) break; vec3 c{q.x, q.y, q.z + hz}; vec3 push{0, 0, 0}; float deep = 0; col.query(c - vec3{R, R, R}, c + vec3{R, R, R}, [&](const Bvh::Tri& t) {
         vec3 ab = t.e1, ac = t.e2, ap = c - t.a; float d1 = dot(ab, ap), d2 = dot(ac, ap); vec3 cp; vec3 b = t.a + ab, e = t.a + ac; vec3 bp = c - b, ep = c - e; float d3 = dot(ab, bp), d4 = dot(ac, bp), d5 = dot(ab, ep), d6 = dot(ac, ep), vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
         if (d1 <= 0 && d2 <= 0) cp = t.a; else if (d3 >= 0 && d4 <= d3) cp = b; else if (vc <= 0 && d1 >= 0 && d3 <= 0) cp = t.a + ab * (d1 / (d1 - d3)); else if (d6 >= 0 && d5 <= d6) cp = e; else if (vb <= 0 && d2 >= 0 && d6 <= 0) cp = t.a + ac * (d2 / (d2 - d6)); else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) cp = b + (e - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6))); else { float dn = 1 / (va + vb + vc); cp = t.a + ab * (vb * dn) + ac * (vc * dn); }
-        vec3 dv = c - cp; dv.z = 0; vec3 fv = c - cp; float L = length(fv), Lh = length(dv); if (L < R && Lh > 1e-4f) { float dp = R - L; if (dp > deep) { deep = dp; push = dv * (dp / Lh); } } }); if (deep > 0) { q += push; hit = true; } } if (!hit) break; } return q;
+        vec3 dv = c - cp; dv.z = 0; vec3 fv = c - cp; float L = length(fv), Lh = length(dv); if (L < R && Lh > 1e-4f) { float dp = R - L; if (dp > deep) { deep = dp; push = dv * (dp / Lh); } } }); if (deep > 0) { q += push; hit = true; } } if (!hit) break; } return inside::barred(p, q);
 }
 bool Player::freeAt(vec3 p) const {                    // can one walk off in at least three of eight directions?
     int n = 0; for (int k = 0; k < 8; k++) { vec3 d{std::cos(k * PI / 4) * .1f, std::sin(k * PI / 4) * .1f, 0}, q = p; for (int i = 0; i < 4; i++) { vec3 r = slide(q, d); float g = floorAt(r, .55f, 60); if (g > q.z + .42f) break; r.z = g; q = r; } n += length(vec3{q.x - p.x, q.y - p.y, 0}) > .3f; } return n >= 3;
@@ -113,7 +114,7 @@ void Player::tick(const Intent& in, vec3 want, float along) {
     // over the ground
     bool down = false; const float z0 = p.z, x0 = p.x, y0 = p.y, sp = length(v); if (ground) from = p.z;
     if (sp > 1e-4f || !ground || amount > .01f) {
-        if (!step(v * H)) v = {0, 0, 0}; { vec2 q{p.x, p.y}; trafficPush(q, .32f, p.z); if (q.x != p.x || q.y != p.y) { const vec3 o = slide(p, {q.x - p.x, q.y - p.y, 0}, now.duck > .5f); p.x = o.x; p.y = o.y; } } if (!ground && amount > .3f && sp > .1f && length(vec3{p.x - x0, p.y - y0, 0}) < .7f * sp * H && climb(want * (1 / amount), UP)) return; float g = floorAt(p, .55f, 200); if (g < -1e8f) g = w->terrain.at(p.x, p.y);
+        if (!step(v * H)) v = {0, 0, 0}; { vec2 q{p.x, p.y}; trafficPush(q, .32f, p.z); gPeople.push(q, .22f, p.z); if (q.x != p.x || q.y != p.y) { const vec3 o = slide(p, {q.x - p.x, q.y - p.y, 0}, now.duck > .5f); p.x = o.x; p.y = o.y; } } if (!ground && amount > .3f && sp > .1f && length(vec3{p.x - x0, p.y - y0, 0}) < .7f * sp * H && climb(want * (1 / amount), UP)) return; float g = floorAt(p, .55f, 200); if (g < -1e8f) g = w->terrain.at(p.x, p.y);
         if (ground && g < p.z - DOWN) { ground = false; vz = 0; air = 0; }
         if (ground) p.z = g; else {
             air += H; p.z += vz * H - .5f * G * H * H; vz -= G * H; if (vz > 0) { Bvh::Hit h; if (col.trace({p.x, p.y, p.z + 1}, {0, 0, 1}, .8f, h)) vz = 0; }
@@ -136,7 +137,7 @@ void Player::tick(const Intent& in, vec3 want, float along) {
         if (vn > .05f) { const float ease = clampf(fix, -covered * .3f, covered * .3f); fix -= ease; const float q = now.phase + covered / s.stride + ease; const int f = q >= 1 ? 0 : now.phase < .5f && q >= .5f ? 1 : -1; if (f >= 0) { footfall(f, v * (1 / vn), vn); snowV -= std::min(sinks, .1f) * (vn > 2 ? 2.6f : 2.f); } now.phase = q - std::floor(q); } }
     { const float to2 = ground ? smoothstep(.2f, 1.2f, vn) * (.010f + .0035f * std::min(vn, 6.f)) : 0; now.amp += clampf(to2 - now.amp, -H * .12f, H * .12f); }
     // where the hips point: with the eyes; seen from outside, where one goes, and at rest they stay as they are: the camera goes round and sees the face
-    if (!set.third) { const float d = turned(in.yaw - tilt); tilt = cam < .25f || std::fabs(d) < 12 * H ? in.yaw : turned(tilt + clampf(d, -12 * H, 12 * H)); /* while the camera still comes in from behind, the body turns under it */ } else if (vn > .25f) { const float d = turned(std::atan2(v.y, v.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); }
+    if (!set.third) { const float d = turned(in.yaw - tilt); tilt = cam < .25f || std::fabs(d) < 12 * H ? in.yaw : turned(tilt + clampf(d, -12 * H, 12 * H)); /* while the camera still comes in from behind, the body turns under it */ } else if (vn > .25f && !in.keep) { const float d = turned(std::atan2(v.y, v.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); }
 }
 bool Player::climb(vec3 dir, float least) {
     vec3 to; const float most = std::min(1.4f, from + LEDGE + .05f - now.p.z); const vec3 q = slide(now.p, dir * .2f) - now.p; const bool shut = ground && dot(q, dir) < .1f; hump = 0;      // shut: something bars the way
