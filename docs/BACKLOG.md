@@ -205,4 +205,4 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
   - The new heads have not been looked at with caps; the old heads are still in `cast.bin`.
   - Coarser heads for the browser: 9, 4 and 1 of them by tier (`FACES_MOST` in `src/face.cpp` says 12).
 - Seen by side B in our views at the landing of the trees, 27 December (side A): a black smudge on the pale strip behind the kerb at the foot of the stone blocks (view e8); a blurred seam where two herringbones meet beside the open wall end by Lerner (h50); in snow the plaza is fully white while the great steps keep snow only at their edges and look bare.
-- Hole search of 27 December on `main` with trees and snow: 26 openings to the sky, the five largest looked at.
+- Hole search of 27 December on `main` with trees and snow: 26 openings to the sky, the five largest looked at: two are plants one looks through; three are real, all in the parks and older than this landing: the landing of the steps in Riverside Park at (-371.8, -110.4) and its foot (-375.0, -107.2), where stones and floor leave a gap, and a corner of rock and paving in Morningside Park (351.9, -476.8).
