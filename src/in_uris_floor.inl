@@ -69,6 +69,7 @@
     void lampsAll() {
         for (int j = 0; j < 35; j++) { const float a = PI / 2 - j * 2 * PI / 35; const bool lng = (j % 2) == 0; const float R = 17.55f; int c = 0; for (float r = R; r > (lng ? 5.4f : 7.9f); r -= 1.245f, c++) { if (!lng && c >= 3 && r > 10.6f) continue; if (lng && c == 5 && hsh(j, 3) < .35f) continue; const vec2 p = pol(a, r); if (p.y < 113.6f) continue; strip({p.x, p.y, ZC}, a, 2300); } if (!lng && j % 4 == 1) { const vec2 p = pol(a, 12.6f); if (p.y > 113.8f) diffuser({p.x, p.y, ZC}, .36f); } }
         for (int j = 0; j < 6; j++) { const float x = j < 3 ? -17.0f + 3.3f * j : 9.4f + 3.6f * (j - 3); for (float y = 113.2f; y < (j == 0 || j == 5 ? 118.f : 116.f); y += 1.245f) if (length(vec2{x, y} - vec2{RCX, RCY}) > 15.6f) strip({x, y, ZC}, PI / 2, 2300); }
+        for (int e = 0; e < 9; e++) { const float a = e * 2 * PI / 9; const vec2 p = e ? pol(a, 11.5f) : vec2{RCX, RCY}; if (p.y > 113) k.light({p.x, p.y, FL + 2.6f}, e ? 1500 : 2600, 1, COOLC, 1.4f); }      // what the wide troughs throw sideways over the plaster between them
         diffuser({RCX, RCY, ZC}, .52f); for (int j = 0; j < 9; j++) { const vec2 p = pol(PI / 2 - (j - 4) * PB * 2 + HP, 9.2f); sprinkler(k, {p.x, p.y, ZC}); smoke(k, {pol(PI / 2 - (j - 4) * PB * 2 + HP, 14.4f).x, pol(PI / 2 - (j - 4) * PB * 2 + HP, 14.4f).y, ZC}); }
     }
     std::function<void(vec3, float, int)> ladderAt(bool ladder) { return [this, ladder](vec3 p, float a, int c) { if (ladder) ladderChair(p, a); else armchair(p, a, c); }; }
