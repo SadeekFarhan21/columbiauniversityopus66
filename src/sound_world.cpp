@@ -25,7 +25,7 @@ namespace chapel { inline bool within(vec3) { return false; } }
 #include <sstream>
 namespace {
 constexpr float FULL = 86, SHOT = -20, LOOP = -26;      // the levels to which tools/cook_sound.py brings every sound
-float hush = 1; float row[SND_ROWS] = {.7f, .3f, .7f, .7f, .7f, .7f, 0}; float vol(int r) { return row[r] * row[r] / .49f; }
+float hush = 1, spoken = 0, duck = 1 /* voices of other players (soundVoice) */; float row[SND_ROWS] = {.7f, .3f, .7f, .7f, .7f, .7f, 0}; float vol(int r) { return row[r] * row[r] / .49f; }
 float gainOf(float db) { return std::pow(10.f, db / 20); }
 float lg(float x) { return 10 * std::log10(std::max(x, 1e-6f)); }
 float fall(float hour, float a, float b, float soft = .5f) { const float h = hour < a - 12 ? hour + 24 : hour; return smoothstep(a - soft, a + soft, h) * (1 - smoothstep(b - soft, b + soft, h)); }      // 1 between two hours
@@ -69,7 +69,7 @@ struct Sound {
     int pick(const std::string& fam) { auto& f = mixer().bank.of(fam); if (f.empty()) return -1; auto it = lastPick.find(fam); int k = g.i(int(f.size())); if (it != lastPick.end() && f.size() > 1) { const int l1 = it->second & 255, l2 = it->second >> 8; for (int q = 0; q < 6 && (k == l1 || (f.size() > 3 && k == l2)); q++) k = g.i(int(f.size())); lastPick[fam] = k | (l1 << 8); } else lastPick[fam] = k | (255 << 8); return f[size_t(k)]; }
     float amp(int clip, float spl) const { const Clip& c = mixer().bank.clips[size_t(clip)]; return gainOf(spl + adapt - FULL - (c.loop ? LOOP : SHOT) + c.add); }
     // St Paul's Chapel from within: what sounds outside comes in through the open door (nine to five), or hardly at all through the walls
-    float nave = 0 /* any house */, church = 0 /* the chapel alone, whose tail was measured */; vec3 portal{69.8f, -.3f, 48.4f}; bool house = false; float houseDoor = 0; /* another building one can enter (inside.cpp) */ float ajar() const { return house ? houseDoor : m.hour >= 9 && m.hour < 17 ? 1.f : 0.f; }
+    float nave = 0 /* any house */, church = 0 /* the chapel alone, whose tail was measured */; vec3 portal{69.8f, -.3f, 48.4f}; bool house = false; float houseDoor = 0; /* another building one can enter (inside.cpp) */ float ajar() const { return house ? houseDoor : (m.hour >= 9 && m.hour < 17) || m.run >= 0 ? 1.f : 0.f; }
     float walled(vec3 p, bool diffuse) const { return nave < .01f || (!diffuse && chapel::within(p)) ? 0 : nave * mixf(23, 12 + 8 * std::log10(1 + length(portal - ear) / 4), ajar()); }      // decibels lost on the way in
     // how a sound at p with so many decibels at the ear arrives: which ear first, which duller, how much of it is the place's answer
     Ears hear(vec3 p, float g0, float o, float cut, bool diffuse) const {
@@ -292,11 +292,15 @@ struct Sound {
     void bells(float dt) {
         const float day = m.day, hour = m.hour; if (clock < 0 || std::fabs(hour - lastHour) > 1e-5f || day != lastDay) { const double c = hour, d = c - (clock < 0 ? c : clock); if (clock < 0 || std::fabs(d) > .03) clock = c; else { if (d > 0) strike(clock, c); clock = c; } lastHour = hour; lastDay = day; } else { const double c = clock + dt / 3600.; strike(clock, c); clock = c; }      // where the clock of the light stands still, this one runs on
     }
+    void peal(vec3 C, double wait) { static const float P[5] = {1.f, .891f, .794f, .749f, .667f}; static const int R5[4][5] = {{0, 1, 2, 3, 4}, {1, 0, 3, 2, 4}, {1, 3, 0, 4, 2}, {3, 1, 4, 0, 2}}; for (int k = 0; k < 20; k++) later.push_back({now + wait + k * .62 + (k / 5) * .5, "bell", C, 88, P[R5[k / 5][k % 5]], 0}); }
     void strike(double a0, double a1) {
-        const int h0 = int(std::floor(a0)), h1 = int(std::floor(a1)); const vec3 T{-285, 295, 128}, C{47, 2, 66}; if (h1 == h0) { const int q0 = int(std::floor(a0 * 4)), q1 = int(std::floor(a1 * 4)); if (q1 != q0 && h1 >= 7 && h1 < 23) { static const float N[4] = {.75f, .63f, .561f, .5f}; const int n = q1 % 4; for (int k = 0; k < 2 * n + 1; k++) later.push_back({now + .2 + k * 1.35, "bell", T, 104, N[(k * 3 + n) % 4], 0}); } return; }
+        const int h0 = int(std::floor(a0)), h1 = int(std::floor(a1)); const vec3 T{-285, 295, 128}, C{47, 2, 66};
+        if (m.run >= 0) {      // in the day that all share an hour lasts about a minute: of all the strokes only noon and six are left, the great bell and after it the peal of the chapel, twice in half an hour
+            if (h1 == h0 || (h1 != 12 && h1 != 18)) return; for (int k = 0; k < (h1 == 12 ? 12 : 6); k++) later.push_back({now + 1 + k * 3.1, "bourdon", T, 113, 1, 0}); peal(C, h1 == 12 ? 42 : 24); return; }
+        if (h1 == h0) { const int q0 = int(std::floor(a0 * 4)), q1 = int(std::floor(a1 * 4)); if (q1 != q0 && h1 >= 7 && h1 < 23) { static const float N[4] = {.75f, .63f, .561f, .5f}; const int n = q1 % 4; for (int k = 0; k < 2 * n + 1; k++) later.push_back({now + .2 + k * 1.35, "bell", T, 104, N[(k * 3 + n) % 4], 0}); } return; }
         const int h = (h1 + 11) % 12 + 1; if (h1 % 24 >= 7) for (int k = 0; k < h; k++) later.push_back({now + 1 + k * 3.1, "bourdon", T, 113, 1, 0});
         if (h1 % 24 >= 8 && h1 % 24 < 23) for (int k = 0; k < h; k++) later.push_back({now + 6.5 + k * 2.4, "bell", C, 84, .8f, 0});      // the chapel strikes after it, small and near
-        if (h1 == 12 || h1 == 18) { static const float P[5] = {1.f, .891f, .794f, .749f, .667f}; static const int R5[4][5] = {{0, 1, 2, 3, 4}, {1, 0, 3, 2, 4}, {1, 3, 0, 4, 2}, {3, 1, 4, 0, 2}}; for (int k = 0; k < 20; k++) later.push_back({now + 48 + k * .62 + (k / 5) * .5, "bell", C, 88, P[R5[k / 5][k % 5]], 0}); }
+        if (h1 == 12 || h1 == 18) peal(C, 48);
     }
     void thunder() { if (!anyBolt) { bolts = a.bolts; anyBolt = true; } if (a.bolts > bolts) { const float d = std::max(150.f, a.boltDist); const vec3 p = ear + vec3{std::cos(a.boltDir), std::sin(a.boltDir), .35f} * std::min(d, 2500.f); later.push_back({now + d / 343, d < 2200 ? "thunder" : "thunder_far", p, 144 - 20 * std::log10(d / std::min(d, 2500.f)) - (d < 2200 ? 0.f : 4.f) - 8 * (1 - smoothstep(200, 900, d)), g.range(.88f, 1.05f), -1}); note("lightning", 0, p); } bolts = a.bolts; }
 
@@ -354,6 +358,7 @@ struct Sound {
         const float fallen = season(m.day, 300, 352, 8) * (1 - wet) * (1 - snow); if (fallen > .1f && mat != M_LEAFBED && mat != M_LITTER && roof < .5f && g.f() < (mat == M_LAWN ? .55f : under > 0 ? .28f : .05f) * fallen) toe("step_leaves.w", spl - (mat == M_LAWN ? 2.f : 6.f), 1, 16000, L);
         toe("cloth", spl - 14 + (how == 'r' ? 3.f : 0.f) + g.range(-2, 2), 1, 9000, L); if (logging) { char b[160]; snprintf(b, sizeof b, "step %s %s.%c %.1f m/s (ground %d)", L ? "L" : "R", G.name, how, q.speed, mat); note(b, down, s->feet); }
     }
+    SoundRoom room() const { SoundRoom q; if (roomAt == 0) return q; q.tail = rtNow; q.wet = wetNow; q.damp = mixf(mixf(5200, 3800, cover), 4600, church); q.roof = std::max(cover, nave); return q; }
     void walkerSounds() {
         if (!any || s->flying) { feet = s->footfalls; jumps = s->jumps; lands = s->landings; any = true; wasView = s->heading; walking = false; return; } const std::string f = std::string("step_") + groundSound(underfoot()).name;
         if (s->footfalls != feet) { feet = s->footfalls; const auto& q0 = s->fell; Gait q; q.speed = std::max(q0.speed, .5f); q.left = q0.left; q.crouch = s->crouch; q.stair = q0.kind == Walker::STAIR_UP || q0.kind == Walker::STAIR_DOWN; q.rise = q0.rise; q.slope = !q.stair && q0.run > .2f && q0.run < 3 ? clampf(q0.rise / q0.run, -.4f, .4f) : 0; sole(q0.mat, q); walking = true; }
@@ -366,7 +371,8 @@ struct Sound {
     void frame(const Walker& S, vec3 eye, float yw, const Moment& mo, float dt) {
         if (!started) return; if (!open.load(std::memory_order_acquire)) return; if (!threaded) mixer().bank.step(.002);      // on the web a little of the recordings is unpacked in every frame
         if (group.empty()) groups(); dt = clampf(dt, .0005f, .1f); now += dt; s = &S; ear = eye; yaw = yw; F = {std::cos(yaw), std::sin(yaw), 0}; R = {F.y, -F.x, 0}; m = mo; a = airNow(mo, now); light = sunAt(mo).z; { const float x = smoothstep(.02f, .28f, a.wind / std::max(a.mean, .4f) - 1); puff += (x - puff) * std::min(1.f, dt / .7f); } if (length(ear - was) > 25) { probed = false; roomAt = 0; nearAt = {1e9f, 1e9f}; waysAt = -9; singers.clear(); settled = false; } was = ear;
-        const float g0 = row[SND_MUTE] > .5f ? 0.f : hush * (row[SND_MASTER] / .7f) * (row[SND_MASTER] / .7f); if (g0 != master) { master = g0; mixer().gain(g0); }
+        if (spoken > 0 || duck < 1) { const float to = 1 - .44f * std::min(1.f, spoken); duck += (to - duck) * (1 - std::exp(-dt / (to < duck ? .12f : .7f))); if (to == 1 && duck > .995f) duck = 1; spoken = std::max(0.f, spoken - dt * .8f); }      // somebody speaks near by
+        const float g0 = row[SND_MUTE] > .5f ? 0.f : hush * duck * (row[SND_MASTER] / .7f) * (row[SND_MASTER] / .7f); if (g0 != master) { master = g0; mixer().gain(g0); }
         around(); streets(); through(dt); weathered(dt); look(dt); goOn(dt); events(dt); birds(dt); perched(); bells(dt); thunder(); moveShots(dt); walkerSounds();
     }
 } S;
@@ -393,6 +399,8 @@ void soundStart(World& w, const Bvh& walls, bool device) {
 struct Once { const char* name; vec3 at; float spl; }; static std::vector<Once> gOnce;
 void soundAt(const char* n, vec3 at, float spl) { if (gOnce.size() < 16) gOnce.push_back({n, at, spl}); }
 void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt) { if (S.started) for (auto& q : gOnce) S.once(q.name, q.at, q.spl); gOnce.clear(); S.frame(s, eye, yaw, m, dt); }
+void soundVoice(float near) { spoken = std::max(spoken, clampf(near, 0, 1)); }
+SoundRoom soundRoom() { return S.room(); }
 float birdVoice(int id) { return S.voiceOf(id); }
 void soundHush(float l) { hush = clampf(l, 0, 1); }
 void soundStop() { if (!S.started) return; S.quit = true; if (S.loader.joinable()) S.loader.join(); deviceClose(); S.started = false; }
@@ -420,5 +428,9 @@ int soundListen(World& w, const std::string& script, const std::string& wav) {
 }
 void soundArk(Ark& a, World& w, const Bvh& walls) { if (a.out && S.ways.empty()) { S.walls = &walls; S.w = &w; S.collect(w); } a(S.ways, S.sites, S.trees, S.poles, S.doors, S.shafts); if (!a.out) { S.walls = &walls; S.w = &w; } }
 #ifdef __EMSCRIPTEN__
-void soundReady() { if (S.started) return; menu(); S.started = true; some(); if (mixer().bank.open()) { S.open = true; deviceOpen(); } }      // the recordings are there (web/loader.js brings them after the start)
+// The recordings are there (web/loader.js brings them after the start). Some milliseconds of what has to be done; true: once more, please. The loudspeaker itself is opened in one go
+bool soundReady() {
+    static int at = 0; Bank& b = mixer().bank; if (!at) { if (S.started) return false; menu(); S.started = true; some(); b.later = true; at = b.open() ? 1 : 3; return at == 1; }
+    if (at == 1) { if (!b.windsBit(12000)) at = 2; return true; } if (at == 2) { at = 3; S.open = true; deviceOpen(); } return false;
+}
 #endif

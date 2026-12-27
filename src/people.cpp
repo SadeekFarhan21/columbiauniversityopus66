@@ -26,7 +26,7 @@ float People::crowd(const Moment& m, bool campus) {
     static const float H[25] = {.16f, .08f, .05f, .03f, .03f, .05f, .10f, .25f, .60f, .85f, .90f, .95f, 1, 1, .95f, .95f, 1, 1, .92f, .75f, .60f, .48f, .36f, .24f, .16f}; const int h = int(m.hour) % 24; float n = mixf(H[h], H[h + 1], m.hour - std::floor(m.hour));
     const int wd = (int(m.day) + 4) % 7;      // 2021 began on a Friday; 0 is Sunday
     const bool end = wd == 0 || wd == 6, term = (m.day > 18 && m.day < 134) || (m.day > 247 && m.day < 354 && !(m.day > 326 && m.day < 332)); if (campus) { n *= end ? .55f : 1; n *= term ? 1 : m.day > 147 && m.day < 230 ? .60f : .35f; } else n *= end ? .95f : 1;
-    if (campus && term && !end) for (float t : {9.92f, 11.42f, 12.92f, 14.42f, 15.92f, 17.42f, 18.92f}) { const float u = (m.hour - t) / .22f; if (u > -.4f) n *= 1 + .8f * std::exp(-(u - .5f) * (u - .5f) * 1.6f); }      // between lectures
+    if (campus && term && !end && m.run < 0 /* ten minutes between lectures are ten seconds of the shared day */) for (float t : {9.92f, 11.42f, 12.92f, 14.42f, 15.92f, 17.42f, 18.92f}) { const float u = (m.hour - t) / .22f; if (u > -.4f) n *= 1 + .8f * std::exp(-(u - .5f) * (u - .5f) * 1.6f); }      // between lectures
     const float T = warmth(m); return n * (m.weather == W_POUR || m.weather == W_STORM ? .30f : m.weather == W_RAIN ? .55f : m.weather == W_SNOW ? .6f : falls(m.weather) || snows(m.weather) ? .8f : 1) * mixf(.62f, 1, smoothstep(-2, 14, T));
 }
 // the paths of Riverside Park west of the drive, and those of Morningside Park with the promenade above it
