@@ -77,7 +77,8 @@ def cooked(tier):  # names of the blocks: those one waits for, those that follow
     return [f for f in all if f[:-4] not in late and f not in near], [f'{n}.blk' for n in late], near
 def blocks(tier, names, tight=False):
     for f in names: yield f'cooked/{f}', lambda f=f: deflate(f'{W}/cooked{tier}/{f}', ONCE, tight)
-def later(size):  # letters, birds and dogs
+def later(size):  # letters, birds and dogs, the map (key M)
+    yield 'assets/world/map.bin', lambda: deflate(f'{R}/assets/world/map.bin', ONCE)
     for f in ('assets/birds/birds.bin', 'assets/dogs/dogs.bin'): yield f, lambda f=f: deflate(f'{R}/{f}', ONCE)
     for f in sorted(os.listdir(f'{R}/assets/birds')):
         if f.endswith(('.jpg', '.png')): yield f'assets/birds/{f}', lambda f=f: (*picture(f'{R}/assets/birds/{f}', 4096 if f == 'wings.png' else 512, 74)[:3], OPEN if f.endswith('_h.jpg') else ONCE)      # _h: the plumages of one bird share a mask (render.cpp: loadLayers) and read it one after the other; those that came too late glittered all over
