@@ -56,20 +56,20 @@ EARLY=0 ./build/morningside --bench
 
 runs the same without the step that draws the depth of nearby buildings first. That step pays on the graphics card it was measured on; on one that works in tiles, such as Apple's, compare both.
 
-**One pass against another.** `PASSTIME=2` with `--film SCRIPT DIR` prints the graphics card's own clock for every pass, the median of the last 20 of every 30 frames ("wait 1" and "go 1 w 0 0" are 30 frames each); other jobs on the machine hardly show in it, and two runs differ by .05 ms. The line `shaders DIR` in the script takes the files that lie in DIR instead of those in `shaders/` for the light, shade, mirrors, smoothing and camera, at once, so one run compares two versions at the same place; `early 0|1|2` sets how much depth is drawn beforehand. The line `light` waits for nothing: give it a "wait 1".
+**One pass against another.** `PASSTIME=2` with `--film SCRIPT DIR` prints the graphics card's own clock for every pass, the median of the last 20 of every 30 frames ("wait 1" and "go 1 w 0 0" are 30 frames each); light and shade differ by about .05 ms between runs, the whole frame by some tenths, and by several ms when other jobs fill the card. The line `shaders DIR` in the script takes the files that lie in DIR instead of those in `shaders/` for the light, shade, mirrors, smoothing and camera, at once, so one run compares two versions at the same place; `early 0|1|2` sets how much depth is drawn beforehand. The line `light` waits for nothing: give it a "wait 1".
 
 What a frame costs, milliseconds on an RTX 4000 Ada at 2560x1600 while walking (27 December 2026):
 
 | walking | shadows | grass | still world | things | shade | light | mirrors | smoothing | all |
 |---|---|---|---|---|---|---|---|---|---|
-| Low Plaza, summer | 1.33 | 0.03 | 3.81 | 1.59 | 1.00 (1.19) | 2.52 (3.10) | 0.32 | 0.39 | 11.77 (12.38) |
-| South Lawn, summer | 0.88 | 0.82 | 3.16 | 2.39 | 0.77 (0.84) | 1.75 (2.22) | 0.23 | 0.39 | 11.66 (12.35) |
-| Broadway, grey | 0.01 | 0.04 | 3.39 | 2.41 | 0.98 (1.23) | 2.21 (2.64) | 0.52 | 0.37 | 10.47 (11.32) |
-| South Lawn, noon by the clock | 0.74 | 0.82 | 3.16 | 2.39 | 0.77 (0.84) | 1.69 (2.17) | 0.23 | 0.39 | 10.94 (11.62) |
-| College Walk, night | 0.17 | 0.32 | 2.86 | 2.49 | 0.93 (1.06) | 3.57 (4.03) | 0.34 | 0.40 | 11.85 (12.69) |
-| South Lawn, rain | 1.31 | 0.32 | 3.39 | 1.86 | 0.79 (0.92) | 2.24 (2.72) | 0.20 | 0.37 | 12.64 (12.87) |
+| Low Plaza, summer | 1.33 | 0.03 | 3.84 | 1.59 | 1.00 (1.19) | 2.52 (3.10) | 0.32 | 0.39 | 11.80 (12.38) |
+| South Lawn, summer | 0.88 | 0.82 | 3.18 | 2.39 | 0.77 (0.84) | 1.75 (2.22) | 0.23 | 0.39 | 11.66 (12.35) |
+| Broadway, grey | 0.01 | 0.04 | 3.41 | 2.42 | 0.98 (1.23) | 2.22 (2.64) | 0.53 | 0.37 | 10.57 (11.32) |
+| South Lawn, noon by the clock | 0.96 | 0.82 | 3.16 | 2.39 | 0.77 (0.84) | 1.69 (2.17) | 0.23 | 0.39 | 11.18 (11.62) |
+| College Walk, night | 0.17 | 0.33 | 2.89 | 2.51 | 0.93 (1.06) | 3.58 (4.03) | 0.34 | 0.40 | 11.90 (12.69) |
+| South Lawn, rain | 1.31 | 0.32 | 3.45 | 2.02 | 0.79 (0.92) | 2.25 (2.72) | 0.20 | 0.37 | 12.78 (12.87) |
 
-In brackets: before the programs by the hour, below. The sum holds the small passes too (sky, water, bloom, camera; in rain another 1.1 for what gets wet and what falls); shadows change from run to run with what has to be drawn anew.
+The middle one of three runs; in brackets one run from before the three savings (light by the hour, people only where they are, and the bounce in the shade looked up only where it counts). The sum holds the small passes too (sky, water, bloom, camera; in rain another 1.1 for what gets wet and what falls); shadows change from run to run with what has to be drawn anew.
 
 Of the 3.8 ms for the still world on Low Plaza 3.2 are the surface shader, and of the 1.6 for things 1.1; corners are the rest.
 
