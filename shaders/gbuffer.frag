@@ -355,7 +355,7 @@ void main() {
         float thin = mat == 33 && min(vUV.x, vUV.y) > .5 ? 0. : crown ? mix(smoothstep(.02, .07, own), 1., far) : mat == 14 || mat == 15 || mat == 33 || mat == 34 || mat == 3 || mat == 6 ? .20 : mat == 16 || mat == 18 || mat == 7 ? .34 : mat == 17 ? .5 : .85; if (!crown && UPTO(5.)) thin *= 1. - .6 * sat(1.6 * (dot(pic, vec3(.33)) / max(.02, dot(textureLod(uLeaf, vec3(vUV, layer), lod + 3.).rgb, vec3(.33))) - 1.05));      // the ribs of the pictures are lighter than their blades: they let less through
         // By late September oaks, pears, maples, hornbeams and the late elms have thick dark leaves that let little light through; elms, planes and most others stand yellow-green and glow against the sun (film: 352, 384, 1424 against 1488, 1536, 1376).
         int kind = int(mod(vI.w, 256.)); /* its row in kKinds (seasons.cpp) */ float airy = kind > 0 && (kind > 31 || (0x7117ec0u >> uint(kind) & 1u) == 0u) ? kind < 3 ? .65 * smoothstep(45., 12., dist) /* a far plane is seen through many of them */ : 1. : 0.;
-        o2 = vec4(vIC.w > 8. ? alb * .85 : through(alb, crown ? thin * glow(dist) * mix(mix(1., .55, LATE), 1., airy) : thin), crown && vE.y > .5 ? 2. + .5 * airy : 1.); return;
+        o2 = vec4(vIC.w > 8. ? alb * .85 : through(alb, crown ? thin * glow(dist) * mix(mix(1., .55, LATE), 1., airy) : thin), crown && vE.y > .5 ? 2. + .5 * airy + (kind == 18 ? .25 : 0.) /* a tree of College Walk (seasons.cpp): light.frag */ : 1.); return;
     }
     int skin = uKind == 1 && IS(BARKP) ? BARKSC : mat;      // planes: the old bark first, bark() sheds it here and there
     vec4 m0 = texelFetch(uMat, ivec2(0, skin), 0), m1 = texelFetch(uMat, ivec2(1, skin), 0), m2 = texelFetch(uMat, ivec2(2, skin), 0); int flags = int(m2.x + .5);

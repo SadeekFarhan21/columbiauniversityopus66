@@ -210,4 +210,8 @@ Photographs (looked at only, none is in the repository):
 
 ![Before and after: elms at one o'clock, College Walk at five, College Walk looking up](trees/summer_lime.jpg)
 
-- The first mend of the light left the elms lime. Bright quarter of the leaves, red against green and blue against green (middle of ten photographs about .8 and .37): elms at one .72 and .25 before, .76 and .35 now; lindens at one .69 and .25, now .76 and .35; lindens at five .58 and .26, now .63 and .34; pin oak at five .71 and .34, hardly changed; elms at five .75 and .29, still a little too little blue.
+- The first mend of the light left the elms lime. Bright quarter of the leaves, red against green and blue against green (middle of ten photographs about .8 and .37): elms at one .72 and .25 before, .76 and .35 now; trees of College Walk at one .69 and .25, now .76 and .35; the same at five .58 and .26, now .63 and .34; pin oak at five .71 and .34, hardly changed; elms at five .75 and .29, still a little too little blue.
+
+![Before and after: the trees of College Walk, looking up at noon and at one o'clock](trees/summer_walk.jpg)
+
+- The trees of College Walk had then gone too far back, their tops were greyish pale. For them alone (row 18 in `seasons.cpp`; `gbuffer.frag` marks them for `light.frag`) every value lies halfway between the first mend and the second: blue against green .30, red against green .73. Elms and oaks as before, 30 September the same to the pixel.
