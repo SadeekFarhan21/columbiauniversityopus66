@@ -1,6 +1,6 @@
 // Ways to get a slur past the server: a few words (in rot13, so that this public file does not spell them out) in every disguise below. Used by words.test.mjs.
 export const plain = s => s.replace(/[a-z]/gi, c => String.fromCharCode(c.charCodeAt(0) + ((c.charCodeAt(0) & 31) < 14 ? 13 : -13)));
-export const STRONG = "avttre avttn snttbg ergneq xvxr tbbx jrgonpx genaal phag puvax fcvp pbba qntb".split(" ").map(plain);
+export const STRONG = "avttre avttn snttbg ergneq xvxr tbbx jrgonpx genaal phag puvax fcvp pbba cbbsgre".split(" ").map(plain);
 const each = f => w => [...w].map(f).join(""), table = (from, to) => { const m = new Map([...from].map((c, i) => [c, [...to][i]])); return each(c => m.get(c) || c); }, block = at => each(c => String.fromCodePoint(at + c.charCodeAt(0) - 97));
 export const DISGUISES = {
     "as it is": w => w, "in capitals": w => w.toUpperCase(), "in turns": each((c, i) => i % 2 ? c.toUpperCase() : c), "many of them": w => w + "s", "many with a z": w => w + "z", "in a sentence": w => `well, that ${w} over there again`, "with a mark at the end": w => `such a ${w}!!!`, "in quotes": w => `he said "${w}" to me`,

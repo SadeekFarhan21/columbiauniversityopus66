@@ -9,8 +9,10 @@ test(`${STRONG.length * Object.keys(DISGUISES).length} tries are caught`, () => 
     const through = []; let n = 0; for (const [how, f] of Object.entries(DISGUISES)) for (const w of STRONG) { n++; if (judge(f(w)) !== "slur") through.push(how + ": " + plain(w)); } assert.ok(n >= 300); assert.deepEqual(through, []);
 });
 test(`${LINES.length} threats and insults are caught`, () => assert.deepEqual(LINES.filter(l => !judge(l)).map(hide), []));
+test("what somebody found who tried to get round it", () => { const found = readFileSync(new URL("found.txt", import.meta.url), "utf8").trim().split("\n"); assert.ok(found.length > 80); assert.deepEqual(found.filter(l => !judge(plain(l))), []); });
+test("whoever offers help or tells of a threat is not stopped", () => { for (const l of ["call 988 if you want to kill yourself", "someone said i will kill you, i'm scared", "please don't ever kill yourself", "saying kys is not ok", "he told me \"kill yourself\" and i blocked him", "hitler wanted to kill the jews"]) assert.equal(judge(l), null, l); });
 test("spelled over several lines", () => {
-    for (const w of STRONG) { const c = [...w]; assert.equal(judge(c.at(-1), { before: c.slice(0, -1).join(" ") }), "slur", hide(w)); const at = /^(tb|pb|qn)/.test(plain(w)) ? 1 : 2; /* cut in two these are ordinary words, as in "go ok" */ assert.equal(judge(w.slice(at), { before: w.slice(0, at) }), "slur", hide(w)); }
+    for (const w of STRONG) { const c = [...w]; assert.equal(judge(c.at(-1), { before: c.slice(0, -1).join(" ") }), "slur", hide(w)); const at = /^(av|sn|re|ph)/.test(plain(w)) ? 2 : 1; assert.equal(judge(w.slice(at), { before: w.slice(0, at) }), "slur", hide(w)); }
     assert.equal(judge(plain("lbhefrys"), { before: plain("xvyy") }), "threat"); assert.equal(judge("hello", { before: "h e l l" }), null); assert.equal(judge("see you", { before: plain("avttre") }), null, "what stood in the line before is not counted twice");
 });
 test("swearing is marked, and only swearing", () => {
