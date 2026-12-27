@@ -200,13 +200,15 @@ static void progress(size_t k, bool wait) {
 #endif
     if (s.told > 0) s.st = Site::HERE; else { fprintf(stderr, "interior %s: the pack is missing or broken\n", gPlans[k].name.c_str()); s.bad = true; drop(s); }
 }
+// How far one has to go to it: what lies under one's feet is not reached by going down through the ground. Without this the gym under the plaza kept Pupin out of a browser until one stood 3 m before Pupin's door.
+static float wayTo(const Plan& p, vec3 q) { float d = dist(p, q); if (d > 150 || d <= 0) return d; d = 1e9f; for (auto& r : p.room) for (auto& b : r.hull) { const float over = q.z - b.hi.z; d = std::min(d, boxDist(over > 0 ? vec3{q.x, q.y, b.hi.z + over * 5} : q, b.lo, b.hi)); } return d; }
 static void policy(vec3 at, bool wait) {      // the nearest first, one at a time; given back when far. A browser keeps one, else three
 #ifdef __EMSCRIPTEN__
     const size_t most = 1; const float in = afford().in, out = afford().out;
 #else
     const size_t most = 3; const float in = 80, out = 140;
 #endif
-    std::vector<std::pair<float, size_t>> d; for (size_t k = 0; k < gPlans.size(); k++) if (const float q = dist(gPlans[k], at); q < in || gSites[k]->st != Site::NONE) d.push_back({q, k}); if (d.empty()) return; std::sort(d.begin(), d.end()); int busy = 0; for (auto& q : d) busy += gSites[q.second]->st == Site::ASKED || gSites[q.second]->st == Site::READING;
+    std::vector<std::pair<float, size_t>> d; for (size_t k = 0; k < gPlans.size(); k++) if (const float q = wayTo(gPlans[k], at); q < in || gSites[k]->st != Site::NONE) d.push_back({q, k}); if (d.empty()) return; std::sort(d.begin(), d.end()); int busy = 0; for (auto& q : d) busy += gSites[q.second]->st == Site::ASKED || gSites[q.second]->st == Site::READING;
     for (size_t i = 0; i < d.size(); i++) { auto& s = *gSites[d[i].second]; if (s.st != Site::NONE && s.st != Site::ASKED && (d[i].first > out || i >= most) && int(d[i].second) != gCur) { 
 #ifndef __EMSCRIPTEN__
             if (s.st == Site::READING && !s.told && !wait) continue; if (s.st == Site::READING) progress(d[i].second, true);      // its thread has to come to an end first; in a browser there is none, and one that was left half read would keep all others out
