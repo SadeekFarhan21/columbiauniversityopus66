@@ -39,7 +39,8 @@ Plan [C]: court (open to the sky, paved, z 46.25) x 82.2..98.4, y 156.6..172.4; 
 - Taken away: words that were made up on posters.
 - The rows of the lounge follow its photographs, their place in the room does not: board, doors and screen cannot all stand as they do in life while the court lies in the west.
 - Marks of a blind reader, before / after: red hall 5 / 6, board 4 / 5, screen 3 / 5.5, corridor 3.5 / 5.5, reading corner 3 / 4. The aim of 7 is not reached anywhere.
-- What is still not like life: the reading corner has blank wall where the photograph has tall corner windows from 1.6 m up, which only src/b_compsci.cpp (the shell) can open; the carpet lacks its fine woven stripes; floors lack speckle and sharp reflections; lamps are plain white panels; the walls of the lounge are a little too bright and lilac; the corridor behind the balconies is blue where the photograph shows cream.
+- What is still not like life: the panes of the reading corner stand a hand apart from their corner, where in life only a post of metal parts them; the carpet lacks its fine woven stripes; floors lack speckle and sharp reflections; lamps are plain white panels; the walls of the lounge are a little too bright and lilac; the corridor behind the balconies is blue where the photograph shows cream.
+- After the reading, on the joined commit: tall windows from 1.55 m up on both sides of the outer corners of the reading corner, in the shell (src/b_compsci.cpp) and within [P from within; how they look from outside is inferred]. The slits that stood there before were inferred too. Not read again by the blind reader.
 - Views: tests/inside_compsci_photos.txt; pictures before and after: docs/img/rooms/compsci_round5.jpg.
 
 ## 3. Ways in
