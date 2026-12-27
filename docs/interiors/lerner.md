@@ -93,3 +93,4 @@ Documented: room sizes from the fact sheet, seats, screen, floors' names, 2023 a
 - `cutaway()` takes the brick of the west wing from the topmost landing for eyes within; a hull there left a hole for eyes outside.
 - Judge the waxed floor with 28 pictures or more (`--frames 28`); with 12 its mirroring is grainy.
 - Walk: the mark of `lerner_cafe` in tests/walks.txt now stands at y -218.2, where the way really ends; 13 of 13.
+- Handed in after kit commit 2f422b14, with `k.plan.key = .35` (the new meter made the glass hall too dark in sun): 4.5 to 5.6 (another blind reader), better in 18 of 19, equal in one (the auditorium); best 6.5. Sheet: docs/img/rooms/lerner_final.jpg.

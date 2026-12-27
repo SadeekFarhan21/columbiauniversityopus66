@@ -124,6 +124,7 @@ void ferrisRoom() {
 }
 void all() {
     const Box far{{XW, YB, 37.95f}, {XL, YB + .006f, 57.f}};      // a sheet as thin as this takes nothing away; it only tells how far the building reaches
+    k.plan.key = .35f;      // the hall of glass is light in every photograph, in sun as well
     hall = k.room("Glass hall", {{{XG + 1.f, -201.0f, 44.2f}, {-79.3f, -199.7f, 52.5f}}, far}, {-88.5f, -200.4f, 46.5f}); k.mirrorIn({XW, YB, 52.f}, {XL, YG, 56.5f}); /* its foot lies at the topmost floor on purpose: dust is drawn from 1.5 m over it, and lay brown on every ramp; what a floor mirrors lies above it */ lobby = k.room("Campus lobby", {{{XL + .02f, -201.3f, LEV}, {-57.0f, -196.40f, 43.12f}}});
     aud = k.room("Roone Arledge Auditorium", {{{-108.4f, -234.0f, ZF}, {-72.4f, YB - .20f, 50.5f}}}, {-90.f, -221.4f, 41.0f}); cafe = k.room("Cafe 212", {{{-63.2f, -236.0f, LEV}, {-60.70f, -201.5f, 43.10f}}}, {-61.2f, -217.f, 41.9f}); k.mirrorIn({-63.2f, -236.0f, LEV}, {-54.92f, -201.5f, 43.1f}); ferris = k.room("Ferris Booth Commons", {{{XL + .1f, -236.0f, LE[1]}, {-54.86f, -209.44f, 50.72f}}}, {-58.6f, -214.5f, 45.7f});
     belongs(hall, {XW, YB}, {XL, YG}, 37.95f, 57.0f); belongs(cafe, {-60.72f, -236.0f}, {-54.9f, -201.5f}, LEV - .1f, 43.15f); belongs(ferris, {XL + .1f, -209.46f}, {XE - .1f, YG}, LE[1] - .1f, 50.75f);

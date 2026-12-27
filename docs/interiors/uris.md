@@ -68,4 +68,5 @@ Documented: architects, half-round double-height room with gallery, ray-shaped f
 - Boards and screens carry strokes, no words, where nothing can be read on the photographs.
 - Guessed still: what stands behind the counter of the sub shop, blinds and their state, everything on the tables.
 - Walk `uris_out` leads down the plaza stair and only ends on the campus, not with `--insidewalk`; it failed there with the old pack too.
-- Floor of the hall: terrazzo with a soft sheen (a0 0). Waxed (a0 over 200) it mirrored the lamps as torn white patches; try again when the kit mirrors lamps whole. The sheet of round 6 still shows it waxed.
+- Floor of the hall: waxed terrazzo (a0 224). It mirrored the lamps as torn white patches until kit commit 2f422b14; now they are soft glows.
+- Handed in after that commit: 4.9 to 5.65 (another blind reader), better in 11 of 13, equal in two, worse in none; best 6. Sheet: docs/img/rooms/uris_final.jpg.

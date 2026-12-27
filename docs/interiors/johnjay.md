@@ -65,3 +65,4 @@ Documented: row of rooms, ceiling ornament, panelling, terrazzo, fireplace, mott
 - In pictures of the lobby alone (`--inside`) black bars hang in the doorways: laths of the kit behind the joints of the entrance doors, which only the campus draws.
 - On the campus a black sheet fills the window at y -252.7 of the west wall and part of the wall beside it. It stood there with the old pack too; probably the dark sheet the shell has behind its faces, which is not cleared there. Not mended here.
 - Cost: the dining hall looking west draws 3.8 M triangles on the campus (3.7 M before; its rooms .75 M of them), over the guide of 3 M; 510 draws. The lounge .8 M, 136 draws.
+- Handed in after kit commit 2f422b14, with `k.plan.key = .35` (the new meter made the dining hall too dark at night, .7 burnt the lounge out by day): 4.8 to 5.8 (another blind reader), better in all 14; best 6.5 (tables, axis, King's Table). Sheet: docs/img/rooms/johnjay_final.jpg.
