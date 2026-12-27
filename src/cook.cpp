@@ -211,7 +211,7 @@ void Cook::block(Ark& a, int k) {
         a.texture(GL_TEXTURE_2D, R.texGz); say("texGz"); if (tier < 3) paveArk(a, R.texEdge, int(R.edR.w), false); else a.texture(GL_TEXTURE_2D, R.texEdge); say("texEdge"); a.texture(GL_TEXTURE_2D, R.texHgt); say("texHgt"); a.texture(GL_TEXTURE_2D, R.texWallC); say("texWallC"); a.texture(GL_TEXTURE_2D, R.texLights); say("texLights"); a.texture(GL_TEXTURE_2D, R.texLG); say("texLG"); if (tier > 2) for (GLuint& t : R.texEd) a.texture(GL_TEXTURE_2D, t); a.texture(GL_TEXTURE_2D, R.falls.ground); say("ground");
         const vec4 br = R.brR; if (a.out && tier < 3) R.brR.z = 0; a(R.gzR, R.edR, R.mirR, R.slR, R.mkR, R.brR); if (a.out) R.brR = br; auto& T = R.turf; a.texture(GL_TEXTURE_2D, T.map); a(T.r); say("lawns"); return; }
 #ifndef __EMSCRIPTEN__
-    if (k == GRASS && a.out && tier == 0) thinned(R.texSilt, R.falls.thick);
+    static const bool whole = getenv("WHOLEMAPS"); if (k == GRASS && a.out && tier < 2 && !(tier && whole)) thinned(R.texSilt, R.falls.thick);
 #endif
     if (k == GRASS) { auto now = [&](int b) { return bit < 0 || bit == b; }; { int b = 0; for (GLuint* t : {&R.texSilt, &R.texMarks, &R.texRoofC, &R.falls.thick}) if (now(b++)) a.texture(GL_TEXTURE_2D, *t); } say("dirt");
         if (now(4) && (tier == 1 || tier == 2)) { a.texture(GL_TEXTURE_2D, R.texEd[0]); a.texture(GL_TEXTURE_2D, R.texEd[1]); edgesArk(a, R.texEd[2]); a(R.brR); say("edges"); }      // telephones do without the dirt along the borders: twenty megabytes, and a search at every pixel
