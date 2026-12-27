@@ -242,8 +242,8 @@ add("mulch", "garden", R(-28.5, 123.4, -20, 157.5).difference(Point(.27, 125.8).
 
 # ---- College Walk -----------------------------------------------------------
 add("hex", "walk", R(-125.46, -108, 124, -101.5))
-add("concrete", "walk", R(-125.46, -108.3, -117.0, -101.5)); LEAF = lambda y, s: Polygon([(-117.0, y)] + [(round(-117.0 + 2.9 * math.cos(a), 3), round(y + s * 2.45 * math.sin(a), 3)) for a in (k * math.pi / 32 for k in range(17))])      # drive crossing at the Broadway gate; within the gate the concrete ends in two arcs, as far as its leaves swing (drone1 56 to 62)
-add("concrete", "walk", unary_union([LEAF(-102.2, -1), LEAF(-107.6, 1), R(-117.0, -102.2, -114.1, -101.5), R(-117.0, -108.3, -114.1, -107.6)]))
+add("concrete", "walk", R(-125.46, -108.3, -117.0, -101.5)); GATE = lambda y: Point(-116.59, y).buffer(3.03, 32)      # drive crossing at the Broadway gate: within it the concrete goes as far as the leaves swing, two rounds about their hinges that meet in a point on the axis, with no hexagons between them (tour 30; measured on piers and leaves, hexagons begin at 2.9 to 3.2 m from the hinge)
+add("concrete", "walk", unary_union([GATE(-102.55), GATE(-107.91), R(-117.0, -108.3, -115.18, -101.5)]).intersection(R(-117.0, -108.3, -113.0, -101.5)))
 for y0, y1 in ((-121, -108.3), (-101.5, -88.9)): add("granite", "walk", R(-118.75, y0, -118.45, y1))
 CROSS = ((-49, -42.3), (41.2, 47.4), (-5.3, 4.3)); HEX_S, HEX_N = -114.6275, -94.8725      # the hexagons end in a flush granite strip, set back one brick from the outer face of the kerbs (tour 1290, 1304)
 for x0, x1 in CROSS: add("hex", "walk", R(x0, HEX_S, x1, HEX_N))
