@@ -15,17 +15,19 @@ bool Bank::open() {
         char f[64], n[64]; Clip c; int lp = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %63s %d %d %d %f", f, n, &c.first, &c.count, &lp, &c.add) != 6) continue; if (other) { have.insert(f); const std::string v = std::string("../sound_varied/") + n; snprintf(n, sizeof n, "%s", v.c_str()); } else if (have.count(f)) continue;
         auto it = id.find(n); if (it == id.end()) { it = id.emplace(n, int(files.size())).first; files.emplace_back(new SoundFile); files.back()->name = n; } c.file = it->second; c.loop = lp; fam[f].push_back(int(clips.size())); clips.push_back(c);
     } }
-    if (clips.empty()) return false;
+    if (clips.empty()) return false; if (!later) while (windsBit(1 << 30)) {} return true;
+}
+bool Bank::windsBit(int samples) {
     // computed here, because nobody can stand still enough to record them: wind in bare twigs, and what a wind does at the opening of the ear
-    const int R = 32000, N = 14 * R, X = R; Rng g(5); std::vector<float> a(size_t(N + X)), b(a.size()); float y1 = 0, y2 = 0, z1 = 0, z2 = 0, p1 = 0, p2 = 0, w1 = 0, w2 = 0;
-    for (int i = 0; i < N + X; i++) {
+    constexpr int R = 32000, N = 14 * R, X = R; struct Work { Rng g{5}; std::vector<float> a = std::vector<float>(size_t(N + X)), b = a; float y1 = 0, y2 = 0, z1 = 0, z2 = 0, p1 = 0, p2 = 0, w1 = 0, w2 = 0; int at = 0; }; static std::unique_ptr<Work> W; if (!W) W = std::make_unique<Work>(); auto& [g, a, b, y1, y2, z1, z2, p1, p2, w1, w2, at] = *W;
+    if (at < N + X) { const int to = samples < N + X - at ? at + samples : N + X; for (int i = at; i < to; i++) {
         const float t = float(i) / R, n1 = g.f() * 2 - 1, n2 = g.f() * 2 - 1, f1 = 520 + 260 * (fbm2(t * .9f, 3.5f, 3) - .5f) * 2, f2 = 1250 + 500 * (fbm2(t * 1.3f, 9.5f, 3) - .5f) * 2;
         auto band = [&](float x, float f, float q, float& s1, float& s2) { const float k = 2 * std::sin(PI * f / R); s2 += k * s1; const float h = x - s2 - q * s1; s1 += k * h; return s1; };
         a[size_t(i)] = band(n1, f1, .9f, y1, y2) + .45f * band(n2, f2, 1.1f, z1, z2);
         p1 += .012f * (n1 - p1); p2 += .030f * (n2 - p2); w1 += .02f * (p1 + .5f * p2 - w1); w2 += .0045f * (w1 - w2); const float fl = fbm2(t * 5.f, 20.5f, 3); b[size_t(i)] = (w1 - w2) * (.25f + 2.2f * fl * fl);
-    }
+    } at = to; return true; }
     for (auto* x : {&a, &b}) { for (int i = 0; i < X; i++) { const float u = float(i) / X * PI / 2; (*x)[size_t(i)] = (*x)[size_t(i)] * std::sin(u) + (*x)[size_t(N + i)] * std::cos(u); } x->resize(size_t(N)); double e = 0; for (float v : *x) e += double(v) * v; const float k = float(.05 / std::sqrt(e / N)); for (float& v : *x) v *= k; }
-    made("wind_twigs", std::move(a), R, 0); made("wind_ear", std::move(b), R, 0); return true;
+    made("wind_twigs", std::move(a), R, 0); made("wind_ear", std::move(b), R, 0); W.reset(); return false;
 }
 void Bank::made(const char* n, std::vector<float> x, int rate, float add) {
     files.emplace_back(new SoundFile); auto& f = *files.back(); f.name = n; f.rate = rate; f.s.resize(x.size()); for (size_t i = 0; i < x.size(); i++) f.s[i] = int16_t(clampf(x[i], -1, 1) * 32767); f.made = true; f.ready.store(true, std::memory_order_release);
