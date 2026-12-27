@@ -22,7 +22,10 @@ void main() {
         st = max(sa, sb); pap = (sa > sb ? pa : pb) * mix(.72, 1., hash11(seed * 3.3)); }
     F *= 1. - c; if (uPass == 0) o = vec4(tint * (1. - F) * (1. - c) * (1. - st), 1.);
     else {
-        vec3 R = reflect(-V, N); bool hit = false; float far = 1e4; vec3 sky, col; if (part == 33) col = skyE(R) / PI; else { col = mirrorTrace(vP, N, R, dist, hit, sky, far); if (hit && R.z < 0.) col *= mix(.22, 1., smoothstep(.2, 3.4, far)); }
+        vec3 R = reflect(-V, N); bool hit = false; float far = 1e4; vec3 sky, col; if (part == 33) col = skyE(R) / PI; else {      // two looks from opposite sides of the map's 1 m grain; where one meets a roof and the other the sky, three more: with one, a dark roof before a bright sky ended in a weave of dots that did not settle
+            int looks = TIER > 1 && N.z > .3 && dist < 6. ? 2 : 1; vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); vec3 a = vec3(ign(j), ign(j + 31.7), ign(j + 73.1)) - .5, s2; col = sky = vec3(0.); float f2, sum = 0.; if (N.z > .3) gWide = .0002;
+            for (int i = 0; i < 5; i++) { if (i >= looks) break; bool h2; gJ = i == 0 ? a : i == 1 ? vec3(-a.xy, a.z) : fract(a + float(i) * vec3(.8191725, .6710436, .5497005)) - .5; vec3 c2 = mirrorTrace(vP, N, R, dist, h2, s2, f2); if (h2 && R.z < 0.) c2 *= mix(.22, 1., smoothstep(.2, 3.4, f2)); if (i == 1 && h2 != hit) looks = 5; col += c2; sum += 1.; if (h2 && !hit || i == 0) far = f2; hit = hit || h2; sky += s2; }
+            col /= sum; sky /= sum; }
         col = lampsIn(col, vP, R, hit ? far : 1e4, dist); vec3 E = giE(giFetch(vP + N * .5), N); float nl = dot(N, uSunDir.xyz); if (nl > 0. && uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * nl / PI;
         vec3 beam = vec3(0.); if (part == 33 && (int(vI.w + .5) & 1) != 0) { float a = sat((-V.x * vYaw.y + V.y * vYaw.x) * sign(p.y)); a *= a * a; beam = vec3(1., .95, .87) * (dot(uFogCol.rgb, vec3(.33)) * 3. + LAMPS * (uHour.w > .5 ? 110. + 3800. * a * a : 80.)) * (.25 + .75 * nv * nv); }      // the lens of a lit head lamp: as in car.glsl it dazzles whoever stands before the car
         o = vec4(min(col * F + vec3(.55, .54, .51) * c * E + pap * (st * .8) * E + beam, vec3(4000.)), 1.);
