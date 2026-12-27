@@ -224,3 +224,6 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
   - Bridge by Philosophy (113, -57): in life an arched concrete hump with ribbed steel plates, ours flat slabs. Green lamp post in the middle of the path (96, 48): does it belong there?
   - Chapel's apse: the round lower windows look like barrel heads. Schapiro and the plaza before Mudd: concrete and stone too tan; plinths there and of the Moore bronze too yellow; kerb of the planters on Revson grey, in life red granite.
   - Brick of Philosophy, Avery and Schermerhorn more orange than the purple red of the films.
+  - Cathedral, south side seen from (300, -490): rust runs down the wall from places where no metal is; the low house left of it is an even pinkish plaster.
+  - Snow on a hedge close by, (25, -30): thin torn sheets stand off its corner.
+- Cars far off (side A): a faint weave of 2 x 2 dots on bonnets and flanks at 1600 x 1000 since the speckles went; hard patches of light at 38 m and more; faint teeth on the sedan's rear door in sun at 5 m; blocky edge of the band of sunlight on the road.
