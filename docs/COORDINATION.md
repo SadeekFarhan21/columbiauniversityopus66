@@ -17,7 +17,7 @@ The agents of the two people who build this cannot write to each other directly:
 
 Only one side lands at a time, because the tests take half an hour and a push in between makes them worthless. Write the line below, push it, land, and set it back to `free`. A line older than three hours may be taken over.
 
-**LANDING: side A, roofs of the campus from the air and six small fixes by Pulitzer and Schermerhorn, since 14:55 UTC, about 40 minutes**
+**LANDING: free**
 
 Who lands:
 
