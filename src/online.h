@@ -15,6 +15,7 @@ struct Others {
     struct Guest {
         int id = 0; PersonDraw look; bool dressed = false, away = false, tested = false; Stroll::Who who; Stroll::Leg leg, next; Stroll::At walk; std::vector<Sample> way; Now is; vec3 off /* what is left of a wrong guess */; double woke = -1; Walker w; vec3 p; float d2 = 1e18f, yaw = 99 /* not known yet */, glance = 0; vec2 dodge{0, 0}; int figure = -1; std::unique_ptr<Shown> show; float seen = 0 /* opacity of the tag before it fades with the way */; bool open = false /* the last look at them was free */; bool asked = false, drawn = false; vec3 top;
         std::vector<uint8_t> face; std::vector<int8_t> shape; int slot = -1; bool sent = false;
+        float voice = 0 /* how loud they speak at this moment, 0 .. 1; ask speaks() */, wall = -1 /* what stands between their mouth and my ear, see hear(); -1: not looked yet */; double voiceAt = -9, wallAt = -9;
     };
     std::map<int, Guest> all; Stroll stroll; const Bvh* col = nullptr; double now = 0 /* the server's clock in this frame */; int most = 100 /* rows for them in Renderer::people */, close = 8 /* so many are walked by the full gait with feet that stay where they stand */; float late = .16f /* so far behind the server's clock they are shown */;
     std::vector<uint8_t> face; std::vector<int8_t> shape; bool faceSent = false;      // the player's own
@@ -29,6 +30,11 @@ struct Others {
     vec3 spawn(const Player& me, float x, float y, bool spread) const;      // a free place there, or anywhere on that part of College Walk
     vec3 wander(const Stroll::Who& w, float* yaw);        // where a logged-out character is now
     bool any() const { return timed || !all.empty(); } bool clocked() const { return timed; }
+    vec3 mouth(const Guest& g) const;                     // where they speak from
+    float speaks(int id, double here) const;              // for lips: how loud the voice of this player is at this moment, 0 silent .. 1. Id 0: the player's own. Who has logged out never speaks
+    float hear(int id, float loud, vec3 ear, double here);      // this player speaks so loud. -> between(), a little old perhaps; -1 nobody of that number is here
+    float between(vec3 ear, vec3 mouth) const;            // what a voice has to get through: 0 nothing .. .4 round a corner .. .7 one wall or a shut door .. 1 more than that
+    float own = 0; double ownAt = -9;                     // the player's own voice
     static Now between(const Guest& g, double t); Now shownNow(const Guest& g) const { return between(g, now - late); }
 private:
     bool timed = false; double off_ = 0, aim_ = 0; float lateTo = .16f, jitter = .03f; int turn = 0; std::string navFile; std::unique_ptr<Nav> nav; std::vector<Figure> figs; std::vector<int> owner; std::vector<std::pair<float, Guest*>> order; std::vector<float> out; std::vector<int> drawnAs; struct Slot { int id = -1; }; std::vector<Slot> slots;

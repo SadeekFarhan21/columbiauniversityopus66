@@ -8,6 +8,8 @@ import { readOut, writeOuts } from "./out.js";
 import { PERSON, placeOf, PLATE, readHands, readUse, SEAT, writeHands, writeUses } from "./use.js";
 import { PLATES } from "./things.js";
 import { Chat } from "./chat.js";
+import { Voice } from "./voice.js";
+import { KIND as VOICE } from "../../web/packet.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
 const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
@@ -60,7 +62,7 @@ export class Campus extends DurableObject {
         this.complete = false;         // whether the others are in there
         this.moved = new Set(); this.outs = new Set(); this.timer = null; this.sent = 0; this.quicks = new Map(); this.pressed = new Map();      // pressed: what has been pressed and runs out by itself, by kind and place -> {kind, state, a, b, c, who, since}
         this.handed = new Set(); this.hander = null;
-        this.sql.exec(SCHEMA); this.chat = new Chat(this); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
+        this.sql.exec(SCHEMA); this.chat = new Chat(this); this.voice = new Voice(this); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
         for (const ws of ctx.getWebSockets()) { const s = this.follow(ws, ws.deserializeAttachment()); if (s.id) this.here.set(s.id, s); }
         // Whoever is written down as online but has no socket was cut off when the object stopped: they are logged out now.
         for (const p of this.load("WHERE online = 1")) { const s = this.here.get(p.id); if (!s) this.leave(p.id); else { if (s.place) [p.x, p.y, p.z, p.h] = s.place; if (s.find) p.find = true; } }
@@ -142,7 +144,7 @@ export class Campus extends DurableObject {
     // ---- HTTP ----
 
     async fetch(request) {
-        try { return await this.answer(request, new URL(request.url).pathname); }
+        this.voice.count(false); try { return await this.answer(request, new URL(request.url).pathname); }
         catch (e) {
             if (e instanceof Refusal) return json(e.status, { error: e.message }, e.headers);
             console.error(e); return json(500, { error: "Something went wrong on our side. Please try again." });
@@ -164,6 +166,7 @@ export class Campus extends DurableObject {
             case "POST /api/report": return json(201, await this.chat.report(this.me(request), () => readJson(request, 32768)));
             case "GET /api/reports": this.admin(request); return json(200, { reports: this.chat.reports() });
             case "DELETE /api/reports": this.admin(request); return json(200, this.chat.dropReports());
+            case "GET /api/usage": this.admin(request); return json(200, { limit: this.voice.day, days: this.voice.days() });
             case "GET /api/lines": this.admin(request); return json(200, { lines: this.chat.kept() });
             case "GET /api/people": this.admin(request); return json(200, { online: this.here.size, people: this.everybody() });
         }
@@ -244,10 +247,10 @@ export class Campus extends DurableObject {
     // ---- sockets ----
 
     follow(ws, attached) {
-        const s = { ws, id: 0, from: "", seat: "", heard: Date.now(), place: null, dirty: false, use: false, out: false, hands: 0, since: 0, hold: null, find: false, chat: false, ...attached, thing: null, turns: 12, turned: Date.now(), room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0, presses: 5, pressed: Date.now(), offer: null };
+        const s = { ws, id: 0, from: "", seat: "", heard: Date.now(), place: null, dirty: false, use: false, out: false, hands: 0, since: 0, hold: null, find: false, chat: false, voice: false, ears: [], ...attached, deaf: null, thing: null, turns: 12, turned: Date.now(), room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0, presses: 5, pressed: Date.now(), offer: null };
         this.sockets.set(ws, s); return s;
     }
-    note(s) { try { s.ws.serializeAttachment({ id: s.id, from: s.from, seat: s.seat, heard: s.heard, place: s.place, dirty: s.dirty, use: s.use, out: s.out, hands: s.hands, since: s.since, hold: s.hold, find: s.find, chat: s.chat }); } catch { } }
+    note(s) { try { s.ws.serializeAttachment({ id: s.id, from: s.from, seat: s.seat, heard: s.heard, place: s.place, dirty: s.dirty, use: s.use, out: s.out, hands: s.hands, since: s.since, hold: s.hold, find: s.find, chat: s.chat, voice: s.voice, ears: s.ears }); } catch { } }
     say(s, message) { try { s.ws.send(typeof message === "string" || message instanceof Uint8Array ? message : JSON.stringify(message)); } catch { } }      // a dead one is noticed by its close or its silence
     tell(message, except) { message = JSON.stringify(message); for (const [id, s] of this.here) if (id !== except) this.say(s, message); }
     // Forgets the socket first, so that its closing is not taken for somebody logging out.
@@ -263,7 +266,8 @@ export class Campus extends DurableObject {
     }
     async webSocketMessage(ws, data) {
         const s = this.sockets.get(ws), now = Date.now(); if (!s) return;
-        if ((typeof data === "string" ? data.length : data.byteLength) > ANY_MOST) return this.shut(s, 1009, "nonsense");
+        this.voice.count(true); if ((typeof data === "string" ? data.length : data.byteLength) > ANY_MOST) return this.shut(s, 1009, "nonsense");
+        if (s.id && this.voice.on && typeof data !== "string" && data.byteLength > 1 && new Uint8Array(data, 0, 1)[0] === VOICE) return this.voice.packet(s, data, now);      // has a measure of its own: who speaks can still walk and write. Before the next line, which goes by the length alone
         if (s.id && s.out && typeof data !== "string" && data.byteLength === 24) return this.outside(s, data, now);      // has a measure of its own: ten a second beside those of walking
         // Half as much again as the page sends at most, which is less in a crowd (docs/ONLINE.md): 15 a second, 5 with 200 online. What is over is dropped, and who goes on with it is shown out.
         s.room = Math.min(40, s.room + (now - s.filled) * Math.min(15, 900 / this.here.size + 1) / 1000); s.filled = now;
@@ -281,7 +285,7 @@ export class Campus extends DurableObject {
         else if (m?.t === "ping") {
             if (s.id) { s.heard = now; this.note(s); }      // who has not said who they are does not stay by it
             this.say(s, { t: "pong", c: Number.isFinite(m.c) ? m.c : 0, now: now / 1000 });
-        } else if (m?.t === "find" && s.id && s.use) this.find(s, m.on === true); else if (s.id && (m?.t === "say" || m?.t === "dm") && s.chat) this.chat.say(s, m, now); else if (s.id && m?.t === "chat") this.chat.turn(s, m.on === true); else this.bad(s);
+        } else if (m?.t === "find" && s.id && s.use) this.find(s, m.on === true); else if (s.id && (m?.t === "say" || m?.t === "dm") && s.chat) this.chat.say(s, m, now); else if (s.id && m?.t === "chat") this.chat.turn(s, m.on === true); else if (s.id && m?.t === "voice") this.voice.turn(s, m, now); else this.bad(s);
     }
     bad(s) { if (++s.bad > 20) this.shut(s, 1008, "nonsense"); }
     shut(s, code, why) { const id = s.id; this.end(s, code, { t: "bye", why }); if (id) this.leave(id, s); }
@@ -298,15 +302,15 @@ export class Campus extends DurableObject {
         if (!old && (this.here.size >= this.most || crowd)) return this.end(s, 4003, { t: "no", why: "full", error: `The campus is full: ${this.here.size} people are here right now. Please try again in a few minutes.` });
         s.seat = typeof seat === "string" ? seat.slice(0, 16) : "";      // which window it is. One that connects again by itself, after a sleep perhaps, does not throw out the one that its player uses now
         if (old && again === true && s.seat && old.seat && old.seat !== s.seat) return this.end(s, 4001, { t: "bye", why: "elsewhere" });
-        if (old) { this.letGo(old); this.putAway(old, p.id); s.place = old.place; s.dirty = old.dirty; this.moved.delete(p.id); this.end(old, 4001, { t: "bye", why: "elsewhere" }); }      // another window: they never left
+        if (old) { this.letGo(old); this.putAway(old, p.id); if (old.voice) this.voice.off(old); s.ears = old.ears; s.place = old.place; s.dirty = old.dirty; this.moved.delete(p.id); this.end(old, 4001, { t: "bye", why: "elsewhere" }); }      // another window: they never left
         s.id = p.id; s.use = use === 1; s.out = s.use && out === 1; s.chat = chat === 1; s.heard = Date.now(); s.find = s.use && find === true; if (s.find) p.find = true; else delete p.find; if (old?.hands) { s.hands = old.hands; this.hands(s, 0, Date.now()); } this.here.set(p.id, s); this.note(s);
         if (!old) { p.online = true; p.since = seconds(); this.sql.exec("UPDATE people SET online = 1, since = ? WHERE id = ?", p.since, p.id); }
-        this.say(s, { t: "hi", you: p, now: seconds(), people: this.everybody().filter(o => o !== p), use: 1, out: 1, chat: 1 }); if (s.use) this.catchUp(s); if (s.chat) this.chat.past(s);
+        this.say(s, { t: "hi", you: p, now: seconds(), people: this.everybody().filter(o => o !== p), use: 1, out: 1, chat: 1, ...this.voice.on ? { voice: 1 } : {} }); if (s.use) this.catchUp(s); if (s.chat) this.chat.past(s);
         if (!old) this.tell({ t: "in", p }, p.id); else this.tellUsers(JSON.stringify({ t: "find", id: p.id, on: !!p.find }), p.id);
         await this.wake(this.beat);
     }
     leave(id, s) {
-        const p = this.person(id); this.here.delete(id); this.moved.delete(id); if (s) this.letGo(s, id), this.putAway(s, id); if (!p) return; delete p.find;
+        const p = this.person(id); this.here.delete(id); this.moved.delete(id); this.voice.speaking.delete(id); if (s) this.letGo(s, id), this.putAway(s, id); if (!p) return; delete p.find;
         if (s?.place) [p.x, p.y, p.z, p.h] = s.place;
         p.online = false; p.since = seconds();
         this.sql.exec("UPDATE people SET online = 0, since = ?, x = ?, y = ?, z = ?, h = ? WHERE id = ?", p.since, p.x, p.y, p.z, p.h, id);
@@ -383,14 +387,14 @@ export class Campus extends DurableObject {
 
     // Every half minute while somebody is here: writes down where they are and lets go of sockets that died without a word.
     async alarm() {
-        const now = Date.now();
+        const now = Date.now(); this.voice.count(false); this.voice.save();
         for (const s of [...this.sockets.values()]) {
             if (!s.id) { if (now - s.heard > 9000) this.end(s, 4002); continue; }
             if (now - s.heard > this.silence * 1000) { this.shut(s, 4004, "silent"); continue; }
             if (s.dirty) { s.dirty = false; this.note(s); this.sql.exec("UPDATE people SET x = ?, y = ?, z = ?, h = ? WHERE id = ?", ...s.place, s.id); }
         }
         for (const [k, q] of this.quicks) if (q.full < now / 1000) this.quicks.delete(k);
-        this.sql.exec("DELETE FROM codes WHERE until < ?", now / 1000); this.sql.exec("DELETE FROM joins WHERE at < ?", now / 1000 - 3600); this.salt(); if (now / 1000 - (this.forgot || 0) > this.day / 24) { this.forget(); this.chat.forget(now); } this.chat.sweep(now);
+        this.sql.exec("DELETE FROM codes WHERE until < ?", now / 1000); this.sql.exec("DELETE FROM joins WHERE at < ?", now / 1000 - 3600); this.salt(); if (now / 1000 - (this.forgot || 0) > this.day / 24) { this.forget(); this.chat.forget(now); this.voice.forget(now); } this.chat.sweep(now);
         await this.ctx.storage.setAlarm(Math.max(now + 1000, Math.min(now + (this.sockets.size ? this.beat : 43200) * 1000, this.chat.due)));      // twice a day when nobody is here, for what is to be forgotten
     }
 }

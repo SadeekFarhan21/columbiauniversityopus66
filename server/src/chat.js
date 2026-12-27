@@ -43,7 +43,7 @@ export class Chat {
         if (n && m.again === true && !dm) { const [l] = this.sql.exec("SELECT id, text, marks FROM lines WHERE person = ? AND n = ?", s.id, n).toArray(); if (l) return answer({ t: "line", id: l.id, who: s.id, text: l.text, ...l.marks ? { m: JSON.parse(l.marks) } : {} }); }
         const to = dm ? campus.person(m.to) : null, them = dm ? campus.here.get(m.to) : null, no = (why, words, until) => answer({ t: "told", why, words, ...until ? { until: until / 1000 } : {} });
         const hush = this.hush(s.id); if (hush && hush.until > now) { if (!hush.marked) this.mark(s, hush); return no("hushed", "You cannot write at the moment. You can still walk about and read.", hush.until); }
-        if (now - (this.made.get(s.id) ?? -Infinity) < this.wait) return no("new", "You can write in a moment. A new character waits for a minute.");
+        if (this.fresh(s.id, now)) return no("new", "You can write in a moment. A new character waits for a minute.");
         if ([...text].length > LINE_MOST) return no("long", `A line has at most ${LINE_MOST} characters.`);
         p.times = p.times.filter(t => now - t < SPAN);
         if (p.times.length >= MOST) return no("often", "That was a lot at once. Please wait a few seconds."); p.times.push(now);
@@ -59,6 +59,7 @@ export class Chat {
         this.sql.exec("INSERT INTO lines(id, person, name, school, text, marks, n) VALUES(?, ?, ?, ?, ?, ?, ?)", id, s.id, me.name, me.school, text, marks.m ? JSON.stringify(marks.m) : null, n); this.oldest ??= id;
         const said = { t: "line", id, who: s.id, text, ...marks }; answer(said); this.toAll(said, s);
     }
+    fresh(id, now) { return now - (this.made.get(id) ?? -Infinity) < this.wait; }      // a character made less than a minute ago
     toAll(message, except) { message = JSON.stringify(message); for (const s of this.campus.here.values()) if (s.chat && s !== except) this.campus.say(s, message); }
 
     // ---- silence
@@ -75,26 +76,26 @@ export class Chat {
         if (!(minutes >= 1 && minutes <= 525600)) throw new Refusal(400, "minutes: 1 to 525600."); const now = Date.now(), until = now + minutes * MINUTE, h = { step: SILENT.length - 1, last: now, until }; this.write(id, h);
         const s = this.campus.here.get(id); if (s?.chat) this.mark(s, h); if (s?.chat) this.told(s, "hushed", `You cannot write for ${time(minutes)}. You can still walk about and read.`, until); return { id, until: until / 1000 };
     }
-    unsilence(id) { const h = this.hush(id); this.write(id, null); this.sql.exec("DELETE FROM marks WHERE person = ?", id); const s = this.campus.here.get(id); if (h?.until > Date.now() && s?.chat) this.told(s, "free", "You can write again."); return { id }; }
+    unsilence(id) { const h = this.hush(id); this.write(id, null); this.sql.exec("DELETE FROM marks WHERE person = ?", id); const s = this.campus.here.get(id); if (h?.until > Date.now() && s?.chat) this.told(s, "free", "You can write again."); this.campus.voice?.free(id); return { id }; }
 
     // The silence of a character goes over to the next one from the same browser: the page keeps this mark and shows it when somebody joins. Whoever empties the store of their browser gets round it. Nothing goes by the address: a whole dormitory shares one.
-    mark(s, h) { const mark = randomBytes(16).toString("hex"); h.marked = true; this.sql.exec("INSERT OR REPLACE INTO marks(person, hash, step, last, until) VALUES(?, ?, ?, ?, ?)", s.id, sha(mark), h.step, h.last, h.until); this.campus.say(s, { t: "mark", mark }); }
+    mark(s, h) { const mark = randomBytes(16).toString("hex"); h.marked = true; this.sql.exec("INSERT OR REPLACE INTO marks(person, hash, step, last, until) VALUES(?, ?, ?, ?, ?)", s.id, sha(mark), h.step, h.last, h.until); this.campus.voice?.marked(s.id, sha(mark)); this.campus.say(s, { t: "mark", mark }); }
     joined(id, mark) {
         const now = Date.now(); if (this.wait) this.made.set(id, now); if (typeof mark !== "string" || !/^[0-9a-f]{32}$/.test(mark)) return;
-        const [h] = this.sql.exec("SELECT step, last, until FROM marks WHERE hash = ?", sha(mark)).toArray(); if (h && now - Math.max(h.last, h.until) < REMEMBERED) this.write(id, h);
+        const [h] = this.sql.exec("SELECT step, last, until FROM marks WHERE hash = ?", sha(mark)).toArray(); if (h && now - Math.max(h.last, h.until) < REMEMBERED) { this.write(id, h); this.sql.exec("INSERT OR REPLACE INTO marks(person, hash, step, last, until) VALUES(?, ?, ?, ?, ?)", id, sha(mark), h.step, h.last, h.until); } this.campus.voice?.joined(id, sha(mark));
     }
 
     // ---- reports: for the owner alone
 
     async report(me, body) {
         const { campus } = this; if (campus.quick("report:" + me.id, 20, 10)) throw new Refusal(429, "Please wait a moment."); const b = await body(), no = () => { throw new Refusal(400, "This report could not be read. Please load the page again."); };
-        if (!["line", "private", "face", "name"].includes(b.about) || !Number.isSafeInteger(b.who) || b.who === me.id) no(); const p = campus.person(b.who); if (!p) throw new Refusal(404, "This person is no longer there.");
-        const data = { about: b.about, who: { id: p.id, name: p.name, school: p.school, face: p.look.face ? `/api/face/${p.id}/${p.look.face}` : null }, by: { id: me.id, name: me.name } }, now = Date.now();
+        if (!["line", "private", "face", "name", "voice"].includes(b.about) || !Number.isSafeInteger(b.who) || b.who === me.id) no(); const p = campus.person(b.who); if (!p) throw new Refusal(404, "This person is no longer there.");
+        const data = { about: b.about, who: { id: p.id, name: p.name, school: p.school, face: p.look.face ? `/api/face/${p.id}/${p.look.face}` : null }, by: { id: me.id, name: me.name } }, now = Date.now(); if (b.about === "voice") { if (!campus.voice.on) no(); delete data.who.face; Object.assign(data, campus.voice.about(me, p, now)); }
         // of a private conversation the server has nothing: only the one who reports can show it, and what they send is what they say it was
         if (b.about === "private") data.theirs = Array.isArray(b.words) && b.words.length && b.words.length <= WITH ? b.words.map(w => { const text = tidyLine(w?.text); if (!text || [...text].length > LINE_MOST || typeof w.mine !== "boolean") no(); return { from: w.mine ? me.id : p.id, text }; }) : no();
-        else { const lines = this.lines(now); if (b.about === "line") data.line = lines.find(l => l.id === b.line && l.who === p.id) || null; data.lines = lines.slice(-WITH).map(({ m, n, ...l }) => l); }
+        else if (b.about !== "voice") { const lines = this.lines(now); if (b.about === "line") data.line = lines.find(l => l.id === b.line && l.who === p.id) || null; data.lines = lines.slice(-WITH).map(({ m, n, ...l }) => l); }
         campus.gate("report:" + me.id, 5, 300, "That was a lot of reports. Please wait a few minutes.");
-        const { id } = this.sql.exec("INSERT INTO reports(at, data) VALUES(?, ?) RETURNING id", now, JSON.stringify(data)).one(); this.sql.exec("DELETE FROM reports WHERE id <= ?", id - REPORTS); return { ok: true };
+        const { id } = this.sql.exec("INSERT INTO reports(at, data) VALUES(?, ?) RETURNING id", now, JSON.stringify(data)).one(); this.sql.exec("DELETE FROM reports WHERE id <= ?", id - REPORTS); if (b.about === "voice") campus.voice.reported(p.id, now); return { ok: true };
     }
     reports() { return this.sql.exec("SELECT id, at, data FROM reports WHERE at > ? ORDER BY id DESC", Date.now() - REPORT_DAYS * 1440 * MINUTE).toArray().map(r => ({ id: r.id, at: new Date(r.at).toISOString(), ...JSON.parse(r.data) })); }
     dropReports(id) { const n = this.sql.exec(`DELETE FROM reports ${id === undefined ? "" : "WHERE id = ?"} RETURNING id`, ...id === undefined ? [] : [id]).toArray().length; return { gone: n }; }

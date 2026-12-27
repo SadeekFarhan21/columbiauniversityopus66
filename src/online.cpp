@@ -8,6 +8,7 @@
 #include "interact.h"
 #include "places.h"
 #include "panel.h"
+#include "sound.h"
 #include <algorithm>
 #include <cmath>
 #ifdef __EMSCRIPTEN__
@@ -154,6 +155,21 @@ const std::vector<float>& Others::tags(const Camera& c, float aspect, float high
     for (auto& q : near) { Guest& g = *q.second; const vec3 over = (g.drawn ? g.top : g.p + vec3{0, 0, 1.76f * g.look.height}) + vec3{0, 0, .10f}; const float L = std::sqrt(g.d2), to = g.tested && g.open && !hidden(over) ? 1.f : 0.f; g.seen += clampf(to - g.seen, -dt * 5, dt * 6); const float fade = g.away ? 1 - smoothstep(18, 25, L) : 1 - smoothstep(35, 45, L); put(g.id, over, g.seen * fade, g.away); }
     return out;
 }
+// ---- voices: the page plays them (web/voice.js), here is only where they come from and what stands in between ------------------
+vec3 Others::mouth(const Guest& g) const { return g.p + vec3{0, 0, (g.is.state & SITS ? .72f : g.is.state & DUCK ? 1.1f : 1.55f) * std::max(.6f, g.look.height)}; }
+float Others::speaks(int id, double here) const { if (id == 0) return here - ownAt < .25 ? own : 0; const auto it = all.find(id); return it != all.end() && !it->second.away && here - it->second.voiceAt < .25 ? it->second.voice : 0; }
+float Others::hear(int id, float loud, vec3 ear, double here) {
+    loud = clampf(loud, 0, 1); if (id == 0) { own = loud; ownAt = here; return 0; } const auto it = all.find(id); if (it == all.end() || it->second.away || it->second.way.empty()) return -1; Guest& g = it->second; g.voice = loud; g.voiceAt = here;
+    static double last = -9; if (g.wall >= 0 && (here - g.wallAt < .22 || here - last < .004)) return g.wall; last = g.wallAt = here;      // some rays for each speaker four times a second, never those of two in one picture
+    return g.wall = between(ear, mouth(g));
+}
+float Others::between(vec3 ear, vec3 m) const {
+    const float far = length(m - ear); if (!col || far < .4f || far > 40) return 0;
+    const auto walls = [&](vec3 a, vec3 b, int most) { vec3 d = b - a; const float L = length(d); int n = 0; if (L < .05f) return 0; d = d * (1 / L); float t = 0, was = -9; for (int k = 0; k < 8 && t < L && n < most; k++) { Bvh::Hit h; if (!col->trace(a + d * t, d, L - t, h)) break; t += h.t; if (h.id != 255 /* the unseen fences of the walker */) { if (t - was > .6f) n++; was = t; } t += .03f; } return n; };      // both faces of a wall are one wall; panes count
+    float w = float(walls(ear, m, 2)); const float door = w ? 0 : inside::shutBetween(ear, m);
+    if (w > 0 || door > .3f) { const vec3 mid = (ear + m) * .5f, side = normalize(vec3{-(m - ear).y, (m - ear).x, 1e-4f}) * std::min(3.f, .35f * far + .8f); bool round = false; for (const vec3 q : {mid + side, mid - side, mid + vec3{0, 0, 1.6f}}) if (!round && !walls(ear, q, 1) && !walls(q, m, 1) && inside::shutBetween(ear, q) < .3f && inside::shutBetween(q, m) < .3f) round = true; w = round ? .4f : w > 1 ? 1.f : .7f; } else w = .7f * door;
+    return w;
+}
 // ---- where one arrives --------------------------------------------------------------------------------------------------------
 vec3 Others::spawn(const Player& me, float x, float y, bool spread) const {
     static uint32_t round = 0; Rng r(uint64_t(nowSeconds() * 1e6) * 31 + uint64_t(now * 1e3) + round++); vec3 best{x, y, 0}; const auto alone = [&](vec2 p) { float d = 1e9f; for (auto& q : all) if (q.second.dressed && !q.second.away) d = std::min(d, length(vec2{q.second.p.x - p.x, q.second.p.y - p.y})); return d; };
@@ -209,6 +225,11 @@ EMSCRIPTEN_KEEPALIVE int ring_open() { return ring::open(); }
 EMSCRIPTEN_KEEPALIVE void on_use(const uint8_t* d, int n) { if (d) use::heard(d, n); }
 EMSCRIPTEN_KEEPALIVE const char* web_where(float x, float y, float z) { static std::string s; s = placeName({x, y, z}); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE const char* use_words() { return use::words(); }
+EMSCRIPTEN_KEEPALIVE const float* on_voice(int id, float loud) {      // asked some twenty times a second for everybody who speaks: metres to the right, up and ahead of the player's own head, as the camera looks; how far; what stands between; then how the room answers
+    static float s[9]; for (float& v : s) v = 0; s[4] = -1; if (!begun || !(std::fabs(loud) < 10)) return s; const Walker& w = G.me->s; const vec3 ear = w.sit > .5f ? w.seat + vec3{0, 0, .75f} : w.feet + vec3{0, 0, w.eye}; const float wall = gOthers.hear(id, loud, ear, nowSeconds()); s[4] = wall;
+    const SoundRoom q = soundRoom(); s[5] = q.tail; s[6] = q.wet; s[7] = q.damp; s[8] = q.roof; if (id == 0 || wall < 0) return s; const vec3 d = gOthers.mouth(gOthers.all[id]) - ear; const float c = std::cos(G.aim->yaw), n = std::sin(G.aim->yaw); s[0] = d.x * n - d.y * c; s[1] = d.z; s[2] = d.x * c + d.y * n; s[3] = length(d);
+    soundVoice(smoothstep(.05f, .3f, loud) * (1 - smoothstep(4, 16, s[3])) * (1 - .8f * wall)); return s;
+}
 EMSCRIPTEN_KEEPALIVE void on_thumbs(int yes) { byThumb = yes != 0; }
 EMSCRIPTEN_KEEPALIVE void on_zoom(float clicks) { if (begun && !flags::writing() && std::fabs(clicks) < 100) G.me->zoom(clicks); }
 EMSCRIPTEN_KEEPALIVE void on_camera() { if (begun && !flags::writing()) G.me->nearer(); }
