@@ -226,15 +226,15 @@ Photographs (looked at only, none is in the repository):
 
 ![Trial at four places of the September film, before and after](trees/trial_clumps_film.jpg)
 
-Measured at four places of the September film (linear light of the leaves; the curve of the film's camera is in its numbers, so only ratios count). Each cell: film / today / trial.
+Measured at four places of the September film (linear light of the leaves; the curve of the film's camera is in its numbers, so only ratios count). Leaves are told from the rest by a picture of the leaves alone; a first version of this table told them by colour and was wrong at 8 m. Each cell: film / today / clumps / second trial.
 
 | Place | upper half against lower half | brightest tenth against darkest | brightest tenth against middle |
 |---|---|---|---|
-| 8 m, young tree | .63 / .27 / .22 | 26 / 82 / 117 | 7.4 / 21 / 31 |
-| 35 m, clipped row | 2.1 / .94 / .95 | 64 / 165 / 207 | 5.7 / 19 / 20 |
-| 45 m, round crown | 1.40 / .75 / .80 | 7 / 33 / 43 | 2.8 / 6.7 / 8.2 |
-| 50 m, against the light | 2.7 / 1.25 / 1.43 | 8 / 77 / 85 | 3.7 / 19 / 21 |
+| 8 m, young tree | .63 / 1.33 / .75 / 1.41 | 26 / 29 / 49 / 33 | 7.4 / 8.6 / 15 / 9.6 |
+| 35 m, clipped row | 2.1 / 1.22 / 1.36 / 1.50 | 64 / 124 / 156 / 107 | 5.7 / 17 / 20 / 15 |
+| 45 m, round crown | 1.40 / .70 / .75 / .83 | 7 / 42 / 52 / 41 | 2.8 / 7.9 / 9.2 / 8.9 |
+| 50 m, against the light | 2.7 / 1.24 / 1.55 / 1.48 | 8 / 80 / 86 / 59 | 3.7 / 19 / 21 / 17 |
 
-- **The trial should not go in as it is.** Far crowns become a little lighter above than below, which is right, but only by a small part of what is missing. Their contrast is above that of the film already, and the trial raises it further and darkens the middle.
-- What the film asks for instead: a slope of light over the whole crown, top to bottom, and more light in the dark places between the leaves.
-- Not exact: leaves are told from the rest by colour, so at 8 and 35 m sunlit plants behind the crowns count in the lower bands.
+- **The trial of the clumps should not go in as it is.** Far crowns become a little lighter above than below, which is right, but the contrast, above that of the film already from 35 m on, rises everywhere. Near by it is right today.
+- Second trial, not in the program either: a slope of light from top to bottom of every crown, and beyond some metres the sun at .55 and the light of the sky at 1.7. The right way, but only part of it; at 45 m hardly anything changes.
+- Not exact: small gaps with what lies behind them, and dark wood, count as leaves; which part of the row or the crown the film's numbers were taken from is not known here.
