@@ -42,7 +42,7 @@ bool heard(vec3 ear, vec3& door, float& open, float* deep = nullptr /* metres fr
 struct Leaf { int plan = -2 /* -1: hangs on no door */, gate = 0; float side = 1, turn[4] = {0, 0, 1, 0}; }; bool swung(vec3 lo, vec3 hi, Leaf& l);      // does something printed that lies there turn with an open leaf now? round which place and by how much (cosine, sine)
 void hold(float doors);                    // stills: how far the doors stand open, -1 by who is near
 // ---- the renderer's side
-vec2 half();                                             // for camera.glsl: how much less the meter makes up for a dark or light corner of a room (0 out of doors), and how light the room is on the whole
+vec2 half(); float quick();                               // for camera.glsl: how much less the meter makes up for a dark or light corner of a room (0 out of doors), and how light the room is on the whole
 float lit();                                             // 1: the eye is in a room, 0: it is not (gliding over)
 float held(float h);                                     // from which brightness on light is held back while frames are put together (taa.frag): higher in a room, where lamps make white paper far brighter than anything outside at night
 float bright();                                          // which share of the dimming that night has outside a room with burning lamps is spared, 0 to 1
