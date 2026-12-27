@@ -63,7 +63,7 @@ void Ark::buffer(GLenum target, GLuint& id, size_t size, const void* data, size_
 size_t bytesOf(GLuint b) { if (!b) return 0; GLint64 n = 0; glBindBuffer(GL_COPY_READ_BUFFER, b); glGetBufferParameteri64v(GL_COPY_READ_BUFFER, GL_BUFFER_SIZE, &n); return size_t(n); }
 void bytesFrom(GLuint b, void* to, size_t n) { glBindBuffer(GL_COPY_READ_BUFFER, b); if (n) glGetBufferSubData(GL_COPY_READ_BUFFER, 0, GLsizeiptr(n), to); }
 #endif
-static const struct { GLenum in, f, t; int b; } kForms[] = {{GL_R8, GL_RED, GL_UNSIGNED_BYTE, 1}, {GL_RG8, GL_RG, GL_UNSIGNED_BYTE, 2}, {GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, 4}, {GL_R16F, GL_RED, GL_HALF_FLOAT, 2}, {GL_RG16F, GL_RG, GL_HALF_FLOAT, 4}, {GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT, 8}, {GL_RGBA32F, GL_RGBA, GL_FLOAT, 16},
+static const struct { GLenum in, f, t; int b; } kForms[] = {{GL_R8, GL_RED, GL_UNSIGNED_BYTE, 1}, {GL_RG8, GL_RG, GL_UNSIGNED_BYTE, 2}, {GL_RGB8, GL_RGB, GL_UNSIGNED_BYTE, 3}, {GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, 4}, {GL_R16F, GL_RED, GL_HALF_FLOAT, 2}, {GL_RG16F, GL_RG, GL_HALF_FLOAT, 4}, {GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT, 8}, {GL_RGBA32F, GL_RGBA, GL_FLOAT, 16},
     {GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, 4}, {GL_RG32UI, GL_RG_INTEGER, GL_UNSIGNED_INT, 8}, {GL_RGBA32UI, GL_RGBA_INTEGER, GL_UNSIGNED_INT, 16}, {GL_RGBA16UI, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, 8}};
 void Ark::texture(GLenum target, GLuint& id) {
     static const GLenum PAR[] = {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}; int32_t h[9] = {};      // internal format, width, height, layers (0: no texture), the four of PAR, levels made by the card itself
@@ -80,12 +80,20 @@ void Ark::texture(GLenum target, GLuint& id) {
     const size_t rows = std::max<size_t>(1, std::min<size_t>(size_t(h[2]), (size_t(1) << 20) / line)); std::vector<uint8_t> b(rows * line);      // a megabyte at a time
     more = false; for (int l = on ? part.l : 0; l < h[3]; l++) for (size_t y = on && l == part.l ? part.y : 0; y < size_t(h[2]) && good; y += rows) {
         if (nowSeconds() > until) { part.id = made; memcpy(part.h, h, sizeof h); part.l = l; part.y = y; more = true; glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glPixelStorei(GL_PACK_ALIGNMENT, 4); return; }
-        const size_t c = std::min(rows, size_t(h[2]) - y), n = c * line; uint8_t* q = out ? &t[(size_t(l) * size_t(h[2]) + y) * line] : b.data();
-        if (F.b >= 4 || !out) { if (F.b >= 4) row(q, n / size_t(F.b), size_t(F.b)); else { row(q, n, 1); for (size_t i = line; i < n; i++) q[i] = uint8_t(q[i] + q[i - line]); } }      // maps of one or two bytes: what differs from the line above
-        else { std::vector<uint8_t> e(q, q + n); for (size_t i = n; i-- > line;) e[i] = uint8_t(e[i] - e[i - line]); row(e.data(), n, 1); }
+        const size_t c = std::min(rows, size_t(h[2]) - y), n = c * line, wide = F.b == 3 ? size_t(h[1]) : line; uint8_t* q = out ? &t[(size_t(l) * size_t(h[2]) + y) * line] : b.data();
+        if (F.b >= 4 || !out) { if (F.b >= 4) row(q, n / size_t(F.b), size_t(F.b)); else { row(q, n, 1); for (size_t i = wide; i < n; i++) q[i] = uint8_t(q[i] + q[i - wide]); if (F.b == 3) { const std::vector<uint8_t> e(q, q + n); for (size_t i = 0; i < n / 3; i++) for (size_t j = 0; j < 3; j++) q[i * 3 + j] = e[i + j * (n / 3)]; } } }      // maps of one to three bytes: what differs from the line above
+        else { std::vector<uint8_t> e(q, q + n); if (F.b == 3) for (size_t i = 0; i < n / 3; i++) for (size_t j = 0; j < 3; j++) e[i + j * (n / 3)] = q[i * 3 + j]; /* three things that have nothing to do with each other: one behind the other */ for (size_t i = n; i-- > wide;) e[i] = uint8_t(e[i] - e[i - wide]); row(e.data(), n, 1); }
         if (!out) { if (flat) glTexSubImage2D(target, 0, 0, GLint(y), h[1], GLsizei(c), F.f, F.t, q); else glTexSubImage3D(target, 0, 0, GLint(y), l, h[1], GLsizei(c), 1, F.f, F.t, q); } }
     if (!out) { id = made; /* not before all of it is there */ for (int k = 0; k < 4; k++) glTexParameteri(target, PAR[k], h[4 + k]); if (h[8]) glGenerateMipmap(target); } glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glPixelStorei(GL_PACK_ALIGNMENT, 4);
 }
+#ifndef __EMSCRIPTEN__
+// Silt and the thickness of the snow with one square to the metre, for telephones, as silt.cpp and falling.cpp halve them (thinMaps): a tier is cooked from the full world, where they lie uncut
+static void thinned(GLuint silt, GLuint thick) {
+    GLint w = 0, h = 0; auto size = [&](GLuint id) { glBindTexture(GL_TEXTURE_2D, id); glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w); glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &h); return id && w > 1200; };      // smaller: halved already
+    if (size(silt)) { std::vector<uint8_t> a(size_t(w) * size_t(h) * 4), b(size_t(w / 2) * size_t(h / 2) * 4); glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, a.data()); const size_t up = size_t(w) * 4; for (size_t j = 0; j < size_t(h / 2); j++) for (size_t i = 0; i < size_t(w / 2); i++) for (size_t c = 0; c < 4; c++) { const size_t k = 2 * j * up + 8 * i + c; b[(j * size_t(w / 2) + i) * 4 + c] = uint8_t((a[k] + a[k + 4] + a[k + up] + a[k + up + 4] + 2) / 4); } glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w / 2, h / 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, b.data()); }
+    if (size(thick)) { std::vector<float> a(size_t(w) * size_t(h) * 4), b(size_t(w / 2) * size_t(h / 2) * 4, 0.f); glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_FLOAT, a.data()); for (size_t j = 0; j < size_t(h / 2); j++) for (size_t i = 0; i < size_t(w / 2); i++) { float z = 0, d = 0; int n = 0; for (size_t e = 0; e < 4; e++) { const float* q = &a[((2 * j + e / 2) * size_t(w) + 2 * i + e % 2) * 4]; d += q[1] / 4; if (q[0] > -499) z += q[0] + q[2], n++; } const float m = n ? z / float(n) : -500.f, rough = std::round(m * 16) / 16; float* o = &b[(j * size_t(w / 2) + i) * 4]; o[0] = rough; o[1] = d; o[2] = m - rough; } glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w / 2, h / 2, 0, GL_RGBA, GL_FLOAT, b.data()); }
+}
+#endif
 // The lines where materials meet (borders.cpp): two texels each, the first five numbers of them floats, to a millimetre
 static void edgesArk(Ark& a, GLuint& id) {
     int32_t w = 0, h = 0; std::vector<uint32_t> v;
@@ -179,6 +187,9 @@ void Cook::block(Ark& a, int k) {
     if (k == MAPS) {
         a.texture(GL_TEXTURE_2D, R.texGz); say("texGz"); a.texture(GL_TEXTURE_2D, R.texEdge); say("texEdge"); a.texture(GL_TEXTURE_2D, R.texHgt); say("texHgt"); a.texture(GL_TEXTURE_2D, R.texWallC); say("texWallC"); a.texture(GL_TEXTURE_2D, R.texLights); say("texLights"); a.texture(GL_TEXTURE_2D, R.texLG); say("texLG"); if (tier > 2) for (GLuint& t : R.texEd) a.texture(GL_TEXTURE_2D, t); a.texture(GL_TEXTURE_2D, R.falls.ground); say("ground");
         const vec4 br = R.brR; if (a.out && tier < 3) R.brR.z = 0; a(R.gzR, R.edR, R.mirR, R.slR, R.mkR, R.brR); if (a.out) R.brR = br; auto& T = R.turf; a.texture(GL_TEXTURE_2D, T.map); a(T.r); say("lawns"); return; }
+#ifndef __EMSCRIPTEN__
+    if (k == GRASS && a.out && tier == 0) thinned(R.texSilt, R.falls.thick);
+#endif
     if (k == GRASS) { auto now = [&](int b) { return bit < 0 || bit == b; }; { int b = 0; for (GLuint* t : {&R.texSilt, &R.texMarks, &R.texRoofC, &R.falls.thick}) if (now(b++)) a.texture(GL_TEXTURE_2D, *t); } say("dirt");
         if (now(4) && (tier == 1 || tier == 2)) { a.texture(GL_TEXTURE_2D, R.texEd[0]); a.texture(GL_TEXTURE_2D, R.texEd[1]); edgesArk(a, R.texEd[2]); a(R.brR); say("edges"); }      // telephones do without the dirt along the borders: twenty megabytes, and a search at every pixel
         if (now(5)) { auto& T = R.turf; if (!a.out) { glGenVertexArrays(1, &T.vao); glGenBuffers(1, &T.dyn); glBindVertexArray(T.vao); } a(T.first, T.count); if (tier > 2) a(T.patch, T.block, T.on); else { a(T.block, T.on);      // folded as they lie in memory later: whole, a million patches were thirty megabytes more for a moment, and the page never gives them back
