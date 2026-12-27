@@ -15,6 +15,7 @@
 #include <ctime>
 #include "panel.h"
 #include "people.h"
+#include "interact.h"
 #if __has_include("chapel_inside.h")
 #include "chapel_inside.h"
 #include "inside.h"
@@ -170,7 +171,7 @@ struct Sound {
         // rain: a curtain on three sides, quieter than what it does to the ground close by, stone or grass; the roof keeps it off, and so does a crown in leaf
         if (a.rain > .05f) { const float l = 47 + 14 * std::log10(a.rain / 2.5f) + 2.5f * (fbm2(float(std::fmod(now, 36000.)) * .11f, 41.5f, 3) - .5f) * 2, hv = smoothstep(4, 16, a.rain), roof = -9 * cover, shade = -5 * crown * leaf * (1 - hv); for (int k = 0; k < 3; k++) { const float an = .3f + k * 2 * PI / 3; const vec3 p = ear + vec3{std::cos(an), std::sin(an), -.15f} * 12; if (hv < .98f) add(uint32_t(200 + k), one("rain_light"), p, l - 11 + lg(1 - hv), 1, true, mixf(12000, 2600, cover)); if (hv > .02f) add(uint32_t(210 + k), one("rain_heavy"), p, l - 9.5f + lg(hv), 1, true, mixf(14000, 3000, cover)); }
             if (stony > .02f) { add(220, one("rain_stone"), ear + vec3{2.5f, 1.5f, -1.6f}, l - 2.5f + lg(stony) + shade, 1, true, mixf(16000, 5000, cover)); if (a.wet > .5f) add(221, one("rain_puddle"), ear + vec3{-2.f, 2.2f, -1.6f}, l - 9 + lg(stony) + shade, 1, true, mixf(16000, 3000, cover)); } if (grassy > .02f) add(222, one("rain_grass"), ear + vec3{1.5f, -2.5f, -1.6f}, l - 7.5f + lg(grassy) + shade, 1, true, 9000);
-            int k = 0; for (const Folk& f : gPeople.all) if (f.on && f.hold == Folk::UMBRELLA && k < 3) if (const vec3 d = f.p + vec3{0, 0, 2.05f} - ear; dot(d, d) < 64) { add(3000000 + f.id * 2, one("rain_cloth"), f.p + vec3{0, 0, 2.05f}, l - 1, .9f, false, 6500, 1.16f + .06f * hashf(int(f.id), 4)); k++; } (void)roof; }      // umbrellas that pass
+            int k = 0; for (const Folk& f : gPeople.all) if (f.on && f.hold == Folk::UMBRELLA && k < 3) if (const vec3 d = f.p + vec3{0, 0, 2.05f} - ear; dot(d, d) < 64) { add(3000000 + f.id * 2, one("rain_cloth"), f.p + vec3{0, 0, 2.05f}, l - 1, .9f, false, 6500, 1.16f + .06f * hashf(int(f.id), 4)); k++; } static std::vector<vec3> own; own.clear(); use::canopies(own); for (size_t q = 0; q < own.size() && k < 4; q++) if (const vec3 d = own[q] - ear; dot(d, d) < 64) { add(3900000 + uint32_t(q) * 2, one("rain_cloth"), own[q], l + 1, .9f, false, 6500, 1.12f + .05f * float(q % 3)); k++; } (void)roof; }      // umbrellas that pass, and those of all who play: whoever steps under one hears it, too
         // the wind at one's own ear, also that of running
         { const float own = std::max(0.f, length(s->vel) - 5) * .7f, open_ = (1 - .5f * shut) * (1 - .6f * cover) * (1 + .8f * height), u = std::max(a.wind * open_, own); if (u > 3.2f && (gale > .02f || own > 0)) {      // nothing in calm air or from walking; a low, moving buffet while a strong gust passes
             const vec3 v = vec3{std::cos(a.blow), std::sin(a.blow), 0} * a.wind - s->vel, from = normalize(v) * -1, side = from + R * (.5f * std::copysign(1.f, dot(from, R))); const float k = std::max(a.wind * open_ > 3.2f ? gale : 0.f, std::min(1.f, own)), l = 28 + 55 * std::log10(u / 4) + 2 * lg(k) + swell(61, 4), c = 150 + 14 * u + 170 * k * fbm2(float(now) * .9f, 5.5f, 2) * 2;

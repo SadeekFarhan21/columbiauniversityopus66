@@ -181,13 +181,16 @@ void Player::update(const Intent& in, float dt) {
     if (ground) { Bvh::Hit h; if (col.trace({s.feet.x, s.feet.y, s.feet.z + .3f}, {0, 0, -1}, .8f, h)) { if (h.id < M_COUNT) s.mat = int(h.id); s.normal = h.n.z < 0 ? h.n * -1.f : h.n; } }
 }
 // ---- the camera -----------------------------------------------------------------------------------------------------------------------
-// How far one sees along a ray. What nobody sees (fences for the walker under a handrail) hides nothing.
-float Player::sight(vec3 a, vec3 e, float far) const { float t = 0; for (int n = 0; n < 8 && t < far; n++) { Bvh::Hit h; if (!col.trace(a + e * t, e, far - t, h)) return far; t += h.t; if (h.id != 255) return t; t += .01f; } return std::min(t, far); }
+// How far one sees along a ray. What nobody sees (fences for the walker under a handrail, curtains along a railing) hides nothing, unless it reaches well over one's head and there is a roof on one side of it:
+// the panes of the shops, the shells of houses and the walls of the chapel stand only so among what one bumps into, and the camera went through them.
+bool Player::housed(vec3 p, vec3 e, const Bvh::Hit& h) const { if (h.top < foot + 2.f) return false; for (float q : {.5f, -.5f}) { Bvh::Hit r; if (col.trace(p + e * q, {0, 0, 1}, 200, r)) return true; } return false; }
+float Player::sight(vec3 a, vec3 e, float far) const { float t = 0; for (int n = 0; n < 8 && t < far; n++) { Bvh::Hit h; if (!col.trace(a + e * t, e, far - t, h)) return far; t += h.t; if (h.id != 255 || housed(a + e * t, e, h)) return t; t += .01f; } return std::min(t, far); }
 // The same for a camera: three rays r apart, of which the middle one counts, so that a lamp post or a thin trunk passes through the picture and does not draw the camera in.
 float Player::clear(vec3 a, vec3 d, float far, float r) const { const vec3 x = normalize(vec3{-d.y, d.x, 0} + vec3{1e-6f, 0, 0}) * r; float s[3]; for (int k = 0; k < 3; k++) { const vec3 to = d * far + x * float(k - 1); const float l = length(to); s[k] = sight(a, to * (1 / l), l); } return std::min(far, std::max(std::min(s[0], s[1]), std::min(std::max(s[0], s[1]), s[2]))); }
 // would the near edge of the picture cut into something?
 bool Player::cuts(const Camera& c) const { const vec3 f = c.dir(), r{std::sin(c.yaw), -std::cos(c.yaw), 0}, u = cross(r, f); const float ty = std::tan(c.fov * PI / 360) * .16f, tx = ty * 1.8f; for (int q = 0; q < 4; q++) { const vec3 e = f * .16f + r * (q & 1 ? tx : -tx) + u * (q & 2 ? ty : -ty); const float l = length(e); if (sight(c.p, e * (1 / l), l) < l) return true; } return false; }
 void Player::look(Camera& c, float dt) {
+    foot = s.onGround() ? s.feet.z : std::min(foot, s.feet.z);
     c.p = eyeAt; const float wish = set.third && !s.flying ? set.far : 0; if (wish == 0 && cam < .25f) { cam = 0; s.camera = 0; return; }
     // a jump is seen from where one stands: the camera hardly rises with it, and follows a fall sooner
     if (cam == 0 || std::fabs(s.ground - stay) > 1.5f) stay = s.ground; stay = mixf(stay, s.ground, 1 - std::exp(-dt * (s.climb > 0 ? 7.f : ground ? 14.f : s.ground > stay ? 1.2f : 9.f))); stay = clampf(stay, s.ground - .5f, s.ground + .3f);
@@ -201,11 +204,11 @@ void Player::look(Camera& c, float dt) {
     cam = mixf(cam, to, 1 - std::exp(-dt * (to >= cam ? 3.f : to < wish ? 12.f : 7.f /* nothing is in the way: the wheel or the key wanted it nearer */))); if (wish > 0) cam = std::min(cam, hard);
     for (int k = 0; k < 9; k++) { c.p = mix(eyeAt, pivot + d * cam, smoothstep(0, .5f, cam)); if (wish == 0 || !cuts(c)) break; cam = k == 8 ? 0 : cam * .84f; } if (cam == 0) c.p = eyeAt; s.camera = cam == 0 ? 0 : length(c.p - head);
 }
-void Player::zoom(float n) {
+void Player::zoom(float n) { if (set.fixed) return;
     if (!set.third) { pull = n < 0 ? pull - n : 0; if (pull < .5f) return; pull = 0; set.third = true; set.far = 1.3f; return; } if (n < 0) pull = 0;
     set.far = std::min(set.far * std::pow(.86f, n), 7.f); if (set.far < 1.1f) { set.third = false; set.far = back; pull = 0; } else if (set.far > 1.8f) back = set.far;
 }
-void Player::nearer() { if (!set.third) { set.third = true; set.far = back > 2.4f ? back : 3.2f; } else if (set.far > 2.4f) set.far = 1.7f; else behind(false); pull = 0; }
+void Player::nearer() { if (set.fixed) return; if (!set.third) { set.third = true; set.far = back > 2.4f ? back : 3.2f; } else if (set.far > 2.4f) set.far = 1.7f; else behind(false); pull = 0; }
 void Player::behind(bool on) { if (on && !set.third) set.far = back; set.third = on; pull = 0; }
 // Every place that can be walked to from (x, y): "x y level" of the cells of a grid of 60 cm, one a line, into a text file. Climbing and jumping do not count.
 int reachMap(Player& me, float x, float y, vec2 lo, vec2 hi, const char* file) {
