@@ -12,7 +12,7 @@ struct Bank {                                                                   
     const std::vector<int>& of(const std::string& n) const { static const std::vector<int> none; auto it = fam.find(n); return it == fam.end() ? none : it->second; }
     bool ready(int clip) const { if (clip < 0) return false; SoundFile& f = *files[size_t(clips[size_t(clip)].file)]; if (limit) f.last = nowSeconds(); if (f.ready.load(std::memory_order_acquire)) return true; if (limit) f.want = true; return false; }
 private:
-    std::vector<uint8_t> raw; void* dec = nullptr; std::vector<int16_t> part; size_t at = 0, small = 0; bool pick(); void made(const char* n, std::vector<float> x, int rate, float add);
+    std::vector<uint8_t> raw; void* dec = nullptr; std::vector<int16_t> part; size_t at = 0, small = 0; bool pick(); void made(const char* n, std::vector<float> x, int rate, float add, bool loop = true);
 };
 struct Ears { float gl = 0, gr = 0, dl = 0, dr = 0 /* seconds */, cl = 20000, cr = 20000 /* what the air, a wall or the head leaves: corner in Hz */, send = 0 /* into the tail */, rate = 1; };
 struct Tap { float delay = 0, gl = 0, gr = 0, cut = 8000; };      // one echo of the walker's own sounds
