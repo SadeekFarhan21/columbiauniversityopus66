@@ -2,7 +2,7 @@
 Both neighbours of a gap keep the SAME places along their common curve, so they still face each other point for point; where the coarse gap is off, both get
 one place more. Inside a panel points are added where the coarse surface is furthest from the fine one. The fine surface itself goes into a normal map
 (16 bit: 8 bit show steps in a smooth reflection). Solid parts are thinned by car_thin.py in Blender, by groups with a number of triangles each.
-python3 car_near.py sedan out_folder      writes near.pkl [(material, points, normals, triangles, uv, map, copies)], wheels, and the maps as pictures"""
+python3 car_near.py sedan out_folder [far]      writes near.pkl [(material, points, normals, triangles, uv, map, copies)], wheels, and the maps as pictures"""
 import sys,os,json,pickle,subprocess,numpy as np,shapely; from scipy.spatial import Delaunay,cKDTree; from scipy.interpolate import LinearNDInterpolator; from shapely.geometry import Polygon; from car_shell import *; from car_mesh import *
 ROWS=[0,4,5]      # of the fine edge's cross-section: face, end of the rounding, foot of the flange
 def chords(t,P,tol,most=.30):
@@ -76,7 +76,7 @@ def gaps(P,c,gap):
                 X_=X[m]; tr=c[n].frame(t[m]); kd=cKDTree(X2); a,b=kd.query(X_,2); j=b[:,0]; ok=a[:,0]<.012; q0,q1=X2[b[:,0]],X2[b[:,1]]; u=q1-q0; s=np.clip(((X_-q0)*u).sum(1)/np.maximum((u*u).sum(1),1e-12),0,1); v=q0+u*s[:,None]-X_; v=v-(v*tr[2]).sum(1,keepdims=True)*tr[2]; W.append(np.linalg.norm(v,axis=1)[ok]*1e3); K.append(t[m][ok])
         if W and sum(map(len,W)): W,K=np.concatenate(W),np.concatenate(K); out[n]=(gap[n]*1e3,W.min(),W.max(),K[np.abs(W-gap[n]*1e3)>.24])
     return out
-def shell(M,tol=.0025,etol=.001):
+def shell(M,tol=.0025,etol=.001,loops=25):
     """panels of the near version; every gap within 0.3 mm of the fine one"""
     from car_body import load,tie_rows; S,c,g=load(M.SHAPE,M.forms); tie_rows(S,c); P=M.panels(S,c,g); keep={n:chords(x.at_,x.p(x.at_),etol) for n,x in c.items()}; line={}
     for p in P:
@@ -86,7 +86,7 @@ def shell(M,tol=.0025,etol=.001):
                 n=e['name'][i[0]]
                 if n not in keep and n!='corner': o=np.argsort(e['t'][i]); t,X=e['t'][i][o],e['mouth'][i][o,-2]; keep[n]=chords(t,X,etol); line[n]=t
     at=lambda n:c[n].at_ if n in c else line[n]; gap={n:x.gap for n,x in c.items()}; todo={p.name for p in P}; O={}
-    for k in range(25):
+    for k in range(loops):
         for p in P:
             if p.name in todo: O[p.name]=near(p,keep,tol)
         new=set()
@@ -101,7 +101,7 @@ def shell(M,tol=.0025,etol=.001):
         G=gaps(P,c,gap)
         for n,(w,lo,hi,K) in G.items():
             while len(K): more(n,K[0]); K=K[np.abs(K-K[0])>.02]
-        if not new: break
+        if not new or k==loops-1: break
         todo={p.name for p in P if any(np.isin(e['name'],list(new)).any() for e in p.edges)}
     return S,c,g,P,O,keep,G,[(p.name,m[0]) for p in P for m in p.miss]
 def pack(P,F,size,pad=6):
@@ -119,8 +119,8 @@ def pack(P,F,size,pad=6):
         else: hi=k
     return best,box_
 def bake(P,O,size=1024):
-    """the fine surface as a normal map of the coarse one: (16-bit picture, {panel: uv}, millimetres per dot). Green points up in the picture"""
-    F={p.name:p.fwd(p.q) for p in P}; pl,bx=pack(P,F,size); img=np.zeros((size,size,3)); have=np.zeros((size,size),bool); UV={}
+    """the fine surface as a normal map of the coarse one: (16-bit picture, {panel: uv}, millimetres per dot, the same normals in the frame of the car: they fit every version). Green points up in the picture"""
+    F={p.name:p.fwd(p.q) for p in P}; pl,bx=pack(P,F,size); img=np.zeros((size,size,3)); own=np.zeros((size,size,3)); own[...,0]=1; have=np.zeros((size,size),bool); UV={}
     for p in P:
         k,turn,off=pl[p.name]; a0=bx[p.name][0]; to=lambda f:(lambda q:q[:,::-1] if turn else q)((f-a0)*k)+off; (X,N,T),f,_=O[p.name]; U=to(f); UV[p.name]=U/size; uv=U*[1,-1]      # v upwards from here on
         e1,e2=X[T[:,1]]-X[T[:,0]],X[T[:,2]]-X[T[:,0]]; d1,d2=uv[T[:,1]]-uv[T[:,0]],uv[T[:,2]]-uv[T[:,0]]; det=d1[:,0]*d2[:,1]-d2[:,0]*d1[:,1]; s=np.sign(det); tg=nm((e1*d2[:,1:]-e2*d1[:,1:])*s[:,None]); Tg=np.zeros_like(X)
@@ -128,8 +128,8 @@ def bake(P,O,size=1024):
         Tg=nm(Tg); sg=np.sign(np.median(s)); fine=LinearNDInterpolator(to(F[p.name]),p.N); PX=[];BC=[];TI=[]
         for i,t in enumerate(T):
             q=U[t]; lo,hi=np.floor(q.min(0)-1).astype(int),np.ceil(q.max(0)+1).astype(int); gx,gy=np.meshgrid(np.arange(lo[0],hi[0]+1),np.arange(lo[1],hi[1]+1)); w=np.stack([gx.ravel(),gy.ravel()],1); m=np.array([q[1]-q[0],q[2]-q[0]]).T; b=np.linalg.solve(m,(w+.5-q[0]).T).T; b=np.c_[1-b.sum(1),b]; ok=(b>-1e-6).all(1); PX.append(w[ok]); BC.append(b[ok]); TI.append(np.full(ok.sum(),i))
-        PX,BC,TI=np.concatenate(PX),np.concatenate(BC),np.concatenate(TI); n_=fine(PX+.5); ok=np.isfinite(n_[:,0]); PX,BC,TI,n_=PX[ok],BC[ok],TI[ok],nm(n_[ok]); Ni=np.einsum('ni,nij->nj',BC,N[T[TI]]); Ti=np.einsum('ni,nij->nj',BC,Tg[T[TI]]); Bi=sg*np.cross(Ni,Ti); m=np.stack([Ti,Bi,Ni],-1); img[PX[:,1],PX[:,0]]=nm(np.linalg.solve(m,n_[...,None])[...,0]); have[PX[:,1],PX[:,0]]=1
-    from scipy.ndimage import distance_transform_edt as edt; j=edt(~have,return_distances=False,return_indices=True); img=img[j[0],j[1]]; return np.round((img*.5+.5)*65535).astype(np.uint16),UV,1e3/next(iter(pl.values()))[0]
+        PX,BC,TI=np.concatenate(PX),np.concatenate(BC),np.concatenate(TI); n_=fine(PX+.5); ok=np.isfinite(n_[:,0]); PX,BC,TI,n_=PX[ok],BC[ok],TI[ok],nm(n_[ok]); Ni=np.einsum('ni,nij->nj',BC,N[T[TI]]); Ti=np.einsum('ni,nij->nj',BC,Tg[T[TI]]); Bi=sg*np.cross(Ni,Ti); m=np.stack([Ti,Bi,Ni],-1); img[PX[:,1],PX[:,0]]=nm(np.linalg.solve(m,n_[...,None])[...,0]); have[PX[:,1],PX[:,0]]=1; own[PX[:,1],PX[:,0]]=n_
+    from scipy.ndimage import distance_transform_edt as edt; j=edt(~have,return_distances=False,return_indices=True); img=img[j[0],j[1]]; own=own[j[0],j[1]]; return np.round((img*.5+.5)*65535).astype(np.uint16),UV,1e3/next(iter(pl.values()))[0],own
 def border_map(S,P,BORDER,size=(2048,1024)):
     """black border of the glass with its rows of dots as one picture (255: black); {panel: function from the drawing to uv}"""
     from car_fit import Pane; from PIL import Image,ImageDraw; D={p.name:p for p in P}; H,W=size[1]*2,size[0]*2; im=Image.new('L',(W,H),255); dr=ImageDraw.Draw(im); uv={}; x=0
@@ -152,10 +152,15 @@ def thin(parts,groups,folder):
     d=dict(info=json.dumps(dict(parts=[dict(group=g,copies=c,ease=e) for g,c,e,_ in parts],groups=groups)))
     for i,(_,_,_,(X,N,T)) in enumerate(parts): d[f'X{i}'],d[f'N{i}'],d[f'T{i}']=np.asarray(X,np.float32),np.asarray(N,np.float32),np.asarray(T)
     a,b=os.path.join(folder,'thin_in.npz'),os.path.join(folder,'thin_out.npz'); np.savez(a,**d); r=subprocess.run(['nice','-n','8','blender','-b','--factory-startup','-t','2','-P',os.path.join(os.path.dirname(os.path.abspath(__file__)),'car_thin.py'),'--',a,b],stdin=subprocess.DEVNULL,capture_output=True,text=True); [print(l) for l in r.stdout.splitlines() if l[:5]=='GROUP' or 'rror' in l]; r.returncode and print(r.stderr[-1500:]); z=np.load(b); o=[(z[f'X{i}'],z[f'N{i}'],z[f'T{i}']) for i in range(len(parts))]; os.remove(a); os.remove(b); return o
-def car(name,folder):
-    import importlib,cv2,car_wheel as K; M=importlib.import_module('car_shell_'+name); os.makedirs(folder,exist_ok=True); S,c,g,P,O,keep,G,miss=shell(M); D={p.name:p for p in P}; out=[]; cnt={}
+def octa(n):
+    """directions on a square, +x in its middle: the left half of a car has no seam on it"""
+    a=n/np.abs(n).sum(-1,keepdims=True); u,v=a[...,1],a[...,2]; back=a[...,0]<0; sg=lambda q:np.where(q<0,-1.,1.); return np.stack([np.where(back,(1-np.abs(v))*sg(u),u),np.where(back,(1-np.abs(u))*sg(v),v)],-1)
+def car(name,folder,far=False):
+    """far: the version for 16 to 55 metres, a quarter of the triangles"""
+    global ROWS; ROWS=[0,5] if far else [0,4,5]; tol=dict(tol=.0075,etol=.0035,loops=4) if far else {}
+    import importlib,cv2,car_wheel as K; M=importlib.import_module('car_shell_'+name); os.makedirs(folder,exist_ok=True); S,c,g,P,O,keep,G,miss=shell(M,**tol); D={p.name:p for p in P}; out=[]; cnt={}
     def add(group,tag,m,copies=2,uv=None,tex=None): out.append((tag,np.asarray(m[0],np.float32),np.asarray(m[1],np.float32),np.asarray(m[2],np.int32),None if uv is None else np.asarray(uv,np.float32),tex,copies)); cnt[group]=cnt.get(group,0)+copies*len(m[2])
-    img,UV,mm=bake(P,O); cv2.imwrite(os.path.join(folder,'body_normal.png'),img[...,::-1])
+    img,UV,mm,own=bake(P,O); np.save(os.path.join(folder,'body_own.npy'),octa(own).astype(np.float16)); cv2.imwrite(os.path.join(folder,'body_normal.png'),img[...,::-1])
     for p in P: f,_,st=O[p.name]; add('body faces',p.tag,f,uv=UV[p.name],tex='body'); add('body edges',p.tag,merge(st))
     for n,x in c.items():
         if x.gap>0 and not x.mid: X,N,T=channel(x); t=x.at_; k=np.searchsorted(t,chords(t,x.p(t),.0025)-1e-9); X,N=X.reshape(-1,3,3)[k][:,[0,2]],N.reshape(-1,3,3)[k][:,[0,2]]; add('gap bottoms',BLACK,wind(X,N,tri(len(k),2)))
@@ -166,8 +171,11 @@ def car(name,folder):
         for back,tag in ((0,DARK),(.008,BLACK)): p,m=net_plane(S,l,**dict(k,back=k['back']+back)); add('nets',tag,m,uv=p/[h,h*np.sqrt(3)],tex='net')
     o,one=M.behind(S,c,g); o=o+M.lamps(S,c,P); W=[('outside',2,1.,t,m) for t,m in o]+[('outside',1,1.,t,m) for t,m in one]
     for n,grp,ease in (('small border','outside',1.),('wipers','outside',1.),('plates','outside',.7),('trim','inside',1.),('cabin','inside',1.),('under','under',1.)): W+=[(grp,2,ease,t,m) for t,m in Q[n][0]]+[(grp,1,ease,t,m) for t,m in Q[n][1]]
-    R_=thin([(a,b,e,m) for a,b,e,_,m in W],dict(outside=(9000,.02),inside=(5000,.05),under=(700,.05)),folder)
+    R_=thin([(a,b,e,m) for a,b,e,_,m in W],dict(outside=(2300,.05),inside=(1000,.08),under=(120,.08)) if far else dict(outside=(9000,.02),inside=(5000,.05),under=(700,.05)),folder)
     for (a,b,e,t,_),m in zip(W,R_): add(a,t,m,b)
-    n,ao=K.tyre_maps(); cv2.imwrite(os.path.join(folder,'tyre_normal.png'),n[...,::-1]); cv2.imwrite(os.path.join(folder,'tyre_light.png'),ao); wh=dict(wheel=K.near_wheel(M.RIMS),front=K.near_brake(True),rear=K.near_brake(False),places=[('front',M.TRACK[0],M.HUB[0]),('rear',M.TRACK[1],M.HUB[1])],z=.3225); cnt['wheels and brakes']=4*sum(len(q[1][2]) for q in wh['wheel'])+2*sum(len(q[1][2]) for k in ('front','rear') for q in wh[k]); pickle.dump((out,wh),open(os.path.join(folder,'near.pkl'),'wb'))
+    n,ao=K.tyre_maps(); cv2.imwrite(os.path.join(folder,'tyre_normal.png'),n[...,::-1]); cv2.imwrite(os.path.join(folder,'tyre_light.png'),ao); wh=dict(wheel=K.near_wheel(M.RIMS),front=K.near_brake(True),rear=K.near_brake(False),places=[('front',M.TRACK[0],M.HUB[0]),('rear',M.TRACK[1],M.HUB[1])],z=.3225)
+    if far:      # wheels: tyre with 20 sides, the rest thinned
+        k=[(t,m) for t,m,_ in wh['wheel'] if t!=7]; q=thin([('w',1,1.,m) for _,m in k]+[('b',1,1.,m) for h in ('front','rear') for _,m,_ in wh[h]],dict(w=(520,.03),b=(90,.03)),folder); nb=[len(wh[h]) for h in ('front','rear')]; wh['wheel']=[(t,m,None) for (t,_),m in zip(k,q)]; b=q[len(k):]; wh['front'],wh['rear']=[(t,m,None) for (t,_,_),m in zip(wh['front'],b[:nb[0]])],[(t,m,None) for (t,_,_),m in zip(wh['rear'],b[nb[0]:])]
+    cnt['wheels and brakes']=4*sum(len(q[1][2]) for q in wh['wheel'])+2*sum(len(q[1][2]) for k in ('front','rear') for q in wh[k]); pickle.dump((out,wh),open(os.path.join(folder,'near.pkl'),'wb'))
     txt=['%-20s %6d'%q for q in cnt.items()]+['%-20s %6d'%('whole car',sum(cnt.values()))]; bad=[n for n,(w,lo,hi,_) in G.items() if max(w-lo,hi-w)>.3]; w=max(G.items(),key=lambda q:max(q[1][0]-q[1][1],q[1][2]-q[1][0])); txt+=['gaps within 0.3 mm: %d of %d; worst %s: wanted %.2f, least %.2f, most %.2f'%(len(G)-len(bad),len(G),w[0],*w[1][:3]),'pieces of outline lost: %s'%(miss or 'none'),'normal map 1024: %.1f mm per dot'%mm]; print('\n'.join(txt)); open(os.path.join(folder,'count.txt'),'w').write('\n'.join(txt)); return out,wh
-if __name__=='__main__': car(sys.argv[1],sys.argv[2])
+if __name__=='__main__': car(sys.argv[1],sys.argv[2],len(sys.argv)>3)

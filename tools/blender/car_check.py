@@ -7,7 +7,7 @@ def check(S,c,P,tol=.0003,clear=.024):
     # 1, 2: width and height step, every 10 mm, away from corners
     for n,x in c.items():
         if x.gap<=0 or x.mid: continue
-        ed=[]
+        ed=[]; end=min(clear,.2*x.len)
         for p in P:
             for e in p.edges:
                 k=np.where((e['name']==n)&~e['free'])[0]
@@ -18,7 +18,7 @@ def check(S,c,P,tol=.0003,clear=.024):
             for p2,e2,k2 in ed[i+1:]:
                 Y=e2['mouth'][k2,-2]; t2=e2['t'][k2]; P2,_,_,B2=x.frame(t2)
                 if np.sign(((e2['mouth'][k2,0]-P2)*B2).sum(1).mean())==sa: continue
-                lo,hi=max(t.min(),t2.min())+clear,min(t.max(),t2.max())-clear; o=np.argsort(t); o2=np.argsort(t2); g=np.arange(lo,hi,.010); far=lambda T:np.abs(g[:,None]-T[None]).min(1)>.008; g=g[~(far(t)|far(t2))] if len(g) else g      # only where both really have an edge
+                lo,hi=max(t.min(),t2.min())+end,min(t.max(),t2.max())-end; o=np.argsort(t); o2=np.argsort(t2); g=np.arange(lo,hi,.010); far=lambda T:np.abs(g[:,None]-T[None]).min(1)>.008; g=g[~(far(t)|far(t2))] if len(g) else g      # only where both really have an edge
                 if len(g)<2: continue
                 at=lambda V,tt,oo:np.stack([np.interp(g,tt[oo],V[oo][:,j]) for j in range(3)],1); Pg,Tg,Ng,Bg=x.frame(g); d=at(X,t,o)-at(Y,t2,o2); d=d-(d*Tg).sum(1,keepdims=True)*Tg; d=d-(d*Ng).sum(1,keepdims=True)*Ng;      # across the surface only
                 w.append(np.linalg.norm(d,axis=1))
