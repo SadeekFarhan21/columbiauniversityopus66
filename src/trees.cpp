@@ -367,7 +367,7 @@ void buildTrees(World& w) {
     revsonPlants(w, hedge); median(w); southPlants(w); closeRocks(w); broadwayPlants(w);
     scatter(w, "ivy", 7.f, {"ivy_tuft"}, -190, -330, 190, 330, .7f, 1.2f, 6, -1); scatter(w, "ivy", 4.f, {"litter_leaf"}, -117, -115.4f, 114, -94.1f, .8f, 1.3f, 15, -1); lawnLeaves(w); scatter(w, "brick", .03f, {"litter_leaf"}, -190, -330, 190, 330, .8f, 1.3f, 8);
     for (int i = 0; i < 2; i++) { const vec3 p{-91.90f + .15f * i, -160.05f + .11f * i, w.groundZ(-91.83f, -160.0f) + .74f}; const float yaw = 1.7f + 2.6f * i, k = .60f - .07f * i; const int kind = leafKind("late hornbeam");      // the small tree in the tub before Furnald, two stems, still in its tan leaves in December (tour 1938)
-        putTree(w, "dmaple0", p, yaw, {}, {255, 226, 176}, k, .37f + .2f * i, kind); for (int l = 0; l < 2; l++) if (w.proto("dry_dmaple0") >= 0) w.put("dry_dmaple0", p, yaw + 2.3f * l, 0, 0, {250, 214, 150}, k, .37f + .2f * i, kind); }
+        putTree(w, "dmaple0", p, yaw, {}, {255, 226, 176}, k, .37f + .2f * i, kind); for (int l = 0; l < 2; l++) if (w.proto("dry_dmaple0") >= 0) w.put("dry_dmaple0", p, yaw + 2.3f * l, 0, 0, {158, 255, 205}, k, .37f + .2f * i, kind); }
     riversidePlant(w); morningsidePlant(w); cherryWalk(w);
     size_t tr = 0, tn = 0; for (auto& p : w.protos) if (p.tree && p.name.rfind("tree_", 0) == 0) { tr += p.lod[0].i.size() / 3; tn++; } fprintf(stderr, "trees: %zu placed, %.0fk triangles per detailed tree, %.1fs\n", cnt, tr / 1000.f / tn, nowSeconds() - t0);
 }
