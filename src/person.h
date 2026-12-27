@@ -27,6 +27,8 @@ float personStride(float speed);                        // metres in two steps w
 vec3 personSkin(int build);                              // what its skin is multiplied with
 int personOf(uint32_t id); void dress(PersonDraw& d, uint32_t id, float warmth, bool wet); float personStep(uint32_t id);      // how long its steps are against those of the clips      // src/wardrobe.cpp: who somebody of the crowd is and what they have on, always the same for the same number
 int faceOf(const char* who, vec3* skin = nullptr);      // number for PersonDraw::face of somebody by name (assets/person/face/people.txt), 0: nobody; and the colour of the skin, linear (face.cpp)
+int faceFor(bool woman, bool old, uint32_t id, vec3* skin = nullptr);      // the same for somebody of the crowd, out of assets/person/face/crowd.txt; 0: no such head, keep that of the body
+vec3 personArms(int build, vec3 skin);      // what the arms and hands of a body are multiplied with to have this colour
 int faceShape(const char* arkit);      // number of an expression by ARKit's name, -1: none (face.cpp)
 int personBuilds();                                     // how many bodies there are; 0 is the player's, the others come from cast.bin
 int personClip(const char* name); float personClipTime(int clip);      // -1: none; seconds of one round

@@ -30,6 +30,10 @@ static bool readFaces() {
 }
 int faceShape(const char* n) { readFaces(); for (size_t k = 0; k < FC.name.size(); k++) if (FC.name[k] == n) return int(k); return -1; }
 int faceOf(const char* who, vec3* skin) { readFaces(); for (size_t k = 1; k < FC.head.size(); k++) if (FC.head[k].who == who) { if (skin) *skin = FC.head[k].skin; return int(k) + 1; } return 0; }
+int faceFor(bool woman, bool old, uint32_t id, vec3* skin) {      // of the heads in crowd.txt one of the same sex, and of the same time of life if there is one
+    struct Kind { int face; bool woman, old; }; static const std::vector<Kind> all = [] { std::vector<Kind> v; std::istringstream f(readText(assetPath("assets/person/face/crowd.txt"))); for (std::string l; std::getline(f, l);) { char n[64], s[16]; int age; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %15s %d", n, s, &age) != 3) continue; if (const int k = faceOf(n)) v.push_back({k, s[0] == 'w', age >= 45}); } return v; }();
+    for (int strict = 1; strict >= 0; strict--) { int n = 0; for (auto& k : all) n += k.woman == woman && (!strict || k.old == old); if (!n) continue; int j = int(hash2(int(id), 83) % uint32_t(n)); for (auto& k : all) if (k.woman == woman && (!strict || k.old == old) && !j--) { if (skin) *skin = FC.head[size_t(k.face - 1)].skin; return k.face; } } return 0;
+}
 void Renderer::loadFaces() {
     static bool once = false; if (once || !readFaces()) return; once = true;
     std::vector<Corner> v; std::vector<uint32_t> i; std::vector<std::string> c, n; for (auto& h : FC.head) { const uint8_t* p = h.raw.data() + h.rest; if (&h != &FC.head[0]) c.push_back(assetPath("assets/person/face/" + h.who + "_c.jpg")), n.push_back(assetPath("assets/person/face/" + h.who + "_n.jpg")); for (auto& r : h.r) {
