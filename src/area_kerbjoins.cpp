@@ -3,8 +3,10 @@
 // are cut out in a band along it and laid anew, at the heights they have at its rims.
 #include "world.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
-void riversideCut(World& w, const std::vector<vec2>& poly);      // area_riverside.cpp
+void riversideCut(World& w, const std::vector<vec2>& poly, bool sheets = false);      // area_riverside.cpp: the ground of the park has sheets of its own, with slivers under the kerb
+const std::vector<std::array<float, 4>>& kerbRamps();      // area_ramps.cpp
 namespace {
 struct Join { vec2 a, b; };      // the last good corner of the one kerb, the first of the other
 const Join JOINS[] = {
@@ -26,6 +28,8 @@ void outside(Poly p, const std::array<vec2, 4>& o, std::vector<Poly>& out) {
         if (off.size() > 2 && wide(off)) out.push_back(off); p = in; if (p.size() < 3 || !wide(p)) { out.resize(was); out.push_back(whole); return; } }
 }
 }
+// within such a band everything is laid from rim to rim: no faces under single edges there (groundRims in area_patches.cpp)
+bool kerbJoined(vec2 p) { for (const Join& J : JOINS) { const vec2 d = J.b - J.a; const float L = length(d), t = dot(p - J.a, d) / (L * L); if (t > -.12f / L && t < 1 + .12f / L && std::fabs(cross(d, p - J.a)) / L < .72f) return true; } return false; }
 void kerbJoins(World& w) {
     int done = 0; auto& F = w.curbFaces; for (const Join& J : JOINS) {
         // the corners of the kerbs as they are, and which way each goes on
@@ -41,10 +45,14 @@ void kerbJoins(World& w) {
         for (size_t i = 0; i < P.size(); i++) N[i] = side(i) * way; N[0] = vec2{-da.y, da.x} * way; N[P.size() - 1] = vec2{db.y, -db.x} * way;
         const float OUT = .45f, IN = .60f, WIDE = .18f; auto at = [&](size_t i, float o) { return vec2{P[i].x + N[i].x * o, P[i].y + N[i].y * o}; };
         struct Row { vec3 out, foot, top, back, in, walk; }; std::vector<Row> Q; for (size_t i = 0; i < P.size(); i++) { const float t = float(i) / float(n), top = P[i].z + mixf(ha, hb, t); const vec2 o = at(i, -OUT), k = at(i, WIDE), e = at(i, IN); Q.push_back({{o.x, o.y, zAt(road, o, P[i].z)}, P[i], {P[i].x, P[i].y, top}, {k.x, k.y, top}, {e.x, e.y, zAt(walk, e, top)}, {}}); }
-        // along the Drive the survey's pavement lies up to a hand higher than its kerb, and the stones are taller there (kerbstones.cpp): the new pavement keeps that height behind them, in one easy line
-        { std::vector<float> h; for (size_t i = 0; i < Q.size(); i++) h.push_back(std::max(Q[i].top.z, std::min(zAt(walk, at(i, .25f), Q[i].in.z), Q[i].top.z + .16f))); for (int k = 0; k < 6; k++) { auto o = h; for (size_t i = 1; i + 1 < h.size(); i++) h[i] = (o[i - 1] + o[i] * 2 + o[i + 1]) / 4; } for (size_t i = 0; i < Q.size(); i++) Q[i].walk = {Q[i].back.x, Q[i].back.y, h[i]}; }
+        // Along the Drive the survey's pavement lies up to a hand higher than its kerb (kerbstones.cpp makes the stones taller there): the new kerb is as high as the pavement behind it, in one easy line.
+        // In the ramp of a crossing it lies lower, and the stones go down with it.
+        { std::vector<float> h; for (size_t i = 0; i < Q.size(); i++) { const float high = Q[i].top.z - Q[i].foot.z, z = zAt(walk, at(i, .25f), Q[i].in.z); bool ramp = false; for (auto& r : kerbRamps()) ramp = ramp || std::hypot(r[0] - Q[i].foot.x, r[1] - Q[i].foot.y) < 1.7f; h.push_back(clampf(z, ramp ? Q[i].foot.z + std::min(.012f, high) : Q[i].top.z, Q[i].top.z + std::min(.14f, .28f - high))); }
+          for (int k = 0; k < 6; k++) { auto o = h; for (size_t i = 1; i + 1 < h.size(); i++) h[i] = (o[i - 1] + o[i] * 2 + o[i + 1]) / 4; } h.front() = std::max(h.front(), Q.front().top.z); h.back() = std::max(h.back(), Q.back().top.z);
+          for (size_t i = 0; i < Q.size(); i++) { Q[i].top.z = Q[i].back.z = h[i]; Q[i].walk = {Q[i].back.x, Q[i].back.y, h[i]}; } }
         // out with what lay there
         std::vector<std::array<vec2, 4>> band; for (size_t i = 0; i + 1 < P.size(); i++) { std::array<vec2, 4> q{at(i, -OUT), at(i + 1, -OUT), at(i + 1, IN), at(i, IN)}; if (way < 0) std::swap(q[1], q[3]); band.push_back(q); }
+        for (auto& q : band) riversideCut(w, {q.begin(), q.end()}, true);
         for (auto& kv : w.ground) { std::vector<SurfTri> keep, cut; for (auto& t : kv.second) (near(t) ? cut : keep).push_back(t); if (cut.empty()) continue; for (auto& t : cut) { std::vector<Poly> cur{{t.a, t.b, t.c}}; for (auto& q : band) { std::vector<Poly> nx; for (auto& p : cur) outside(p, q, nx); cur.swap(nx); } auto same = [](vec3 p, vec3 q) { return p.x == q.x && p.y == q.y; }; if (cur.size() == 1 && cur[0].size() == 3 && same(cur[0][0], t.a) && same(cur[0][1], t.b) && same(cur[0][2], t.c)) { keep.push_back(t); continue; } for (auto& p : cur) for (size_t i = 1; i + 1 < p.size(); i++) { SurfTri s = t; s.a = p[0]; s.b = p[i]; s.c = p[i + 1]; if (length(cross(s.b - s.a, s.c - s.a)) > 1e-6f) keep.push_back(s); } } kv.second.swap(keep); }
         { std::vector<vec3> o; for (size_t k = 0; k + 3 < F.size(); k += 4) { const vec3 c = (F[k] + F[k + 1]) * .5f; bool in = false; for (auto& q : band) { bool i = true; for (size_t e = 0; e < 4; e++) i = i && turn(q[e], q[(e + 1) % 4], c) > -1e-4f; in = in || i; } if (!in) o.insert(o.end(), F.begin() + long(k), F.begin() + long(k) + 4); } F.swap(o); }
         // and in with the new
