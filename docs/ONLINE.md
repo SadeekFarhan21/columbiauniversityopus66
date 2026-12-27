@@ -71,15 +71,48 @@ What people do with their hands and what they use (`src/interact.cpp`, `server/s
     server  u8 3, u8 0, u16 n, then n times: u32 id, u8 hands, u8 age, u16 0        never oneself
     server  u8 4, u8 0, u16 n, then n times: u8 kind << 4 | state, u8 age, u16 a, u16 b, u16 c, u32 who
 
-`age`: tenths of a second since it began. `hands`: lower half the pose (0 none, 1 wave, 2 point, 3 clap, 4 come here, 5 a hand held up for a high five, 6 sits on steps, 7 leans back there), upper half what is held (nothing yet; the server refuses anything else). A thing goes by its place: a, b, c are x, y, z + 900 metres in steps of 1800 / 65536 (2.7 cm), so that two versions of the campus agree by themselves; for what stands still the nearest of its kind within 30 cm is meant. Whoever comes in is told of everything that is not at rest.
+`age`: tenths of a second since it began. `hands`: lower half the pose (0 none, 1 wave, 2 point, 3 clap, 4 come here, 5 a hand held up for a high five, 6 sits on steps, 7 leans back there, 8 thumbs up, 9 shrug, 10 cheer, 11 bow, 12 to 15 free; from 8 on only to a server that says `"out":1`), upper half what is held (numbers below). A thing goes by its place: a, b, c are x, y, z + 900 metres in steps of 1800 / 65536 (2.7 cm), so that two versions of the campus agree by themselves; for what stands still the nearest of its kind within 30 cm is meant. Whoever comes in is told of everything that is not at rest.
 
 | kind | state | |
 |---|---|---|
-| 1 a seat | 1 mine, 0 free | One each, within 4 m of where one is and half a metre from any other that is taken, also by people on old pages, who are seen to sit. Everybody hears `1` with who has it. Who came second hears alone, for the place they asked for, whose it is (`who` 0: too far, or too often) and steps back before they have sat down. Free at 0, at log-out, or when they walk about |
+| 1 a seat | 1 mine, 0 free | One each, within 4 m of where one is and half a metre from any other that is taken, also by people on old pages, who are seen to sit. Everybody hears `1` with who has it. Who came second hears alone, for the place they asked for, whose it is (`who` 0: too far, or too often) and steps back before they have sat down. Free at 0, at log-out, when they are more than 2 m away from it, or when they were seen seated and are not any more |
 | 2 the button beside a door | 1 | Only those in `server/src/things.js`, from within 4 m. Holds for 10 s |
 | 3 a person | 1 I hold up a hand to them, 0 not any more | a + 65536 b is their id. They alone are told. If they answer with the same within 5 s, everybody hears state 2 with both |
 
 At most 5 uses at once and one a second after that. `{"t":"find","on":true|false}`: whether others may read in the list of people where I am (also `find` in the hello; a person in "hi", "in" and "out" has `"find":true` only while it is so, others hear `{"t":"find","id":n,"on":...}`). Who has a page of before was never asked and is not shown.
+
+### Numbers
+
+Whoever builds a thing takes its number from here and writes new ones in. Messages, first byte: 1 and 2 who is where, 3 hands, 4 uses, 5 what is out, 6 washed squares (not built); 7 upwards is free.
+
+| In the hand (upper half of `hands`) | | What is out (message 5) | |
+|---|---|---|---|
+| 1 the drone's control | 2 skateboard under the arm | 1 drone | 2 skateboard |
+| 3 pogo stick | 4 lance of the washer | 3 pogo stick | 4 bicycle |
+| 5 snowball | 6, 7 free | 5 to 15 free | |
+| 8 cup | 9 camera | | |
+| 10 book | 11 umbrella | | |
+| 12 to 15 free | | | |
+
+A page sends something in the hand only to a server that says `"out":1`; one of before throws out who does.
+
+### What is out
+
+What flies or rolls beside its owner (`src/out.h`, `server/src/out.js`). The page says `"out":1` in its hello, the server in its "hi"; without both nothing of it is sent. All little-endian:
+
+    client  u8 5, u8 kind, u8 state, u8 speed, u16 yaw, i16 pitch, i16 roll, u16 0, f32 x, f32 y, f32 z       24 bytes; kind 0: put away
+    server  u8 5, u8 0, u16 n, then n times: u32 id, u8 kind, u8 state, u8 speed, u8 0, u16 yaw, i16 pitch, i16 roll, u16 0, f32 x, f32 y, f32 z       28 each
+
+`speed` in tenths of a metre a second. Angles in 65536ths of a turn: yaw as in message 1, pitch nose up, roll right side down. `state` belongs to the kind. One thing each. At most ten a second while it moves (fewer in a crowd), one every two seconds while it stands; what is not heard of for six seconds is gone. It has a measure of its own beside that of walking. The server passes it to pages within 250 m of it, takes none farther than 300 m from its owner, keeps nothing, and does not know the kinds: a new one needs nothing there. When the owner leaves, everybody hears kind 0.
+
+### Washed squares (agreed, not built)
+
+Fine stripes are only for oneself. A square of 2 x 2 m that somebody has washed for the most part is clean for everybody until 4 in the morning New York time (the true clock, not the hour of the campus). Word in hello and "hi": `"wash":1`.
+
+    client  u8 6, u8 face, i16 i, i16 j, i16 k                                      this square is clean
+    server  u8 6, u8 whole, u16 n, then n times: u8 face, u8 0, i16 i, i16 j, i16 k       whole 1: this is all there is, 0: these too
+
+i, j, k are x, y, z divided by 2 m and rounded down, so every page has the same squares; `face` is the nearest axis in which the surface looks: 0 up, 1 +x, 2 -x, 3 +y, 4 -y. The server takes a square only from within 8 m, at most one in 20 seconds and 30 an hour from each player, and refuses silently. Table `clean (face, i, j, k)`, one row a square, nobody's name in it, at most 20,000, emptied at 4.
 
 ## Chat
 
