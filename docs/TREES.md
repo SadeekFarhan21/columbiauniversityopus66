@@ -222,4 +222,19 @@ Photographs (looked at only, none is in the repository):
 
 - Every shoot is lighter or darker by where it lies in its own clump, and turned outwards from it: tops in the light, undersides in the shade. It would change September as well, so it waits for the word of both owners; the code is not in the repository.
 - Mean light of the leaves against today, eleven places in four views: oak -3.6 %, a row beside it +5.6, elms -4.3 to +5.4, rows farther off -2.8 to +2.8, College Walk in September -5.4 and +5.6. One number for each kind of tree cannot do better: more contrast makes the sunny side lighter and the shaded side darker. No more draws and no more triangles.
-- To compare, by eye only: https://live.staticflickr.com/65535/54755442185_fe30e8c921.jpg https://live.staticflickr.com/3389/5846564095_c31b154920.jpg https://live.staticflickr.com/392/20000273762_a1dba2af71.jpg (the last has strong colours of its own). The film of September is still to be laid beside it.
+- To compare, by eye only: https://live.staticflickr.com/65535/54755442185_fe30e8c921.jpg https://live.staticflickr.com/3389/5846564095_c31b154920.jpg https://live.staticflickr.com/392/20000273762_a1dba2af71.jpg (the last has strong colours of its own).
+
+![Trial at four places of the September film, before and after](trees/trial_clumps_film.jpg)
+
+Measured at four places of the September film (linear light of the leaves; the curve of the film's camera is in its numbers, so only ratios count). Each cell: film / today / trial.
+
+| Place | upper half against lower half | brightest tenth against darkest | brightest tenth against middle |
+|---|---|---|---|
+| 8 m, young tree | .63 / .27 / .22 | 26 / 82 / 117 | 7.4 / 21 / 31 |
+| 35 m, clipped row | 2.1 / .94 / .95 | 64 / 165 / 207 | 5.7 / 19 / 20 |
+| 45 m, round crown | 1.40 / .75 / .80 | 7 / 33 / 43 | 2.8 / 6.7 / 8.2 |
+| 50 m, against the light | 2.7 / 1.25 / 1.43 | 8 / 77 / 85 | 3.7 / 19 / 21 |
+
+- **The trial should not go in as it is.** Far crowns become a little lighter above than below, which is right, but only by a small part of what is missing. Their contrast is above that of the film already, and the trial raises it further and darkens the middle.
+- What the film asks for instead: a slope of light over the whole crown, top to bottom, and more light in the dark places between the leaves.
+- Not exact: leaves are told from the rest by colour, so at 8 and 35 m sunlit plants behind the crowns count in the lower bands.
