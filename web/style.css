@@ -242,5 +242,6 @@ body.quiet #pads,body.quiet #stick{visibility:hidden}
   #day{inset:0 0 0 auto;z-index:2;background:rgba(12,24,34,.95);width:min(400px,60%);max-height:none;padding-right:var(--right);padding-top:var(--top)}.dayrow select{max-width:200px}
   #people header{padding:12px 20px 8px}#people .scroll{padding:0 20px}#people footer{padding:10px 20px 12px}#people footer button{flex:1 1 auto;min-height:40px}
 }
+@media (max-height:340px){#people{overflow:auto;overscroll-behavior:contain}#people .scroll{flex:none;overflow:visible}}      /* too low for a list between head and foot: all of it moves */
 @media (prefers-reduced-motion:reduce){body.loading #photo{left:0;animation:none}*{transition:none!important}}
 @media (hover:none){button:hover:not(.go):not(#askyes){background:rgba(185,217,235,.07);border-color:var(--line)}button.plain:hover{background:none;border-color:transparent;text-decoration:none}}
