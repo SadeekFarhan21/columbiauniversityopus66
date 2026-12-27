@@ -243,7 +243,7 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
   - Kent's ramp wall (kid 1794): slabs, joints and coping stand, but the stone is still speckled where the film has broad brown clouds and veins.
   - Pillars of the arcade at tour 556: grey clouds with straight edges on the pale concrete, the film shows it even. The kerb of College Walk has a thin pale line of sand at its foot (tour 52), the film brown leaves.
   - `NEARONLY` with `--shots` crashed once at (90, -65), radius 75, in `InsideArt::begin`; the same views without it (kid 1794, 2064) come out well.
-  - Terrace wall before Butler (tour 1800, feb21 1524): faces that look at the building get about a third of the light that the east faces get, the films show them alike. Made up for in the colour of the stone (`towardsButler`), still somewhat darker than in life; the cause in the light is not found.
+  - Terrace wall before Butler (tour 1800, feb21 1524): still darker than in the films. Measured with `TRUTH=64`: our light there equals the light followed along real paths (walls within a quarter of a stop), so the light is right and the telephone lifted the shade. Nothing to cure in the light.
   - Pupin's porch (kid 956): milky glass with streaks and pale panes below, in life dark and clear.
   - Pulitzer's west gate shows amber light where the film is black (feb21 1656); herringbone brick before Pulitzer and Furnald is more purple than the orange red of feb21 1632 and 1656.
   - Hamilton (feb21 1334): the cartouche beside the portico is smaller and plainer than in life; its windows are pale where the film has clear green glass.
