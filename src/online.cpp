@@ -1,5 +1,7 @@
 // See online.h.
 #include "online.h"
+#include "emotes.h"
+#include "ring.h"
 #include "flags.h"
 #include "look.h"
 #include "inside.h"
@@ -200,6 +202,10 @@ EMSCRIPTEN_KEEPALIVE void on_gone(int id) { gOthers.gone(id); }
 EMSCRIPTEN_KEEPALIVE void on_face(int id, const uint8_t* rgba, const int8_t* shape) { gOthers.giveFace(id, rgba, shape); }
 EMSCRIPTEN_KEEPALIVE void on_input(float ahead, float aside, float turn, float tilt, int buttons) { const auto ok = [](float v) { return std::fabs(v) < 100 ? v : 0.f; }; hand.ahead = ok(ahead); hand.aside = ok(aside); hand.turn += ok(turn); hand.tilt += ok(tilt); used |= (buttons & 16) && !(hand.buttons & 16); tapped |= buttons & ~hand.buttons; hand.buttons = buttons; if (hand.ahead != 0 || hand.aside != 0 || turn != 0 || tilt != 0 || buttons) touch = nowSeconds(); }
 EMSCRIPTEN_KEEPALIVE void on_server(int knows, int me) { use::server(knows != 0, me); }
+// the wheel of gestures, for the button of the page and for fingers: opens it or closes it; a place in heights of the picture from its middle, up when it is let go; is it there?
+EMSCRIPTEN_KEEPALIVE void on_ring() { if (emotes::wheel() >= 0) ring::show(emotes::wheel()); }
+EMSCRIPTEN_KEEPALIVE void on_ring_at(float x, float y, int up) { if (std::fabs(x) < 9 && std::fabs(y) < 9) ring::at(x, y, up != 0); }
+EMSCRIPTEN_KEEPALIVE int ring_open() { return ring::open(); }
 EMSCRIPTEN_KEEPALIVE void on_use(const uint8_t* d, int n) { if (d) use::heard(d, n); }
 EMSCRIPTEN_KEEPALIVE const char* web_where(float x, float y, float z) { static std::string s; s = placeName({x, y, z}); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE const char* use_words() { return use::words(); }

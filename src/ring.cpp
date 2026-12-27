@@ -4,7 +4,7 @@
 namespace ring {
 namespace {
 struct Wheel { std::string name; int key, button; bool stays = false; std::vector<Row> rows; std::vector<int> kind; int held = -1, last = -1; };
-struct State { std::vector<Wheel> all; int on = -1, at = -1, took = -1; Pick pick; vec2 dir{0, 0}; float since = 0, seen = 0; bool shut = false, down = false, byHand = false, still = false, stay = false /* without a key that is held */, again = false /* its key was let go since */, enter = false; int digit = 0; float grow[12] = {}; };
+struct State { std::vector<Wheel> all; int on = -1, at = -1, took = -1; Pick pick; vec2 dir{0, 0}; float since = 0, seen = 0; bool shut = false, down = false, byHand = false, still = false, stay = false /* without a key that is held */, again = false /* its key was let go since */, enter = false; int digit = 0; float grow[12] = {}, big = 1, unit = 1 /* what sizes go by, in heights of the picture */; };
 State& S() { static State s; return s; }
 constexpr float TAP = .20f, REACH = 90, DEAD = 24;      // seconds; units of the mouse
 constexpr vec4 GLASS{.05f, .07f, .10f, .74f}, BLUE{.725f, .851f, .922f, .96f}, WHITE{1, 1, 1, 1}, INK{.04f, .09f, .15f, 1};
@@ -57,7 +57,7 @@ void touch(int k, float dx, float dy, bool up) { auto& s = S(); if (s.on != k) {
 void stays(int k) { S().all[k].stays = true; }
 void show(int k) { auto& s = S(); if (s.on >= 0) { close(s, false); return; } if (s.shut) return; open(s, k); s.stay = true; s.since = 1; }
 bool click(bool left) { auto& s = S(); if (s.on < 0) return false; if (!left) close(s, false); else if (s.stay) close(s, s.at >= 0); return true; }
-void at(float x, float y, bool up) { auto& s = S(); if (s.on < 0 || s.shut) return; const float r = std::sqrt(x * x + y * y); s.dir = {0, 0}; if (r > .10f && r < .40f) s.dir = {x / r * REACH, y / r * REACH}; s.byHand = false; point(s); if (up && (s.at >= 0 || r >= .40f)) close(s, s.at >= 0); }
+void at(float x, float y, bool up) { auto& s = S(); if (s.on < 0 || s.shut) return; x /= s.unit; y /= s.unit; const float r = std::sqrt(x * x + y * y); s.dir = {0, 0}; if (r > .10f && r < .40f) s.dir = {x / r * REACH, y / r * REACH}; s.byHand = false; point(s); if (up && (s.at >= 0 || r >= .40f)) close(s, s.at >= 0); }
 void cancel() { auto& s = S(); s.still = false; close(s, false); }
 bool busy() { return S().on >= 0 || S().shut; }
 bool open() { return S().on >= 0 && !S().shut; }
@@ -71,10 +71,11 @@ float pace() {
 bool taken(int k, Pick& p) { auto& s = S(); if (s.took != k) return false; p = s.pick; s.took = -1; return true; }
 void holds(int k, int r) { S().all[k].held = r; }
 void stage(int k, float dx, float dy) { auto& s = S(); open(s, k); s.since = 1; s.still = true; s.seen = 1; s.dir = {dx * REACH, dy * REACH}; point(s); for (int q = 0; q < 12; q++) s.grow[q] = q == s.at; }
-void draw(std::vector<float>& v, int W, int H, float dt, panel::Text text) {
-    auto& s = S(); static int shown = 0; const bool there = s.on >= 0 && !s.shut && s.since > TAP * .5f; if (there) shown = s.on; s.seen = s.still ? 1 : clampf(s.seen + (there ? dt : -dt) / .11f, 0, 1); if (s.seen <= 0 || shown >= int(s.all.size())) return;
-    const Wheel& w = s.all[shown]; const int n = int(w.rows.size()); if (!n) return; const float e = s.seen * s.seen * (3 - 2 * s.seen), R1 = .31f * H * (.94f + .06f * e), R0 = .17f / .31f * R1; const vec2 m{W * .5f, H * .5f}; const float step = 2 * PI / n; const auto fade = [&](vec4 c, float q = 1) { c.w *= e * q; return c; };
-    quad(v, {0, 0}, {float(W), 0}, {float(W), float(H)}, {0, float(H)}, {0, 0, 0, .30f * e}, {0, 0, 0, .30f * e});
+void larger(float k) { S().big = k; }
+void draw(std::vector<float>& v, int W, int full, float dt, panel::Text text) {
+    auto& s = S(); const int H = int(std::min(full * s.big, W * 1.45f)); s.unit = float(H) / std::max(1, full); static int shown = 0; const bool there = s.on >= 0 && !s.shut && s.since > TAP * .5f; if (there) shown = s.on; s.seen = s.still ? 1 : clampf(s.seen + (there ? dt : -dt) / .11f, 0, 1); if (s.seen <= 0 || shown >= int(s.all.size())) return;
+    const Wheel& w = s.all[shown]; const int n = int(w.rows.size()); if (!n) return; const float e = s.seen * s.seen * (3 - 2 * s.seen), R1 = .31f * H * (.94f + .06f * e), R0 = .17f / .31f * R1; const vec2 m{W * .5f, full * .5f}; const float step = 2 * PI / n; const auto fade = [&](vec4 c, float q = 1) { c.w *= e * q; return c; };
+    quad(v, {0, 0}, {float(W), 0}, {float(W), float(full)}, {0, float(full)}, {0, 0, 0, .30f * e}, {0, 0, 0, .30f * e});
     { Pen p{v, m, 1, fade(GLASS, .80f)}; p.disc({0, 0}, R0 - .012f * H); }
     const auto put = [&](const std::string& t, float x, float y, float px, vec4 c, float room) { std::vector<float> none; const float C[4] = {c.x, c.y, c.z, c.w}; if (const float tw = text(none, 0, 0, px, t, C, true); tw > room) px *= room / tw; const float tw = text(none, 0, 0, px, t, C, true); text(v, x - tw / 2, y - px * .5f, px, t, C, false); };
     for (int k = 0; k < n; k++) {

@@ -25,7 +25,7 @@ export class Server {
     async start() {
         this.port ??= await freePort(); this.log = "";
         const args = ["dev", "--local", "--ip", "127.0.0.1", "--port", this.port, "--inspector-port", await freePort(), "--persist-to", this.dir, "--show-interactive-dev-session=false", "--log-level", "warn"];
-        args.push(...(this.kv ? ["-c", "wrangler.kv.toml"] : ["--assets", this.assets])); for (const [k, v] of Object.entries({ ADMIN_KEY: ADMIN, ...this.vars })) args.push("--var", `${k}:${v}`);
+        args.push(...(this.kv ? ["-c", "wrangler.kv.toml"] : ["--assets", this.assets])); for (const [k, v] of Object.entries({ ADMIN_KEY: ADMIN, NEW_WAIT: 0, ...this.vars })) args.push("--var", `${k}:${v}`);
         this.child = spawn("node_modules/.bin/wrangler", args.map(String), { cwd: HOME, detached: true, stdio: ["ignore", "pipe", "pipe"], env: ENV });
         for (const s of [this.child.stdout, this.child.stderr]) s.on("data", d => this.log += d);
         for (let i = 0; i < 300; i++) {
@@ -37,6 +37,7 @@ export class Server {
     }
     get url() { return "http://127.0.0.1:" + this.port; }
     stop(signal = "SIGKILL") { return new Promise(r => { if (this.child.exitCode !== null || this.child.signalCode) return r(); this.child.once("exit", r); process.kill(-this.child.pid, signal); }); }
+    freeze() { process.kill(-this.child.pid, "SIGSTOP"); } thaw() { process.kill(-this.child.pid, "SIGCONT"); }      // it neither answers nor closes: as when the line has died
     clean() { rmSync(this.dir, { recursive: true, force: true }); }
 
     async ask(method, path, { token, body, headers } = {}) {
