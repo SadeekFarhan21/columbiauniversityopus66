@@ -42,6 +42,7 @@ struct WalkSet {
     bool third = false;                  // the camera behind the shoulder
     float far = 3.2f;                    // how many metres behind
     bool hurry = false;                  // everything a gear faster, to cross the map: jog, sprint, and 12 m/s
+    float even = 0;                      // over 0: this pace and no other, for measured walks
     bool crouch = false;
     float sway = 1;                      // motion of the head: 0 none, 1 as in life
     float mouse = 1, fov = 62;           // turning speed of mouse and stick; degrees from the foot to the top of the picture, 45 to 80 (main.cpp gives it to the camera)

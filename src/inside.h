@@ -12,7 +12,7 @@ struct Room { std::string name; std::vector<Box> hull; };
 struct Gate { char kind = 'w' /* w window, d door to the outside, o opening between rooms */; vec3 at; float yaw = 0, w = 1, h = 2, d0 = 0, d1 = 0; /* from where to where along +Y the wall is cut */ int a = OUT, b = 0; bool arch = false;
     int leaves = 0; float leafH = 2.2f, in = 0; /* of doors: how many leaves swing, their height, where they hang along +Y */ float swing = 95; /* degrees, inwards */ float glass = 1; /* windows: share of the light let through */ float lw = 1; /* breadth of the leaves */
     vec3 to(float x, float y, float z) const { const float c = std::cos(yaw), s = std::sin(yaw); return {at.x + x * c - y * s, at.y + x * s + y * c, at.z + z}; } vec3 from(vec3 p) const { const float c = std::cos(yaw), s = std::sin(yaw); p = p - at; return {p.x * c + p.y * s, p.y * c - p.x * s, p.z}; } };
-struct Plan { std::string name, title; std::vector<Room> room; std::vector<Gate> gate; Box all; int plug = -1 /* what closed the shell behind the doors and in the rooms: away when the interior is here */, dark = -1 /* what stood behind the panes: away when the eye is within */; std::vector<std::array<int, 2>> leaf; /* gate and prototype of each leaf that swings */ };
+struct Plan { std::string name, title; std::vector<Room> room; std::vector<Gate> gate; Box all; int plug = -1 /* what closed the shell behind the doors and in the rooms: away when the interior is here */, dark = -1 /* what stood behind the panes: away when the eye is within */; std::vector<std::array<int, 2>> leaf; /* gate and prototype of each leaf that swings */ std::vector<std::array<int, 2>> pane; /* the same of the dark glass in such leaves: away while the true hall is seen through them */ };
 bool readPlan(const std::string& text, Plan& p); std::string writePlan(const Plan& p);
 const std::vector<Plan>& plans();
 int roomAt(const Plan& p, vec3 q, bool* sill = nullptr);      // the room of a point, OUT if it is in none; sill: in the thickness of a wall, between a door's two sides
@@ -29,7 +29,7 @@ struct Grip { vec3 at, into /* the way the palm looks */; bool pull = false; }; 
 struct Shut { vec3 at; float wide; }; std::vector<Shut> shuts();      // doors that have fallen shut since this was last asked for: sound_world.cpp
 const Bvh* solid();                        // walls and furniture of the building one is near, or none: Bvh::also of the walker's mesh
 void settle(vec3 eye);                     // waits until everything near is there (stills and tests)
-bool heard(vec3 ear, vec3& door, float& open);      // is the ear inside, and where and how far open is the door by which sound comes in
+bool heard(vec3 ear, vec3& door, float& open, float* deep = nullptr /* metres from the outer side of that door's opening */);      // is the ear inside, and where and how far open is the door by which sound comes in
 struct Leaf { int plan = -2 /* -1: hangs on no door */, gate = 0; float side = 1, turn[4] = {0, 0, 1, 0}; }; bool swung(vec3 lo, vec3 hi, Leaf& l);      // does something printed that lies there turn with an open leaf now? round which place and by how much (cosine, sine)
 void hold(float doors);                    // stills: how far the doors stand open, -1 by who is near
 // ---- the renderer's side
@@ -42,6 +42,8 @@ void draw(Renderer& r, const Camera& c);
 void glass(Renderer& r);                                  // clear panes, over the lit picture
 void windows();                                         // clear panes of windows that show the true room to those outside
 void end(Renderer& r);
+void tread(vec3 at, float yaw, int foot);      // somebody treads there: who comes in out of rain or snow leaves some wet prints behind the door
+struct Spill { vec3 at, way, power; /* radiance times area, in the units of the picture */ float half; }; std::vector<Spill> spill(Renderer& r, vec3 eye);      // light that falls out of doors at night, for the light pass (sendCarLamps)
 // ---- tools (inside_bake.cpp, not in the browser)
 int bakeOne(const std::string& name, const std::string& dir);      // --insidelight NAME: traces the light and writes plan and pack
 int sizes();      // --insidelight sizes: how large every pack is, whole and as a telephone reads it

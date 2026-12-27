@@ -191,6 +191,21 @@ Whatever stands about more than once is a *thing*: `int id = k.thing("my_stool",
 
 **Walking.** Triangles that are not soft, blocks of things and unseen fences along railings are a mesh of their own, asked beside the campus's (`Bvh::also`) by walker, camera and sound.
 
+## The threshold: in and out as one place
+
+A house is a part of the campus, and nothing in the picture may tell where its sill is. What used to jump there, and what does it now (`src/inside.cpp`):
+
+- **The leaf.** From outside, at a walk, it gives at arm's length (about 1 m at 1.4 m/s) and is out of the way when one is there (`arrives`). It used to follow the walker's chest at .54 m: a shut door filled the picture, then the room was there.
+- **The glass of the leaves** is clear as soon as the house is here (`leafPanes`, `leafAt`): dark panes are models of their own (`in_NAME_pane0a`), put away while the true hall is seen through them, and the clear ones turn with the leaf. Doors whose plan says less than .20 for `glass` stay dark. The panes over and beside the leaves are as they were.
+- **The camera** (`roomShare`, `raise`). `lit()` and `key()` go from the street's to the room's by seconds, about 1.5 into light and 3 into dark, and follow how much of what one looks at is room, from some 4 m before the door to 4 m behind it.
+- **The campus seen from within** keeps its fine grid of light: the room's grid takes the place of the first, and the campus's own moves into that of the coarse one until the picture is done (`begin`, `end`).
+- **Light through the door.** The day through the door's glass is in the bake. What the leaves keep out is added while they stand open (`doorDay`, `doorAt` in `shaders/inside.frag`); the sun comes in by the shadow maps. At night the hall's lamps light the step (`spill`, sent with the lamps of the cars).
+- **Sound** (`heard`, `src/sound_world.cpp`): the street goes and the room begins to answer over the first 3.5 m, or as the leaf shuts.
+- **The pack** is asked for by where the walker will be in four seconds, besides where they are (`policy`, `SOON`).
+- **Wet prints** (`tread`): after rain or on snow the first nine or ten steps inside leave marks that dry within two minutes.
+
+**The test:** `python3 tools/threshold.py walk DIR`, then `measure DIR`; `strip` and `film` make pictures of a walk, or of two beside each other. It walks at 1.4 m/s from 8 m before the door to 8 m behind it and back, 30 pictures a second. `--quick --size 320 180` where the processor draws. One start of the engine does all walks; it needs 9 GB.
+
 ## In the online game
 
 A cooked world (`src/cook.cpp`, docs/ONLINE.md) has no meshes to look at, so `inside::ark` writes down what `inside::open` found out from them: the plans, which triangles of the sheet of clear glass are panes in doors, and the panes of windows that show the true room. It takes the place of `inside::open`; the pieces cut out of the shells (`in_NAME_plug`, `_dark`, `_leaf0a` ...) are models like others, and their copies stay in the first block, for doors have to swing. The packs are the set `inside` of `world.json`; the engine asks for one with `needInside`, web/loader.js brings it and hands it to `on_inside`. A browser holds one building at a time. Tier 0 leaves out four rounds of light, tier 1 two (`gLighter`), tier 2 none.

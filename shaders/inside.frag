@@ -204,8 +204,17 @@ vec3 envAt(vec3 R, float lod) { float e = .5 / float(64 >> int(ceil(lod))); vec2
 #else
 #define IN(X) (kind == (X))
 #endif
+uniform highp vec4 uStep[12]; uniform int uSteps;      // wet prints of shoes (inside::tread): middle of the sole; how wet in steps of a 31st, times eight, and which way it points
+float soles(vec3 p) { float w = 0.; for (int k = 0; k < 12; k++) { if (k >= uSteps) break; vec4 s = uStep[k]; vec3 d = p - s.xyz; if (dot(d, d) > .035) continue; float m = floor(s.w / 8.), a = s.w - m * 8.; vec2 q = vec2(d.x * cos(a) + d.y * sin(a), d.y * cos(a) - d.x * sin(a)), f = (q - vec2(.052, 0.)) / vec2(.088, .046), h = (q + vec2(.092, 0.)) / vec2(.046, .034); w = max(w, m / 31. * smoothstep(1.15, .75, min(dot(f, f), dot(h, h)) + .5 * (vnoise(q * 90. + s.xy) - .5))); } return w; }
+// The day through a door that stands open (InsideArt::doorDay): the bake knows its panes, this is what its leaves kept out. Light of a bright rectangle, exact for a dull surface (Lambert's sum over its edges, arc over sine as by Heitz 2016)
+uniform highp vec4 uDoor[4]; uniform int uDoors;      // two each: middle of the sill and strength; half its breadth as a vector, its height
+vec3 arc(vec3 a, vec3 b) { float x = dot(a, b), y = abs(x), v = (.8543985 + (.4965155 + .0145206 * y) * y) / (3.4175940 + (4.1616724 + y) * y); return cross(a, b) * (x > 0. ? v : .5 * inversesqrt(max(1. - x * x, 1e-7)) - v); }
+float doorAt(vec4 a, vec4 b, vec3 p, vec3 n) {
+    vec3 m = a.xyz - p, s = vec3(b.xy, 0.), h = vec3(0., 0., b.z); float in_ = dot(p.xy - a.xy, vec2(-b.y, b.x)) / length(b.xy); if (in_ < .01) return 0.; vec3 q0 = normalize(m - s), q1 = normalize(m + s), q2 = normalize(m + s + h), q3 = normalize(m - s + h);
+    return a.w * smoothstep(.01, .15, in_) * max(dot(arc(q0, q1) + arc(q1, q2) + arc(q2, q3) + arc(q3, q0), n), 0.); }
 void main() {
     int kind = int(vM.x + .5); float a0 = vM.y, a1 = vM.z; vec3 V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); bool back = dot(N, V) < 0.; if (back) N = -N; vec3 base = vC * vC, col = base, emit = vec3(0.), E = vE; float rough = .8, metal = 0., nv = sat(dot(N, V)), so = 1.;
+    if (uDoors > 0) { float d = doorAt(uDoor[0], uDoor[1], vP, N); if (uDoors > 1) d += doorAt(uDoor[2], uDoor[3], vP, N); E += uDay * d; }
     vec2 fw = max(fwidth(vUV), vec2(1e-5)); gPx = max(fw.x, fw.y); gBump = vec2(0.); float grain = 1.; vec2 uv = vUV;
     vec3 dpx = dFdx(vP), dpy = dFdy(vP); vec2 dux = dFdx(vUV), duy = dFdy(vUV); float det = dux.x * duy.y - dux.y * duy.x; vec3 T = (dpx * duy.y - dpy * dux.y) * sign(det), B = (dpy * dux.x - dpx * duy.x) * sign(det); T = normalize(T - N * dot(N, T) + 1e-7); B = normalize(B - N * dot(N, B) + 1e-7);
 #ifndef MATID
@@ -260,6 +269,7 @@ void main() {
     else if (IN(F_BLOCK)) { col = blocks(uv, base, a1 > .5); rough = mix(.62, .22, a0 > 0. ? a0 * .01 : .55) * (.9 + .2 * fbm(uv * 3.)); }
     else if (IN(F_ORNAMENT)) col = painted(uv, base, int(a0 + .5), max(a1, 5.) * .01, rough);
 #endif
+    if (uSteps > 0 && N.z > .9) { float w = soles(vP); col *= 1. - .42 * w; rough = mix(rough, min(rough, .12), .85 * w); gBump *= 1. - .7 * w; }
     // the relief the sheets give, up to where a pixel is coarser than it
     float bl = dot(gBump, gBump); vec3 Ng = N; if (bl > 1e-7) { gBump *= sat(1.6 - dist * .035); N = normalize(N - T * gBump.x - B * gBump.y); if (dot(N, V) < .04) N = normalize(N + V * (.04 - dot(N, V))); nv = sat(dot(N, V)); vec3 W = vec3(.2126, .7152, .0722); E *= mix(clamp(dot(envAt(N, 4.), W) / max(dot(envAt(Ng, 4.), W), 1e-6), .4, 2.2), 1., smoothstep(-.80, -.95, Ng.z)); /* straight down lies the corner of the picture, where neighbours are far apart: ceilings came out speckled */ }
     // what it mirrors: the room as its middle sees it, looked up where the ray meets the walls of its box
