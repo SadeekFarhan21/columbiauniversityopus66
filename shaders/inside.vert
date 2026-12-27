@@ -12,7 +12,7 @@ void main() {
     float c = cos(iP.w), s = sin(iP.w); p *= iS.x; p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz;
 #endif
 #ifdef DEEP
-    if (int(aM.x + .5) == F_CLEAR) gl_Position = vec4(2., 2., 2., 1.); else gl_Position = seat(p + uAt, 0.); }      // InsideArt::deep
+    if (int(aM.x + .5) == F_CLEAR) gl_Position = vec4(2., 2., 2., 1.); else gl_Position = seat(p + uAt, 0.); }      // InsideArt::depths
 #else
     gl_Position = uLVP * vec4(p + uAt, 1.); }
 #endif
