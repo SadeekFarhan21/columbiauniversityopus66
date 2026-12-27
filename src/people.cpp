@@ -23,11 +23,12 @@ static float turnTo(float a, float b, float most) { const float d = std::remaind
 float People::warmth(const Moment& m) { static const float T[13] = {1, 1.5f, 6, 12, 17.5f, 22.5f, 26, 25, 21, 15, 9, 4, 1}; const float u = clampf((m.day - 16) / 30.4f, -.5f, 11.5f); const int k = std::max(0, std::min(11, int(std::floor(u)))); const float day = mixf(T[k], T[k + 1], clampf(u - k, 0, 1)); return day + 3.5f * std::cos((m.hour - 15) / 12 * PI) + (m.weather == W_CLEAR || m.weather == W_FAIR ? 1.5f : m.weather >= W_FLURRY ? -5 : m.weather >= W_OVERCAST ? -1.5f : 0); }
 static bool falls(int w) { return w == W_MIST || w == W_RAIN || w == W_POUR || w == W_STORM; }      // umbrellas up
 static bool snows(int w) { return w == W_FLURRY || w == W_SNOW; }
-float People::crowd(const Moment& m, bool campus) {
+float People::crowd(const Moment& m, bool campus, float least) {
     static const float H[25] = {.16f, .08f, .05f, .03f, .03f, .05f, .10f, .25f, .60f, .85f, .90f, .95f, 1, 1, .95f, .95f, 1, 1, .92f, .75f, .60f, .48f, .36f, .24f, .16f}; const int h = int(m.hour) % 24; float n = mixf(H[h], H[h + 1], m.hour - std::floor(m.hour));
     const int wd = (int(m.day) + 4) % 7;      // 2021 began on a Friday; 0 is Sunday
-    const bool end = wd == 0 || wd == 6, term = (m.day > 18 && m.day < 134) || (m.day > 247 && m.day < 354 && !(m.day > 326 && m.day < 332)); if (campus) { n *= end ? .55f : 1; n *= term ? 1 : m.day > 147 && m.day < 230 ? .60f : .35f; } else n *= end ? .95f : 1;
-    if (campus && term && !end && m.run < 0 /* ten minutes between lectures are ten seconds of the shared day */) for (float t : {9.92f, 11.42f, 12.92f, 14.42f, 15.92f, 17.42f, 18.92f}) { const float u = (m.hour - t) / .22f; if (u > -.4f) n *= 1 + .8f * std::exp(-(u - .5f) * (u - .5f) * 1.6f); }      // between lectures
+    const bool end = wd == 0 || wd == 6, term = (m.day > 18 && m.day < 134) || (m.day > 247 && m.day < 354 && !(m.day > 326 && m.day < 332)); const float full = n; if (campus) { n *= end ? .55f : 1; n *= term ? 1 : m.day > 147 && m.day < 230 ? .60f : .35f; } else n *= end ? .95f : 1;
+    float peak = 1;    if (campus && m.run < 0 /* ten minutes between lectures are ten seconds of the shared day */) for (float t : {9.92f, 11.42f, 12.92f, 14.42f, 15.92f, 17.42f, 18.92f}) { const float u = (m.hour - t) / .22f; if (u > -.4f) peak *= 1 + .8f * std::exp(-(u - .5f) * (u - .5f) * 1.6f); }      // between lectures
+    if (term && !end) n *= peak; if (least > 0) n = std::max(n, full * peak * least * smoothstep(7, 8, m.hour) * (1 - smoothstep(23, 24, m.hour)));
     const float T = warmth(m); return n * (m.weather == W_POUR || m.weather == W_STORM ? .30f : m.weather == W_RAIN ? .55f : m.weather == W_SNOW ? .6f : falls(m.weather) || snows(m.weather) ? .8f : 1) * mixf(.62f, 1, smoothstep(-2, 14, T));
 }
 // the paths of Riverside Park west of the drive, and those of Morningside Park with the promenade above it
@@ -62,7 +63,8 @@ void People::build(const World& w, const Bvh& c) {
     // as in the film of 23 October (--crowd counts them): College Walk between the station at 116th Street and Amsterdam Avenue is full, the paths by the lawns less, the streets north of it nearly empty
     for (vec2 v : {vec2{131, -92}, vec2{131, -117}}) if (const int n = nav.nearest({v.x, v.y, w.groundZ(v.x, v.y)}, 8); n >= 0) goals.push_back({nav.nodes[size_t(n)].p, 26, n, 1});      // buses, and the Law School over the way
     for (auto& q : goals) { const bool in = q.p.x > -112 && q.p.x < 122 && q.p.y > -205 && q.p.y < 200; if (q.kind == 0 && q.w > 5 && q.p.y > -100) q.w = 24; else if (in) q.w *= q.kind == 0 ? 3.6f : 2.2f; }
-    sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.w); fprintf(stderr, "people: %zu ways, %zu goals, %zu seats, read in %.0f ms\n", nav.nodes.size(), goals.size(), seats.size(), (nowSeconds() - began) * 1e3); built = true;
+    sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.w); int doors = 0; uint32_t mark = 0; for (auto& q : goals) { doors += q.kind == 0; for (int v : {int(q.kind), q.node, int(std::lround(q.p.x * 10)), int(std::lround(q.p.y * 10)), int(std::lround(q.w * 100))}) mark = hash2(int(mark), v); } if (!doors) fprintf(stderr, "people: NO DOORS: assets/world/doors.txt is not there or empty, and everybody comes from the edge of the map\n");
+    /* the mark is a sum over all goals: only where it is the same does the timetable name the same people */ fprintf(stderr, "people: %d doors, %zu ways, %zu goals (mark %08x), %zu seats, read in %.0f ms\n", doors, nav.nodes.size(), goals.size(), mark, seats.size(), (nowSeconds() - began) * 1e3); built = true;
 }
 bool People::seen(vec3 p, float r) const { const vec3 d = p + vec3{0, 0, 1.2f} - eye; const float L = length(d); if (L > r) return false; return L < 3 || !col || !col->occluded(eye, d * (1 / L), L - .5f); }
 bool People::atEye(vec3 p, float r) const { const vec2 d{p.x - eye.x, p.y - eye.y}, q{p.x - feet.x, p.y - feet.y}; return (dot(d, d) < r * r && std::fabs(eye.z - 1.65f - p.z) < 2) || (dot(q, q) < r * r && std::fabs(feet.z - p.z) < 2); }      // on the ground the camera stands on, and near it: there nobody is put
