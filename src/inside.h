@@ -24,7 +24,8 @@ bool within(vec3 p, Box* all = nullptr);   // inside a building that can be ente
 bool doorstep(vec3& p, float* yaw = nullptr);      // p lies in a room, or on the ground under one: moves it before the nearest door of that building, looking away from it. For who comes back after having left in there: its rooms may not be here yet, and nobody walks through walls
 int hollow(vec3 p);                        // 0 no interior here, 1 one that stands, -1 one whose pack is not here yet: nobody may walk in
 float opened(vec3 p);      // how far the outer door nearest to p stands open, for tests; -1 while its house is not here
-struct Goer { vec3 at, v; /* metres a second */ }; void follow(vec3 feet, float dt, const std::vector<Goer>& others = {} /* whoever else walks about: doors open for them as well */);          // once a frame for the walker: fetches and gives back packs, opens doors
+struct Goer { vec3 at, v; /* metres a second */ }; void follow(vec3 feet, float dt, const std::vector<Goer>& others = {} /* whoever else walks about: doors open for them as well */, vec3 own = {} /* how fast the walker himself goes */);          // once a frame for the walker: fetches and gives back packs, opens doors
+struct Grip { vec3 at, into /* the way the palm looks */; bool pull = false; }; bool grip(vec3 feet, vec3 v, float yaw, Grip& g);      // where the hand of somebody who walks through goes on the leaf that is opening before them
 struct Shut { vec3 at; float wide; }; std::vector<Shut> shuts();      // doors that have fallen shut since this was last asked for: sound_world.cpp
 const Bvh* solid();                        // walls and furniture of the building one is near, or none: Bvh::also of the walker's mesh
 void settle(vec3 eye);                     // waits until everything near is there (stills and tests)
