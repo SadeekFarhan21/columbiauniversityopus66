@@ -50,7 +50,8 @@ float key();                                             // stops by which the m
 void begin(Renderer& r, const Camera& c, vec4 pl[6]);     // what can be seen; from within, the world outside is narrowed to what doors and windows show
 void cast(Renderer& r, const mat4& m, int map, const mat4* part = nullptr);           // into a shadow map
 void draw(Renderer& r, const Camera& c);
-void glass(Renderer& r);                                  // clear panes, over the lit picture
+bool gleams();                                           // the lamps of the room where the eye is are mirrored by a pass of their own (gleam.frag)
+void glass(Renderer& r);                                  // that, and clear panes, over the lit picture
 void windows();                                         // clear panes of windows that show the true room to those outside
 void end(Renderer& r);
 void tread(vec3 at, float yaw, int foot);      // somebody treads there: who comes in out of rain or snow leaves some wet prints behind the door
