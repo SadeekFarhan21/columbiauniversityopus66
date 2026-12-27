@@ -21,8 +21,8 @@ const float Y0 = -201.1f, YU = -204.7f, YW = -199.6f;        // front edge of th
 const float SY0 = -204.55f, SY1 = -202.75f;                  // steel stairs from ramp to ramp, in front of the upper ones
 const float YNW = -197.1f, YNE = -196.5f;                    // north walls of the landings
 // ---- colours and materials
-const Look RUB{fin(F_RUBBER), {31, 33, 38}, 152, 0}, RUBG = RUB.args(152, 30), CON = look::CONCRETE.tint({206, 203, 196}).args(24, 11), SOF = look::GREYP.tint({196, 188, 170}), SOFD = look::GREYP.tint({150, 148, 144}), WALLP = look::CREAM.tint({222, 211, 188}).args(40, 8), GREY = look::GREYP.tint({196, 196, 193}).args(40, 8);
-const Look MET = look::PAINTW.tint({136, 142, 147}).args(58, 0), METD = look::PAINTW.tint({98, 103, 108}).args(55, 0), STAIN = look::STEEL.tint({188, 190, 192}), TREAD{fin(F_RUBBER), {15, 16, 18}, 12, 0}, PERFS = look::STEEL.tint({128, 131, 135}).args(13, 0), PLY{WOOD, {214, 176, 130}, 46, 2}, PLYD{WOOD, {194, 148, 102}, 46, 2}, BLK = look::PLASTIC.tint({30, 31, 34}), SLEEVE = look::PAINTW.tint({132, 82, 72}).args(35, 0), DECKU{fin(F_STAINED), {124, 154, 151}};
+const Look RUB{fin(F_RUBBER), {31, 33, 38}, 152, 0}, RUBG = RUB.args(152, 30), CON = look::CONCRETE.tint({206, 203, 196}).args(24, 11), SOF = look::GREYP.tint({164, 157, 143}), SOFD = look::GREYP.tint({150, 148, 144}), WALLP = look::CREAM.tint({222, 211, 188}).args(40, 8), GREY = look::GREYP.tint({196, 196, 193}).args(40, 8);
+const Look MET = look::PAINTW.tint({136, 142, 147}).args(58, 0), METD = look::PAINTW.tint({98, 103, 108}).args(55, 0), STAIN = look::STEEL.tint({188, 190, 192}), TREAD{fin(F_RUBBER), {15, 16, 18}, 12, 0}, PERFS = look::STEEL.tint({128, 131, 135}).args(13, 0), PLY{WOOD, {214, 176, 130}, 48, 1}, PLYD{WOOD, {194, 148, 102}, 48, 1}, BLK = look::PLASTIC.tint({30, 31, 34}), SLEEVE = look::PAINTW.tint({132, 82, 72}).args(35, 0), DECKU{fin(F_STAINED), {124, 154, 151}};
 const float LIGHTONLY = -.12f;                             // Frame::at of a window that gives light and is looked through, but takes nothing out of the shell (what carries its own light would turn black, see madeProto in inside.cpp)
 float lerp3(float a, float b, float x, float x0, float x1) { return mixf(a, b, clampf((x - x0) / (x1 - x0), 0, 1)); }
 float ramp(int k, float x) { return lerp3(LE[k], LW[k], x, XB, XG); }      // floors of the ramps at the back, climbing to the west
@@ -125,6 +125,6 @@ struct Lerner {
 #include "in_lerner_hall.inl"
 #include "in_lerner_rooms.inl"
 };
-void build(Kit& k) { k.lampsByDay = .5f; Lerner L(k); L.all(); }      // on a bright day the glass front gives the light; the galleries fall nearly to black in every photograph
+void build(Kit& k) { k.lampsByDay = .42f; Lerner L(k); L.all(); }      // on a bright day the glass front gives the light; the galleries fall nearly to black in every photograph
 Reg reg("lerner", "Alfred Lerner Hall", build);
 }
