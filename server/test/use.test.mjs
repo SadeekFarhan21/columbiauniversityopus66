@@ -21,7 +21,7 @@ test("a seat far away is refused, and one that somebody walked away from is free
 });
 test("a slow device takes long to sit down: the seat stays theirs, and is given back when they leave", async () => {
     const a = await visitor(here), b = await visitor(here); a.use(SEAT, 1, ...code(bench)); await b.nextUse(u => u.who === a.id && u.state === 1); await pause(4300); a.move({ x: 10, y: -50.1, z: 41.4 }); await pause(300); b.use(SEAT, 1, ...code(bench)); const no = await b.nextUse(u => u.kind === SEAT && u.who === a.id); assert.equal(no.state, 1, "still taken");
-    await a.close(); await b.nextUse(u => u.who === a.id && u.state === 0); await b.close();
+    await a.close(); await b.nextUse(u => u.who === a.id && u.state === 0); b.uses = []; b.use(SEAT, 1, ...code(bench)); const c = await visitor(here); await c.nextUse(u => u.who === b.id && u.state === 1); b.move({ x: 14, y: -50, z: 41.4 }); await c.nextUse(u => u.who === b.id && u.state === 0); await b.close(); await c.close();      // who walks off without a word has it no longer
 });
 test("pages of before: they hear nothing new, stay, and their seats count", async () => {
     const old = await visitor(null, {}), a = await visitor(here); assert.equal(old.hi.use, 1); old.move({ x: 10, y: -50, z: 41.9, state: 16 }); await pause(50); a.use(SEAT, 1, ...code([10.2, -50, 41.9])); assert.equal((await a.nextUse(u => u.kind === SEAT)).who, old.id);
