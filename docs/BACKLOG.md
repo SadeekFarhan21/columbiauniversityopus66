@@ -200,7 +200,6 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
   - Trees that grow through the Rolling Bench at Grant's Tomb, 8 places, for example (-347.8, 469.7) and (-392.3, 441.5) (trees: side B).
   - 61 tables inside houses reach over an edge, says the test; nobody has looked.
   - Bins with an edge on a kerb: (43.3, 36.5), (43.3, 35.0) (`src/area_clutter.cpp:464`, side B's file: .25 m to the west). The other bins, the tubs and the three stone benches of this list were looked at on 27 December and stand well.
-  - Lamps: (-40.9, 132.0) .27 m off its pier and .22 m sunk; (498.3, -600.8) floats .2 m; (-450.9, -592.3) has nothing under it.
   - Three back courts have holes in the ground where bins hung in the air; the bins are gone, the holes not.
   - 23 bins and tubs in back yards, 5 to 12 cm in the edge of the paving; some 30 benches of Morningside Park are set twice (`props.cpp` and `rp_settee`), the second is taken away.
   - Stickers on bins do not move with a bin that was set apart from its neighbour (3.6 cm at most).
