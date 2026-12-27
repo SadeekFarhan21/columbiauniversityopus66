@@ -110,6 +110,15 @@ float stirred(vec3 p, vec3 a, float v) {
 #endif
 // what lies in the opening of a window behind which the true room stands (inside.cpp): its dark pane, and what was behind it
 bool trueRoom(vec3 p, bool pane) { int n = int(uWinLo.w + .5); if (n == 0 || any(lessThan(p, uWinLo.xyz)) || any(greaterThan(p, uWinHi.xyz))) return false; for (int k = 0; k < 64; k += 2) { if (k >= n) break; vec3 d = p - uWin[k].xyz; vec4 e = uWin[k + 1]; float l = length(e.xy); e.xy /= l; float y = d.y * e.x - d.x * e.y; float m = pane ? l - 1. : -.004 /* the reveals stay */; if (abs(d.x * e.x + d.y * e.y) < uWin[k].w + m && y < e.w + .01 && y > (pane ? -.16 : .019) && d.z > -m && d.z < e.z + m) return true; } return false; }
+#if defined(INST) && KIND == 1
+// How thick the snow lies at the place q on a hedge where an even one would have the thickness t: humps and hollows of half a metre to a metre, bites where some has slid off. Once the snowfall is over it sinks, soonest in some places, until the shoots stand through it
+float capLeft(vec2 q, float t) {
+    float w = smoothstep(0., .072, t), a = vnoise(q * 1.45), b = vnoise(q * 3.3 + 7.), c = vnoise(q * 7.9 + 3.), old = 1. - sat(SNOWFALL * 2.);
+    return t + mix(.055 * (b - .5) + .030 * (c - .5), .150 * (a - .5) + .050 * (b - .5) + .014 * (c - .5), w) - .10 * smoothstep(.60, .82, vnoise(q * 1.15 + 23.) + .16 * (b - .5) + .07 * (c - .5)) - old * (.012 + .075 * smoothstep(.40, .74, vnoise(q * 1.9 + 3.) * .7 + .3 * c)) - .12 * smoothstep(.10, .045, uFall.w); }
+#endif
+#ifdef INST
+#include "bent.glsl"
+#endif
 void main() {
 #ifdef INSTMAP
   #ifdef MULTI
@@ -152,7 +161,7 @@ void main() {
   #if KIND == 2
         if (uv.y > 8e6) { vec3 e = uCam.xyz - iP.xyz; turnSpray(sprayCorner(mat, uv), p, uv, spray, vec3(e.x * c + e.y * s, e.y * c - e.x * s, e.z), iS.z, close, n); }
   #endif
-        bool leans = iS.x > 1.5; p *= vec3(vec2(leans ? 1. : 1. + iS.x), 1. + iS.y) * iS.z; if (leans) p.x += (iS.x - 2.) * p.z * max(.3, 1. - p.z * .03); L = p;      // a tree by the river leans along its own x (area_cherrywalk.cpp)
+        bool leans = iS.x > 1.5; p *= vec3(vec2(leans ? 1. : 1. + iS.x), iS.y < -1.5 ? 1. : 1. + iS.y) * iS.z; if (leans) p.x += (iS.x - 2.) * p.z * max(.3, 1. - p.z * .03); L = p;      // a tree by the river leans along its own x (area_cherrywalk.cpp)
         #if KIND == 2
         float wy = CE.y;
 #else
@@ -161,10 +170,17 @@ void main() {
         if (uKind == 1 && aE.x > .998) { float k = floor(aE.y * 255. + .5) - 128.; wy = 0.; if (k != 0.) { vec3 q = iP.xyz + vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) - uCam.xyz; p -= n * k * (.045 / 127.) * iS.z * smoothstep(5., 8., length(q)); } }      // near trunks (src/trunk.h): the plates of the bark sink back into the trunk before the coarser mesh takes over, while the parallax of the sheet takes their place
         float wind = wy * (.018 + .05 * wy) * SWAY; vec3 w0 = iP.xyz + p * .35; p.xy += wind * vec2(sin(WINDT * 1.3 + w0.x + iS.w * 40.) + .5 * sin(WINDT * 2.9 + w0.y * 1.7), cos(WINDT * 1.1 + w0.y + iS.w * 17.)) * min(1., p.z * .12); }
     p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
+  #if KIND == 1 || KIND == 2
+    if (iS.y < -1.5) p.xy = bent(p.xy, iS.y);
+  #endif
   #if KIND == 1
     if (iE.z > 0. && p.z < 1.2) p.z += dot(p.xy, floor(iE.zw * 255. - 127.5) / 100.) * (1. - smoothstep(.05, 1.2, p.z));      // the roots of a tree on a slope lie on the slope (putTree)
   #endif
     p += iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
+  #if KIND == 1
+    float left = 0.; if (mat == PLASTIC) {      // snow on a hedge near by (area_hedges.cpp; aE.x: how thick an even snow would lie)
+        float t = aE.x * .1275, k = (1. + mix(iS.x, iS.y, abs(n.z))) * iS.z; vec2 q = p.xy + p.z * vec2(.37, .29), e = vec2(.05, 0.); left = capLeft(q, t); vec2 g = vec2(capLeft(q + e.xy, t), capLeft(q + e.yx, t)) - left; p += n * (max(left - t, -t - .045) * k); n = normalize(n - vec3(g / e.x * k * max(n.z, 0.), 0.)); }
+  #endif
   #if KIND == 0
     if (mat == FABRICM && aE.w > .861 && aE.w < .916) {      // aE.x: how loose; the valance of an awning, whose aE.x is taken, is quite loose
         vec3 n0 = n;
@@ -182,8 +198,9 @@ void main() {
     if (uKind > 0) col.rgb *= iC.rgb;
   #if KIND == 2
     if (mat == 41) {      // plants of the beds (src/flora.cpp); iC: the colour their leaves turn, and how light this one is; iE: how far its flowers have aged, -, how far the leaves have turned, share of the flowers that are open
-        float id = aE.x, t = clamp(iE.z * 2.2 - id * 1.1, 0., 1.); IC = vec4(0); col.rgb = aC.rgb;
-        if (uv.y > .5) { gone = id >= iE.w; col.rgb *= mix(vec3(1.), vec3(.84, .72, .62), clamp(iE.x * 1.8 - id * .8, 0., 1.)); } else col.rgb = mix(aC.rgb, iC.rgb * (.55 + .5 * dot(aC.rgb, vec3(1.))), t) * (.76 + .48 * iC.w); }
+        float id = aE.x, t = clamp(iE.z * 1.55 - id * .55, 0., 1.); IC = vec4(0); col.rgb = aC.rgb;
+        if (max(uv.x, uv.y) < .25) p.z -= (p.z - iP.z) * .66 * smoothstep(.30, 1., iE.z) * (.55 + .45 * fract(id * 7.7));      // the stalks of a hosta go limp while its leaves turn
+        if (uv.y > .5) { gone = id >= iE.w; col.rgb *= mix(vec3(1.), vec3(.84, .72, .62), clamp(iE.x * 1.8 - id * .8, 0., 1.)); } else { col.rgb = aC.rgb * (.76 + .48 * iC.w); if (id > .998) IC.w = 2.; /* the dark inside of a bush */ else IC = vec4(iC.rgb * (.66 + .30 * fract(id * 5.3)), t); } }      // how each leaf turns, from its rim: gbuffer.frag
     else if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep);
     #ifdef SPRIG
         gone = gone || !close || mat > 2 || (aE.w > .75 && aE.x > keep); uv = aUV; mat = 39; } if (false) {
@@ -226,7 +243,11 @@ void main() {
   #endif
     vEd = edgeOf(aEd);
   #endif
-    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat);
+    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE;
+#if defined(INST) && KIND == 1
+    if (mat == PLASTIC) vE.y = left;
+#endif
+    if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat);
   #if defined(FARV) || (defined(SHARE) && defined(GROUND))
     #ifdef SHARE
     if (uFar > 0)
