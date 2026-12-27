@@ -159,7 +159,7 @@ static void update(App& a, float dt) {
     }
     a.shown = c; a.shown.roll = 0; a.shown.fov = a.me.set.fov; a.feel.turn(a.shown, a.me.s, dt); a.me.look(a.shown, dt); { const vec3 at = a.shown.p; a.feel.shift(a.shown, a.me.s, dt); if (a.me.cuts(a.shown)) a.shown.p = at; } c.p = a.shown.p; a.r.lens = a.feel.lens();
     {      // G or the right button: nearer, as through a long lens; the camera's own swaying is not made larger with it
-        const bool on = K(GLFW_KEY_G) || K(GLFW_KEY_U) || (!gHeadless && a.grabbed && !panel::open() && !flags::writing() && glfwGetMouseButton(a.win, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS); if (!flags::writing()) a.zoom = std::exp(mixf(std::log(a.zoom), on ? std::log(a.zoomTo) : 0.f, 1 - std::exp(-dt * 14))); if (!on && a.zoom < 1.004f) a.zoom = 1;
+        const bool on = K(GLFW_KEY_U) || (!gHeadless && a.grabbed && !panel::open() && !flags::writing() && glfwGetMouseButton(a.win, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS); if (!flags::writing()) a.zoom = std::exp(mixf(std::log(a.zoom), on ? std::log(a.zoomTo) : 0.f, 1 - std::exp(-dt * 14))); if (!on && a.zoom < 1.004f) a.zoom = 1;
         if (a.zoom > 1) { const float q = 1 - 1 / a.zoom; a.shown.yaw += std::remainder(c.yaw - a.shown.yaw, 2 * PI) * q; a.shown.pitch += (c.pitch - a.shown.pitch) * q; a.shown.roll /= a.zoom; a.r.lens /= a.zoom; a.shown.fov = 2 * std::atan(std::tan(a.shown.fov * PI / 360) / a.zoom) * 180 / PI; }
     }
     c.fov = a.shown.fov;
