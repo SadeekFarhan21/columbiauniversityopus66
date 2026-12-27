@@ -270,3 +270,11 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - The white tower near 125th Street (b_tower125.cpp) is far too bright under a grey sky (drone2 262); St. John's and Riverside's walls are blotchy from the air.
 - John Jay, Hartley and Wallach, Pulitzer: the dark openings in the copper are real (light wells and dormers, drone1 142, 150); do not close them.
 - Uris, black front roof: under a grey sky pale scaly flecks showed on it (drone2 304). The silt rim in shaders/deckroof.glsl was made fainter for that as the last step; no picture has been drawn since. Look there first.
+
+## Time on the graphics card: what is still open (27 December 2026, branch speed-7; numbers for an RTX 4000 at 2560x1600, see "Speed test" in TECHNICAL.md)
+
+- The surface shader is the largest item of every frame (3 to 4 ms of 11 to 13) and has no single heavy part: without the relief of joints and stones .1 to .2 ms less, without all that belongs to lamps, rain and snow nothing. What is left to look at are the fetches along slanting ground (16 times) and small triangles, whose pixels are worked out in fours.
+- The grey afternoon of the start has its lamps lit (`P.lamps` above zero), which costs about 1 ms of light for what little they add by day. If they were left out of the light there and only glowed themselves, Broadway would go from 2.2 to 1.1 ms; the picture would change a little, so the owner has to say.
+- `light.frag`, parts that cost something: `rounded()` .3 to .4 ms, `contact()` .3, `giNear()` .3, `sunNear()` .2 (noon by the clock). Sines and cosines saved by turning one vector on and on gave nothing on this card.
+- Browsers still have the light in one program. Without lamps it would be a sixth cheaper there too, but every such program is a long wait for Microsoft's compiler: only for browsers that do not go through it.
+- Drawing the depth of all of the still world beforehand (`EARLY=2`) is .6 to 1.1 ms slower here. Nobody has tried `EARLY=0` against 1 on the owner's Mac since the picture grew: `EARLY=0 ./build/morningside --bench`.
