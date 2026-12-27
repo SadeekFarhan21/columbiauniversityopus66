@@ -81,6 +81,39 @@ What people do with their hands and what they use (`src/interact.cpp`, `server/s
 
 At most 5 uses at once and one a second after that. `{"t":"find","on":true|false}`: whether others may read in the list of people where I am (also `find` in the hello; a person in "hi", "in" and "out" has `"find":true` only while it is so, others hear `{"t":"find","id":n,"on":...}`). Who has a page of before was never asked and is not shown.
 
+## Chat
+
+Everybody can write to everybody, or to one. `web/say.js` knows what a line in the bar means, `web/chat.js` is the bar and what stands over it, `server/src/chat.js` passes the lines on, `server/src/words.js` judges them first. JSON over the same WebSocket. **Only between pages and servers that both know of it**: the page says `"chat":1` in its hello (0: switched off in the list of people), the server `"chat":1` in its "hi". Without the first a page is sent nothing of this, without the second the page offers no bar.
+
+    client  {"t":"say","text":...}                    to everybody
+    client  {"t":"dm","to":id,"text":...}             to one. Names are looked up in the page, for only the page can ask which of two is meant
+    client  {"t":"chat","on":true|false}
+    server  {"t":"past","lines":[{id,who,name,school,text,m?}]}      after "hi" and after "on": the last 50 of the last hour
+    server  {"t":"line","id":n,"who":id,"text":...,"m"?}              to all who have the chat on, the sender too. n: the ms at which it was said, and its number
+    server  {"t":"dm","who":id,"text":...,"m"?}                       to the one; the sender gets the same with "to" in place of "who"
+    server  {"t":"told","why":...,"words":"for the player","until"?:unix}      only to the sender: it was not sent. why: slur, threat, hushed, long, often, twice, link, away, off; "free": may write again
+    server  {"t":"unsay","id":n} or {"t":"unsay","who":id}            take this line away, or all public ones of this person
+
+`m`: places of swear words in `text`, [[from, to], ...] in UTF-16 units. Swearing is not stopped; the page covers it unless the player has switched that off. **Text comes from strangers: it is only ever put in with textContent, and links stay text.**
+
+**Nothing meant for one goes to all.** Opened with "/" the bar is empty, and many think the slash is there already. So a line that begins with "/" and is no command, or with `dm`, `pm`, `msg`, is never sent to everybody; where it could be either (`w Mei ...`, `tell Mei ...` after "/") the page asks. While one types the bar says who will read the line. An answer with `/r` goes to whoever it was begun for, even when somebody else writes meanwhile. `server/test/say.test.mjs` has the cases.
+
+**What is stopped** (`server/test/words.test.mjs`): slurs in their disguises, threats, and telling somebody to harm themselves; also in private lines, in names that are new or changed, and in pieces over several lines of at most 12 characters within a minute. It is a list and rules, no understanding: somebody who tries for long enough gets something through, and that is what Mute, Report and the owner's tools are for. The lists stand in rot13. The first time the sender is told why; again within ten minutes they are silent for one minute, then ten, then a day. Who has been silent once goes on from the last step for a week. A deleted character takes its silence along: whoever makes a new one begins anew.
+
+At most 200 characters, 5 lines in 10 seconds, the same line again only after ten minutes, one line with a link a minute.
+
+    POST   /api/report           Bearer {who, about: "line"|"private"|"name"|"face", line?: number, words?: [{mine, text}, at most 20]} -> 201      5 at once, then one every five minutes
+    GET    /api/reports          Bearer ADMIN_KEY -> {reports: [{id, at, about, who: {id, name, school, face}, by: {id, name}, line?, lines?, theirs?}]}
+    DELETE /api/reports[/<id>]   Bearer ADMIN_KEY
+    GET    /api/lines            Bearer ADMIN_KEY: the public lines of the last hour; DELETE /api/lines/<id> takes one away everywhere
+    POST   /api/silence/<id>     Bearer ADMIN_KEY {minutes: 1 to 525600, a day if missing}; DELETE takes it back
+
+`lines` in a report are written by the server. `theirs`, a private conversation, is what the reporter's page sent: the server has nothing to compare it with, so it can be made up.
+
+What is kept: public lines 59 minutes, private ones nowhere, not in a log either; reports 30 days, also when one of the two deletes the character; steps of silence a week. Cloudflare's own history of the database, for restoring it, reaches back 30 days. Whom one has muted is only on one's own device.
+
+`(cd server && npm ci); NODE_PATH=$(npm root -g) node web/test/chat.mjs` tries it with the real server and dev/mock.js for the engine, also with a page and a server of before.
+
 ## Logged out
 
 Where such a character is follows from its id, the place and time it was left at and the clock alone, so that every browser shows the same without the server sending anything: time is cut into slots of ten minutes, which begin at another moment for everybody (hash(id)); every slot belongs to another place of the campus (Low Plaza, College Walk, South Lawn, Butler, Uris, Avery, Revson Plaza ...) and has five legs, one of 200 seconds to get there and four of 100 seconds about there. For each leg hash(id, leg) names a stop on the paths there (nav.bin); it walks from stop to stop at 1.2 to 1.5 m/s and spends the rest of the leg standing, looking about, or with its telephone. The first leg starts from where the player left. `src/stroll.cpp` is the function; `ONLINETEST=1 ./build/morningside` checks it.
