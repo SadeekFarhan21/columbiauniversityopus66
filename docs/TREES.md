@@ -215,3 +215,11 @@ Photographs (looked at only, none is in the repository):
 ![Before and after: the trees of College Walk, looking up at noon and at one o'clock](trees/summer_walk.jpg)
 
 - The trees of College Walk had then gone too far back, their tops were greyish pale. For them alone (row 18 in `seasons.cpp`; `gbuffer.frag` marks them for `light.frag`) every value lies halfway between the first mend and the second: blue against green .30, red against green .73. Elms and oaks as before, 30 September the same to the pixel.
+
+## Trial: light and shade of each clump (not in the program)
+
+![Trial, before and after: pin oak, elms, a row 40 m away in June and July, College Walk on 30 September](trees/trial_clumps.jpg)
+
+- Every shoot is lighter or darker by where it lies in its own clump, and turned outwards from it: tops in the light, undersides in the shade. It would change September as well, so it waits for the word of both owners; the code is not in the repository.
+- Mean light of the leaves against today, eleven places in four views: oak -3.6 %, a row beside it +5.6, elms -4.3 to +5.4, rows farther off -2.8 to +2.8, College Walk in September -5.4 and +5.6. One number for each kind of tree cannot do better: more contrast makes the sunny side lighter and the shaded side darker. No more draws and no more triangles.
+- To compare, by eye only: https://live.staticflickr.com/65535/54755442185_fe30e8c921.jpg https://live.staticflickr.com/3389/5846564095_c31b154920.jpg https://live.staticflickr.com/392/20000273762_a1dba2af71.jpg (the last has strong colours of its own). The film of September is still to be laid beside it.
