@@ -8,6 +8,7 @@
 #include "out.h"
 #include "panel.h"
 #include "pushplates.h"
+#include "ring.h"
 #include "sound.h"
 #include <algorithm>
 #include <cmath>
@@ -83,6 +84,7 @@ static size_t nearest(vec3 p) { size_t b = ~size_t(0); float d = .30f; for (size
 std::function<void(const uint8_t*, int)> say;
 const std::vector<Thing>& things() { return all; }
 bool keeps(vec3 p) { for (auto& s : seats) if (length(vec2{s.second.at.x - p.x, s.second.at.y - p.y}) < NEARBY && std::fabs(s.second.at.z - p.z) < 1) return true; return false; }
+static int before_ = -1; bool faces() { return before_ >= 0; }
 uint8_t hands() { const Peer& p = self(); return uint8_t((p.pose ? p.pose : p.seat) | p.holds << 4); }
 void left(int id) { seats.erase(id); offers.erase(id); if (const auto it = peers.find(id); it != peers.end()) { it->second.pose = it->second.seat = 0; it->second.sat = false; } }
 void take(uint8_t what) { self().holds = what & 15; } int inHand(int id) { const auto it = peers.find(id); return it == peers.end() ? 0 : it->second.holds; }
@@ -145,7 +147,8 @@ void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vec
     }
     if (goal >= 0) { const Thing& t = all[size_t(goal)]; going += dt; const vec3 e = before(t, me.s.feet) - me.s.feet; if (me.s.flying || me.seated() || flat(t.at - me.s.feet) > 1.9f) goal = -1; else if (flat(e) < .07f || flat(t.at - me.s.feet) < STAND || going > 1.1f) { const Seat s = codeOf(t.at); open_[goal] = now + ROW[PLATE].holds; pressed(0, goal); sendUse(PLATE, 1, s.a, s.b, s.c); goal = -1; } }      // pressed when the hand can get there; whoever is held up by something presses all the same
     // the hands: a tap lasts as long as the movement needs, held down it goes on
-    if (k.pose && !me.s.flying) { if (offered >= 0) sendUse(PERSON, 0), offered = -1; pose(I, k.pose, now, gesture::lasts(k.pose)); if (k.pose == gesture::WAVE) answers(me.s.feet); }      // taken from the wheel
+    before_ = !sits && able && (ring::open() || k.pose == gesture::OFFER) ? person(me, c.yaw) : -1; if (k.pose == gesture::OFFER) { if (before_ >= 0) offer(me, before_); }
+    else if (k.pose && !me.s.flying) { if (offered >= 0) sendUse(PERSON, 0), offered = -1; pose(I, k.pose, now, gesture::lasts(k.pose)); if (k.pose == gesture::WAVE) answers(me.s.feet); }      // taken from the wheel
     { static bool was[4] = {}; const bool is[4] = {k.wave, k.point, k.clap, k.come}; static const uint8_t P[4] = {gesture::WAVE, gesture::POINT, gesture::CLAP, gesture::COME}; for (int q = 0; q < 4; q++) { if (is[q] && !was[q] && !me.s.flying) { if (offered >= 0) sendUse(PERSON, 0), offered = -1; pose(I, P[q], now, gesture::lasts(P[q])); if (!q) answers(me.s.feet); } else if (is[q] && I.pose == P[q]) I.till = std::max(I.till, now + .25); was[q] = is[q]; } }
     if (offered >= 0) { const auto g = gOthers.all.find(offered); const bool near = g != gOthers.all.end() && !g->second.away && flat(g->second.p - me.s.feet) < 1.9f; if (now > offerEnds || !near || (me.s.speed > .9f && (in.ahead != 0 || in.aside != 0))) { sendUse(PERSON, 0); offered = -1; if (I.pose == gesture::OFFER) I.pose = 0; } }
     if (I.pose && now > I.till) I.pose = 0;
@@ -187,7 +190,7 @@ int test() {
     // hands
     sent.clear(); Keys i; i.wave = true; go(i, .05f); ok(sent.size() == 1 && sent[0] == std::vector<uint8_t>({3, gesture::WAVE}), "a wave is two bytes"); go({}, 2.5f); ok(sent.size() == 2 && sent[1][1] == 0 && hands() == 0, "and is over by itself"); Keys p; p.point = true; go(p, 4); ok(hands() == gesture::POINT, "held down one goes on pointing"); go({}, 1.f); ok(hands() == 0, "let go it ends");
     // a high five
-    std::vector<PersonDraw> out; PersonDraw d; lookDraw("{}", d); gOthers.clock(1e9, 10); gOthers.look(7, d); { Others::Sample s; s.p = me.s.feet + vec3{0, -.95f, 0}; s.t = 1e9 + 1; s.heading = s.view = PI / 2; gOthers.move(7, s, 11); } Camera eye; eye.p = me.s.feet + vec3{0, 3, 1.7f}; eye.yaw = -PI / 2; gOthers.step(12, .02f, nullptr, eye); go({}, .5f); ok(found.kind == PERSON, "who looks at me can be asked"); sent.clear(); go(e, .02f); ok(hands() == gesture::OFFER && sent.size() == 2 && sent[0][1] == (PERSON << 4 | 1) && sent[0][2] == 7, "the hand goes up, and they are told"); go({}, 5.2f); ok(hands() == 0 && offered < 0, "after five seconds it sinks"); line("use meet 7 5", me); ok(self().mate == 7 && peers[7].mate == 0 && self().arms.met >= 0, "two hands find each other");
+    std::vector<PersonDraw> out; PersonDraw d; lookDraw("{}", d); gOthers.clock(1e9, 10); gOthers.look(7, d); { Others::Sample s; s.p = me.s.feet + vec3{0, -.95f, 0}; s.t = 1e9 + 1; s.heading = s.view = PI / 2; gOthers.move(7, s, 11); } Camera eye; eye.p = me.s.feet + vec3{0, 3, 1.7f}; eye.yaw = -PI / 2; gOthers.step(12, .02f, nullptr, eye); go({}, .5f); ok(found.kind == PERSON, "who looks at me can be asked"); sent.clear(); go(e, .02f); ok(hands() == gesture::OFFER && sent.size() == 2 && sent[0][1] == (PERSON << 4 | 1) && sent[0][2] == 7, "the hand goes up, and they are told"); go({}, 5.2f); ok(hands() == 0 && offered < 0, "after five seconds it sinks"); { Keys w; w.pose = gesture::OFFER; sent.clear(); go({}, 1); step(me, c, in, w, none, 1 / 60.f); ok(faces() && hands() == gesture::OFFER && offered == 7, "the same from the wheel"); go({}, 5.2f); } line("use meet 7 5", me); ok(self().mate == 7 && peers[7].mate == 0 && self().arms.met >= 0, "two hands find each other");
     // what it costs: one picture with nothing to use, one beside a bench, one person whose arms do something
     if (getenv("COST")) { server(false, 0); gOthers.all.clear(); Player bare; bare.w = &w; bare.col = me.col; const auto cost = [&](const char* n, float x, float y, float yaw, bool on, bool wave) { me.teleport(x, y, yaw, 40); c.yaw = yaw * PI / 180; in = {}; in.yaw = c.yaw; hintSet = 1; const int N = 6000; double t[2]; PersonDraw d2; personPose({}, d2.now); const Bones raw = d2.now; for (int k = 0; k < 2; k++) { const double t0 = nowSeconds(); for (int f = 0; f < N; f++) { if (k) { Keys q; q.wave = wave; step(me, c, in, q, none, 1 / 60.f); if (wave) d2.now = raw, d2.at = me.s.feet, mine(d2, me.s, 1 / 60.f); } else if (on) me.update(in, 1 / 60.f); } t[k] = (nowSeconds() - t0) / N * 1e6; } printf("use  cost, %-32s %.1f microseconds a picture more than walking alone (%.1f)\n", n, t[1] - t[0], t[0]); }; cost("nothing near", -10, -10, 90, true, false); cost("before a bench", 0, 1.2f, 90, true, false); cost("on steps", 11, 9, 270, true, false); cost("waving", -10, -10, 90, true, true); }
     // nonsense

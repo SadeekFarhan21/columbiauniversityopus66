@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
-// The wheel of gestures (ring.h): hold G, or the button at the top right of the page. Its eight fields, each with a small picture, always in the same places; the number of a field is its place from the top, clockwise.
+// The wheel of gestures (ring.h): hold G, or the button at the top right of the page. Its nine fields, each with a small picture, always in the same places; the number of a field is its place from the top, clockwise.
 namespace emotes {
 void begin();            // the fields; once
 int wheel();             // its number in ring.h

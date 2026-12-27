@@ -17,6 +17,7 @@ void gone(int id); void left(int id) /* logged out, and walks on */; bool moves(
 void settings();                                                                      // its rows in the menu
 // ---- the line on the picture, and the button for thumbs
 enum Can : int { CAN_NOT, CAN_USE, CAN_RISE /* E gets up */, CAN_LEAN /* sits on steps: E leans back, and up again */ };
+bool faces();                                                                         // somebody stands before me who looks back: a high five is possible (while the wheel is open)
 int can(); const char* words();                                                       // what the key would do now: "sit down"; empty: nothing
 float shown(float dt);                                                                // 0..1 how much of that line is there: after a quarter of a second, and only until one knows it
 void lastKey(bool pad); bool byPad();                                                 // which letter stands before it
