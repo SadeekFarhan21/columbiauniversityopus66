@@ -53,9 +53,9 @@ def fillers(L):
             x, y = (v[0] + v[2]) / 2, (v[1] + v[3]) / 2
             for a, b, inside, R, most in JOINS:
                 if min(a[0], b[0]) - R < x < max(a[0], b[0]) + R and min(a[1], b[1]) - R < y < max(a[1], b[1]) + R:
-                    P = [(v[0] + (v[2] - v[0]) * i, v[1] + (v[3] - v[1]) * j) for i in (.1, .5, .9) for j in (.1, .5, .9)]; near = T[(abs(T.mean(1)[:, 0] - x) < 15) & (abs(T.mean(1)[:, 1] - y) < 15)]
+                    P = [(v[0] + (v[2] - v[0]) * i, v[1] + (v[3] - v[1]) * j) for i in (.1, .5, .9) for j in (.1, .5, .9)]; P = [(px + v[4] * o, py + v[5] * o) for px, py in P[::3 if v[4] == 0 else 1] for o in (-.06, .06)] if face else P; near = T[(abs(T.mean(1)[:, 0] - x) < 15) & (abs(T.mean(1)[:, 1] - y) < 15)]
                     z = min(v[6:8] if face else v[4:8]); over = [z - h.max() for h in (heights(near, *p) for p in P) if len(h)]
-                    if len(over) >= 5 and max(over) > .02 and max(over) < 1: gone += 1; break
+                    if len(over) >= (3 if face else 5) and max(over) > .02 and (min if face else max)(over) < 1: gone += 1; break
             else: keep.append(ln)
         else: keep.append(ln)
     print("fillers that stood up:", gone); return keep
