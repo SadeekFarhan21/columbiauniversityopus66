@@ -51,7 +51,7 @@ def lamps(S,c,P):
     def side(R,a,b,to,m): a,b,t=[R.flat([x])[0] for x in (a,b,to)]; d=nm(b-a); n=A([-d[1],d[0]]); n=n*np.sign((t-a)@n); return R.poly.buffer(-m).intersection(Polygon([a-d,b+d,b+d+n,a-d+n]))
     soft=lambda g,r=.006:(lambda q:max(getattr(q,'geoms',[q]),key=lambda t:t.area))(g.buffer(-r).buffer(r))
     if 'lamp' in D:      # head lamp: two projectors, turn light at the outer end, light guide along the lower edge and up the inner end
-        R=Room(S,D['lamp']); h1,a=R.projector(.612,.7265,r=.0265,rim=.0065); h2,b=R.projector(.517,.7160,r=.0245,rim=.0065); y=lambda n,v:(lambda X:X[np.abs(X[:,1]-v).argmin()])(c[n].p(np.linspace(0,c[n].len,900))); t=soft(side(R,y('lampT',-1.975),y('lampB',-2.045),y('lampT',-1.80),.0245)); o+=a+b+R.reflector(t,deep=.022,bulb=AMBER)+[R.housing([h1,h2,t]),R.guide(.0135,.0170,lambda X:(near(X,'lampB')<near(X,'lampT'))&(X[:,1]<-1.86))]
+        R=Room(S,D['lamp']); h1,a=R.projector(.612,.7265,r=.0262,rim=.0095,back=.040); h2,b=R.projector(.517,.7160,r=.0242,rim=.0090,back=.040); y=lambda n,v:(lambda X:X[np.abs(X[:,1]-v).argmin()])(c[n].p(np.linspace(0,c[n].len,900))); t=soft(side(R,y('lampT',-1.975),y('lampB',-2.045),y('lampT',-1.80),.0245)); o+=a+b+R.reflector(t,deep=.022,bulb=AMBER)+[R.housing([h1,h2,t]),R.guide(.0135,.0170,lambda X:(near(X,'lampB')<near(X,'lampT'))&(X[:,1]<-1.86))]
     if 'tail outer' in D:
         R=Room(S,D['tail outer']); t=soft(R.poly.buffer(-.027),.008); o+=R.reflector(t,depth=.034,deep=.026)+[R.housing([t],((0,.0040),(.0015,.0110),(.0030,.0125),(.0090,.0135),(.0105,.0165),(.0220,.0330),(.0250,.0340))),R.guide(.0140,.0150,lambda X:near(X,'boot')>.018,tag=GLOWRED,r=.0050)]
     if 'tail inner' in D:      # upper half red, lower half the white reversing light
@@ -59,16 +59,23 @@ def lamps(S,c,P):
     if 'reflector' in D: R=Room(S,D['reflector']); o.append(R.sheet(R.poly,lambda p:.0045+.0008*np.abs(np.sin(np.pi*p[:,0]/.004))+.0008*np.abs(np.sin(np.pi*p[:,1]/.004)),GLOWRED,h=.0012,step=.002))
     if 'corner lamp' in D: R=Room(S,D['corner lamp']); o+=[R.housing([],((0,.0180),(.0015,.0230),(.0040,.0250),(.0120,.0340),(.0200,.0360)))]
     return o
-def fittings(S,c,g,P):
-    """glass borders, wipers, nets, trim, plates, cabin and underside: (pairs, single parts)"""
-    from car_fit import Pane,wiper,honey,lining,plate_us,fin,seals; import car_inside as I; D={p.name:p for p in P}; o=[]; one=[]
-    W=Pane(S,D['screen']); B=Pane(S,D['rear glass']); o+=[W.border(.080,.040,.030,patch=(.105,.135)),B.border(.050,.045,.045),W.inner(),B.inner()]
-    for n in ('glass front','glass rear','glass small'): q=Pane(S,D[n]); o.append(q.inner()); n=='glass small' and o.append(q.border(.016,.016,.016,r=.008))
+BORDER={'screen':dict(low=.080,top=.040,side=.030,patch=(.105,.135)),'rear glass':dict(low=.050,top=.045,side=.045)}      # black border of the glass
+def nets(c):
+    """openings with a net behind the bars: (border, measures)"""
+    mouth=lambda a,s,l:np.r_[c[a].p(np.linspace(0,c[a].len,80)),c[s].p(np.linspace(0,c[s].len,30)),c[l].p(np.linspace(c[l].len,0,80))][:,[0,2]]
+    return [(mouth('mouthT','mouthS','mouthB'),dict(back=.045,cell=.0185,wall=.0034,grow=.006)),(mouth('bonF','lampI','slotB'),dict(back=.040,cell=.0125,wall=.0026,grow=.004))]
+def fitted(S,c,g,P):
+    """glass borders, wipers, nets, trim, plates, cabin and underside, by groups: {name: (pairs, single parts)}"""
+    from car_fit import Pane,wiper,honey,lining,plate_us,fin,seals,door_card; import car_inside as I; D={p.name:p for p in P}; K={}
+    W=Pane(S,D['screen']); o=[]
+    for n,b in BORDER.items(): q=Pane(S,D[n]); o+=[q.border(**b),q.dots(**b)]
+    K['border']=(o,[]); K['inner glass']=([Pane(S,D[n]).inner() for n in ('screen','rear glass','glass front','glass rear','glass small')],[]); K['small border']=([Pane(S,D['glass small']).border(.016,.016,.016,r=.008)],[])
     e=W.half.exterior; X=np.asarray(e.segmentize(.004).coords); X=X[np.argsort(X[:,1])]; b=np.linspace(W.m0,X[:,1].max(),60); lo=np.array([X[np.abs(X[:,1]-v)<.008][:,0].min() for v in b]); low=lambda x:np.interp(x+W.m0,b,lo)
-    one+=wiper(W,.640,-.010,(.020,.050),(.560,.012),low)+wiper(W,-.060,-.600,(.050,.022),(.020,.012),low)
-    mouth=lambda a,s,l:np.r_[c[a].p(np.linspace(0,c[a].len,80)),c[s].p(np.linspace(0,c[s].len,30)),c[l].p(np.linspace(c[l].len,0,80))][:,[0,2]]; o+=[honey(S,mouth('mouthT','mouthS','mouthB')),honey(S,mouth('bonF','lampI','slotB'),back=.040,cell=.0125,wall=.0026,grow=.004)]
-    o+=seals(S,c); zb=c['belt'].p(np.linspace(0,c['belt'].len,200)); o+=lining(S,[D[n] for n in ('roof','side','door front','door rear','frame front','frame rear','pane rear')],lambda X:.022+.045*ss((np.interp(X[:,1],zb[:,1],zb[:,2])-.012-X[:,2])/.10)*(np.abs(X[:,1]-.2)<1.17)); m=S.at(S.find([[0,2.37,.776]],(0,2)))[0]; n=S.nrm(S.find([[0,2.37,.776]],(0,2)))[0]; one+=plate_us(m+n*.0045,n); f=S.at(S.find([[x,-2.4,z] for x in (0,.07,.145) for z in np.linspace(.495,.640,9)],(0,2)))[:,1].min(); one+=plate_us(A([0,f-.012,.568]),[0,-1,.0]); one.append((DARK,rbox([0,f+.008,.568],[.26,.036,.11],.2))); one.append(fin(S,.93))
-    d=dict(I.SEDAN,front=HUB[0],back=HUB[1]); a,b=I.cabin(d); u,v=I.under(d); return o+a+u,one+b+v
+    K['wipers']=([],wiper(W,.640,-.010,(.020,.050),(.560,.012),low)+wiper(W,-.060,-.600,(.050,.022),(.020,.012),low)); K['nets']=([honey(S,l,**k) for l,k in nets(c)],[])
+    zb=c['belt'].p(np.linspace(0,c['belt'].len,200)); belt=lambda y:np.interp(y,zb[:,1],zb[:,2]); K['trim']=(seals(S,c)+door_card(S,-.60,.24,belt)+door_card(S,.34,.98,belt)+[(PLASTIC,rbox([.765,.16,.318],[.15,1.86,.085],.25,12,48))]+lining(S,[D[n] for n in ('roof','side','door front','door rear','frame front','frame rear','pane rear')],lambda X:.022+.045*ss((np.interp(X[:,1],zb[:,1],zb[:,2])-.012-X[:,2])/.10)*(np.abs(X[:,1]-.2)<1.17)),[])
+    m=S.at(S.find([[0,2.37,.776]],(0,2)))[0]; n=S.nrm(S.find([[0,2.37,.776]],(0,2)))[0]; f=S.at(S.find([[x,-2.4,z] for x in (0,.07,.145) for z in np.linspace(.495,.640,9)],(0,2)))[:,1].min(); K['plates']=([],plate_us(m+n*.0045,n)+plate_us(A([0,f-.012,.568]),[0,-1,.0])+[(DARK,rbox([0,f+.008,.568],[.26,.036,.11],.2)),fin(S,.93)])
+    d=dict(I.SEDAN,front=HUB[0],back=HUB[1]); K['cabin']=I.cabin(d); K['under']=I.under(d); return K
+def fittings(S,c,g,P): K=fitted(S,c,g,P); return sum([a for a,_ in K.values()],[]),sum([b for _,b in K.values()],[])
 def behind(S,c,g):
     """dark boxes behind the openings, bars, wheel houses, handles, mirrors: (pairs, single parts)"""
     from car_parts import handle,mirror; O=Openings(S,c); O.pair('bonF','lampI','slotB'); O.pair('mouthT','mouthS','mouthB'); O.lens('cornO','cornI',[-.02,.06,0])
