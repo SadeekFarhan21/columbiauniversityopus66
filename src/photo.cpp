@@ -22,10 +22,10 @@ void ask(int what) {
     if (what == TOGGLE) { S.out = !S.out; S.t = 0; S.held = false; if (S.out) S.back = false, S.hint = 6; } else if (!S.out) return; else if (what == TURN) S.back = !S.back, S.t = 0, S.held = false; else if (S.t > RAISED) S.want = true;
 }
 void step(Player& me, bool able, float dt) {
-    if (S.out && !able) S.out = false, S.want = false; S.t += dt; S.hint = std::max(0.f, S.hint - dt); if (!S.out) { giveBack(me); return; }
+    me.set.fixed = S.out && able; if (S.out && !able) S.out = false, S.want = false; S.t += dt; S.hint = std::max(0.f, S.hint - dt); if (!S.out) { giveBack(me); return; }
     if (S.back && S.t > RAISED) { if (!S.lent) S.was = me.set.third, S.lent = true; me.set.third = true; /* else one's own head is not there */ } else if (!S.back) giveBack(me);
 }
-bool ready() { return S.out && S.t >= RAISED; } bool out() { return S.out; } bool turned() { return S.back; } int state() { return S.out ? S.back ? 2 : 1 : 0; }
+bool ready() { return S.out && S.t >= RAISED; } bool out() { return S.out; } bool turned() { return S.out && S.back; } int state() { return S.out ? S.back ? 2 : 1 : 0; }
 uint8_t pose() { return !S.out ? uint8_t(gesture::NONE) : S.back ? uint8_t(gesture::SELFIE) : uint8_t(gesture::PHOTO); }
 bool sees(Camera& c, const Player& me, const PersonDraw* body, float shape, float dt) {
     if (!S.out || S.t < RAISED) return false; const float yaw = me.s.heading; const vec3 feet = me.s.feet, head = feet + vec3{0, 0, me.s.eye};
@@ -42,7 +42,7 @@ void take(int W, int H, unsigned fb) {
     S.jpg.clear(); stbi_flip_vertically_on_write(0); stbi_write_jpg_to_func([](void* to, void* d, int n) { ((std::string*)to)->append((const char*)d, size_t(n)); }, &S.jpg, W, H, 3, o.data(), 93); S.n++; S.shut = .14f; S.hint = 0;
     char f[80]; const std::time_t t = std::time(nullptr); std::strftime(f, sizeof f, "campus-%Y%m%d-%H%M%S.jpg", std::localtime(&t));      // nothing about who or where, neither here nor in the file
 #ifdef __EMSCRIPTEN__
-    EM_ASM({ const u = URL.createObjectURL(new Blob([HEAPU8.slice($1 >>> 0, ($1 >>> 0) + $2)], ({type: 'image/jpeg'}))); const l = document.createElement('a'); l.href = u; l.download = UTF8ToString($0); l.click(); setTimeout(function() { URL.revokeObjectURL(u); }, 60000); }, f, S.jpg.data(), int(S.jpg.size())); S.say = "The picture is among your downloads";
+    EM_ASM({ const u = URL.createObjectURL(new Blob([HEAPU8.slice($1 >>> 0, ($1 >>> 0) + $2)], ({type: 'image/jpeg'}))); const l = document.createElement('a'); l.href = u; l.download = UTF8ToString($0); l.click(); setTimeout(function() { URL.revokeObjectURL(u); }, 60000); }, f, S.jpg.data(), int(S.jpg.size())); S.say = "Picture taken: look among your downloads";
 #else
     if (const char* d = getenv("PHOTOS")) { if (FILE* h = fopen((std::string(d) + "/" + f).c_str(), "wb")) { fwrite(S.jpg.data(), 1, S.jpg.size(), h); fclose(h); } } else if (FILE* h = fopen(f, "wb")) { fwrite(S.jpg.data(), 1, S.jpg.size(), h); fclose(h); S.say = std::string("Kept as ") + f; }
 #endif

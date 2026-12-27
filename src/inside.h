@@ -31,7 +31,7 @@ void automatic(bool on); bool automatic();                // the old way: they o
 bool before(vec3 feet, float yaw, int& plan, int& gate);  // the shut door he stands before, from either side
 void ask(int plan, int gate, vec3 feet);                  // he opens it: one leaf of two, and it shuts again by itself, never on anybody
 bool asking(vec3 feet, vec3& way, float& step);           // he has just done so. way: to the leaf, or to its handle if he pulls; step: 1 he has to step up to it, -1 it swings towards him and he stands where it needs room
-bool opens();                                              // the player has just set a door going: the others are told (interact.cpp)
+int opens();                                               // the player has just set a door going: the others are told (interact.cpp)
 bool aside(vec3 feet, vec3& way);                          // a leaf that somebody opens waits for him who stands there: way is where he makes room
 float yields(vec3 feet, vec3 way);                         // how fast he may go on (way: where to, of length 1) while the leaf he has pulled swings towards him: 1 as he likes, below 0 a step back
 vec3 barred(vec3 from, vec3 to);                          // a shut leaf is as good as a wall
