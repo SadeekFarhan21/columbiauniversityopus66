@@ -451,6 +451,15 @@ static int doorTest(App& a) {
         if (why) bad++, printf("door  %-22s %2d  %s (%.2f m)\n", P[k].name.c_str(), int(g), why, double(at)); fflush(stdout); }
     printf("%d doors tried, %d without a way before them, %d bad\ndoor test %s\n", n, skipped, bad, bad ? "FAILED" : "passed"); return bad ? 1 : 0;
 }
+// --walk coffee: at every counter and cart: one stands before it, E gives a cup; at every bin the cup goes away again
+static float flat2(vec3 v) { return std::hypot(v.x, v.y); }
+static int coffeeTest(App& a) {
+    gHeadless = true; a.me.build(a.w); use::begin(a.w); kept::end(); a.me.set.third = false; int bad = 0, n = 0; const auto go = [&](float s, bool e) { for (int f = 0; f < int(s * 60 + .5f); f++) { std::fill(gFake, gFake + 512, 0); gFake[GLFW_KEY_E] = e && f < 3; update(a, 1 / 60.f); } }; const auto things = use::things();
+    for (int part = 0; part < 2; part++) for (auto& t : things) if (t.kind == (part ? use::BIN : use::COFFEE)) {
+        n++; bool good = false; const char* why = "no floor before it"; for (int k = 0; k < (part ? 8 : 5) && !good; k++) { const float w = part ? k * PI / 4 : t.yaw + (k % 2 ? 1 : -1) * .25f * float((k + 1) / 2), D = part ? .75f : .62f; const vec3 p{t.at.x + std::cos(w) * D, t.at.y + std::sin(w) * D, t.at.z - .9f}; inside::settle(p); a.me.teleport(p.x, p.y, 0, p.z); go(.05f, false); inside::settle(p); go(.05f, false); const float z = a.me.floorAt(p + vec3{0, 0, .5f}, 0, 2); if (z < -1e8f || std::fabs(z + .98f - t.at.z) > .5f) continue; const float yaw = w + PI; a.me.teleport(p.x, p.y, yaw * 180 / PI, z); a.cam.yaw = yaw; a.cam.pitch = 0; go(.3f, false); if (flat2(a.me.s.feet - p) > .35f) { why = "one is pushed away"; continue; } use::take(part ? 8 : 0); go(1.f, true); good = (use::hands() >> 4 == 8) != bool(part); why = "E does nothing"; if (!part) go(2.3f, true); }
+        if (!good) bad++, printf("%-7s %8.2f %8.2f %6.2f  %s\n", part ? "bin" : "coffee", double(t.at.x), double(t.at.y), double(t.at.z), why); }
+    printf("%d places tried, %d bad\n", n, bad); return bad ? 1 : 0;
+}
 static int walkTest(App& a, const std::string& file) {
     gHeadless = true; a.me.build(a.w); use::begin(a.w); kept::end(); if (const char* e = getenv("REACH")) return reachMap(a.me, -114, -104.7f, {-140, -310}, {300, 330}, e); std::string s = readText(file); size_t p = 0; int bad = 0; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); p = e + 1; if (l.rfind("route ", 0) == 0) { bad += route(a, l); continue; } char nm[64]; float x, y, yaw, sec, want = -1; int run; int n = sscanf(l.c_str(), "%63s %f %f %f %f %d %f", nm, &x, &y, &yaw, &sec, &run, &want); if (n < 6) continue;
         teleport(a, x, y, yaw); inside::settle(a.me.s.feet); float z0 = a.me.s.feet.z, lo = 1e9f, hi = -1e9f, drop = 0, last = a.me.s.feet.z; double t = nowSeconds(); gFake[GLFW_KEY_W] = 1; gFake[GLFW_KEY_LEFT_SHIFT] = run & 1; const float way = sec * (run & 1 ? 5.2f : 1.9f); int N = 0; a.me.asked = 0; for (; a.me.asked < way && N < sec * 600 + 600; N++) { gFake[GLFW_KEY_SPACE] = (run & 2) && N % 60 == 59; if (N % 12 == 0) inside::settle(a.me.s.feet); update(a, 1 / 60.f); lo = std::min(lo, a.me.s.feet.z); hi = std::max(hi, a.me.s.feet.z); drop = std::max(drop, last - a.me.s.feet.z); last = a.me.s.feet.z; } gFake[GLFW_KEY_W] = gFake[GLFW_KEY_SPACE] = 0;
@@ -572,7 +581,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (getenv("GESTURETEST")) return gesture::test(); if (getenv("USETEST")) return use::test(); if (getenv("PLACETEST")) { static World none; inside::open(none); return placeTest(); }      // neither do these
     if (getenv("TREEBEDS")) { buildAll(a.w, city); checkTreeBeds(a.w); return 0; }
     if (!walkFile.empty() && !insideOf.empty()) { gHeadless = true; a.me.build(a.w); std::istringstream f(readText(walkFile)); int bad = 0, n = 0; for (std::string l; std::getline(f, l);) if (l.rfind("route ", 0) == 0) bad += route(a, l), n++; printf("%d of %d ways\n", n - bad, n); return bad; }      // --insidewalk NAME FILE: only the interior, without the campus
-    if (!walkFile.empty()) { fetch(); if (load::table) load::done(); return walkFile == "doors" ? doorTest(a) : walkTest(a, walkFile); }
+    if (!walkFile.empty()) { fetch(); if (load::table) load::done(); return walkFile == "doors" ? doorTest(a) : walkFile == "coffee" ? coffeeTest(a) : walkTest(a, walkFile); }
     if (!bakeId.empty()) { World w; if (bakeId.compare(0, 3, "sky")) buildAll(w, 1e9f); return bake(w, bakeId); }
     if (!glfwInit()) { fprintf(stderr, "could not start the window system\n"); return 1; }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1); glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, 1);

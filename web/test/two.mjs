@@ -80,6 +80,14 @@ async function rooms(a, b) {      // Low Library: the floor of the vestibule at 
 
 // goes so many metres one way, steered from within the page picture by picture: a word from here arrives some steps too late
 const go = (v, yaw, far) => v.p.evaluate(([yaw, far]) => new Promise(done => { const e = morningside.engine, at = () => { const q = e._on_state() >> 2, h = e.HEAPF32; return { x: h[q + 5], y: h[q + 6], z: h[q + 7], view: h[q + 4] }; }, a = at(); let last = 0, still = 0, n = 0; const step = () => { const s = at(), on = (s.x - a.x) * Math.cos(yaw) + (s.y - a.y) * Math.sin(yaw), off = Math.atan2(Math.sin(yaw - s.view), Math.cos(yaw - s.view)); still = Math.abs(on - last) < .004 && Math.abs(off) < .2 ? still + 1 : 0; last = on; if (on > far - .06 || still > 40 || ++n > 600 /* wedged and trembling */) { e._on_input(0, 0, 0, 0, 0); return done({ ...s, on }); } e._on_input(Math.abs(off) < .2 ? Math.min(1, Math.max(.2, (far - on) / 1.2)) : 0, 0, off, 0, 0); requestAnimationFrame(step); }; step(); }), [yaw, far]);
+// --cup: one takes a coffee at the cart on Broadway and drinks; the other one sees it
+async function cup(a, b) {
+  const words = () => a.p.evaluate(() => { const e = morningside.engine; return e.UTF8ToString(e._use_words()); }), held = [];
+  await b.p.evaluate(() => { window.told = []; const n = morningside.engine._on_use; morningside.engine._on_use = (q, l) => { told.push([...morningside.engine.HEAPU8.slice(q, q + l)]); return n(q, l); }; }); const hands = async () => { held.push(...(await b.p.evaluate(() => told.splice(0))).filter(m => m[0] === 3).map(m => m[8])); return held; }, until = async (f, what, most = 25) => { let v; for (let k = 0; k < most; k++) { v = await f(); if (v) break; await a.frames(1); await b.frames(1); } ok(v, what, held); };
+  await a.p.evaluate(() => morningside.engine._web_pose(-159.35, -131.5, 0)); await b.p.evaluate(() => morningside.engine._web_pose(-161.4, -130.4, -25)); await a.look(0, -.1); await b.look(-.45, -.1); await a.frames(4); await b.frames(4);
+  let w = ''; for (let k = 0; k < 20 && w !== 'take a coffee'; k++) { await a.frames(1); w = await words(); } ok(w === 'take a coffee', 'at the cart one is told what E does', w); await key(a, 'KeyE'); await until(async () => (await hands()).some(h => h >> 4 === 8), 'the other one is told of the cup'); await a.look(1.6, 0); await a.frames(4); await b.frames(4); await a.shot('cup-own'); await b.shot('cup-seen');
+  await key(a, 'KeyE'); await until(async () => (await hands()).some(h => (h & 15) === 15), 'and of the sip'); await b.frames(2); await b.shot('cup-sip'); for (const v of [a, b]) ok(await v.p.evaluate(() => !morningside.faults?.length), v.name + ': nothing went wrong in the page');
+}
 // --doors2: both before Low's shut door; it opens for neither until one presses E, and then on both screens, through nobody
 async function doors2(a, b) {
   const open = v => v.p.evaluate(() => +morningside.engine._web_door(.55, -27).toFixed(2)), both = async () => [await open(a), await open(b)], words = v => v.p.evaluate(() => { const e = morningside.engine; return e.UTF8ToString(e._use_words()); });
@@ -145,6 +153,7 @@ try {
   await up(); browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
   const a = await visitor('Alexander', 'cc', 'man', TIERS[0]); ok((await a.state()).camera > 2.5, 'one begins seeing oneself from outside'); if (args.includes('--doors')) { await door(a); throw null; } if (args.includes('--telephone') && args.includes('--alone')) { await photo(a); throw null; } if (args.includes('--wheel')) { await wheel(a); throw null; } if (value('houses')) { await houses(a, value('houses')); throw null; } const b = await visitor('Beatrice', 'barnard', PHOTO ? 'own' : 'woman', TIERS[1], OLD ? PAGE0 : PAGE); if (args.includes('--use')) { await uses(a, b, !!OLD); throw null; }
   if (args.includes('--telephone')) { await photo(a, b); throw null; }
+  if (args.includes('--cup')) { await cup(a, b); throw null; }
   if (args.includes('--doors2')) { await doors2(a, b); throw null; }
   if (args.includes('--rooms')) { await rooms(a, b); throw null; }
   // ---- face to face
