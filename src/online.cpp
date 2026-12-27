@@ -41,7 +41,7 @@ void Others::move(int id, Sample s, double here) {
     if (g.woke >= 0) { if (at < g.woke + .5 && !g.way.empty()) { g.way.resize(1); s.t = std::max(s.t, g.woke + .45); s.leap = true; g.way.push_back(s); return; } g.woke = -1; }
     if (g.way.empty()) { g.off = {}; g.way.push_back(s); return; }
     // how late messages come tells how far behind the clock one has to stay
-    if (const float d = float(at - s.real); d > 0 && d < 1) { jitter = std::max(jitter, d); lateTo = clampf(.11f + jitter, .12f, .35f); }
+    if (const float d = float(at - s.real); d > 0 && d < 1) { took += (d - took) * .05f; jitter = std::max(jitter, d); lateTo = clampf(.11f + jitter, .12f, .35f); }
     const Sample l = g.way.back(); if (s.real <= l.real) { if (l.real - s.real < 2) return; g.way.clear(); g.way.push_back(s); return; }
     const vec3 was = between(g, T).p; const double gap = s.real - l.real; const float far = flat(s.p - l.p);
     if ((far > 8 && far > 16 * gap) || (gap > 1.2 && far > 2.5f)) s.leap = true;
@@ -118,6 +118,7 @@ void Others::draw(const Camera& eye, float dt, std::vector<PersonDraw>& to, bool
         Now n = g.is; if (g.away) { const float c = std::cos(g.yaw), s = std::sin(g.yaw); n = {}; n.p = g.p; n.heading = g.yaw; n.speed = g.walk.v; n.v = {c * n.speed, s * n.speed, 0};
             // now and then they look at something, and at the player when they come close
             const int beat = int((now + hashf(g.id, 41) * 5) / 3.5); float look = hashf(g.id, beat) < .55f ? 0 : (hashf(beat, g.id) - .5f) * 1.5f; const vec3 e = eye.p - g.p; if (flat(e) < 4) { const float a = turned(std::atan2(e.y, e.x) - g.yaw); if (std::fabs(a) < 1.3f) look = clampf(a, -1.1f, 1.1f); } g.glance += (look - g.glance) * (1 - std::exp(-dt * 3)); n.view = g.yaw + g.glance; }
+        if (vec3 at; const float k = use::lens(g.id, n.p, at, dt)) { const vec3 e = at - n.p - vec3{0, 0, 1.63f * g.look.height}; const float to = turned(std::atan2(e.y, e.x) - n.heading), is = clampf(turned(n.view - n.heading), -1.35f, 1.35f) * heeds(turned(n.view - n.heading)), h = k * heeds(to); n.view = n.heading + is + (to - is) * h; n.pitch += (std::atan2(e.z, std::hypot(e.x, e.y)) - n.pitch) * h; }
         drive(g, n, dt, first); PersonDraw d = g.look; const float K = std::max(.5f, d.height * d.wide); const bool sits = !g.away && n.state & SITS; const int how = sits ? 3 : g.figure >= 0 ? 1 : 2;
         if (how == 1) { Figure& f = figs[size_t(g.figure)]; f.step(g.w, dt); d = f.d; }
         else {
