@@ -157,7 +157,16 @@ All of this was seen with the processor drawing, at 640 x 360 and less, not on a
 
 What comes after one has entered is worked on between the pictures, and one long bit is one long picture. `web_more` and what lies behind it (Cook::bits, printBit, lampsBit, web_sound, Unpack::step) therefore stop after three to eight milliseconds and go on after the next picture. src/inflate.h unpacks a zlib stream a piece at a time, for that is what the largest bits were. Whoever adds something there should ask how long one call takes at most, not how long all of it takes. To see it: `web/test/first.mjs --walk --profile FILE --json FILE` on an engine that was linked with `--profiling-funcs` gives every function's time, and `diary.pictures` when each picture came.
 
-Measured on 27 December with the processor instead of a graphics card and nothing really drawn, first and second visit, pictures of more than 100 ms in the first 20 s: Standard 13 and 16 before, 6 and 2 after; High 16 and 20 before, 12 and 11 after. All is there one or two seconds later for that. Still in one go: opening the loudspeaker (some 40 ms there), a plumage of a bird (20 to 40), the largest map in the grass block (80), and whatever the browser itself does with new programs.
+Measured on 27 December with the processor instead of a graphics card and nothing really drawn, the first 20 s, first and second visit; before and after all of it, on the same machine:
+
+| | over 50 ms | over 100 ms | over 150 ms |
+|---|---|---|---|
+| Standard | 36, 22 -> 22, 20 | 12, 10 -> 2, 3 | 5, 3 -> 1, 0 |
+| High | 56, 58 -> 38, 36 | 14, 16 -> 3, 7 | 5, 6 -> 1, 1 |
+
+All is there about a second later for that. A trace of the browser (Playwright's `startTracing`) names the longest that are left: without a graphics card the browser reads the whole canvas back for every picture (`GLES2::ReadPixels`) and waits until the card's process has worked off its queue, up to 295 ms. That is this kind of machine. Collecting garbage has no part in it.
+
+**Pictures and their layers.** `loadLayers` expects a picture at least as large as the layer. The page brings the birds' pictures 512 wide (tools/web_bundle.py); layers of 1024 were made for them, and at Standard and High every bird had its feathers in the top quarter and black below, until 27 December. Whoever changes a size there changes it in the engine too (`WIDE`, src/birdbody.cpp).
 
 ## Every device
 
