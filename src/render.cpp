@@ -299,10 +299,10 @@ float Renderer::reach(size_t k, const Inst& i) const {
     switch (kindP[k]) { case 0: return R + w * (G.A + 1) + h * G.A; case 3: return R * (1 + w + h); case 1: return R * (1 + std::max(w, h)) + .1f; default: return R * (1 + std::max(w, h)) + .4f; }      // plants: the wind, and sprays that turn towards the eye
 }
 // The box round one copy, wherever gbuffer.vert may put its corners. A tree is no ball round its foot: with the box of reach() one 21 m high was drawn although it stood behind the camera
-void Renderer::bounds(size_t k, const Inst& i, vec3& lo, vec3& hi) const {
+void Renderer::bounds(size_t k, const Inst& i, vec3& lo, vec3& hi, float room) const {      // room: for the wind and for twigs widened to a pixel; more in shadow maps, whose soft edges are read from beside a thing
     const PG& G = pg[k]; if (G.Z1 < G.Z0) { const float R = reach(k, i); lo = i.p - vec3{R, R, R}; hi = i.p + vec3{R, R, R}; return; }
-    const bool leans = i.hw > 1.5f; const float sz = i.scale * (1 + upBy(i)), up = std::max(0.f, G.Z1 * sz), w = G.W * i.scale * std::fabs(leans ? 1.f : 1 + i.hw) + (leans ? (i.hw - 2) * up : 0.f) + .4f;      // .4: the wind, twigs widened to a pixel
-    lo = i.p + vec3{-w, -w, std::min(0.f, G.Z0 * sz) - (kindP[k] == 1 ? 1.6f : .4f) /* roots that follow a slope */}; hi = i.p + vec3{w, w, up + .4f};
+    const bool leans = i.hw > 1.5f; const float sz = i.scale * (1 + upBy(i)), up = std::max(0.f, G.Z1 * sz), w = G.W * i.scale * std::fabs(leans ? 1.f : 1 + i.hw) + (leans ? (i.hw - 2) * up : 0.f) + room;
+    lo = i.p + vec3{-w, -w, std::min(0.f, G.Z0 * sz) - std::max(room, kindP[k] == 1 ? 1.6f : 0.f) /* roots that follow a slope */}; hi = i.p + vec3{w, w, up + room};
 }
 // a card of leaves that turns towards the eye (turnSpray in season.glsl): its middle, and how far a corner may get from there
 static float sprayAt(const Vtx& v, vec3& c) {
