@@ -92,12 +92,11 @@ vec3 plate(vec3 n, int k, float seed, float px, vec2 q, float film, float day, i
     { float u = hash11(seed * 3.3); vec2 w = (vec2(vnoise(vec2(q.x * 13. + seed * 40., q.y * 9.)), vnoise(vec2(q.x * 11., q.y * 15. + seed * 70.))) - .5) * (.10 + .30 * u * u); N = normalize(N + vec3(w.x * vYaw.x, w.x * vYaw.y, w.y)); }      // none is quite flat after a few years of parking by ear
     return c;
 }
-// roughness of a clear coat. Above .084 aluminium flakes lie under it: light.frag then lights the colour from where the paint looks
-const float SOLID = .070, FLAKES = .0855;
 // true: the surface keeps its clear coat and is reflected by mirror.frag
 bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, inout float rough, inout vec3 emit) {
     if (k > 19) return false;      // a bicycle
     vec3 p = vL, n = vLN; float seed = vI.z; int sw = int(vI.w + .5); bool on = (sw & 1) != 0, brake = (sw & 2) != 0; vec3 dl = vec3(-V.x * vYaw.x - V.y * vYaw.y, V.x * vYaw.y - V.y * vYaw.x, -V.z); dl.z -= dot(dl.xy, vI.xy); float nv = sat(dot(N, V)), day = dot(uFogCol.rgb, vec3(.33));
+    int part = k == 1 ? int(vE.w * 255. + .5) : 0; if (part > 0) { if (part == A_BODY) N = toWorld(bodyNormal(vUV, p.x < 0. ? -1. : 1.)); else if (part != A_EDGE && part != A_PLATE) return autoPart(part, p, n, seed, roadFilm(p, n, k, seed), vec3(.19, .183, .170), on, brake, sw, day, dist, N, alb, rough, emit); }
     if (IS(CARGLASS)) {
         if (n.y > .8 && p.y < 0.) { alb = vec3(.62, .65, .68); rough = .04; emit = vec3(0); return false; }      // door mirrors
         float tint = p.y > CC[k].z && abs(n.z) < .75 && n.y > -.2 ? CC[k].w : k == 4 ? .6 : .9; vec3 c = cabin(p + dl * .02, dl, k, seed) * tint * vec3(.93, 1., .97) * (abs(n.x) > .6 && !BUSES(k) ? 1.9 : 1.);      // from the side the seats stand against the daylight of the far windows
