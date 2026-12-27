@@ -197,7 +197,8 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     vec3 pass = vec3(.86);
 #ifdef INST
     if (coatE > .108 && coatE < .2) { float r9 = hash11(seed * 9.7); byDay = c = mix(vec3(.37, .50, .60), r9 < .5 ? vec3(.52, .48, .39) : vec3(.48), .35 + .5 * r9) * (.85 + .3 * hash11(seed * 5.9)) * INTERIOR * .30; }      // sash with its shade drawn
-    bool cloth = coat == 12 && min(vC.r, min(vC.g, vC.b)) > .99; if (coat == 12) { vec3 sh = cloth ? vIC.rgb : vC.rgb; byDay = c = sh * sh * INTERIOR * (cloth ? .13 : .40); }      // white: the shades of McKim's halls, whose colour comes with each window; an opaque cloth a hand behind the pane sees little of the sky (September film, 1360 to 1448) if (coat == 13) pass *= vec3(.42, .80, .74); if (coat == 20) pass *= vec3(.66, .86, .78);
+    bool cloth = coat == 12 && min(vC.r, min(vC.g, vC.b)) > .99; if (coat == 12) { vec3 sh = cloth ? vIC.rgb : vC.rgb; byDay = c = sh * sh * INTERIOR * (cloth ? .13 : .40); }      // white: the shades of McKim's halls, whose colour comes with each window; an opaque cloth a hand behind the pane sees little of the sky (September film, 1360 to 1448)
+    if (coat == 13) pass *= vec3(.42, .80, .74); if (coat == 20) pass *= vec3(.66, .86, .78);
     if (coat == 14 || coat == 27 || coat == 15 || coat == 22 || coat == 23) c = vIC.rgb * vIC.rgb * INTERIOR * (coat == 15 && hash11(seed * 5.3) < .6 ? .62 + .20 * sin(vP.z * 157.) * smoothstep(40., 8., dist) : .75);
     if (night && (coat == 12 || coat == 23 || coatE > .108 && coatE < .2)) c += c / max(INTERIOR * (cloth ? .10 : .30), 1e-4) * lamp * .026;      // a drawn shade before a lit room
     if (coat == 22 && vP.x < -170. && vP.y < 160.) {      // roller shades of Barnard's buildings: cloth a hand behind the glass, narrower than its light, with a bar in the hem
