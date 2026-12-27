@@ -10,7 +10,7 @@ void main() {
     if (g1.z > .066) {      // road film softens what the paint mirrors, never quite sharp: a bonnet is hammered and dusty, and the 1 m map has hard squares for windows. A rounded edge narrower than a pixel mirrors all it turns past. Several looks, so that the edge of the ground is soft and not a saw
         float wide = mix(.085, .034, smoothstep(.04, .32, R.z)) + min(.12, .6 * length(fwidth(N))) + max(0., g1.z - (g1.z > .0842 ? .0872 : .0717)) * 4.; vec3 R0 = R, sum = vec3(0); vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.), t = 1.25 / vec2(textureSize(uSSR, 0));
         ss.rgb *= ss.a; for (int i = 0; i < 4; i++) { vec4 q = texture(uSSR, vUV + (vec2(i & 1, i >> 1) * 2. - 1.) * t); ss += vec4(q.rgb * q.a, q.a); } ss = vec4(ss.rgb / max(ss.a, 1e-4), ss.a * .2);
-        gWide = wide * .4; int looks = dist < 14. ? 8 : 3; for (int i = 0; i < looks; i++) {
+        gWide = wide * .4; int looks = dist < 5. ? 6 : dist < 20. ? 4 : 2; for (int i = 0; i < looks; i++) {
             vec3 x = fract(vec3(ign(j), ign(j + 31.7), ign(j + 73.1)) + float(i) * vec3(.8191725, .6710436, .5497005)) - .5; R = normalize(R0 + x * wide); float nr = dot(R, N); if (nr < .01) R = normalize(R + N * (.01 - nr)); col = mirrorTrace(P, N, R, dist, hit, sky, far);
             if (hit) { col = mix(col, vec3(dot(col, vec3(.3, .6, .1))), .35); if (R.z < 0.) col *= mix(.22, 1., smoothstep(.2, 3.4, far)); }      // brick and stone in the lacquer: paler than the 1 m map has them; and a car keeps the light off the ground it stands on
             sum += min(col, vec3(60.)); }
