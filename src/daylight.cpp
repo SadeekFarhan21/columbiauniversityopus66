@@ -186,6 +186,12 @@ void Daylight::row(Renderer& R, float* v, bool put) {
     three(shade); for (float* f : {&phone, &down, &night, &closed, &mist, &visible, &rooms, &lobeSun, &gain}) one(*f); for (vec3& q : skyP) three(q); three(lobeAt); three(disc); for (vec3& q : R.sky.sh) three(q); three(R.sky.avgE); three(R.sky.light); three(bounce); static_assert(LIGHTS == 2 + 3 + 9 + 3 + 3 + 9 + 15 + 3 + 3 + 27 + 3 + 3 + 3 && THROWN == LIGHTS - 3);
 }
 float Daylight::burn() const { return clampf(path.stage ? shown[10] / (2.4e-4f * std::max(1e-9f, gain)) : 1.f, 0, 1); }
+// Has the card worked out what is to be read back? In a browser whoever reads too early waits, and all graphics with them; now that there is a sky every few seconds one would see it. Asked at most forty pictures long
+#ifdef __EMSCRIPTEN__
+static GLsync gFence = nullptr; static void fence() { if (gFence) glDeleteSync(gFence); gFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0); } static bool passed(int pictures) { if (!gFence) return true; GLint is = GL_UNSIGNALED; glGetSynciv(gFence, GL_SYNC_STATUS, 1, nullptr, &is); if (is != GL_SIGNALED && pictures < 40) return false; glDeleteSync(gFence); gFence = nullptr; return true; }
+#else
+static void fence() {} static bool passed(int) { return true; }
+#endif
 // ---- the shared course -------------------------------------------------------------------
 // A day in half an hour: the sun goes a fifth of a degree and more a second, and a sky takes seconds to draw. So each is drawn for a moment that is still to come, everything that the light of an hour consists of is worked out with it,
 // and what is shown lies on the straight line between two of them; only the sun itself (and with it the shadows) stands in every frame where it has to. Nothing is ever shown late, and nothing comes at once.
@@ -202,8 +208,8 @@ bool Daylight::course(Renderer& R, float dt) {
     if (C.stage == 1) {
         C.many = gQ.sky > 2048 ? 4 : 2; const double need = (PIECES / C.many + 12) * double(real); C.every += (std::min(12., std::max(2.2, need * 1.15)) - C.every) * .5; if (C.every < need) C.every = std::min(12., need * 1.1); const bool begins = C.a == C.b; const double to = begins ? C.ran + 2 * C.every : C.t[C.b] + C.every; C.t[C.n] = to;
         hold(); row(R, C.row[C.b].data(), true); m = future(to - C.ran); airOf(m, wx); look(R); air(R); clouds(R, fSm, SMW, SMH + 1, 1, 0, true);
-        glBindFramebuffer(GL_FRAMEBUFFER, fSm); glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[0]); glReadPixels(0, 0, SMW, SMH + 1, GL_RGBA, GL_FLOAT, nullptr); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); C.tick = tickNo; C.stage = 2; hold();
-    } else if (C.stage == 2 && tickNo - C.tick >= 3) {
+        glBindFramebuffer(GL_FRAMEBUFFER, fSm); glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[0]); glReadPixels(0, 0, SMW, SMH + 1, GL_RGBA, GL_FLOAT, nullptr); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); fence(); C.tick = tickNo; C.stage = 2; hold();
+    } else if (C.stage == 2 && tickNo - C.tick >= 3 && passed(tickNo - C.tick)) {
         std::vector<float> px(SMW * (SMH + 1) * 4); if (fetchBack(pbo[0], px)) { hold(); readback(R, px.data(), 1); look(R); auto& v = C.row[C.n]; row(R, v.data(), false); if (basis) for (int c = 0; c < 3; c++) v[size_t(THROWN + c)] = R.bounce.wanted(c); hold(); C.stage = 3; drawn = 0; }
     } else if (C.stage == 3) {
         const double left = std::max(1., (C.t[C.a == C.b ? C.n : C.b] - C.ran) / real - 2); const int most = std::max(C.many, C.many * 4), many = std::min(most, std::max(C.many, int(std::ceil((PIECES - drawn) / left)))), tw = wHi / 16, th = wHi / 32; hold(); gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
