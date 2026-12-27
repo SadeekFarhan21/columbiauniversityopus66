@@ -54,6 +54,9 @@ Caution: buildings.txt runs to x 247.6 because the survey counts East Campus's l
 - Not built: Kellogg Center (15), the cafe on 6, Harriman Institute (12).
 - **Second look, 25 December 2026**: panels of Altschul in calm maple, lighter ceilings, seats and banners in the lobby, tables in use, rugs and long tables with lamps in the library. The furniture is invented, only its kind follows the photographs.
 
+- **Third look, 27 December 2026**: only one usable photograph could be opened (the well of Lehman Library, library.columbia.edu and bwog.com 2017) [P]; four rounds on that view (tests/inside_sipa_photos.txt). Blue-grey carpet above, deep blue-green below, posts of board-marked concrete instead of travertine, dark square bars one sees across the well, warmer oak and walnut, stronger cold light from the skylight, longer low seats without rugs; the foyer behind the glass no longer burns out. The lobby, the galleries, the plaza floor and Altschul had no photograph: nothing changed there but a duller terrazzo.
+- **Still not like life** (blind reader, before bars, concrete and seats: old 4, new 5): even light, the skylight a white disc, the photograph has a dense lounge below; the edge of the well is still mottled like marble.
+
 ## 3 Ways in
 - 118th Street, main entrance [D]: doors.txt (179.3, 51.3). **b_sipa.cpp shows only grey steel doors there, x 178.6..181.0, z 41.02..43.3 (side in no film).** A public glazed entrance has to be opened; pavement z ~40.8. Suggest 6 m of glass centred on x 179.8 [E].
 - Plaza, floor 6: glazed double doors x 187.40..189.28 and 189.52..191.40, y 25.9, z 49.60, up eight steps from 48.4 [M]. Inside: hall, lifts or shaft stairs down to 4.

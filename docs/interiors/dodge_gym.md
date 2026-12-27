@@ -12,6 +12,13 @@ Looked at: plans of levels 100 and 200 and the section of the Northwest Corner B
 - Heights: 43.20 entrance and track, 39.72 fitness ring, 36.25 gymnasiums, 31.95 deck of the pool (from the panes: 5.5 m over the deck on the photograph).
 - Guessed [G]: the radius of the glass front (18.6 round the middle of Uris's reading room, outer wall 25.9 = the 170 ft of 1896), the south side of the Blue Gym and the course of the track there (its middle line is 160 m long, as documented), colour of the track (red), hall of level 4, all pictures on the walls (painted by ourselves), cups, notices, times on the board; the lion of the athletics is left out. The two short stairs beside the desk end at shut doors. Not built: lockers, offices, squash courts, the training room behind the panes, training rooms.
 
+### Third look, 27 December 2026 (tests/inside_dodgegym_photos.txt; about seventy photographs on Flickr, 2008 to 2013, looked at, not copied; four rounds)
+- Levien [P]: benches of a stronger blue, seats nearly black-blue, ribbed blocks darker and browner, floor more golden, less light thrown back from the ceiling, so that the court is the bright place.
+- Blue Gym [P]: floor of a real blue with a dark border, the club's table-tennis tables with purple tops on red-brown legs.
+- Pool: no photograph found this time, nothing changed but the common finishes.
+- After the last blind reader (old 4.3, new 4.6): ceiling darker, blocks greyer, pads in flat broad sheets, seats bluer.
+- **Still not like life**: the ceiling of Levien is a bare sheet, without beams, rails and hoists; blue double doors in the wall behind the basket are missing; behind the panes of the Blue Gym one sees streaks instead of a furnished room; seats repeat too evenly.
+
 ## 1. Levels
 Order of floors [D Spectator 2022, 2021; PEREC]: 1 pool, lockers; 2 Levien Gymnasium AND Blue Gym; 3 squash courts, functional fitness; 4 running track, aerobics room 4. (Athletics says pool "via the second floor".)
 z values are inferred so that everything known fits:
