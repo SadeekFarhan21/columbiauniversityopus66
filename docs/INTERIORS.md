@@ -192,6 +192,7 @@ Written after some eleven rounds with Room 301 of Butler, 27 December 2026. The 
 - Two faces less than a millimetre apart flicker or hide one another; corners of a large room lie on a grid of about .9 mm.
 - A thing is made once under its name: put every measure that changes its shape into the name, or the second size gets the first one's model (the frames of the portraits).
 - Things set on a table: check from above that they lie on it. Those of 301 hung before its edge for days.
+- Some parts of the kit (`letters`, `dentilRow`, `sheet`) set `k.frame` back to the origin. What is drawn after them without a new `frame` lies at the middle of the campus, and the floor of the room runs in stripes: the bake now says "lies far outside".
 - Repeats in the wood (large figure) betray panels; `args(gloss, 2)`.
 - Changes to `shaders/inside.frag` reach every house at once. Draw Lerner (floors below the box of the room) and the chapel (terrazzo) after each: the first scuffs covered whole walls there, the first polish made the floor a mirror.
 - `ASTRAY=1` for walls of one room that stand in another, before searching for smudges elsewhere.
