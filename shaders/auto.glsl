@@ -22,7 +22,7 @@ bool autoPart(int part, vec3 p, vec3 n, float seed, float film, vec3 dust, bool 
         alb = mix(alb, vec3(.16, .148, .130), sat(.05 + out_ * (.10 + .28 * g) + run * (.16 + .20 * g) * t.z) * (.35 + .9 * film) + .02); rough = .72; alb *= mix(1., .55, smoothstep(.1, .30, wq.y)); return false;
     }
     if (part == A_RIM) {      // silver lacquer; brake dust lies deep between the spokes and round the nuts, rain and hands keep the faces clean
-        float bd = hash11(seed * 27.3), g = vnoise(p.yz * 38. + seed * 5.) * .6 + vnoise(p.yz * 150.) * .4, deep = smoothstep(.095, .045, abs(p.x) - CX[1]), f = sat(deep * .55 + smoothstep(.185, .207, r) * .22 + smoothstep(.9, .4, abs(n.x)) * .25 + .06) * (.35 + .9 * bd) * (.5 + g); alb = mix(vec3(.40, .405, .41), mix(vec3(.040, .030, .023), vec3(.10, .085, .07), g), sat(f)); rough = f > .30 ? .45 : FLAKES + .02 * f; return f <= .30;
+        float bd = hash11(seed * 27.3), g = vnoise(p.yz * 38. + seed * 5.) * .6 + vnoise(p.yz * 150.) * .4, deep = smoothstep(.095, .045, abs(p.x) - CX[1]), f = sat(deep * .55 + smoothstep(.185, .207, r) * .22 + smoothstep(.9, .4, abs(n.x)) * .25 + .06) * (.35 + .9 * bd) * (.5 + g); alb = mix(vec3(.27, .273, .277), mix(vec3(.040, .030, .023), vec3(.10, .085, .07), g), sat(f)); rough = f > .30 ? .45 : FLAKES + .02 * f; return f <= .30;
     }
     if (part == A_STEEL) { if (r < .22) { float g = vnoise(p.yz * 60.), q = max(smoothstep(.088, .078, r) * (.6 + .4 * g), smoothstep(.128, .137, r) * smoothstep(.40, .65, g) * .8); alb = mix(vec3(.42, .41, .40), vec3(.10, .042, .018), q); rough = mix(.30, .7, q); } else { alb = vec3(.40, .39, .38); rough = .34; } return false; }
     if (part == A_CHROME) { alb = vec3(.80, .81, .82); rough = .10; return false; }
@@ -31,9 +31,9 @@ bool autoPart(int part, vec3 p, vec3 n, float seed, float film, vec3 dust, bool 
     if (part == A_FRIT) { alb = vec3(.004); rough = .55; return false; }
     if (part == A_BLACK) { alb = mix(vec3(.004), vIC.rgb * vIC.rgb * .30, .72 * smoothstep(.0032, .0105, px)); rough = .9; return false; }      // the bottom of a gap: narrower than a pixel it only dims the paint, or it would break into dots
     if (part == A_LINING) { alb = mix(vec3(.018), dust, .25 + .3 * film); rough = .95; return false; }
-    if (part == A_CLOTH) { float w = smoothstep(.0035, .001, px); alb = vec3(.085, .087, .092) * (1. - .35 * w * step(.5, fract((p.x + p.z) * 420.)) * step(.5, fract((p.y - p.z) * 420.))); rough = .95; return false; }
-    if (part == A_SOFT) { alb = vec3(.040, .040, .042); rough = .55; return false; }
-    if (part == A_SATIN) { float w = vnoise(p.xz * 5. + p.y * 7.); alb = mix(vC.rgb * vC.rgb * (.8 + .5 * w), dust, .22 * film); rough = mix(.42, .7, film); return false; }
+    if (part == A_CLOTH) { float w = smoothstep(.0035, .001, px); alb = vec3(.052, .053, .056) * (1. - .35 * w * step(.5, fract((p.x + p.z) * 420.)) * step(.5, fract((p.y - p.z) * 420.))); rough = .95; return false; }
+    if (part == A_SOFT) { alb = vec3(.030, .030, .031); rough = .55; return false; }
+    if (part == A_SATIN) { float w = vnoise(p.xz * 5. + p.y * 7.); alb = mix(vC.rgb * vC.rgb * (.8 + .5 * w), dust, .09 * film); rough = mix(.42, .7, film); return false; }
     if (part == A_MIRROR) { alb = vec3(.62, .65, .68); rough = .04; emit = vec3(0); return false; }
     bool turn = (sw & (p.x > 0. ? 32 : 64)) != 0;
     if (part == A_GUIDE) { alb = vec3(.62, .63, .64); rough = .25; float ahead = sat(-p.y); if (turn) { alb = vec3(.62, .30, .08); emit = vec3(1., .36, .015) * (day * 1.6 + LAMPS * 40.); } else if (on) emit = vec3(1., .95, .87) * (day * 1.3 + LAMPS * 90.); return false; }

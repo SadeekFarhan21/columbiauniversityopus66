@@ -12,7 +12,7 @@ def load(folder):
     out,w=pickle.load(open(os.path.join(folder,'near.pkl'),'rb')); P=[];N=[];U=[];K=[]
     def add(tag,X,M,T,uv,tex,wheel=0,left=False):
         m,k,c=KIND[tag]
-        if tex=='body': k=BODY
+        if tex=='body' and m!=GLASS: k=BODY      # panes and covers keep their number: carglass.frag takes the same map for them
         elif tex=='border': k=BORDER
         elif tex=='net': k=NET
         p,n=flat(X,M,T); P.append(p); N.append(n); U.append(np.zeros((len(p),2)) if uv is None else uv[T].reshape(-1,2)); K.append(np.tile([m,k,int(round(255*c**.5)),wheel],(len(p),1)))
