@@ -23,7 +23,7 @@ void ark(Ark& a, World& w);               // for a world that is cooked (cook.h)
 bool within(vec3 p, Box* all = nullptr);   // inside a building that can be entered; all: a box round its interior
 bool doorstep(vec3& p, float* yaw = nullptr);      // p lies in a room, or on the ground under one: moves it before the nearest door of that building, looking away from it. For who comes back after having left in there: its rooms may not be here yet, and nobody walks through walls
 int hollow(vec3 p);                        // 0 no interior here, 1 one that stands, -1 one whose pack is not here yet: nobody may walk in
-float opened(vec3 p);      // how far the outer door nearest to p stands open, for tests; -1 while its house is not here
+float leafTurn(const Gate& G, float open, float side); /* of the leaf on that side (-1, 1), radians */ float opened(vec3 p);      // how far the outer door nearest to p stands open, for tests; -1 while its house is not here
 struct Goer { vec3 at, v; /* metres a second */ }; void follow(vec3 feet, float dt, const std::vector<Goer>& others = {} /* whoever else walks about: doors open for them as well */, vec3 own = {} /* how fast the walker himself goes */);          // once a frame for the walker: fetches and gives back packs, opens doors
 struct Grip { vec3 at, into /* the way the palm looks */; bool pull = false; }; bool grip(vec3 feet, vec3 v, float yaw, Grip& g);      // where the hand of somebody who walks through goes on the leaf that is opening before them
 // ---- doors with leaves stay shut for the walker until he opens them (interact.cpp); for everybody else they open as they come, and what has an eye opens as ever
