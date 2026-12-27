@@ -94,6 +94,28 @@ static void thinned(GLuint silt, GLuint thick) {
     if (size(thick)) { std::vector<float> a(size_t(w) * size_t(h) * 4), b(size_t(w / 2) * size_t(h / 2) * 4, 0.f); glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_FLOAT, a.data()); for (size_t j = 0; j < size_t(h / 2); j++) for (size_t i = 0; i < size_t(w / 2); i++) { float z = 0, d = 0; int n = 0; for (size_t e = 0; e < 4; e++) { const float* q = &a[((2 * j + e / 2) * size_t(w) + 2 * i + e % 2) * 4]; d += q[1] / 4; if (q[0] > -499) z += q[0] + q[2], n++; } const float m = n ? z / float(n) : -500.f, rough = std::round(m * 16) / 16; float* o = &b[(j * size_t(w / 2) + i) * 4]; o[0] = rough; o[1] = d; o[2] = m - rough; } glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w / 2, h / 2, 0, GL_RGBA, GL_FLOAT, b.data()); }
 }
 #endif
+// The map of the paving: with side A's slabs it is thirty megabytes. For a browser the tiles round the place where one enters come with the world, the others with the ground a little later; until then plain paving lies there.
+// Numbers of eight bytes that have nothing in common: byte by byte they pack a quarter smaller than as corners. The tiles are numbered from that place outwards (paving_slabs.cpp), so each half is a few stretches of rows
+static void paveArk(Ark& a, GLuint& id, int strips, bool rest) {
+    struct Span { int32_t y, n; }; static std::vector<Span> span; static size_t s; static int32_t y; const int W = 880, TABLE = 980, TILES = TABLE + 18, PER = W / 16; const size_t LINE = size_t(W) * 8; const bool on = !a.out && a.more; const double until = a.slices ? nowSeconds() + .003 : 1e300; int32_t h = 0;
+#ifndef __EMSCRIPTEN__
+    std::vector<uint16_t> t; if (a.out) {
+        GLint w = 0, hh = 0; glBindTexture(GL_TEXTURE_2D, id); glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w); glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &hh); h = hh; if (w != W || strips < TILES || strips > h) { fprintf(stderr, "cook: the map of the paving is not as cook.cpp knows it\n"); a.good = false; return; }
+        t.resize(size_t(W) * size_t(h) * 4); glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, t.data()); uint16_t* no = &t[size_t(TABLE) * W * 4]; int all = 0, near = 0, last = 0;
+        for (int k = 0; k < 195 * 315; k++) if (no[k]) { all++; const vec2 d = vec2{-760 + (float(k % 195) + .5f) * 8, -1320 + (float(k / 195) + .5f) * 8} - PAVE_FROM; if (dot(d, d) < 170.f * 170.f) near++, last = std::max(last, int(no[k])); }
+        if (last != near) near = all; const int rows = (near + PER - 1) / PER, tiles = TILES + (all + PER - 1) / PER * 16; near = std::min(all, rows * PER); int fine = 0; for (int n = 0; n < near; n++) for (int c = 0; c < 256; c++) { const uint16_t* e = &t[(size_t(TILES + n / PER * 16 + c / 16) * W + size_t(n % PER * 16 + c % 16)) * 4]; if ((e[0] >> 10 & 7) == 7 && e[1]) fine = std::max(fine, int(e[1])); }
+        const int b = TILES + rows * 16, f = std::min(strips, tiles + fine * 4); if (rest) span = {{TABLE, 18}, {b, tiles - b}, {f, strips - f}}; else { for (int k = 0; k < 195 * 315; k++) if (no[k] > near) no[k] = 0; span = {{0, b}, {tiles, f - tiles}, {strips, h - strips}}; } }
+#endif
+    if (!on) { a(h, span); s = 0; y = 0; if (!a.good) return; if (!a.out && !rest) { glGenTextures(1, &id); glBindTexture(GL_TEXTURE_2D, id); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16UI, W, h, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, nullptr); for (auto p : {std::pair<GLenum, GLint>{GL_TEXTURE_MIN_FILTER, GL_NEAREST}, {GL_TEXTURE_MAG_FILTER, GL_NEAREST}, {GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE}, {GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE}}) glTexParameteri(GL_TEXTURE_2D, p.first, p.second); } }
+    if (!a.out) glBindTexture(GL_TEXTURE_2D, id); std::vector<uint8_t> b(LINE * 64), q(LINE * 64); a.more = false;
+    for (; s < span.size(); s++, y = 0) for (; y < span[s].n && a.good; y += 64) {
+        if (nowSeconds() > until) { a.more = true; return; } const int c = std::min(64, span[s].n - y); const size_t n = size_t(c) * W;
+#ifndef __EMSCRIPTEN__
+        if (a.out) { memcpy(b.data(), &t[size_t(span[s].y + y) * W * 4], n * 8); for (size_t k = 0; k < n; k++) for (size_t j = 0; j < 8; j++) q[j * n + k] = b[k * 8 + j]; }
+#endif
+        a.raw(q.data(), n * 8); if (a.out) continue; for (size_t j = 0; j < 8; j++) for (size_t k = 0; k < n; k++) b[k * 8 + j] = q[j * n + k]; glTexSubImage2D(GL_TEXTURE_2D, 0, 0, span[s].y + y, W, c, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, b.data());
+    }
+}
 // The lines where materials meet (borders.cpp): two texels each, the first five numbers of them floats, to a millimetre
 static void edgesArk(Ark& a, GLuint& id) {
     int32_t w = 0, h = 0; std::vector<uint32_t> v;
@@ -167,7 +189,7 @@ void Cook::cut() { slice.clear(); for (size_t k = 0; k < big.size(); k++) { cons
 // One bit of a block that comes while somebody walks, some milliseconds each where that can be had; true: there is more of it. The pictures that go with a block come first.
 bool Cook::bits(Ark& a, int k, int& at) {
     going = false; if (k == LETTERS && r.printBit()) return true; if (k == BIRDS && birdsBit(r)) return true;
-    if (k == GRASS || k == BIRDS) { a.slices = k == GRASS && at < 4; bit = at; block(a, k); bit = -1; if (!a.more || !a.good) at++; return a.good && at < (k == GRASS ? 7 : 5); } if (k >= COPIES && k < COPIES + 4) { bit = at++; block(a, k); bit = -1; return a.good && going; } block(a, k); return false;
+    if (k == GRASS || k == BIRDS) { a.slices = k == GRASS && (at < 4 || at == 7); bit = at; block(a, k); bit = -1; if (!a.more || !a.good) at++; return a.good && at < (k == GRASS ? 8 : 5); } if (k >= COPIES && k < COPIES + 4) { bit = at++; block(a, k); bit = -1; return a.good && going; } block(a, k); return false;
 }
 void Cook::block(Ark& a, int k) {
     Renderer& R = r; a.tier = tier; a.rounded8 = !a.out && format < 5; size_t was = 0; static const bool tell = getenv("COOKLIST") != nullptr; auto say = [&](const char* s) { if (tell && a.out) fprintf(stderr, "    %-14s %8.2f MB\n", s, double(a.d.size() - was) * 1e-6), was = a.d.size(); };      // COOKLIST=1: how much each of them takes
@@ -185,7 +207,7 @@ void Cook::block(Ark& a, int k) {
     if (k == WALK || k == WALKFAR) { walkArk(a, a.out && tier < 3 ? gWalk[k == WALKFAR] : a.out && k == WALKFAR ? gWalk[1] : me.col, tier > 2 ? 0 : 1024.f); return; }
     if (k == LIFE) { trafficArk(a); say("traffic"); soundArk(a, w, me.col); say("sound"); stringsArk(a); say("strings"); fountainsArk(a); if (tier > 2) sprigArk(a); a.rounded(R.canopy.crowns, 0); uint32_t n = uint32_t(R.canopy.forms.size()); a(n); if (!a.out) { R.canopy.forms.resize(n); R.canopy.world = &w; } for (auto& f : R.canopy.forms) a.rounded(f, tier > 2 ? 0 : 64); say("canopy"); return; }
     if (k == MAPS) {
-        a.texture(GL_TEXTURE_2D, R.texGz); say("texGz"); a.texture(GL_TEXTURE_2D, R.texEdge); say("texEdge"); a.texture(GL_TEXTURE_2D, R.texHgt); say("texHgt"); a.texture(GL_TEXTURE_2D, R.texWallC); say("texWallC"); a.texture(GL_TEXTURE_2D, R.texLights); say("texLights"); a.texture(GL_TEXTURE_2D, R.texLG); say("texLG"); if (tier > 2) for (GLuint& t : R.texEd) a.texture(GL_TEXTURE_2D, t); a.texture(GL_TEXTURE_2D, R.falls.ground); say("ground");
+        a.texture(GL_TEXTURE_2D, R.texGz); say("texGz"); if (tier < 3) paveArk(a, R.texEdge, int(R.edR.w), false); else a.texture(GL_TEXTURE_2D, R.texEdge); say("texEdge"); a.texture(GL_TEXTURE_2D, R.texHgt); say("texHgt"); a.texture(GL_TEXTURE_2D, R.texWallC); say("texWallC"); a.texture(GL_TEXTURE_2D, R.texLights); say("texLights"); a.texture(GL_TEXTURE_2D, R.texLG); say("texLG"); if (tier > 2) for (GLuint& t : R.texEd) a.texture(GL_TEXTURE_2D, t); a.texture(GL_TEXTURE_2D, R.falls.ground); say("ground");
         const vec4 br = R.brR; if (a.out && tier < 3) R.brR.z = 0; a(R.gzR, R.edR, R.mirR, R.slR, R.mkR, R.brR); if (a.out) R.brR = br; auto& T = R.turf; a.texture(GL_TEXTURE_2D, T.map); a(T.r); say("lawns"); return; }
 #ifndef __EMSCRIPTEN__
     if (k == GRASS && a.out && tier == 0) thinned(R.texSilt, R.falls.thick);
@@ -194,7 +216,7 @@ void Cook::block(Ark& a, int k) {
         if (now(4) && (tier == 1 || tier == 2)) { a.texture(GL_TEXTURE_2D, R.texEd[0]); a.texture(GL_TEXTURE_2D, R.texEd[1]); edgesArk(a, R.texEd[2]); a(R.brR); say("edges"); }      // telephones do without the dirt along the borders: twenty megabytes, and a search at every pixel
         if (now(5)) { auto& T = R.turf; if (!a.out) { glGenVertexArrays(1, &T.vao); glGenBuffers(1, &T.dyn); glBindVertexArray(T.vao); } a(T.first, T.count); if (tier > 2) a(T.patch, T.block, T.on); else { a(T.block, T.on);      // folded as they lie in memory later: whole, a million patches were thirty megabytes more for a moment, and the page never gives them back
             uint32_t folded = 0; std::vector<Renderer::TurfPatch> patch; if (a.out) { patch = T.patch; for (auto& p : T.patch) p.z = std::round(p.z * 256) / 256; R.foldGrass(); folded = !T.small.empty(); } a(folded); if (folded) a(T.small, T.roots); else a(T.patch); if (a.out) T.patch.swap(patch), std::vector<Renderer::TurfSmall>().swap(T.small), std::vector<uint64_t>().swap(T.roots); } a.buffer(GL_ARRAY_BUFFER, T.vbo, 12); a.buffer(GL_ELEMENT_ARRAY_BUFFER, T.ibo, 4); if (!a.out) R.grassLayout(); glBindVertexArray(0); say("turf"); }
-        if (!now(6)) return; auto& C = R.cover; if (!a.out) { glGenVertexArrays(1, &C.vao); glGenBuffers(1, &C.dyn); glBindVertexArray(C.vao); } a.texture(GL_TEXTURE_2D_ARRAY, C.tex); a(C.first, C.count, C.patch, C.block); a.buffer(GL_ARRAY_BUFFER, C.vbo, 24); a.buffer(GL_ELEMENT_ARRAY_BUFFER, C.ibo, 4); if (!a.out) R.coverLayout(); glBindVertexArray(0); say("cover"); return; }
+        if (now(6)) { auto& C = R.cover; if (!a.out) { glGenVertexArrays(1, &C.vao); glGenBuffers(1, &C.dyn); glBindVertexArray(C.vao); } a.texture(GL_TEXTURE_2D_ARRAY, C.tex); a(C.first, C.count, C.patch, C.block); a.buffer(GL_ARRAY_BUFFER, C.vbo, 24); a.buffer(GL_ELEMENT_ARRAY_BUFFER, C.ibo, 4); if (!a.out) R.coverLayout(); glBindVertexArray(0); say("cover"); } if (tier < 3 && now(7)) paveArk(a, R.texEdge, int(R.edR.w), true), say("paving"); return; }
     if (k == LETTERS) { if (!a.out && R.web) R.printPictures(); auto g = R.print.g; std::vector<Ink> ink;      // letters: a quarter of a millimetre is enough for them, and those that no eye comes near enough to read stay at home
 #ifndef __EMSCRIPTEN__
             if (a.out) { ink.resize(bytesOf(R.print.vbo) / sizeof(Ink)); bytesFrom(R.print.vbo, ink.data(), ink.size() * sizeof(Ink)); for (auto& q : ink) { auto to = [](vec3& v, float k) { v = {std::round(v.x * k) / k, std::round(v.y * k) / k, std::round(v.z * k) / k}; }; to(q.o, 4096); to(q.r, 8192); to(q.u, 8192); q.far = std::round(q.far * 8) / 8; } if (tier < 3) readable(ink, g); }
