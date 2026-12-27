@@ -182,10 +182,11 @@ void narthex(Kit& k, int me) {
     { const vec3 p{NX0 + 1.5f * bx + 2.4f, NY1 - .7f, F}; k.turned({{.17f, 0}, {.17f, .02f}, {.02f, .04f}, {.016f, 1.25f}}, p, 14, IRONB); k.slab(p + vec3{-.33f, -.012f, 1.22f}, p + vec3{.33f, .012f, 1.52f}, look::BLACK); k.letters(p + vec3{0, -.013f, 1.35f}, 0, "NAVE", .09f, GOLD); }
 }
 void build(Kit& k) {
-    k.lampsByDay = 1.f; auto T = [](float x0, float y0, float x1, float y1, float z0, float z1) { return Box{{AX + x0, y0, z0}, {AX + x1, y1, z1}}; };
+    k.plan.key = -.5f; /* stops: darker than the meter would have it */
+    k.lampsByDay = 10.f; /* its lamps lead on the brightest day too; 1 leaves them twelve times weaker beside the daylight than in the plain light of --inside, and wood and floor turn cold */ auto T = [](float x0, float y0, float x1, float y1, float z0, float z1) { return Box{{AX + x0, y0, z0}, {AX + x1, y1, z1}}; };
     const int na = k.room("Riverside Church", {T(-13.85f, YP - .15f, 13.85f, YE + .15f, F, 51.2f), T(-W - .02f, YU, W + .02f, YP + .1f, F, 51.4f), T(-10.75f, YS - .02f, 10.75f, YE + .2f, 51.2f, 71.6f), T(-GW - .05f, GY - .5f, GW + .05f, YS + .1f, GF - .2f, 69.0f), T(-9.3f, YE, 9.3f, 359.0f, F, 51.2f), T(-8.7f, 358.9f, 8.7f, 362.5f, F, 51.2f), T(-6.3f, 362.4f, 6.3f, 364.9f, F, 51.2f), T(-8.7f, YE, 8.7f, 358.8f, 51.1f, 71.4f), T(-7.8f, 358.7f, 7.8f, 361.7f, 51.1f, 71.4f), T(-5.9f, 361.6f, 5.9f, 364.15f, 51.1f, 71.4f)}, {AX, 336.f, F + 2.6f}), nx = k.room("Narthex", {Box{{NX0, NY0, F}, {NX1, NY1, NC + .06f}}}, {(NX0 + NX1) / 2, NY0 + 3.0f, F + 1.7f});
     k.in(na); k.mirrorIn({AX - WA, YU, F}, {AX + WA, 364.5f, 71.3f});
-    k.in(nx); for (float y : {303.37f, 306.33f}) k.entrance({-306.70f, y}, -PI / 2, 2.32f, F, 44.32f, 2, 2.58f, .83f, nx, 1.72f, .40f); k.opening({AX, (NY1 + YU) / 2}, 0, 2.2f, F, F + 2.75f, na, nx, false, SMOOTH); k.slab({AX - 1.15f, NY1 - .01f, F - .1f}, {AX + 1.15f, YU + .01f, F + .003f}, FLOORS, 16);
+    k.in(nx); for (float y : {303.37f, 306.33f}) { k.entrance({-306.70f, y}, -PI / 2, 2.32f, F, 44.32f, 2, 2.58f, .83f, nx, 1.72f, .40f); k.inwards(); } k.opening({AX, (NY1 + YU) / 2}, 0, 2.2f, F, F + 2.75f, na, nx, false, SMOOTH); k.slab({AX - 1.15f, NY1 - .01f, F - .1f}, {AX + 1.15f, YU + .01f, F + .003f}, FLOORS, 16);
     narthex(k, nx); k.in(na); nave(k); south(k); chancel(k);
 }
 Reg reg("riverside", "Riverside Church", build);

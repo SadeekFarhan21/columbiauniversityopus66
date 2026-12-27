@@ -65,3 +65,7 @@ Offices, staff rooms: left out.
 
 ## 5. Certainty
 Auditorium size D; it fills the middle block of the survey (17.2 m N-S, 16.1 m E-W outside the walls) well, so its place is near certain. Ceiling, stage, hall and stair: G. Floor levels M.
+
+## Joined state, 27 December 2026
+Baked on the joined kit and meter (2f422b14). `k.plan.key` -.35 stops, `k.lampsByDay` .6. Sheet: docs/img/rooms/earl_final.jpg, before on the left, plain `overcast` light, nothing in it that is not on the branch. One blind reader for all seven houses together, old against new in mixed order (one or two views a house): old 5, 4, new 5.5, 6; over all 13 views 4.2 and 5.7, the new one ahead in each. The aim of 7 is not reached.
+Tune lamps by a real day (`at:1222-1200:overcast` in the list), not only by plain `overcast`: there lampsByDay is not applied and the lamps are some twelve times stronger beside the daylight.

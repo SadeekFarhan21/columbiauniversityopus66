@@ -86,3 +86,7 @@ Caution: buildings.txt runs to x 247.6 because the survey counts East Campus's l
 
 ## 5 Sources
 wikicu.com/International_Affairs_Building, wikicu.com/Lehman_Library, library.columbia.edu/libraries/lehman/directions.html, library.columbia.edu/using-libraries/study-spaces.html, columbiaspectator.com/spectrum/2017/04/30/beyond-butler..., the pages above. Documented numbers: 400 seats, 4,500 sq ft, 141/70/40/70 at Kellogg, ~100 per table room, 8 per group room. All plan positions and library levels are estimates.
+
+## Joined state, 27 December 2026
+Baked on the joined kit and meter (2f422b14). `k.plan.key` -.45 stops, `k.lampsByDay` 3. Sheet: docs/img/rooms/sipa_final.jpg, before on the left, plain `overcast` light, nothing in it that is not on the branch. One blind reader for all seven houses together, old against new in mixed order (one or two views a house): old 4.5, new 5.5; over all 13 views 4.2 and 5.7, the new one ahead in each. The aim of 7 is not reached.
+Tune lamps by a real day (`at:1222-1200:overcast` in the list), not only by plain `overcast`: there lampsByDay is not applied and the lamps are some twelve times stronger beside the daylight.

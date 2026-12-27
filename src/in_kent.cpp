@@ -242,8 +242,9 @@ void lobbyRoom(Kit& k, int lobby) {
     k.soft(true); k.letters({XC, -75.3f + .012f, FL + 3.12f}, PI, "C. V. STARR EAST ASIAN LIBRARY", .13f, look::BRONZE.tint({120, 92, 56}), 1); k.soft(false);
 }
 void build(Kit& k) {
+    k.plan.key = -.35f; /* stops: darker than the meter would have it */
     const int me = k.room("Starr Reading Room", {{{XC - XE, YC - HN, FL - .02f}, {XC + XE, YC + HN, SPR + RISE + .1f}}, {{XC + MID, YS, FL - .02f}, {XC + XE, YN, SPR + CRISE + .1f}}, {{XC - XE, YS, FL - .02f}, {XC - MID, YN, SPR + CRISE + .1f}}, {{XC - MC, YS, FL - .02f}, {XC + MC, MN, SPR + CRISE + .1f}}}, {XC + 25.0f, YC + 2.3f, FL + 1.9f});
-    const int lobby = k.room("Lobby", {{{LM, LS, FL - .02f}, {LX1, LN, LH}}, {{LX0, LS, FL - .02f}, {LM, LNW, LH}}}, {84.6f, -73.4f, FL + 1.7f}); k.lampsByDay = .45f; reading(k, me, lobby); lobbyRoom(k, lobby);
+    const int lobby = k.room("Lobby", {{{LM, LS, FL - .02f}, {LX1, LN, LH}}, {{LX0, LS, FL - .02f}, {LM, LNW, LH}}}, {84.6f, -73.4f, FL + 1.7f}); k.lampsByDay = 6.f; reading(k, me, lobby); lobbyRoom(k, lobby);
 }
 Reg reg("kent", "Kent Hall, C. V. Starr East Asian Library", build);
 }

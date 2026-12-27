@@ -39,6 +39,7 @@ struct Dodge {
 #include "in_dodgegym_blue.inl"
     void all() { rooms(); entranceHall(); hallFour(); stairTower(); hallTwo(); levienGym(); poolCorridor(); poolHall(); wayToGym(); blueGym(); }
 };
-void build(Kit& k) { k.lampsByDay = 1; Dodge d(k); d.all(); }
+void build(Kit& k) {
+    k.plan.key = -.35f; /* stops: darker than the meter would have it */ k.lampsByDay = 1; Dodge d(k); d.all(); }
 Reg reg("dodgegym", "Dodge Fitness Center", build);
 }

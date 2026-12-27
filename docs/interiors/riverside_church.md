@@ -13,7 +13,7 @@ Legend: [D] documented (source in part 5; read as search-result text, the pages 
 
 ## 0b. Second look, 27 December 2026 (holds where a line above says otherwise)
 Eighteen photographs of the inside on Wikimedia Commons, mostly of 2013 and 2014 [P], beside our picture from the same place; looked at, not copied. Five rounds.
-- **Light** [P]: by day the nave is cool and dim, the chancel warm and bright from hidden lamps, the vault nearly black. So: paler blue-grey stone in the nave, dark tiles in the vaults, lanterns that give little light, floods in the chancel. `ROOMKEY=-.5` was set for all trial pictures; it becomes `k.plan.key` as soon as claude/threshold is merged.
+- **Light** [P]: by day the nave is cool and dim, the chancel warm and bright from hidden lamps, the vault nearly black. So: paler blue-grey stone in the nave, dark tiles in the vaults, lanterns that give little light, floods in the chancel. Trial pictures of that round were half a stop darker than the branch; now `k.plan.key` does it.
 - **Glass** [P]: deep cobalt and ruby in apse and aisles, paler and whiter in the clerestory. The panes let very little through and are drawn brighter (F_STAINED 20 to 22).
 - **Chancel** [P]: a screen of open carving in ranks of gables before all seven arches, with small figures; a tall gold cross with flared arms and a ring; a large bouquet on the table of yellow marble; ivy on the rail.
 - **South end** [P]: the gilded figure is larger than we had it and has its own lamp; the lower gallery lies in the dark.
@@ -77,3 +77,7 @@ Eighteen photographs of the inside on Wikimedia Commons, mostly of 2013 and 2014
 
 ## 5. Sources and trust
 Wikipedia "Riverside Church" (dimensions, bays, triforium, lanterns, tiles, pews, rail, pulpit, narthex, galleries, Epstein); church's space sheet https://www.trcnyc.org/wp-content/uploads/2018/09/TRC-Space-Information-Updated.pdf (142 x 87 ft, chancel 50 x 22 ft, 1,400 + 2 x 350, chapel 130); https://sourcebooks.web.fordham.edu/medny/retarides.asp (215/100/89 ft); LPC LP-2037; Untapped Cities (narthex glass). Documented: all [D]. Estimated: levels of galleries, lantern places, aisle width, pew blocks. Guess: floor pattern, narthex and chapel boxes. Two sources differ on the model of the nave (Albi: Wikipedia; Chartres: the church).
+
+## Joined state, 27 December 2026
+Baked on the joined kit and meter (2f422b14). `k.plan.key` -.5 stops, `k.lampsByDay` 10. Sheet: docs/img/rooms/riverside_final.jpg, before on the left, plain `overcast` light, nothing in it that is not on the branch. One blind reader for all seven houses together, old against new in mixed order (one or two views a house): old 4.5, 5, new 6, 5.5; over all 13 views 4.2 and 5.7, the new one ahead in each. The aim of 7 is not reached.
+Tune lamps by a real day (`at:1222-1200:overcast` in the list), not only by plain `overcast`: there lampsByDay is not applied and the lamps are some twelve times stronger beside the daylight.

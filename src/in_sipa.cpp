@@ -150,6 +150,7 @@ void auditorium(Kit& k, int me) {
     for (float y : {1.75f}) k.exitSign({UX0 + .03f, y, ZA + 2.30f}, PI / 2); k.clock({UX0 + .01f, 5.4f, ZA + 2.6f}, PI / 2, .17f); { const vec3 p{UX0 + .5f, 7.4f, ZA + 1.9f}; k.slab({UX0, 6.2f, ZA + 1.6f}, {UX0 + .05f, 8.6f, ZA + 2.5f}, look::BLACK, 1); k.cyl(p - vec3{.3f, 0, 0}, p, .08f, .08f, 18, k.use(look::PANE)); }
 }
 void build(Kit& k) {
+    k.plan.key = -.45f; /* stops: darker than the meter would have it */  k.lampsByDay = 3.f;
     const int l = k.room("Fourth floor", {{{LX0, LY0 - .05f, Z4 - .04f}, {LX1, LY1, CL}}, {{SX0, SY0 - .02f, Z4 - .04f}, {SX1, LY0, CL}}, {{SX0, SY1 - .02f, ZA - .04f}, {SX1, SY0, CA}}, {{AX0, GY1, ZA - .04f}, {AX1, SY1, CA}}, {{AX0, AY0, ZA - .04f}, {GX0, GY1 + .02f, CA}}, {{GX1, AY0, ZA - .04f}, {AX1, GY1 + .02f, CA}}, {{GX0 - .02f, AY0, ZA - .04f}, {GX1 + .02f, GY0, CA}}, {{WX0, FY1, Z3}, {WX0 + SW, SF, Z4 + .02f}}, {{WX1 - SW, FY1, Z3}, {WX1, SF, Z4 + .02f}}}, {189.5f, 37.6f, Z4 + 1.8f});
     const int b = k.room("Lehman Library", {{{BX0 - DEEP, BY0 - DEEP, Z3 - .04f}, {BX1 + DEEP, BY1, C3 + 1.2f}}, {{FX0, FY0 - .02f, Z3 - .04f}, {FX1, FM + .02f, C3}}, {{WX0 - .2f, FM, Z3 - .04f}, {WX1 + .2f, FY1 - .05f, C3}}, {{NX0, NY0, Z2 - .04f}, {NX1, NY1, Z3 + .02f}}}, {197.0f, 11.0f, Z3 + 1.7f});
     const int u = k.room("Altschul Auditorium", {{{UX0, UY0, UB - .04f}, {UX1, UY1, CA}}}, {214.0f, 1.7f, 44.4f});

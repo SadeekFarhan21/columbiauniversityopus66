@@ -50,3 +50,7 @@ Refused or not reachable: capjeff.com, architizer.com, blogs.library.columbia.ed
 
 ## 6. Still guessed
 Lobby and stair; how the middle part looks behind its panels; places of desk and cabinet; the west wing as reopened in 2022 (built like the east end).
+
+## Joined state, 27 December 2026
+Baked on the joined kit and meter (2f422b14). `k.plan.key` -.35 stops, `k.lampsByDay` 6. Sheet: docs/img/rooms/kent_final.jpg, before on the left, plain `overcast` light, nothing in it that is not on the branch. One blind reader for all seven houses together, old against new in mixed order (one or two views a house): old 5, 5, new 6, 6.5; over all 13 views 4.2 and 5.7, the new one ahead in each. The aim of 7 is not reached.
+Tune lamps by a real day (`at:1222-1200:overcast` in the list), not only by plain `overcast`: there lampsByDay is not applied and the lamps are some twelve times stronger beside the daylight.
