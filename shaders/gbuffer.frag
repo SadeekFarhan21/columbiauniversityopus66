@@ -112,6 +112,7 @@ vec2 cover(vec2 p, float cell, float r, float dens, float px) {
 void edgeStone(vec3 p, float h, float px, vec3 gN, vec3 mean, inout vec3 alb, inout float rough, inout float ao, inout vec3 N) {
     vec2 q = p.xy; float a = vnoise(q * 1.3 + 11.), b = vnoise(q * 5.7 + 3.), c = vnoise(q * 23. + 7.), near = clamp(1.5 - px * 120., 0., 1.); alb = mix(alb, mean, .55);
     float st = a * .55 + b * .33 + c * .12; alb *= mix(vec3(.80, .78, .75), vec3(1.12, 1.11, 1.10), smoothstep(.22, .70, st)); alb *= 1. - .16 * spots(q, .37, .006, .022, .4, px) - .10 * spots(q + 4.1, .19, .003, .008, .5, px);
+    if (h > 1.5) alb = mix(alb, mean, .35) * vec3(1.86, 1.99, 1.95);      // the near white bands before Avery, in its court and before Havemeyer (area_edging.cpp)
     if (h < .33) {
         float e = h + (b - .5) * .05 + (c - .5) * .02, side = smoothstep(.8, .3, gN.z), foot = smoothstep(.055, -.01, e); alb *= mix(vec3(1.), vec3(1.45, 1.44, 1.42), side); alb *= mix(vec3(1.), vec3(.90, .88, .84), foot);
         float moss = smoothstep(.50, .72, vnoise(q * .47 + 40.) * .62 + b * .25 + c * .13) * smoothstep(.10, .0, e); alb = mix(alb, vec3(.052, .064, .026), moss * .75); ao *= 1. - .15 * foot;
@@ -573,7 +574,7 @@ void main() {
 #endif
         }
 #ifndef INST
-        if (IS(KERB)) edgeStone(vP, vE.x > .995 ? 1. : vE.x * .5 - .16, max(length(dFdx(vP)), length(dFdy(vP))) * .7 + 1e-4, gN, textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint, alb, rough, ao, N);
+        if (IS(KERB)) edgeStone(vP, vE.x > .998 ? 1. : vE.x > .995 ? 2. : vE.x * .5 - .16, max(length(dFdx(vP)), length(dFdy(vP))) * .7 + 1e-4, gN, textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint, alb, rough, ao, N);
 #endif
         if (IS(CATHST)) { cathStone(cb, vP, gN, T, B, c.rgb / max(textureLod(uAlb, vec3(st, m0.w), 9.).rgb, vec3(.05)), cpx, tint, alb, N, rough, ao); if (cb.m == 7) emit = cathGlow(cb, vP, cpx) * LAMPS * 5.5 * step(alb.r + alb.g, .5); }
         if (step1 || IS(PALEGR)) { vec3 q = textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint; float d = dot(alb, vec3(.3, .59, .11)) / dot(q, vec3(.3, .59, .11)); alb = mix(alb, q, laid || IS(PALEGR) ? .15 + .62 * smoothstep(.86, .45, d) : .52 + .30 * smoothstep(.86, .45, d)); }      // feet and grime even out the grain, the black mica most of all
