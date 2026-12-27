@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
+import { readVoice, writeVoice } from "../../web/packet.js";
 
 export const ORIGIN = "http://localhost:8123", ADMIN = "only-for-the-tests";
 const HOME = fileURLToPath(new URL("..", import.meta.url)), ENV = { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" };
@@ -52,10 +53,11 @@ export class Server {
 }
 
 export class Client {
-    constructor(server, { origin = ORIGIN, ping = true, from } = {}) { this.ws = new WebSocket(server.url.replace("http", "ws") + "/api/ws", { origin, perMessageDeflate: false, headers: from ? { "CF-Connecting-IP": from } : {} }); /* from: as if from another address */ this.ping = ping; this.all = []; this.moves = []; this.uses = []; this.uwaits = []; this.waits = []; this.bytes = 0; this.closed = null; }
+    constructor(server, { origin = ORIGIN, ping = true, from } = {}) { this.ws = new WebSocket(server.url.replace("http", "ws") + "/api/ws", { origin, perMessageDeflate: false, headers: from ? { "CF-Connecting-IP": from } : {} }); /* from: as if from another address */ this.ping = ping; this.all = []; this.voice = []; this.moves = []; this.uses = []; this.uwaits = []; this.waits = []; this.bytes = 0; this.closed = null; }
     open() {
         this.ws.on("message", (data, binary) => {
             this.bytes += data.length;
+            if (binary && data[0] === 5) { const m = readVoice(data, true); if (!m) throw new Error("a malformed piece of sound from the server"); m.at = performance.now(); this.voice.push(m); this.onVoice?.(m); return; }
             if (binary && data[0] > 2) { const m = readUses(data); this.uses.push(m); this.uwaits = this.uwaits.filter(w => !w(m)); return; }
             if (binary) { const m = readMoves(data); this.moves.push(m); this.onMoves?.(m); return; }
             const m = JSON.parse(data); if (m.t === "hi") this.hi = m; this.all.push(m); this.waits = this.waits.filter(w => !w(m));
@@ -78,6 +80,8 @@ export class Client {
     hands(b) { this.send(new Uint8Array([3, b])); }
     use(kind, state, a, b = 0, c = 0) { const q = new Uint8Array(8), v = new DataView(q.buffer); q[0] = 4; q[1] = kind << 4 | state; v.setUint16(2, a, true); v.setUint16(4, b, true); v.setUint16(6, c, true); this.send(q); }
     async gone(ms = 5000) { for (let i = 0; i < ms / 20 && !this.closed; i++) await pause(20); return this.closed; }
+    // a piece of speech; `more` packets of Opus in one message, 60 ms in one packet unless `toc` says otherwise
+    speak({ n = this.spoken = (this.spoken ?? 0) + 1, first = n === 1, last = false, size = 120, toc = 88, more = 1 } = {}) { this.send(writeVoice({ first, last, number: n & 65535, packets: Array.from({ length: more }, () => { const b = new Uint8Array(size).fill(n); b[0] = toc; return b; }) })); }
     move(m) { this.send(moveBytes(m)); }
     close() { this.ws.close(); return this.gone(); }
 }

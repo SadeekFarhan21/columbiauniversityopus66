@@ -7,7 +7,7 @@ const $ = i => document.getElementById(i), el = (tag, cls, text) => { const e = 
 const MOST = 200, FADES = 10000, KEEPS = 300;      // letters of a line, as the server has it; ms; lines that this page remembers
 const HELP = ['/dm name message: only this person reads it', '/r message: answers whoever wrote to you last', '/mute name, /unmute name: you no longer see what they write', '/report name: tells the owner of this page', 'Tab completes a name, the up arrow brings back what you wrote'];
 
-export function createChat(net, hud, { ask, turned }) {
+export function createChat(net, hud, { ask, turned, muting = () => {} }) {
   const box = $('chat'), log = $('chatlog'), bar = $('chatbar'), input = $('chatinput'), pick = $('chatpick'), hint = $('chatsay'), who = $('chatwho'), to = $('chatto');
   let open = false, begun = false, slash = false, bound = null, from = 0, lines = [], said = [], at = -1, options = null, mark = 0, tab = null, about = null, mine = 0; const muted = new Map(Object.entries(store.json('muted') || {}).map(([id, name]) => [+id, String(name)])); let cover = store.get('cover') !== 'no';
   const person = id => id === net.me?.id ? { ...net.me, online: true } : net.people.get(id), everybody = () => [...net.people.values()], understood = () => understand(input.value, { people: [...everybody(), ...net.me?.id ? [{ ...net.me, online: true }] : []], me: net.me?.id, slash, from, bound });
@@ -91,17 +91,17 @@ export function createChat(net, hud, { ask, turned }) {
 
   // ---- not to see somebody, and to tell the owner of them
   function mute(id, on) {
-    const name = net.people.get(id)?.name || muted.get(id) || about?.name || ''; if (on) { muted.set(id, name); drop(l => l.who === id && l.kind !== 'to'); if (from === id) from = 0; } else muted.delete(id); store.set('muted', muted.size ? JSON.stringify(Object.fromEntries(muted)) : null); note(on ? `You no longer see what ${name} writes. /unmute ${name} takes that back.` : `You see again what ${name} writes.`); hud.redraw();
+    const name = net.people.get(id)?.name || muted.get(id) || about?.name || ''; if (on) { muted.set(id, name); drop(l => l.who === id && l.kind !== 'to'); if (from === id) from = 0; } else muted.delete(id); store.set('muted', muted.size ? JSON.stringify(Object.fromEntries(muted)) : null); note(on ? `You no longer see what ${name} writes${net.hears ? ', and no longer hear them' : ''}. /unmute ${name} takes that back.` : `You see again what ${name} writes${net.hears ? ', and hear them' : ''}.`); hud.redraw(); muting();
   }
   function report(id, line) {
     const p = net.people.get(id) || { name: line?.name }, talk = lines.filter(l => l.who === id && (l.kind === 'from' || l.kind === 'to')).slice(-20), secret = line && line.kind !== 'all', PUBLIC = 'your name, theirs, their school and face, and the last 20 public lines of the campus', TALK = 'your name, theirs, their school and face, and your private conversation with them as it stands here, the last 20 lines at most, from both sides';
-    show(false); ask({ head: `Report ${p.name}?`, words: `What you send goes to the owner of this page, nobody else is told, and it is deleted after 30 days. ${secret ? `Sent are ${TALK}.` : `Sent are ${PUBLIC}.${talk.length ? ` If you choose the private messages: ${TALK}, and no public lines.` : ''}`}`, yes: 'Send report',
-      pick: secret ? [['private', 'What they wrote to me']] : [['line', line ? 'This line' : 'What they write to everyone'], ...talk.length ? [['private', 'What they wrote to me']] : [], ['name', 'Their name'], ['face', 'Their face']],
-      async run(what) { await net.report({ who: id, about: what, ...what === 'line' && line?.id ? { line: line.id } : {}, ...what === 'private' ? { words: talk.map(l => ({ mine: l.kind === 'to', text: l.text })) } : {} }); note(`Thank you. Your report about ${p.name} was sent. /mute ${p.name} hides what they write.`); } });
+    show(false); ask({ head: `Report ${p.name}?`, words: `What you send goes to the owner of this page, nobody else is told, and it is deleted after 30 days. ${secret ? `Sent are ${TALK}.` : `Sent are ${PUBLIC}.${talk.length ? ` If you choose the private messages: ${TALK}, and no public lines.` : ''}${net.hears ? ' If you choose what they say aloud: your name, theirs, their school, when you heard them and who stood near. There is no recording.' : ''}`}`, yes: 'Send report',
+      pick: secret ? [['private', 'What they wrote to me']] : [['line', line ? 'This line' : 'What they write to everyone'], ...talk.length ? [['private', 'What they wrote to me']] : [], ['name', 'Their name'], ['face', 'Their face'], ...net.hears ? [['voice', 'What they say aloud']] : []],
+      async run(what) { await net.report({ who: id, about: what, ...what === 'line' && line?.id ? { line: line.id } : {}, ...what === 'private' ? { words: talk.map(l => ({ mine: l.kind === 'to', text: l.text })) } : {} }); note(`Thank you. Your report about ${p.name} was sent. /mute ${p.name} hides what they write${net.hears ? ' and say' : ''}.`); } });
   }
   function turnOn(on) { net.setChat(on); if (!on) { drop(() => true); if (open) show(false); } offer(); }
   $('chaton').onchange = () => turnOn($('chaton').checked); $('cover').onchange = () => { cover = $('cover').checked; store.set('cover', cover ? null : 'no'); redraw(); }; $('chatopen').onclick = () => show(true);
   hud.actions({ write: id => address(id), muted: id => muted.has(id), mute, report: id => report(id) });
 
-  return { start() { begun = true; mine = net.me?.id || 0; offer(); }, show, key, get open() { return open; }, get lines() { return lines.map(l => ({ kind: l.kind, name: l.name, text: l.e.querySelector('.words').textContent, gone: l.e.classList.contains('gone') })); } };
+  return { start() { begun = true; mine = net.me?.id || 0; offer(); }, show, key, note, muted, get open() { return open; }, get lines() { return lines.map(l => ({ kind: l.kind, name: l.name, text: l.e.querySelector('.words').textContent, gone: l.e.classList.contains('gone') })); } };
 }

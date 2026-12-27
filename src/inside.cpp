@@ -162,6 +162,11 @@ int hollow(vec3 p) { for (size_t k = 0; k < gPlans.size(); k++) if (roomAt(gPlan
 const Bvh* solid() { return gSolid; }
 void hold(float d) { gHold = d; }
 bool swung(vec3 lo, vec3 hi, Leaf& l) { if (l.plan == -2) { l.plan = -1; const vec3 m = (lo + hi) * .5f; if (length(hi - lo) < 1.1f) for (size_t k = 0; k < gPlans.size(); k++) if (onLeaf(gPlans[k], m, l.gate, l.side)) { l.plan = int(k); break; } } if (l.plan < 0) return false; auto& G = gPlans[size_t(l.plan)].gate[size_t(l.gate)]; auto& s = *gSites[size_t(l.plan)]; const float a = turnOf(G, s.st == Site::HERE && s.gpu ? gHold >= 0 ? gHold : s.door[size_t(l.gate)] : 0.f, l.side); if (a == 0) return false; const vec3 o = G.to(l.side * G.lw / 2, G.in, 0); l.turn[0] = o.x; l.turn[1] = o.y; l.turn[2] = std::cos(a); l.turn[3] = std::sin(a); return true; }
+float shutBetween(vec3 a, vec3 b) {
+    float most = 0; for (size_t k = 0; k < gPlans.size(); k++) { if (!gPlans[k].all.has(a, 30)) continue; for (size_t g = 0; g < gPlans[k].gate.size(); g++) {
+        auto& G = gPlans[k].gate[g]; if (G.kind != 'd' || !G.leaves) continue; const vec3 p = G.from(a), q = G.from(b); const float y = G.in; if ((p.y - y) * (q.y - y) >= 0) continue; const float u = (y - p.y) / (q.y - p.y), x = p.x + (q.x - p.x) * u, z = p.z + (q.z - p.z) * u; if (std::fabs(x) < G.w / 2 && z > -.1f && z < G.h) most = std::max(most, 1 - (gHold >= 0 ? gHold : gSites[k]->door[g])); } }
+    return most;
+}
 bool heard(vec3 ear, vec3& at, float& open) { for (size_t k = 0; k < gPlans.size(); k++) if (roomAt(gPlans[k], ear) != OUT) { float best = 1e9f; for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd') continue; const vec3 m = G.to(0, 0, G.h * .4f); const float d = length(m - ear) * (1.2f - gSites[k]->door[g]); if (d < best) best = d, at = m, open = gSites[k]->door[g]; } return true; } return false; }
 // How light the surfaces of each room are. A camera that takes every picture to the same middle tone makes white rooms grey: all of ours had a mean of 100 to 106 by day, dark Rotunda and white lounge alike, while telephones give the same white
 // rooms 117 to 147 (docs/INTERIORS.md, "How bright a room comes out").

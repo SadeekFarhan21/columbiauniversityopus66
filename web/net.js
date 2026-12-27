@@ -78,6 +78,7 @@ export function createNet() {
   const used = b => { if (!engine) { early.push([b, performance.now()]); if (early.length > 400) early.shift(); return; } if (!engine._on_use) return; const at = engine._malloc(b.length) >>> 0; if (!at) return; engine.HEAPU8.set(b, at); engine._on_use(at, b.length); engine._free(at); };
   net.findable = store.get('find') !== 'no'; net.setFindable = on => { net.findable = on; store.set('find', on ? null : 'no'); if (net.use && ws?.readyState === 1) ws.send(JSON.stringify({ t: 'find', on })); tell('people'); };
   // ---- chat (chat.js). talks: this server passes lines on; chat: and the player wants them. A line goes out only while the line stands: false when it did not
+  net.hears = false; net.voice = text => { if (net.hears && ws?.readyState === 1) ws.send(text); }; net.speak = bytes => { if (net.hears && net.state === 'on' && ws?.readyState === 1 && ws.bufferedAmount < 20000) ws.send(bytes); }; net.heard = null;      // voice (mic.js, voice.js). hears: this server passes voices on; heard: what takes them, once somebody has turned them on
   net.talks = false; net.chat = store.get('chat') !== 'no'; net.setChat = on => { net.chat = on; store.set('chat', on ? null : 'no'); if (net.talks && ws?.readyState === 1) ws.send(JSON.stringify({ t: 'chat', on })); tell('people'); };
   net.say = (text, to) => { if (ws?.readyState !== 1 || net.state !== 'on') return false; ws.send(JSON.stringify(to ? { t: 'dm', to, text } : { t: 'say', text })); return true; };
   net.report = what => api('POST', 'report', what);
@@ -96,13 +97,13 @@ export function createNet() {
   const on = {
     hi(m) {
       clock(m.now, local() - asked); byHand = false; mine(m.you); tries = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
-      for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; net.use = m.use === 1; net.talks = m.chat === 1; early = []; setState('on'); if (engine) move(true); server(); tell('people'); ping(); setTimeout(ping, 1500);
+      for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; net.use = m.use === 1; net.talks = m.chat === 1; net.hears = m.voice === 1; early = []; setState('on'); if (engine) move(true); server(); tell('people'); ping(); setTimeout(ping, 1500);
     },
     in(m) { learn(m.p); tell('people'); }, out(m) { learn(m.p); tell('people'); },
     look(m) { const p = m.p; if (p.id === net.me?.id) return void mine({ ...net.me, ...p }); const old = people.get(p.id); if (old?.look?.face !== p.look?.face) bare(p.id); people.set(p.id, { ...old, ...p }); if (engine) words('on_person', p.id, p.look); tell('people'); },
     find(m) { const p = people.get(m.id); if (!p) return; if (m.on) p.find = true; else delete p.find; tell('people'); },
     gone(m) { gone(m.id); tell('people'); },
-    past(m) { tell('chat', m); }, line(m) { tell('chat', m); }, dm(m) { tell('chat', m); }, told(m) { tell('chat', m); }, unsay(m) { tell('chat', m); },
+    past(m) { tell('chat', m); }, line(m) { tell('chat', m); }, dm(m) { tell('chat', m); }, told(m) { tell('chat', m); }, unsay(m) { tell('chat', m); }, voice(m) { tell('voice', m); }, voices(m) { tell('voice', m); }, voiced(m) { tell('voice', m); },
     mark(m) { if (/^[0-9a-f]{32}$/.test(m.mark)) store.set('mark', m.mark); },      // somebody was silenced: the next character from this browser is too, until the time is over (server/src/chat.js)
     pong(m) { clock(m.now, Math.max(.001, local() - m.c)); },
     bye(m) { if (m.why === 'elsewhere' || m.why === 'deleted') { want = false; setState(m.why === 'deleted' ? 'refused' : m.why); } },      // for any other reason the page connects again by itself
@@ -119,7 +120,7 @@ export function createNet() {
     clearTimeout(again); if (!want || !net.token || ws) return; setState('trying'); let s; try { s = ws = new WebSocket(SERVER.replace(/^http/, 'ws') + 'api/ws'); } catch { return later(); } s.binaryType = 'arraybuffer';
     let slow = setTimeout(() => { slow = setTimeout(() => s.close(), 2000); }, 9000);      // in two steps: where pictures take seconds the answer may be waiting behind this very timer
     s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand, use: 1, find: net.findable, chat: net.chat ? 1 : 0 })); };
-    s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { clearTimeout(slow); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); const kind = d.byteLength ? d.getUint8(0) : 0; if (d.byteLength >= 12 && kind === 2) moved(d); else if (kind === 3 || kind === 4) used(new Uint8Array(e.data)); } };
+    s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { clearTimeout(slow); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); const kind = d.byteLength ? d.getUint8(0) : 0; if (d.byteLength >= 12 && kind === 2) moved(d); else if (kind === 3 || kind === 4) used(new Uint8Array(e.data)); else if (kind === 5) net.heard?.(new Uint8Array(e.data)); } };
     s.onclose = () => { clearTimeout(slow); if (s !== ws) return; ws = null; if (want) { setState('trying'); later(); } };
   }
   const later = () => { clearTimeout(again); again = setTimeout(open, Math.min(30000, 700 * 2 ** tries++) * (.7 + Math.random() * .6)); };      // not everybody at the same moment after the server was away
