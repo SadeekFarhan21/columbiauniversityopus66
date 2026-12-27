@@ -173,6 +173,57 @@ If a white room still looks grey, it is the room: Mudd's white card was white al
 
 A telephone reads the same pack and stops earlier: the four rounds in which surfaces were divided to follow their light are left out (`inside::gLighter`, `TELEPHONE`), and of things with more than 1000 triangles that stand there four times or more the closest version. At 844 by 390 the difference is about 1 of 255 on average; chairs and mouldings right before the eye are plainer. The browser does so when the graphics card has no S3TC textures, as nearly every telephone. `LIGHTER=4` before `--inside NAME` shows it, `./build/morningside --insidelight sizes` prints for every building the file, the corners and the megabytes on the card, whole and for a telephone. It presumes packs baked with even cells (25 December 2026 or later): older ones show their streaks again. Where that is still more than 19 MB on the card, more things give up their closest version, those that take most first; pictures, painted papers and sculpture keep theirs. All buildings are then under 21 MB but Low (23.6) and Riverside (23.0). Indices take two bytes in every room of at most 65536 corners, for everybody. The plainer versions of things are never darker than half in their own shade: it was traced against the closest version, and corners that lie a little within it came out black.
 
+### How a house is lifted
+
+Written after some eleven rounds with Room 301 of Butler, 27 December 2026. The new kit alone changes an old room only a little: Low, Lerner, the chapel, Hamilton and Avery, baked anew without a change to their own files, came out calmer in their stone, cleaner behind their cases and rounder at their edges, no more. What made 301 another room was looking at photographs and modelling what they show.
+
+**Order of work**
+
+1. *Photographs first.* One along the axis by day, one by night, some from a chair's distance. Take the newest where they differ. Crop them large: most of what was wrong in 301 (straight rows of black squares, pierced splats, grey table tops, windows between the cases) was wrong because nobody had looked closely.
+2. *The same camera.* Find eye, direction and lens until the horizon and one far and one near thing lie where the photograph has them; about 53 degrees upright is a telephone held level. Put both pictures into one, side by side, and write down every difference before mending any.
+3. *Mend by size in the picture*: light and tones, then what fills the foreground, then patterns, then small things. Lamps that burn out spoil every picture, so they come first.
+4. *Bake properly for every judgement.* The quick light of `--inside` with a newer source shows clouds and fans that are not there after `--insidelight NAME`. Six to ten views in one run cost little more than one.
+5. *Look from a chair as well as from the door*, and once in its place on the campus (`--shots`): what stands behind the windows changes a room more than anything in it.
+6. *A blind reader at the end*: somebody who has not worked on it gets the photographs and pairs of old and new without being told which is which, their order mixed from pair to pair, and says what still gives it away.
+
+**What costs what.** 301 near by went from 394 to 589 thousand triangles at its fullest place, its pack from 3.93 to about 4.2 MB. Finest versions of chairs reach 5.5 m, not 7: with thirty in sight that decides. A face of the room (`litTop` in `in_butler.cpp`) takes light corner by corner, a thing only from six sides; so tops of tables under lamps are worth being faces.
+
+**Traps**
+
+- A plain face behind a raised rim or grooves comes out black, for the shade of a thing is asked at its corners only: lay corners across it, or model rim and field as one skin.
+- Two faces less than a millimetre apart flicker or hide one another; corners of a large room lie on a grid of about .9 mm.
+- A thing is made once under its name: put every measure that changes its shape into the name, or the second size gets the first one's model (the frames of the portraits).
+- Things set on a table: check from above that they lie on it. Those of 301 hung before its edge for days.
+- Some parts of the kit (`letters`, `dentilRow`, `sheet`) set `k.frame` back to the origin. What is drawn after them without a new `frame` lies at the middle of the campus, and the floor of the room runs in stripes: the bake now says "lies far outside".
+- Repeats in the wood (large figure) betray panels; `args(gloss, 2)`.
+- Changes to `shaders/inside.frag` reach every house at once. Draw Lerner (floors below the box of the room) and the chapel (terrazzo) after each: the first scuffs covered whole walls there, the first polish made the floor a mirror.
+- `ASTRAY=1` for walls of one room that stand in another, before searching for smudges elsewhere.
+
+### What is near and what is worn
+
+Since 27 December 2026 the kit does by itself what used to make rooms look like models; Room 301 of Butler (`src/in_butler.cpp`) is the room to compare others with.
+
+- **Edges.** `k.slab` breaks its edges by up to 3.5 mm (`k.ease`: another measure, 0 sharp). The strip shares the corners of the faces beside it: no corners more, 44 triangles instead of 12, and only in the closest version of a thing and in what is fixed. Faces left out by `skip` keep their edges sharp, so pieces that go on into one another must say so, or a fine groove shows where they meet. `SHARP=1` turns it off.
+- **Panels** (`panelled`, `sunk`, doors) have a small moulding round the field. Lay them in front of the board behind by at least their depth, or the board shows instead of the field.
+- **Grain.** `k.sweep` and `k.moulding` run the grain along the piece; `k.board` is a face with mitred ends. `look::OAK.args(gloss, 2)` is quiet, straight-grained oak for panels and furniture; 0 has the large figure.
+- **Wear** is drawn by `shaders/inside.frag` without data: what turns round a few millimetres is an edge and is rubbed; wood, paint and plaster are scuffed up to about 20 cm over the floor of the room; dust lies on level faces over 1.5 m. Plaster has patches painted over later, and with `args(rough, age)` stains and mended cracks.
+- **Ceilings cast in relief**: patterns 12 to 15 of `F_ORNAMENT` (leaves in two colours or one, egg and dart, small blocks), colours 5 and 6; with colours 7 the patterns 1 to 7 are cast as well, a key for instance. They are heights (`high()` in `inside.frag`), lit from the middle of the room and shading themselves; a new pattern of this kind is one more case there. It needs no triangles, no bytes and no bake.
+- **Lamps** should be as bright as one sees them, not as they are: a bulb `GLOBE.args(30, 0)`, a disc in a ceiling 20, a cloth shade 1 outside and 3 inside, with a tint for each corner so that it is brightest at the height of its bulb (`parchment` in `in_butler.cpp`). What lights the room is `k.light`.
+
+- **Shade where things stand.** A thing gets its light by six sides, so nothing it stands on knows of it. `shaders/gtao.frag` therefore takes more light away in rooms where something stands within some 30 cm (`NEARBY`; little hollows such as mouldings are left alone). It costs no bytes and works for every room without a bake.
+- **Tops and floors under lamps.** A table top that is part of a thing cannot show the pool of its lamp. Lay the top as a face of the room, divided every 6 cm or so (`litTop` in `in_butler.cpp`); the same for the floor round a desk, every 20 cm, with a hole for it in the large floor. Such a net must differ from its neighbour in finish or tint by a hair, or the bake joins the two and divides them again coarsely. A lamp with a shade is three lights: a strong cone down, a weak one up, a little to all sides. This cost 301 some 0.23 MB.
+- **Finishes added**: `F_STONE` with a1 200 to 255 is old limestone indoors with clouds of soot, stones (a1 - 200) x 10 cm long: `look::LIMESTONE.args(58, 212)` has courses of 58 cm and stones of 1.2 m. `F_LINO` with a1 = 2 is a table top rubbed smooth.
+
+**Books one by one.** `k.shelves(...)` is `k.bookcase(...)` with real books up to 11 m, then the painted row; `k.bookRow(kind, w, high)` is one shelf of them for cases of your own. Shelves whose widths round down to the same 4 cm share their books. In Butler this took 0.8 MB (some 2,000 shelves in the house). `k.oldPortrait(w, h, which, whole)` paints a dark old portrait of nobody: 1 a bust, 1.7 down to the knees. Both come from Avery and Low.
+
+**A dark table top** was a small thing standing on its exact middle: the light of a top is taken there. Since 27 December 2026 the bake looks for a free place on the top; packs baked before keep the fault until their next `--insidelight`.
+
+**Waxed floors and dust.** The mirror in the picture is sharp under a roughness of .08 and spread over it (`ssr.frag`): a finish whose roughness wavers across that value tears lamps into white blots. Keep it on one side. Dust lies only on plaster, paint, iron and wood of low gloss (a0 under 66), at no height on floors. Drawn alone (`--inside`) a room has no building round it: sun may shine in along coffers and pilasters, and rain falls in it; on the campus neither happens.
+
+**Mirror of a room.** Reflections are looked up in the box of the hull that holds the mirror point. Where the hull is only a strip of the room, as in Lerner's glass hall, floors show a hard straight edge: name the true box with `k.mirrorIn(lo, hi)` after `k.room`, lo.z on the floor one walks on (scuffs and dust are measured from it; in a house of several levels the topmost, or upper ramps come out brown with dust). It needs a bake.
+
+**Dark clouds on lower walls** had two causes, both mended in the bake, so a house loses them with its next `--insidelight`: a wall that goes on behind panels or cases has corners there which no light reaches, and they drew fins up over the ledge; and walls of one room that stand in another take its light away, though nobody sees them there. The bake leaves such faces out and names them; `ASTRAY=1 ./build/morningside --insidelight NAME` only lists them. Where the hulls of two rooms overlap it cannot know which is right: `PROBE="x,y,z,nx,ny,nz"` before `--insidelight` tells what a place on a wall sees, of which room, and how many lamps.
+
 ### Things
 
 `src/in_used.h` holds what makes a room look used: `used()` lays laptops, cups and papers before the seats of a table, `bagAt()`, `coatOn()`, `papers()`, and `frontPage()`, a framed newspaper of our own. Keep the ways of `tests/walks.txt` free of tables. Books are bound in `look::CLOTH.args(1, 0)`, the fine weave.
