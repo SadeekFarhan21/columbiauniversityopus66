@@ -29,7 +29,7 @@ export function createChat(net, hud, { ask, turned }) {
   const drop = f => { lines = lines.filter(l => !f(l) || (l.e.remove(), false)); }, redraw = () => { for (const l of lines) { const e = l.e, gone = e.classList.contains('gone'); e.replaceWith(draw(l)); l.e.classList.toggle('gone', gone); } };
   net.on('chat', m => {
     if (m.t === 'past') { log.setAttribute('aria-live', 'off'); const live = lines.filter(l => l.id).map(l => l.id), last = Math.max(0, ...live); for (const l of m.lines) if (l.id > last) add({ ...l, kind: 'all' }, true); setTimeout(() => log.setAttribute('aria-live', 'polite'), 1000); return; }      // nobody wants fifty lines read out to them on coming in
-    if (m.t === 'told') { note(m.until ? `${m.words} (Until ${new Date(m.until * 1000).toLocaleString([], { ...m.until * 1000 - Date.now() > 72e6 ? { weekday: 'short' } : {}, hour: 'numeric', minute: '2-digit' })}.)` : m.words); return; }
+    if (m.t === 'told') { if (m.why === 'free') store.set('mark', null); note(m.until ? `${m.words} (Until ${new Date(m.until * 1000).toLocaleString([], { ...m.until * 1000 - Date.now() > 72e6 ? { weekday: 'short' } : {}, hour: 'numeric', minute: '2-digit' })}.)` : m.words); return; }
     if (m.t === 'unsay') { drop(l => m.id ? l.id === m.id : l.kind === 'all' && l.who === m.who); return; }
     const id = m.t === 'dm' ? m.who ?? m.to : m.who, p = person(id); if (!p) return; if (m.t === 'dm' && m.who && !muted.has(m.who)) from = m.who;
     add({ id: m.id, who: id, name: p.name, school: p.school, text: m.text, m: m.m, kind: m.t === 'line' ? 'all' : m.who ? 'from' : 'to' });

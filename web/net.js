@@ -34,7 +34,7 @@ export function createNet() {
   const mine = p => { net.me = p; store.set('me', JSON.stringify({ id: p.id, name: p.name, school: p.school, look: p.look })); tell('me', p); return p; };
   const keep = ({ token, person }) => { net.token = token; store.set('token', token); return mine(person); };
   net.world = () => api('GET', 'world', null, 6000);
-  net.join = who => api('POST', 'join', { once: who.once ||= [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('') /* asked again after an answer that got lost, the same character comes back and not a second one */, name: who.name, school: who.school, look: who.look, ...(who.face ? { face: base64(who.face) } : {}) }, who.face ? 20000 : 10000).then(keep);
+  net.join = who => api('POST', 'join', { once: who.once ||= [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('') /* asked again after an answer that got lost, the same character comes back and not a second one */, name: who.name, school: who.school, look: who.look, ...(store.get('mark') ? { mark: store.get('mark') } : {}), ...(who.face ? { face: base64(who.face) } : {}) }, who.face ? 20000 : 10000).then(keep);
   net.whoAmI = () => api('GET', 'me', null, 8000).then(j => mine(j.person));
   net.change = what => api('PUT', 'me', 'face' in what && what.face ? { ...what, face: base64(what.face) } : what, 20000).then(j => mine(j.person));
   net.pair = () => api('POST', 'pair').then(j => j.code);
@@ -103,6 +103,7 @@ export function createNet() {
     find(m) { const p = people.get(m.id); if (!p) return; if (m.on) p.find = true; else delete p.find; tell('people'); },
     gone(m) { gone(m.id); tell('people'); },
     past(m) { tell('chat', m); }, line(m) { tell('chat', m); }, dm(m) { tell('chat', m); }, told(m) { tell('chat', m); }, unsay(m) { tell('chat', m); },
+    mark(m) { if (/^[0-9a-f]{32}$/.test(m.mark)) store.set('mark', m.mark); },      // somebody was silenced: the next character from this browser is too, until the time is over (server/src/chat.js)
     pong(m) { clock(m.now, Math.max(.001, local() - m.c)); },
     bye(m) { if (m.why === 'elsewhere' || m.why === 'deleted') { want = false; setState(m.why === 'deleted' ? 'refused' : m.why); } },      // for any other reason the page connects again by itself
     no(m) { if (m.why === 'full') { full = m.error || 'The campus is full at the moment.'; tries = 5; } else { want = false; setState('refused'); } },

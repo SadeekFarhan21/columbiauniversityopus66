@@ -204,7 +204,7 @@ export class Campus extends DurableObject {
             const { id } = this.sql.exec("INSERT INTO people(name, school, look, since) VALUES(?, ?, ?, ?) RETURNING id", name, school, JSON.stringify(look), seconds()).one();
             if (face) this.keepFace(id, face); if (once) this.sql.exec("INSERT INTO joins(once, person, at) VALUES(?, ?, ?)", once, id, seconds());
             return { id, token: this.newToken(id) };
-        }); this.count(1);
+        }); this.count(1); this.chat.joined(id, b.mark);
         return json(201, { token, person: this.person(id) });
     }
     async change(request) {

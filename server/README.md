@@ -72,7 +72,7 @@ Nobody is told that a report has come: look now and then. In a report about a pr
 
 ## What is kept
 
-Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. What is said to everybody for 59 minutes; what is said to one is not written down. Reports for 30 days, with the last 20 public lines or the private conversation that the reporter sent. Silence and its steps for a week. Of a login only its SHA-256. Of a test of a device, and of something that went wrong there, what is listed in `docs/ONLINE.md` and the day, the newest 5,000 of each, nothing about who sent it. No addresses: the limits on how often somebody may join or connect use a hash of the address that is another one every day and is deleted after a day.
+Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. What is said to everybody for 59 minutes; what is said to one is not written down. Reports for 30 days, with the last 20 public lines or the private conversation that the reporter sent. Silence and its steps for a week, also those of a character that was deleted, for the next one from the same browser. Of a login only its SHA-256. Of a test of a device, and of something that went wrong there, what is listed in `docs/ONLINE.md` and the day, the newest 5,000 of each, nothing about who sent it. No addresses: the limits on how often somebody may join or connect use a hash of the address that is another one every day and is deleted after a day.
 
 Nothing is kept for ever. A character whose player has not been here for a year (`KEEP_DAYS` in `wrangler.toml`; the page tells people the same) is deleted with their face, an account that never came to the campus after two days. When the disk is 95 % full those who left longest ago go first, but nobody who was here in the last 30 days.
 
@@ -89,7 +89,7 @@ Nothing is kept for ever. A character whose player has not been here for a year 
 | codes for another device | one valid at a time, ten minutes; 60 guesses from one address, then 2 a minute |
 | results of "Test this device" and "Send what went wrong" from one address | 20 at once, then one a minute; 2 KB each |
 | messages of one connection | 15 a second, in a crowd half as much again as the page sends (5 with 200 online); what is over is dropped, after 100 of those the connection ends; one of more than 64 KB ends it |
-| chat, one account | 5 lines in 10 seconds, 200 characters each, one with a link a minute |
+| chat, one account | nothing in the first minute of a new character; then 5 lines in 10 seconds, 200 characters each, one with a link a minute |
 | reports, one account | 5 at once, then one every five minutes; the newest 2000 are kept |
 | logged out for silence | after 75 s, noticed at the next half minute |
 

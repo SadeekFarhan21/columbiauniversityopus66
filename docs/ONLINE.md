@@ -91,14 +91,14 @@ Everybody can write to everybody, or to one. `web/say.js` knows what a line in t
     server  {"t":"past","lines":[{id,who,name,school,text,m?}]}      after "hi" and after "on": the last 50 of the last hour
     server  {"t":"line","id":n,"who":id,"text":...,"m"?}              to all who have the chat on, the sender too. n: the ms at which it was said, and its number
     server  {"t":"dm","who":id,"text":...,"m"?}                       to the one; the sender gets the same with "to" in place of "who"
-    server  {"t":"told","why":...,"words":"for the player","until"?:unix}      only to the sender: it was not sent. why: slur, threat, hushed, long, often, twice, link, away, off; "free": may write again
+    server  {"t":"told","why":...,"words":"for the player","until"?:unix}      only to the sender: it was not sent. why: slur, threat, hushed, long, often, twice, link, away, off, new (a character less than a minute old cannot write yet); "free": may write again
     server  {"t":"unsay","id":n} or {"t":"unsay","who":id}            take this line away, or all public ones of this person
 
 `m`: places of swear words in `text`, [[from, to], ...] in UTF-16 units. Swearing is not stopped; the page covers it unless the player has switched that off. **Text comes from strangers: it is only ever put in with textContent, and links stay text.**
 
 **Nothing meant for one goes to all.** Opened with "/" the bar is empty, and many think the slash is there already. So a line that begins with "/" and is no command, or with `dm`, `pm`, `msg`, is never sent to everybody; where it could be either (`w Mei ...`, `tell Mei ...` after "/") the page asks. While one types the bar says who will read the line. An answer with `/r` goes to whoever it was begun for, even when somebody else writes meanwhile. `server/test/say.test.mjs` has the cases.
 
-**What is stopped** (`server/test/words.test.mjs`): slurs in their disguises, threats, and telling somebody to harm themselves; also in private lines, in names that are new or changed, and in pieces over several lines of at most 12 characters within a minute. It is a list and rules, no understanding: somebody who tries for long enough gets something through, and that is what Mute, Report and the owner's tools are for. The lists stand in rot13. The first time the sender is told why; again within ten minutes they are silent for one minute, then ten, then a day. Who has been silent once goes on from the last step for a week. A deleted character takes its silence along: whoever makes a new one begins anew.
+**What is stopped** (`server/test/words.test.mjs`): slurs in their disguises, threats, and telling somebody to harm themselves; also in private lines, in names that are new or changed, and in pieces over several lines of at most 12 characters within a minute. It is a list and rules, no understanding: somebody who tries for long enough gets something through, and that is what Mute, Report and the owner's tools are for. The lists stand in rot13. The first time the sender is told why; again within ten minutes they are silent for one minute, then ten, then a day. Who has been silent once goes on from the last step for a week. The server gives a silenced player's page a mark, `{"t":"mark","mark":32 hex digits}`. The page keeps it and sends it along with `POST /api/join` (`mark`), and the silence and its step go over to the new character. Whoever empties the store of the browser gets round that; nothing goes by the address, because a whole dormitory shares one. A new character cannot write in its first minute.
 
 At most 200 characters, 5 lines in 10 seconds, the same line again only after ten minutes, one line with a link a minute.
 
@@ -110,7 +110,7 @@ At most 200 characters, 5 lines in 10 seconds, the same line again only after te
 
 `lines` in a report are written by the server. `theirs`, a private conversation, is what the reporter's page sent: the server has nothing to compare it with, so it can be made up.
 
-What is kept: public lines 59 minutes, private ones nowhere, not in a log either; reports 30 days, also when one of the two deletes the character; steps of silence a week. Cloudflare's own history of the database, for restoring it, reaches back 30 days. Whom one has muted is only on one's own device.
+What is kept: public lines 59 minutes, private ones nowhere, not in a log either; of a mark only its SHA-256, for a week after the silence is over; reports 30 days, also when one of the two deletes the character; steps of silence a week. Cloudflare's own history of the database, for restoring it, reaches back 30 days. Whom one has muted is only on one's own device.
 
 `(cd server && npm ci); NODE_PATH=$(npm root -g) node web/test/chat.mjs` tries it with the real server and dev/mock.js for the engine, also with a page and a server of before.
 

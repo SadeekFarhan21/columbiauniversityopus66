@@ -78,7 +78,7 @@ select:invalid,select.none{color:var(--dim)}option{background:#152733;color:var(
 .check{display:flex;gap:10px;align-items:flex-start;margin:0;color:var(--ink);cursor:pointer;line-height:1.35}
 .check input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--blue)}
 .enter{display:flex;flex-direction:column;align-items:center;gap:6px}.enter .err{align-self:stretch}
-.enter .go{margin-top:4px}#have{align-self:center;margin-top:-14px}
+.enter .go{margin-top:4px}.ages{font-size:15px;color:var(--dim);text-align:center}#back .ages{grid-column:1/-1;margin-top:-14px}body.over .ages{display:none}#have{align-self:center;margin-top:-14px}
 #fetching{margin-top:auto;font-variant-numeric:tabular-nums;min-height:1.45em}
 #back{display:grid;grid-template-columns:132px 1fr;gap:24px 22px;align-items:end;margin-top:14px}
 #back canvas{width:132px;height:176px;background:linear-gradient(#2c4557,#1a2d3a);border-radius:2px;object-fit:cover}
