@@ -132,6 +132,10 @@ int apply(Arms& a, PersonDraw& d, const In& in) {
     }
     if (in.desk && !use[0] && !use[1]) {      // the forearms lie on the table, the hands a little towards each other
         const vec3 e = toBody(d, in.edge); for (int s = 0; s < 2; s++) { const float sg = s ? -1.f : 1.f; use[s] = true; Target& r = T[s]; r.wrist = {std::min(e.x + .115f, S[s].x + .43f), sg * (s ? .165f : .175f), e.z + .034f}; r.dir = {.86f, -sg * .50f, -.05f}; r.palm = {.0f, -sg * .18f, -1}; r.pole = {-.25f, sg * .60f, -.75f}; r.grip = s ? .20f : .14f; r.index = .12f; } tilt = .07f;
+        if (in.reads) {      // a hand on either side of the book; every ten seconds and some the right one takes a page over to the left
+            tilt = .13f; for (int s = 0; s < 2; s++) { const float sg = s ? -1.f : 1.f; Target& r = T[s]; r.wrist = {std::min(e.x + .130f, S[s].x + .44f), sg * .215f, e.z + .036f}; r.dir = {.95f, -sg * .24f, -.04f}; }
+            const float every = 11 + 5 * own, f = std::fmod(in.time + 17 * own, every), k = f / 1.5f; if (k < 1) { const float go = smoothstep(.12f, .85f, k), up = std::sin(PI * std::min(1.f, k)); Target& r = T[1]; r.wrist = r.wrist + vec3{.045f * up, .30f * go * (1 - smoothstep(.85f, 1.f, k)), .070f * up}; r.palm = normalize(vec3{0, .75f * up, -1}); r.grip = .30f; r.index = .20f; }
+        }
     }
     a.brolly = clampf(a.brolly + (brolly || (reaches && in.reach->keeps && in.carry) ? dt : -dt) * 1.5f, 0, 1); if (in.carry) a.carried = in.carry; else if (a.carried == CUP) a.brolly = 0; /* given away */ if (brolly) {      // the other hand waves, as in a mirror
         if (left && use[1]) { use[0] = true; T[0] = T[1]; Target& l = T[0]; l.wrist = T[1].wrist - S[1]; for (vec3* v : {&l.wrist, &l.dir, &l.palm, &l.pole}) v->y = -v->y; l.wrist = l.wrist + S[0]; turn = -turn; } use[1] = true; T[1] = holding(build, in.carry == CUP); T[1].wrist = T[1].wrist + S[1];
@@ -141,6 +145,7 @@ int apply(Arms& a, PersonDraw& d, const In& in) {
         }
     }
     if (!in.reach || !in.reach->on) a.gone = false;
+    a.read = clampf(a.read + (in.desk && in.reads && !in.first ? dt : -dt) * 1.4f, 0, 1); if (a.read > 0) { const Bone n = bone(d.now, build, PB_NECK); swing(d.now, n.p, about({0, 1, 0}, .34f * ease(a.read)), {{PB_NECK, PB_HEAD}, {38, 39}, {41, 41}}); }
     const float rate = pose == CHEER ? 1 / .74f : pose == CLAP || pose == COME ? 1 / .58f : pose == OFFER ? 1 / .60f : in.reach && in.reach->on ? 1 / .50f : 1 / .62f; for (int s = 0; s < 2; s++) a.up[s] = clampf(a.up[s] + (use[s] ? dt * rate : -dt / (a.last[s].z > .25f && a.pose != OFFER && a.met < 0 ? .92f : .74f)), 0, 1);
     const float k = 1 - std::exp(-dt * 9); a.turn += (turn - a.turn) * k; a.tilt += (tilt - a.tilt) * k; a.hips += (bent - a.hips) * k; if (std::fabs(a.hips) > .002f) { const Bone hip = bone(d.now, build, PB_PELVIS); swing(d.now, hip.p, about({0, 1, 0}, a.hips), {{PB_PELVIS, 29}, {38, 43}}); }
     // the chest goes with it, from the hips up; head and eyes keep looking where they looked

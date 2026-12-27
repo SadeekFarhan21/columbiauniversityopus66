@@ -20,7 +20,7 @@
 namespace use {
 namespace {
 struct Row { const char* name; const char* words /* one verb, three words at most */; float reach /* metres from the chest */; float holds /* seconds until it is as before, 0: until it is let go */; };
-constexpr Row ROW[KINDS] = {{"", "", 0, 0}, {"seat", "sit down", 1.35f, 0}, {"plate", "open the door", 1.2f, 10}, {"person", "high five", 1.3f, 5}, {"door", "open the door", 1.45f, 0}, {"coffee", "take a coffee", 1.35f, 0}, {"bin", "throw it away", 1.35f, 0}, {"drink", "take a sip", 0, 0}};
+constexpr Row ROW[KINDS] = {{"", "", 0, 0}, {"seat", "sit down", 1.35f, 0}, {"plate", "open the door", 1.2f, 10}, {"person", "high five", 1.3f, 5}, {"door", "open the door", 1.45f, 0}, {"coffee", "take a coffee", 1.35f, 0}, {"bin", "throw it away", 1.35f, 0}, {"drink", "take a sip", 0, 0}, {"read", "open a book", 0, 0}};
 constexpr float SIDE = 35 * PI / 180, NEARBY = .5f /* two seats closer than that are one */; constexpr int KNOWN = 3 /* so often somebody has to have done a thing to know it */;
 double now = 0;      // seconds of this walk: goes on with step()
 std::vector<Thing> all; std::map<std::pair<int, int>, std::vector<int>> cell; constexpr float CELL = 4; std::map<int, double> open_;      // which things are pressed, and until when
@@ -53,7 +53,7 @@ void clapped(vec3 at, bool two) { soundAt(two ? "five" : "clap", at, two ? 80.f 
 vec3 palms(vec3 a, float ha, vec3 b, float hb) { return {(a.x + b.x) * .5f, (a.y + b.y) * .5f, std::min((a.z + 1.387f * ha + b.z + 1.387f * hb) * .5f + .24f, std::min(a.z + 1.387f * ha, b.z + 1.387f * hb) + .36f)}; }
 vec3 opens(const Walker& w) { vec3 way; float step; return inside::asking(w.feet, way, step) ? way * 1.2f : w.vel; }      // who has just opened a door has his hand on it, also standing
 // ---- the umbrella (docs/INTERACT.md, 22): no key. Some seconds after one has come into the rain it goes up, and under a roof it is shut again
-constexpr uint8_t UMBRELLA = 11, CUP = 8; bool brolly = true;
+constexpr uint8_t UMBRELLA = 11, CUP = 8, BOOK = 10; bool brolly = true;
 void rains(Player& me, float dt) {
     static float left = 0, in = 0, out = 0; static bool roof = false; if ((left -= dt) < 0) { left = .25f; const vec3 head = me.s.feet + vec3{0, 0, me.s.eye + .5f}; roof = inside::within(me.s.feet + vec3{0, 0, 1}) || me.open(head, {0, 0, 1}, 30) < 29; }
     const bool falls = weatherNow().rain > .9f && weatherNow().snow < .1f, wants = brolly && falls && !roof && !me.s.flying && !me.seated(); Peer& I = self(); in = wants ? in + dt : 0; out = wants ? 0 : out + dt;
@@ -77,7 +77,7 @@ void dress(int id, PersonDraw& d, const Walker& w, float dt) {
     else if (p.plate = -1; w.sit <= 0 && !p.pose && w.onGround() && (!id || length(w.feet - eyeAt) < 25)) if (inside::Grip g; inside::grip(w.feet, !id && gMe ? opens(w) : w.vel, w.heading, g)) { r.on = true; r.at = g.at; r.palm = g.into; r.way = g.pull ? normalize(vec3{g.into.y, -g.into.x, .5f}) : vec3{0, 0, 1}; r.grip = g.pull ? .55f : .08f; }
     const bool desk = seatAtTable(id, p, w, r);
     if (!desk && !p.pose && p.holds != UMBRELLA && p.holds != CUP && (!p.seat || w.sit <= 0) && !r.on && !gesture::busy(p.arms) && p.arms.met < 0) return;
-    gesture::In in; in.carry = p.holds == UMBRELLA && w.sit <= 0 ? gesture::BROLLY : p.holds == CUP ? gesture::CUP : gesture::EMPTY; in.sip = now - p.sip < gesture::SIPS ? float(now - p.sip) : -1; in.pose = p.pose; const float rel = turned(w.view - w.heading), heed = heeds(rel); in.view = p.pose == gesture::POINT ? rel : rel * heed; in.pitch = p.pose == gesture::POINT ? w.pitch : w.pitch * heed; in.sit = w.sit; in.seat = w.sit > 0 ? p.seat : uint8_t(0); in.first = w.first; in.on = p.on; in.reach = &r; in.desk = desk; if (desk) in.edge = p.chair.at + p.chair.fwd() * p.chair.edge + vec3{0, 0, p.chair.top}; in.time = float(std::fmod(now, 3600.)); in.dt = dt; in.who = uint32_t(id);
+    gesture::In in; in.carry = p.holds == UMBRELLA && w.sit <= 0 ? gesture::BROLLY : p.holds == CUP ? gesture::CUP : gesture::EMPTY; in.sip = now - p.sip < gesture::SIPS ? float(now - p.sip) : -1; in.pose = p.pose; const float rel = turned(w.view - w.heading), heed = heeds(rel); in.view = p.pose == gesture::POINT ? rel : rel * heed; in.pitch = p.pose == gesture::POINT ? w.pitch : w.pitch * heed; in.sit = w.sit; in.seat = w.sit > 0 ? p.seat : uint8_t(0); in.first = w.first; in.on = p.on; in.reach = &r; in.desk = desk; in.reads = desk && p.holds == BOOK && inside::books(p.chair); if (in.reads) inside::bookTo(p.chair, uint32_t(id ? id : myId)); if (desk) in.edge = p.chair.at + p.chair.fwd() * p.chair.edge + vec3{0, 0, p.chair.top}; in.time = float(std::fmod(now, 3600.)); in.dt = dt; in.who = uint32_t(id);
     if (gesture::apply(p.arms, d, in)) clapped(gesture::hand(d, 1), p.arms.met >= 0);
     { const bool up = p.pose == gesture::PHOTO || p.pose == gesture::SELFIE; p.phone = up || (p.phone && p.arms.up[1] > .25f && !p.pose && (!p.arms.doing[1] || p.arms.turns[1] > .45f)); if (p.phone && p.arms.up[1] > .25f) d.thing = 1; const uint8_t has = p.phone ? uint8_t(gesture::EMPTY) : gesture::shows(p.arms); const bool open = has == gesture::BROLLY; if (has == gesture::CUP) d.thing = 2; p.drawn = now; if (open) d.thing = 3; if (open != p.dry && length(w.feet - eyeAt) < 12) soundAt("cloth", w.feet + vec3{0, 0, 1.9f}, open ? 58.f : 50.f); p.dry = open; }      // out of the pocket on the way up, and back into it
 }
@@ -85,6 +85,7 @@ void meets(int a, int b) {      // both hands go up, wherever they are now, and 
     if (a == myId && myId) a = 0; if (b == myId && myId) b = 0; if (a == b) return; Peer &p = peers[a], &q = peers[b]; for (Peer* o : {&p, &q}) { gesture::meet(o->arms, {0, 0, -99}); o->met = now; o->pose = 0; o->till = 1e18; } p.mate = b; q.mate = a; p.arms.mate = q.arms.mate = palms(p.at, p.height, q.at, q.height); if (a && b) return; offered = -1; offers.erase(a ? a : b); knows(PERSON); tellHands();
 }
 double gives = 0, emptyAt = 0; Kind gave = NOTHING; int goal = -1; float going = 0;      // the button one is stepping up to, and for how long already
+bool reads(const Player& me) { const Peer& p = self(); return me.draws() >= .97f && !me.rising() && !p.holds && p.chaired > 0 && inside::books(p.chair); }      // sits at a table where there are books
 constexpr float STAND = .45f;        // so far from a button an arm rests on it easily
 vec3 before(const Thing& t, vec3 feet) { const vec3 n{std::cos(t.yaw), std::sin(t.yaw), 0}, e = normalize(vec3{feet.x - t.at.x, feet.y - t.at.y, 0} + n * 1e-3f); const vec3 d = normalize(e + n * 1.2f); return {t.at.x + d.x * STAND, t.at.y + d.y * STAND, feet.z}; }
 void pressed(int who, int k) { Peer& p = peers[who]; p.plate = k; p.press = now; later.push_back({now + .46, k}); }      // the hand has to get there first
@@ -174,9 +175,12 @@ void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vec
     const bool tells = k.use || I.holds == CUP /* else the line would say "take a sip", and E sit down */ || online::thumbs() || hintSet == 1 || (!hintSet && known(SEAT) < KNOWN);      // a seat is looked for when somebody is to be told of it
     // what is before me: four times a second, and at once when the key goes down
     if (sits || !able) found.kind = NOTHING, found.which = -1; else if (k.use || ask < 0) { ask = .25f; const Kind was = found.kind; const int who = found.which; found.kind = NOTHING; found.which = -1; if (const int p = person(me, c.yaw); p >= 0) found.kind = PERSON, found.which = p; else if (int K, g; inside::before(me.s.feet, c.yaw, K, g)) found.kind = DOOR, found.which = K * 1024 + g; else if (const int t = thing(me, c.yaw); t >= 0) found.kind = Kind(all[size_t(t)].kind), found.which = t; else if (tells && chairThere(me, c.yaw, taken)) found.kind = SEAT; else if (tells && (found.seat = {}, true) && (me.perch(c.yaw, found.seat, taken) || me.perchStep(c.yaw, found.seat, taken))) found.kind = SEAT; if (found.kind == NOTHING && self().holds == CUP && now - self().sip > gesture::SIPS) found.kind = DRINK; if (found.kind != was || found.which != who) found.since = 0; }
+    if (sits && reads(me)) found.kind = READ;
     found.since += dt;
     if (k.use && !me.s.flying) {
         if (sits && I.holds == CUP) { if (now - I.sip > gesture::SIPS) I.sip = now, knows(DRINK); }      // up again by walking
+        else if (sits && I.holds == BOOK) { I.holds = 0; soundAt("cloth", me.s.feet + vec3{0, 0, .8f}, 48); }
+        else if (sits && reads(me)) { I.holds = BOOK; knows(READ); soundAt("cloth", me.s.feet + vec3{0, 0, .8f}, 48); }
         else if (sits) { if (onSteps) I.seat = I.seat == gesture::BACK ? gesture::STEPS : gesture::BACK; else me.getUp(); }
         else if (found.kind == SEAT) { const Seat s = codeOf(found.seat.p); seats[0] = s; sendUse(SEAT, 1, s.a, s.b, s.c); onSteps = found.seat.step; I.on = found.seat.on; I.seat = onSteps ? gesture::STEPS : 0; me.sitDown(found.seat); knows(SEAT); found.kind = NOTHING; }
         else if (found.kind == DOOR) { inside::ask(found.which / 1024, found.which % 1024, me.s.feet); found.kind = NOTHING; }
@@ -186,6 +190,7 @@ void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vec
         else if (found.kind == PERSON) { offer(me, found.which); found.kind = NOTHING; }
     }
     if (gives > 0 && now > gives) { gives = 0; if (gave == COFFEE) { I.holds = CUP; I.sip = -9; emptyAt = now + 300; soundAt("trickle", me.s.feet + vec3{0, 0, 1}, 44); I.plate = -1; } else { I.holds = 0; soundAt("cloth", me.s.feet + vec3{0, 0, .9f}, 52); } }
+    if (I.holds == BOOK && (!me.seated() || me.rising())) I.holds = 0;
     if (I.holds == CUP && (now > emptyAt || me.s.flying)) I.holds = 0;      // nobody carries it about for ever
     if (goal >= 0) { const Thing& t = all[size_t(goal)]; going += dt; const vec3 e = before(t, me.s.feet) - me.s.feet; if (me.s.flying || me.seated() || flat(t.at - me.s.feet) > 1.9f) goal = -1; else if (flat(e) < .07f || flat(t.at - me.s.feet) < STAND || going > 1.1f) { const Seat s = codeOf(t.at); open_[goal] = now + ROW[PLATE].holds; pressed(0, goal); sendUse(PLATE, 1, s.a, s.b, s.c); goal = -1; } }      // pressed when the hand can get there; whoever is held up by something presses all the same
     // the hands: a tap lasts as long as the movement needs, held down it goes on
@@ -214,8 +219,8 @@ float lens(int id, vec3 feet, vec3& at, float dt) {
     float& m = me->second.minds; m = clampf(m + (is ? dt : -dt) * 2.2f, 0, 1); at = me->second.lens; return smoothstep(0, 1, m);
 }
 void other(int id, PersonDraw& d, const Walker& w, float dt) { dress(id, d, w, dt); }
-int can() { return gMe && gMe->seated() && self().holds == CUP ? CAN_USE : gMe && gMe->seated() ? onSteps ? CAN_LEAN : CAN_RISE : *said ? CAN_USE : CAN_NOT; }
-const char* words() { return gMe && gMe->seated() && self().holds == CUP ? ROW[DRINK].words : gMe && gMe->seated() ? onSteps ? self().seat == gesture::BACK ? "sit up" : "lean back" : "get up" : said; }
+int can() { return gMe && gMe->seated() && (self().holds == CUP || self().holds == BOOK || reads(*gMe)) ? CAN_USE : gMe && gMe->seated() ? onSteps ? CAN_LEAN : CAN_RISE : *said ? CAN_USE : CAN_NOT; }
+const char* words() { return gMe && gMe->seated() && self().holds == CUP ? ROW[DRINK].words : gMe && gMe->seated() && self().holds == BOOK ? "shut the book" : gMe && gMe->seated() && reads(*gMe) ? ROW[READ].words : gMe && gMe->seated() ? onSteps ? self().seat == gesture::BACK ? "sit up" : "lean back" : "get up" : said; }
 float shown(float dt) { const bool on = !self().phone && there > .25f && found.kind && (hintSet == 1 || (hintSet == 0 && (found.kind == DOOR || found.kind == COFFEE || found.kind == BIN || known(found.kind) < KNOWN || (found.kind == PERSON && holdsUp(found.which))))); line_ = clampf(line_ + (on ? dt : -dt) * 5, 0, 1); return line_; }
 void canopies(std::vector<vec3>& at) { for (auto& q : peers) if (q.second.dry && now - q.second.drawn < .5) at.push_back(q.second.at + vec3{0, 0, 2.05f * q.second.height}); }
 void settings() { panel::toggle("Controls", "Umbrella in the rain", [] { return brolly; }, [](bool on) { brolly = on; }); panel::toggle("Controls", "Doors open by themselves", [] { return inside::automatic(); }, [](bool on) { inside::automatic(on); }); panel::choice("Controls", "Say what E does", {"Until I know it", "Always", "Never"}, [] { return hintSet; }, [](int k) { hintSet = k; }, "", 3); }

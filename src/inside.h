@@ -78,6 +78,8 @@ bool chairBefore(const Bvh& col, vec3 feet, float yaw, const std::function<bool(
 bool chairAt(const Bvh& col, vec3 seat, Chair& c);      // the one on which somebody sits there
 void chairTo(const Chair& c, float back, bool now);      // it stands so far back from where it was laid; slowly, or now
 std::vector<Chair> chairsFree(const Bvh& col);      // all that can be had in the houses that are here (tests)
+bool books(const Chair& c);      // is there a book to be had in that house: one of those that lie open on its tables
+void bookTo(const Chair& c, uint32_t who);      // it lies open before whoever sits there, for this picture and some more
 void chairs(vec3 eye, vec3 looks, float dt);      // they move; and those nobody sits on stand as they were laid when nobody looks
 struct Pack { std::vector<Part> part; std::vector<Thing> thing; std::vector<Put> put; std::vector<Mirror> mirror; Grid grid; std::vector<vec3> colV; std::vector<uint32_t> colM; float lampsByDay = 1, sunK = 0 /* scale of the sun's bounce: the brightest there is, kept by its fourth root; 0: packs from before 25 December 2026, square root and SUNK */; std::vector<float> pale; /* of each room: how much of the light its surfaces throw back on average (not in the file) */ struct Air { float day = 0, lamp = 0, sun[SUNP] = {}; }; std::vector<Air> air; /* light in the middle of the air of each room, without the lamps themselves: InsideArt::level (not in the file) */ };
 // Surfaces are divided until light can be told along them. A pack holds the undivided mesh and one bit for every edge and round, so the corners in between cost only their light, and that only as far as it differs from the mean of the two ends.
