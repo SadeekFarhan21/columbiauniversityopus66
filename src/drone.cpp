@@ -2,6 +2,7 @@
 #include "player.h"
 #include "render.h"
 #include "things.h"
+#include "sound.h"
 namespace drone {
 using gear::Turn;
 namespace {
@@ -58,13 +59,14 @@ void begin() {
     panel::choice("Controls", "Drone", {"Levels itself", "Free (acro)"}, [] { return mode; }, [](int k) { mode = k; }); panel::slider("Controls", "Drone camera tilt", [] { return c.tilt * 180 / PI; }, [](float v) { c.tilt = v * PI / 180; }, 0, 50, 5, panel::number); panel::slider("Controls", "Drone lens", [] { return float(lens); }, [](float v) { lens = int(v); }, 70, 120, 5, panel::number);
 }
 void start(const Player& me, float yaw, int kind) { mode = kind; const float tilt = c.tilt; c = Craft{}; c.tilt = tilt; const vec3 d{std::cos(yaw), std::sin(yaw), 0}; vec3 p = me.s.feet + d * .9f + vec3{0, 0, .9f}; if (!me.openAt(me.s.feet + d * .9f)) p = me.s.feet + vec3{0, 0, 2.1f}; c.p = p; c.t = gear::facing(yaw); c.power = MASS * G; yawWant = yaw; home = me.s.feet; before = c; isOut = true; lag = 0; flown = 0; charge = 1; hit = shake = mx = my = 0; seed = 7; }
-void end() { isOut = false; }
+void end() { isOut = false; soundRotors(0, 0); }
 void turn(float dx, float dy) { mx += dx; my += dy; }
 void step(const Player& me, const Stick& in, bool lift, float dt) {
     if (!isOut) return; before = c; Stick s = in; if (dt > 0) { if (mode == 0) { yawWant += mx; c.tilt = clampf(c.tilt + my, -.9f, 1.2f); } else { s.aside = clampf(s.aside - mx / dt * .16f, -1, 1); s.ahead = clampf(s.ahead + my / dt * .16f, -1, 1); } mx = my = 0; }
     if (lift) { if (c.down && c.since > .4f) { const float yaw = std::atan2(c.t.x.y, c.t.x.x); const float t = c.tilt; const vec3 p = c.p; c = Craft{}; c.tilt = t; c.p = p + vec3{0, 0, .15f}; c.t = gear::facing(yaw); c.power = MASS * G; yawWant = yaw; } else { end(); return; } }
     lag += dt; int n = 0; while (lag >= H && n++ < 60) { tick(me, s); lag -= H; } if (n >= 60) lag = 0; gear::tidy(c.t); flown += dt; charge = std::max(.06f, charge - dt * (.0016f + .0016f * c.power / (MASS * G))); hit *= std::exp(-dt * 5);
     for (int k = 0; k < 4; k++) { const float way = k == 0 || k == 3 ? 1.f : -1.f, w = c.down ? 0.f : 60 + 90 * std::sqrt(c.power / MOST) + way * c.w.z * 2; c.motor[k] += (w - c.motor[k]) * (1 - std::exp(-dt / (c.down ? .25f : .05f))); phase[k] = std::fmod(phase[k] + way * c.motor[k] * dt * 2 * PI * .3f, 2 * PI); }
+    soundRotors((c.motor[0] + c.motor[1] + c.motor[2] + c.motor[3]) / 4, c.power / MOST);
     const vec3 eye = me.s.feet + vec3{0, 0, 1.6f}, d = c.p - eye; const float l = length(d); static float wait = 0; static bool open = true; if ((wait -= dt) < 0) { wait = .1f; open = l < 1 || !me.col.occluded(eye, d * (1 / l), l - .3f); } sight += ((open ? 0.f : 1.f) - sight) * (1 - std::exp(-dt * 3)); noise = clampf((l - 250) / 900 + sight * clampf(l / 260, 0, 1) * .8f, 0, 1);
 }
 void look(Camera& o) {

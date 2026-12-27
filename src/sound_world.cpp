@@ -382,6 +382,10 @@ void soundStart(World& w, const Bvh& walls, bool device) {
 #endif
 }
 void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt) { S.frame(s, eye, yaw, m, dt); }
+void soundRotors(float turns, float push) {
+    static int ticket = -1; Mixer& m = mixer(); if (!S.started) return; if (turns < 4) { if (ticket >= 0) m.stop(ticket, .15f), ticket = -1; return; }
+    Ears e; e.gl = e.gr = clampf(turns / 100, 0, 1.4f) * (.30f + .75f * push); e.rate = clampf(turns / 100, .08f, 2); e.cl = e.cr = 3500 + 9000 * push; e.send = .10f; if (ticket >= 0 && m.busy(ticket)) { m.set(ticket, e); return; } const auto& c = m.bank.of("rotors"); if (!c.empty()) ticket = m.play(c[0], e, .08f);
+}
 float birdVoice(int id) { return S.voiceOf(id); }
 void soundHush(float l) { hush = clampf(l, 0, 1); }
 void soundStop() { if (!S.started) return; S.quit = true; if (S.loader.joinable()) S.loader.join(); deviceClose(); S.started = false; }

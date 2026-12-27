@@ -25,7 +25,12 @@ bool Bank::open() {
         p1 += .012f * (n1 - p1); p2 += .030f * (n2 - p2); w1 += .02f * (p1 + .5f * p2 - w1); w2 += .0045f * (w1 - w2); const float fl = fbm2(t * 5.f, 20.5f, 3); b[size_t(i)] = (w1 - w2) * (.25f + 2.2f * fl * fl);
     }
     for (auto* x : {&a, &b}) { for (int i = 0; i < X; i++) { const float u = float(i) / X * PI / 2; (*x)[size_t(i)] = (*x)[size_t(i)] * std::sin(u) + (*x)[size_t(N + i)] * std::cos(u); } x->resize(size_t(N)); double e = 0; for (float v : *x) e += double(v) * v; const float k = float(.05 / std::sqrt(e / N)); for (float& v : *x) v *= k; }
-    made("wind_twigs", std::move(a), R, 0); made("wind_ear", std::move(b), R, 0); return true;
+    made("wind_twigs", std::move(a), R, 0); made("wind_ear", std::move(b), R, 0);
+    // the drone (drone.cpp) at 100 turns a second: each of four motors a little out of tune with the others, three blades a turn, the hum of the motor's seven pairs of poles, and air torn at the tips in time with the blades
+    { const int M = 3 * R; std::vector<float> c(size_t(M + X / 4)); const float hz[4] = {98.f, 99.f + 1 / 3.f, 101.f, 102.f + 1 / 3.f}; float s1 = 0, s2 = 0, lo = 0; for (int i = 0; i < int(c.size()); i++) { const double t = double(i) / R; float y = 0, wash = 0; for (int m = 0; m < 4; m++) { const double p = 2 * 3.14159265358979 * hz[m] * t + m * 1.7; y += .20f * float(std::sin(p)); for (int k = 1; k <= 7; k++) y += float(std::sin(p * 3 * k + k * k * .9 + m)) * .62f / std::pow(float(k), 1.25f); y += .10f * float(std::sin(p * 14 + m)) + .05f * float(std::sin(p * 42 + 2 * m)); wash += .5f + .5f * float(std::sin(p * 3)); }
+        const float n = g.f() * 2 - 1, k = 2 * std::sin(PI * 2600 / R); s2 += k * s1; const float h = n - s2 - .9f * s1; s1 += k * h; lo += .05f * (n - lo); c[size_t(i)] = y + (s1 * .55f + lo * 1.6f) * (.35f + .3f * wash); }
+      for (int i = 0; i < X / 4; i++) { const float u = float(i) / (X / 4) * PI / 2; c[size_t(i)] = c[size_t(i)] * std::sin(u) * std::sin(u) + c[size_t(M + i)] * std::cos(u) * std::cos(u); } c.resize(size_t(M)); double e = 0; for (float v : c) e += double(v) * v; const float k = float(.12 / std::sqrt(e / M)); for (float& v : c) v *= k; made("rotors", std::move(c), R, 0); }
+    return true;
 }
 void Bank::made(const char* n, std::vector<float> x, int rate, float add) {
     files.emplace_back(new SoundFile); auto& f = *files.back(); f.name = n; f.rate = rate; f.s.resize(x.size()); for (size_t i = 0; i < x.size(); i++) f.s[i] = int16_t(clampf(x[i], -1, 1) * 32767); f.ready.store(true, std::memory_order_release);
