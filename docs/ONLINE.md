@@ -132,6 +132,27 @@ What a tier means is in src/quality.h. The engine sizes the canvas by itself (it
 
 The world is not made in the page: `morningside --cook DIR TIER` writes it down (src/cook.cpp), tools/web_build.sh does that for all tiers and tools/web_bundle.py packs it. Whoever adds something to the engine that is worked out from the finished world at the start has to name it to the Ark there, or it is missing in the browser. Squares of 64 m and packs of things are files of their own that the engine asks for when somebody gets near (src/nearby.cpp); `morningside --cooked DIR` starts from the same blocks in a window, to see just that.
 
+## Few pixels: what is known
+
+Fewer pixels are drawn than shown wherever the share of the lines is below 1 (Standard begins at .70, telephones at .62); `gather()` in shaders/taa.frag puts the shown picture together from several drawn ones. What was found on 26 December, so that nobody has to look for it again:
+
+- **A regular screen of dark dots over sky and houses, more with every picture** (seen by a player at .25). Below half of the lines some shown pixels had no drawn one near enough: their weights came to less than the 1e-4 that the shader divides by at least. Since then nearness is measured in drawn pixels from there on (`uWide`, src/render.cpp). From .5 up nothing about a standing view was changed.
+- **Never under .5 of the shown lines** at Standard and High, .4 on telephones, by hand neither (`hold::least`). Below that houses and crowns smear, without dots. What does not hold with the floor shows an even 30, then less detail. Only the last place of "Test this device" is drawn with less, on purpose.
+- **How the player came to .25**: + and - counted from the size that hold.cpp had lowered for a while, Cmd and - reached the engine, and the browser kept the result for every later visit. Now they count from what was set, with Cmd, Ctrl or Alt they are the browser's, and "Render scale" is not kept in a browser. web/test/scale.mjs tries all of it.
+- **Chequered rims on whatever moves** (people, stripes of a crossing, branches) at .5: every other shown pixel hardly took part in a frame and kept its old picture. Below .7 the drawn pixels therefore reach as far in motion as at .7. A little is left. More reach removes nearly all of it, but blurs.
+- **Dark specks on thin bare twigs** are no fault of putting together: the fully drawn picture has them too. Twigs are thinner than a pixel, one frame hits them and the next does not. Lone dark points, in % of the points, at .5 / .70 / fully drawn:
+
+| | 6 pictures after a cut | 40 pictures | walking | turning |
+|---|---|---|---|---|
+| a crown over the lawn | 6.2 / 3.9 / 3.5 | 1.3 / 1.7 / 1.8 | .7 / .9 / .6 | 1.2 / 1.2 / 1.4 |
+| College Walk | 8.9 / 8.1 / 4.6 | 2.5 / 2.6 / 3.0 | 1.6 / 1.4 / 1.3 | 2.2 / 1.9 / 2.1 |
+
+- **Nothing builds up**: 400 pictures of a standing view at .5 have fewer specks than 40 (1.0 and 1.4 %) and the same brightness.
+
+All of this was seen with the processor drawing, at 640 x 360 and less, not on a graphics card. To look again: in a list for `--shots` the lines `share .5` and `move 40,.023,0,0` (pictures, metres ahead and aside and degrees of turning for each) hold for the views that follow; `PICTURES=16` lets the list line `check 6` draw so many pictures more before each one that it keeps, with people in them.
+
+**Pieces near by after a jump or a flight.** One piece came with each picture. Until nothing was missing that shows, that took 65 to 105 pictures after a jump: 1.1 to 1.8 s at 60 a second, 2.1 to 3.5 s at 30, with every file already there. While something that shows is missing (`lacks`), hold.cpp now lets up to 12 ms of the time that the page has to spare go into more of them. The list line `pieces NAME x y z yaw [m/s] [pictures a second] [pieces a picture]` measures it without drawing (`SPARE=12`: the ms). **Whoever takes pictures of a moving view natively has to have the pieces fetched first** (`stepNearby(camera, 1000)`, as `move` and `check` do): a few pictures bring a few pieces, and trees, railings and window glass are simply not there.
+
 ## Every device
 
 **Who comes in.** web/gate.js is asked first: a published page knows which details there is a world for (`TIERS` in web/config.js), and without the one of telephones it tells telephones and tablets that their version follows, and fetches nothing. Nobody is offered or given a detail that is not there.
