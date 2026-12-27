@@ -5,7 +5,7 @@
 bool groundAt(const World& w, float x, float y, float& z);      // world.cpp
 void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);
 namespace {
-const float BOX[][4] = {{-442.5f, 437.5f, -427.5f, 463.5f}, {-270.f, 530.6f, -248.2f, 539.f}, {-73.f, 402.f, -57.f, 412.5f}, {-297.f, 391.9f, -262.f, 396.6f}, {-257.7f, 391.9f, -252.9f, 396.6f}, {238.2f, 424.f, 250.f, 446.f}, {-49.05f, 100.4f, -48.4f, 108.6f} /* in the parapet of the ramp to the north plaza */};      // here no plates of floors.txt lie
+const float BOX[][4] = {{-442.5f, 437.5f, -427.5f, 463.5f}, {-270.f, 530.6f, -248.2f, 539.f}, {-73.f, 402.f, -57.f, 412.5f}, {-297.f, 391.9f, -262.f, 396.6f}, {-257.7f, 391.9f, -252.9f, 396.6f}, {238.2f, 424.f, 250.f, 446.f}, {-49.1f, 100.2f, -48.3f, 125.f} /* the west parapet of the ramp to the plaza before Pupin: they ran through it and lay over its top as a brown lid with a dark end */, {-49.55f, 104.1f, -49.1f, 105.8f} /* the stair wall of the gym: one lay askew across its coping */};      // here no plates of floors.txt lie
 // lays the bare parts of a box: heights run from rim to rim, the nearest counting most; ground outside lo to hi belongs to another storey
 void fill(World& w, const char* name, vec4 b, const std::function<bool(vec2)>& in, float lo = -1e6f, float hi = 1e6f) {
     const float S = .35f; const int W = int((b.z - b.x) / S) + 1, H = int((b.w - b.y) / S) + 1; auto at = [&](int i, int j) { return vec2{b.x + i * S, b.y + j * S}; };
@@ -26,13 +26,16 @@ void faces(World& w) {
     m.tint = {186, 182, 174}; m.box({-296.6f, 396.72f, 38.2f}, {-291.35f, 397.1f, 39.275f}, M_GRANITE); m.box({-296.6f, 395.2f, 37.6f}, {-291.35f, 395.46f, 38.36f}, M_GRANITE); m.box({-261.68f, 393.98f, 34.6f}, {-257.97f, 394.36f, 35.40f}, M_GRANITE); m.box({-291.37f, 392.66f, 37.2f}, {-291.17f, 396.9f, 39.03f}, M_GRANITE); m.tint = {};      // Sakura Park's south-west stairs: under the landing, the end of the planter
     // International House: the court ends over the narrow stairs in a wall with a parapet
     m.tint = {226, 220, 206}; m.box({-268.9f, 532.72f, 27.5f}, {-259.02f, 533.04f, 38.62f}, M_LIMESTONE, 16); m.box({-268.95f, 532.66f, 38.62f}, {-259.02f, 533.10f, 38.80f}, M_LIMESTONE);
+    // Broadway's west pavement ends a hand short of Barnard's fence wall north of 117th Street: bed and side of the slabs below that joint
+    for (float y = 109.5f; y < 118.4f; y += .5f) { float z0, z1; if (!groundAt(w, -198.3f, y, z0) || !groundAt(w, -198.3f, y + .5f, z1) || std::fabs(z0 - z1) > .2f) continue; z0 -= .035f; z1 -= .035f; m.tint = {122, 114, 102}; m.quad({-198.92f, y, z0}, {-198.35f, y, z0}, {-198.35f, y + .5f, z1}, {-198.92f, y + .5f, z1}, M_CONCRETE); m.quad({-198.92f, y + .5f, z1 - 1.5f}, {-198.92f, y, z0 - 1.5f}, {-198.92f, y, z0}, {-198.92f, y + .5f, z1}, M_CONCRETE); }
     m.tint = {};
 }
 Own reg({}, faces, 0);
 }
-bool ownFloor(float x0, float y0, float x1, float y1) { const float x = (x0 + x1) / 2, y = (y0 + y1) / 2; const float tx = (x + 370.55f) * .99075f + (y - 459.1f) * .13572f, ty = (y - 459.1f) * .99075f - (x + 370.55f) * .13572f; if (std::fabs(tx) < 9.9f && ty > -31 && ty < -9) return true;      /* the steps and the porch of the tomb */ for (auto& b : BOX) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return true; return false; }
+bool shopRoomAt(float x, float y);      // shops.cpp: the rooms behind the shop fronts have floors of their own
+bool ownFloor(float x0, float y0, float x1, float y1) { const float x = (x0 + x1) / 2, y = (y0 + y1) / 2; const float tx = (x + 370.55f) * .99075f + (y - 459.1f) * .13572f, ty = (y - 459.1f) * .99075f - (x + 370.55f) * .13572f; if (std::fabs(tx) < 9.9f && ty > -31 && ty < -9) return true;      /* the steps and the porch of the tomb */ for (auto& b : BOX) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return true; return shopRoomAt(x, y); }
 void northGaps(World& w) {      // called by loadWorld when the other ground lies
     const vec2 c{-435.22f, 450.88f}, X{std::cos(1.4537f), std::sin(1.4537f)}, Y{-X.y, X.x}; auto l = [&](vec2 p) { const vec2 d = p - c; return vec2{d.x * X.x + d.y * X.y, d.x * Y.x + d.y * Y.y}; }; const vec4 box{-442.4f, 437.6f, -427.6f, 463.4f};
     fill(w, "rp_hex", box, [&](vec2 p) { return l(p).y < -4.0f; }); fill(w, "rp_grass", box, [&](vec2 p) { const vec2 q = l(p); return q.y >= -4.0f && (std::fabs(q.x) > 9.6f || q.y > 4.0f); });
-    fill(w, "bluestone", {-269.9f, 532.8f, -258.6f, 536.f}, [](vec2) { return true; }); fill(w, "yard", {-250.1f, 530.4f, -248.1f, 535.3f}, [](vec2 p) { return p.y > 532.6f || p.y < 531.f || p.x > -248.8f; }, 26, 30); fill(w, "yard", {-72.9f, 402.1f, -57.1f, 412.4f}, [](vec2) { return true; });
+    fill(w, "terracebrick", {-269.9f, 532.8f, -258.6f, 536.f}, [](vec2) { return true; }); fill(w, "yard", {-250.1f, 530.4f, -248.1f, 535.3f}, [](vec2 p) { return p.y > 532.6f || p.y < 531.f || p.x > -248.8f; }, 26, 30); fill(w, "yard", {-72.9f, 402.1f, -57.1f, 412.4f}, [](vec2) { return true; });
 }

@@ -2,6 +2,7 @@
 // the ramp with its black railing; then the terrace itself, level at 46.2, with its balustrades and the four steps down to the lawn. The ground (herringbone, pale bands, square slabs, steps) is
 // cooked: zone "dterr" in tools/campus_layout.py. The arches, columns and pedestals are in b_dodge.cpp.
 // Measured in the walk of September 2025 (1620 to 1646 s, four cameras solved together) and in the lidar of 2017, which gives all levels.
+#include "metaldoor.h"
 #include "campus.h"
 #include "railkit.h"
 #include "lettering.h"
@@ -32,15 +33,12 @@ void parts(World& w) {
         Proto p; p.name = "dg_ball"; p.nlod = 2; p.dist[0] = 30; p.dist[1] = 260; p.radius = .4f; for (int l = 0; l < 2; l++) { MeshBuilder b; b.tint = BLK; const int S = l ? 6 : 12; b.lathe({{.058f, -.02f}, {.055f, .0f}, {.030f, .02f}, {.028f, .06f}, {.065f, .09f}, {.080f, .125f}}, S, {0, -.33f, -.29f}, M_IRON); if (!l) { b.tube({{0, 0, -.34f}, {0, -.16f, -.36f}, {0, -.30f, -.34f}, {0, -.33f, -.28f}}, .022f, 7, M_IRON); b.box({-.055f, -.02f, -.44f}, {.055f, .02f, -.24f}, M_IRON, 8); b.cyl({0, -.33f, -.36f}, {0, -.33f, -.31f}, .018f, .034f, 8, M_IRON); } else b.box({-.03f, -.30f, -.37f}, {.03f, 0, -.32f}, M_IRON, 8);
             b.tint = {}; b.sphere({0, -.33f, 0}, {.155f, .155f, .155f}, l ? 10 : 20, M_GLOBE); p.lod[l].v = b.v; p.lod[l].i = b.i; } w.addProto(std::move(p)); }
     signProto(w, "dg_portico", {26, 90, 420}, [](MeshBuilder& b, int l) { Type t; t.face = T_ROMAN; t.cap = .115f; t.ink = {96, 88, 80}; t.lod = l; t.m = M_LIMESTONE; t.cut = INCISED; t.depth = .010f; t.track = .10f; type(b, {{0, -.0025f, -.057f}}, "DODGE", t); });
-    {   // sheets on the glass of the doors: pale blue with dark heads and lines
-        Proto p; p.name = "dg_sheets"; p.nlod = 1; p.dist[0] = 70; p.radius = .4f; p.shadow = false; MeshBuilder b; auto q = [&](float x0, float x1, float z0, float z1, float y, Tint t) { b.tint = t; b.quad({x0, y, z0}, {x1, y, z0}, {x1, y, z1}, {x0, y, z1}, M_SIGN); }; q(-.14f, .14f, -.18f, .18f, 0, {142, 196, 222}); q(-.14f, .14f, .10f, .18f, -.001f, {70, 140, 186}); q(-.11f, .06f, .125f, .155f, -.002f, {232, 238, 240}); for (float x : {-.062f, .062f}) { q(x - .042f, x + .042f, -.075f, .045f, -.001f, {44, 58, 74}); q(x - .034f, x + .034f, -.060f, -.010f, -.002f, {206, 224, 232}); } q(-.11f, .11f, -.125f, -.110f, -.001f, {70, 96, 116}); q(-.11f, .04f, -.150f, -.137f, -.001f, {70, 96, 116}); p.lod[0].v = b.v; p.lod[0].i = b.i; w.addProto(std::move(p)); }
 }
 // a black door leaf from its hinge along +x (local), 0 = shut: glass over and under a middle rail, brass plate at the foot, brass pull
-void leaf(World& w, vec2 h, float yaw, float W, float H, bool pull) {
-    auto& m = w.st; const vec3 o = P(h.x, h.y, 0); m.frame({o.x, o.y, ZF}, PI + yaw); const float s = .115f, t = .024f; m.tint = BLK; m.box({0, -t, .01f}, {s, t, H}, M_SASH, 16); m.box({W - s, -t, .01f}, {W, t, H}, M_SASH, 16); for (vec2 z : {vec2{.01f, .25f}, vec2{.78f, .92f}, vec2{H - .12f, H}}) m.box({s, -t, z.x}, {W - s, t, z.y}, M_SASH, 1 | 2 | (z.x < .1f ? 16 : 0));
-    m.tint = BRASS; m.box({.01f, -t - .004f, .02f}, {W - .01f, -t, .235f}, M_BRONZE, 8); if (pull) { m.box({W - .095f, -t - .005f, .60f}, {W - .025f, -t, 1.02f}, M_BRONZE, 8); m.tube({{W - .060f, -t, .66f}, {W - .060f, -t - .055f, .68f}, {W - .060f, -t - .055f, .94f}, {W - .060f, -t, .96f}}, .011f, 7, M_BRONZE); }
-    auto X = [&](float x, float z) { return m.xf({x, 0, z}); }; for (vec2 z : {vec2{.25f, .78f}, vec2{.92f, H - .12f}}) { const vec3 a = X(s, z.x), b = X(W - s, z.x), c = X(W - s, z.y), d = X(s, z.y); w.gl.frame({0, 0, 0}); w.gl.tint = {206, 208, 211}; w.gl.quad(a, b, c, d, M_GLASS); w.gl.tint = {}; }
-    { const vec3 a = X(0, 0), b = X(W, 0), c = X(W, H), d = X(0, H); for (vec3 v : {a, b, c, a, c, d}) w.colTri.push_back(v); } off(w);
+void leaf(World& w, vec2 h, float yaw, float W, float H, bool pull, bool right = false) {      // right: hung on its right side, h is then the free edge
+    md::Spec d; char nm[48]; snprintf(nm, sizeof nm, "dn_leaf%d_%d%d%d", int(W * 100 + .5f), int(H * 100 + .5f), pull, right); d.name = nm; d.leaves = 1; d.hand = right ? 1 : -1; d.w = W; d.h = H; d.frame = 0; d.stile = .115f; d.tint = {28, 29, 30}; d.glass = {206, 208, 211}; d.ware = pull ? md::PLATE : md::NONE; d.kick = .215f; d.hz = .86f; d.twin = !pull; d.saddle = false; d.rows = {{.25f, .78f, dk::HOLE}, {.92f, H - .12f, dk::HOLE}};
+    const vec3 o = P(h.x, h.y, 0); const float a = PI + yaw; const vec2 u{std::cos(a), std::sin(a)}; const float T = d.thick / 2; md::put(w, d, {o.x + u.x * W / 2 + u.y * T, o.y + u.y * W / 2 - u.x * T, ZF}, a);
+    const vec3 A{o.x, o.y, ZF}, B{o.x + u.x * W, o.y + u.y * W, ZF}, U{0, 0, H}; for (vec3 v : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(v);
 }
 const float ZT0 = 49.10f, ZT1 = 49.27f, ZG = 49.80f, ZH = 49.97f;             // bar over the doors, lights above it, head of the front
 void frame(World& w, float xc, float hw) {      // black metal: posts, head, bar, two lights over the bar
@@ -50,9 +48,8 @@ void frame(World& w, float xc, float hw) {      // black metal: posts, head, bar
 void sideDoors(World& w, float xc, float hw, bool open) {
     frame(w, xc, hw); const float s = .105f, W = hw - s - .004f, H = ZT0 - ZF - .012f; leaf(w, {xc - hw + s, YG + .05f}, 0, W, H, true); if (open) leaf(w, {xc + hw - s, YG + .01f}, -PI / 2 + .34f, W, H, false);
     if (!open) {      // the other leaf hangs on the right: the same leaf seen from its hinge, turned half round and set back by its own thickness, with the pull and plate on the outside
-        auto& m = on(w, BLK); const float a = xc + .004f, b = a + W, y = YG + .05f, t = .024f, g = .115f; m.box({a, y - t, ZF + .01f}, {a + g, y + t, ZF + H}, M_SASH, 16); m.box({b - g, y - t, ZF + .01f}, {b, y + t, ZF + H}, M_SASH, 16); for (vec2 z : {vec2{.01f, .25f}, vec2{.78f, .92f}, vec2{H - .12f, H}}) m.box({a + g, y - t, ZF + z.x}, {b - g, y + t, ZF + z.y}, M_SASH, 1 | 2 | (z.x < .1f ? 16 : 0));
-        m.tint = BRASS; m.box({a + .01f, y - t - .004f, ZF + .02f}, {b - .01f, y - t, ZF + .235f}, M_BRONZE, 8); m.box({a + .025f, y - t - .005f, ZF + .60f}, {a + .095f, y - t, ZF + 1.02f}, M_BRONZE, 8); m.tube({{a + .060f, y - t, ZF + .66f}, {a + .060f, y - t - .055f, ZF + .68f}, {a + .060f, y - t - .055f, ZF + .94f}, {a + .060f, y - t, ZF + .96f}}, .011f, 7, M_BRONZE); off(w); for (vec2 z : {vec2{.25f, .78f}, vec2{.92f, H - .12f}}) glass(w, a + g, b - g, y, ZF + z.x, ZF + z.y);
-        for (float e : {-1.f, 1.f}) w.put("dg_sheets", P(xc + e * (hw - s - .29f), y - .006f, ZF + 1.12f), PI); }
+        leaf(w, {xc + .004f, YG + .05f}, 0, W, H, true, true); const float y = YG + .05f;
+        for (float e : {-1.f, 1.f}) w.put(e < 0 ? "note_blue0" : "notice_paper", P(xc + e * (hw - s - .29f), y - .006f, ZF + 1.12f), PI); }
     solid(w, {xc - hw, YG + .05f}, {xc + hw, YG + .05f}, ZF, ZF + 2.6f);
 }
 void revolving(World& w, float hw) {      // four brass wings in a drum of curved glass set back under a thin aged lip, narrow brass-framed lights on either side of it
@@ -132,7 +129,8 @@ void stepsAndRamp(World& w) {
     rk::strip(w, {P(RE, RY0, ZE), P(RL, RY0, ZF), P(RA, RY0, ZF)}, 1.f);
     rk::Rail r = rk::iron(.125f, .014f); r.h = .69f; r.barHi = .675f; r.mids = {.09f}; r.barLo = .09f; r.pitch = 1.45f; r.collide = true; const float in = .13f; rk::rail(w, {P(RA + .12f, -1.05f, ZF), P(RA + .12f, RY0 + in, ZF), P(RL, RY0 + in, ZF), P(RE + .35f, RY0 + in, ZE)}, r); rk::rail(w, {P(RL, -.62f, ZF), P(RL, RY1 - in + .05f, ZF), P(RE + .35f, RY1 - in + .05f, ZE)}, r);
     // a post for notices behind the railing; the call box on its white pole comes with r4-signs' parts
-    m.tint = BLK; on(w, BLK); m.box({5.02f, -2.74f, ZF}, {5.06f, -2.70f, ZF + .82f}, M_IRON, 16); m.box({4.90f, -2.80f, ZF + .72f}, {5.18f, -2.77f, ZF + 1.08f}, M_SASH); m.tint = {206, 214, 226}; m.quad({4.92f, -2.803f, ZF + .74f}, {5.16f, -2.803f, ZF + .74f}, {5.16f, -2.803f, ZF + 1.06f}, {4.92f, -2.803f, ZF + 1.06f}, M_SIGN); m.tint = {70, 92, 150}; m.quad({4.94f, -2.805f, ZF + .97f}, {5.14f, -2.805f, ZF + .97f}, {5.14f, -2.805f, ZF + 1.03f}, {4.94f, -2.805f, ZF + 1.03f}, M_SIGN); for (int k = 0; k < 5; k++) { m.tint = {120, 126, 138}; m.quad({4.95f, -2.805f, ZF + .91f - k * .032f}, {5.05f + .02f * (k * 7 % 5), -2.805f, ZF + .91f - k * .032f}, {5.05f + .02f * (k * 7 % 5), -2.805f, ZF + .922f - k * .032f}, {4.95f, -2.805f, ZF + .922f - k * .032f}, M_SIGN); } off(w);
+    m.tint = BLK; on(w, BLK); m.box({5.02f, -2.74f, ZF}, {5.06f, -2.70f, ZF + .82f}, M_IRON, 16); m.box({4.90f, -2.80f, ZF + .72f}, {5.18f, -2.77f, ZF + 1.08f}, M_SASH); rbox(m, {4.898f, -2.806f, ZF + .718f}, {5.182f, -2.799f, ZF + 1.082f}, .003f, M_SASH); off(w);
+    w.put("notice_paper", P(5.04f, -2.8065f, ZF + .90f), PI, 0, 0, {}, 1.14f);
     if (w.proto("call_pipe") >= 0) { w.put("call_pipe", P(6.0f, -2.72f, ZF), PI); if (w.proto("phone_box") >= 0) w.put("phone_box", P(6.0f, -2.72f, ZF + .35f), PI, 0, 0, {}, 1.1f); }
 }
 void signs(World& w) {
@@ -156,8 +154,9 @@ void edge(World& w) {
             for (int q = 0; q < 4; q++) { const float x0 = a + w0[q], x1 = a + w0[q + 1], y0 = b - w0[q], y1 = b - w0[q + 1]; const float vq = q ? ve : v; m.quad({x0, vq, zv + h0[q]}, {x0, u, zu + h0[q]}, {x1, u, zu + h0[q + 1]}, {x1, vq, zv + h0[q + 1]}, M_LIMESTONE); m.quad({y1, vq, zv + h0[q + 1]}, {y1, u, zu + h0[q + 1]}, {y0, u, zu + h0[q]}, {y0, vq, zv + h0[q]}, M_LIMESTONE); } m.quad({a + .110f, ve, zv}, {a + .110f, u, zu}, {b - .110f, u, zu}, {b - .110f, ve, zv}, M_LIMESTONE); }
         const float ye = Y[n - 1].x, zk = Y[n - 1].y, yc = ye - .05f; m.tint = LD; m.quad({b, ye, zl}, {a, ye, zl}, {a, ye, zk - ch}, {b, ye, zk - ch}, M_LIMESTONE); m.tint = LS; m.quad({b - .045f, yc, zk - ch}, {b, ye, zk - ch}, {a, ye, zk - ch}, {a + .045f, yc, zk - ch}, M_LIMESTONE); m.quad({b - .040f, yc, zk - ch}, {a + .040f, yc, zk - ch}, {a + .070f, yc, zk - .008f}, {b - .070f, yc, zk - .008f}, M_LIMESTONE); rk::strip(w, {{(a + b) / 2, yb + hd, 45.5f}, {(a + b) / 2, ye, 45.5f}}, 1.1f);
         rk::Rail r = rk::pipe({150, 156, 160}, .024f, M_ALU); r.h = .88f; r.post = rk::bar(.046f, .046f, .004f); r.foot = 2; r.footR = .046f; r.ground = true; r.pitch = .55f; r.e0 = r.e1 = rk::LEVEL; r.ext = .16f; const float x = s ? X1 - .15f : X0 + .17f; rk::rail(w, rk::stairLine(w, {x, -61.02f}, {x, -58.72f}), r); m.frame({0, 0, 0}); }
-    // stone edge behind the hedge east of the balustrade
-    m.tint = LD; m.box({-77.74f, -61.05f, 45.0f}, {-57.42f, -60.86f, 46.15f}, M_GRANITE, 16); m.tint = {};
+    // upright of the terrace behind the hedge east of the balustrade: flush with the pale band, whose edge is the border itself, and just under it
+    m.tint = LD; m.box({-77.74f, -61.05f, 45.0f}, {-55.6f, -60.918f, 46.12f}, M_GRANITE, 16);
+    m.tint = {};
     // litter bins along the balustrade (1620, 1640, 1646)
     if (w.proto("trash_campus") >= 0) for (float x : {-82.42f, -83.36f, -81.75f, -90.95f, -91.75f, -90.25f, -92.40f}) w.put("trash_campus", {x, yb - .62f, w.groundZ(x, yb - .62f)}, .16f * std::sin(x * 7));      // counted through the balusters (1620); area_signs.cpp gives them their words in this order: trash, metal and plastic, paper
 }

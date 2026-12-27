@@ -4,7 +4,11 @@
 #include "world.h"
 #include <functional>
 struct Camera;
+struct Rider {      // somebody carried by a thing (board.cpp and others): where it holds feet, hips and hands. Everything in the world, metres and radians
+    bool on = false; vec3 hip /* over what point the hips are; z does not count */, sole[2] /* the middle of the left and the right shoe, at its sole */, hand[2]; float toe[2] = {0, 0} /* where the shoe points */, tip[2] = {0, 0} /* its toes down */, face = 0 /* where the hips point */, chest = 0 /* how much further the chest is turned, to the left */, fore = 0 /* bent forward */, side = 0 /* leaning to its left */, bend = 0 /* metres the hips are lower */, arms[2] = {0, 0} /* lifted to the side */; bool grip = false /* the hands hold on */;
+};
 struct Walker {
+    Rider ride; bool holds = false; vec3 hold[2];      // something in both hands while walking: where the left and the right palm are, in the world (washer.cpp)
     vec3 feet, vel;                      // where the soles are, in metres; how fast they go, metres a second (vel.z in the air)
     float heading = 0, view = 0, pitch = 0;      // radians, 0 looks along +X, anticlockwise: where the hips point, where the eyes look
     float speed = 0;                     // over the ground, metres a second
@@ -27,6 +31,7 @@ struct Walker {
     bool first = true, flying = false;   // first person: the eye is in the head; flying: nobody to be seen or heard
     float eye = 1.63f;                   // height of the eye over the soles, as it is in this frame
     float ground = 0;                    // height of the ground without its steps, for hips and camera; feet.z is the true floor
+    float snow = 0;                      // how much higher one stands on deep snow, on what the shoes have pressed together (prints.h), metres
     float sit = 0; vec3 seat;            // more than 0: sits down (sit.cpp), 1 when down; seat: the top of what one sits on, under the hips
     float camera = 0;                    // metres from the camera to the head, 0 in first person: hide the body when it is under about .5
 };
@@ -48,6 +53,7 @@ struct Player {
     void build(World& w);                                    // collision, from the finished world
     void teleport(float x, float y, float yawDeg, float z = -1e9f /* on the ground */);
     void fly(bool on);
+    void carry(vec3 feet, vec3 vel, bool ground, float duck, float yaw, float pitch, float dt);      // instead of update(): somebody else moves the walker (board.cpp). Whoever gets off goes on with the last speed
     void update(const Intent& in, float dt);                 // moves in steps of 1/120 s whatever the frame rate, and shows the state between the last two
     void look(Camera& c, float dt);                          // puts the camera where the eye is
     void zoom(float clicks);                                 // the wheel: away from the head, or back into it
@@ -58,8 +64,8 @@ struct Player {
     float floorAt(vec3 p, float up, float down) const; float ceilingOver(vec3 p) const; bool shellAt(vec3 p) const; vec3 slide(vec3 p, vec3 d, bool low = false) const; bool freeAt(vec3 p) const; bool openAt(vec3 p) const; bool edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const; bool fenceAhead(vec3 p, vec3 dir, vec3& to) const;
 private:
     struct { bool on = false, rise = false; float t = 0, yaw = 0, gone = 0; Perch p; vec3 from; } sat;
-    struct Pose { vec3 p; float lift = 0 /* smooth ground less true ground */, dip = 0 /* knees */, duck = 0, phase = 0, amp = 0 /* how much the head moves */, steep = 0 /* going up steps, 0..1 */; } now, last;
-    vec3 v, good, mark /* since when one gets nowhere */, edge0, edge1; float climbFor = 1, hump = 0, stay = 0 /* height the camera behind goes by */; float vz = 0, from = 0, tried = 0, left = 0, clock = 0, fastAt = -9, brisk = 0, buffer = 0, air = 0, sinceTurn = 9, liftV = 0, dipV = 0, aim = 0 /* where lift goes */, rise = 0 /* slope ahead */, tread = 0, tilt = 0, run = 0, cam = 0; int side = 1, treads = 0; float fix = 0; vec3 stepped /* the last footfall */; void footfall(int f, vec3 dir, float sp);
+    struct Pose { vec3 p; float lift = 0 /* smooth ground less true ground */, dip = 0 /* knees */, duck = 0, phase = 0, amp = 0 /* how much the head moves */, steep = 0 /* going up steps, 0..1 */, snow = 0 /* Walker::snow, with the little it gives at each step */; } now, last;
+    vec3 v, good, mark /* since when one gets nowhere */, edge0, edge1; float climbFor = 1, hump = 0, stay = 0 /* height the camera behind goes by */; float snowV = 0, snowAt = 0, sinks = 0 /* where snow goes, how deep the shoes go in here */, vz = 0, from = 0, tried = 0, left = 0, clock = 0, fastAt = -9, brisk = 0, buffer = 0, air = 0, sinceTurn = 9, liftV = 0, dipV = 0, aim = 0 /* where lift goes */, rise = 0 /* slope ahead */, tread = 0, tilt = 0, run = 0, cam = 0; int side = 1, treads = 0; float fix = 0; vec3 stepped /* the last footfall */; void footfall(int f, vec3 dir, float sp);
     bool ground = true, any = false, jumpHeld = false, fastHeld = false, dash = false, leapt = false, turning = false; void tick(const Intent& in, vec3 want, float along); bool step(vec3 d); bool climb(vec3 dir, float least); void unwedge(float gone, bool trying); void ahead(vec3 dir, float reach); vec3 eye(const Pose& q) const; float sight(vec3 a, vec3 d, float far) const, clear(vec3 a, vec3 d, float far, float r) const; float shoulder = 0, stood = 0 /* seconds at rest */, yawWas = 0, pitchWas = 0, yawV = 0, pitchV = 0; friend int cameraTest(Player& p); friend int bodyTest(Player& p, std::string only);
 };
 int reachMap(Player& me, float x, float y, vec2 lo, vec2 hi, const char* file);      // where one can walk to, for tools: REACH=file with --walk

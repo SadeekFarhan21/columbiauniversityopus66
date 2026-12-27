@@ -1,5 +1,5 @@
 // Ground that the plan (tools/campus_layout.py) leaves out or lays at the wrong level, where one looked into a trench or saw the sky through it; found with `--holes` (holes.cpp).
-// Each patch cuts what lies in its rectangle out of the ground and lays a new floor there. Faces between levels are drawn by buildGround().
+// Those on the campus stand in tools/paving_plan.py, which makes the plan of the campus; here are the few beyond it. Each patch cuts what lies in its rectangle out of the ground and lays a new floor there. Faces between levels are drawn by buildGround().
 #include "world.h"
 #include <algorithm>
 #include <cmath>
@@ -19,33 +19,24 @@ void groundPatches(World& w) {
         for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) { S.push_back({P(i, j), P(i + 1, j), P(i + 1, j + 1)}); S.push_back({P(i, j), P(i + 1, j + 1), P(i, j + 1)}); }
     };
     auto beside = [&](float dx, float dy) { return [&w, dx, dy](float x, float y) { return w.groundZ(x + dx, y + dy); }; };      // as high as the ground a step to the side
-    auto northOf = [&](float y0) { return [&w, y0](float x, float) { return w.groundZ(clampf(x, -50.9f, 49.9f), y0); }; };
-    // behind the walls of Low Plaza the brick stopped a metre short of the parapet
-    patch("brick", -51.0f, -49.6f, -22.4f, -48.5f, northOf(-48.45f), 45); patch("brick", 21.7f, -49.6f, 50.0f, -48.5f, northOf(-48.45f), 45); for (float y = -68.6f; y < -49.7f; y += 4) { const float e = std::min(y + 4, -49.6f); patch("brick", -51.0f, y, -50.55f, e, beside(-.55f, 0), 45); }
-    // Kent's terrace meets the walk past Buell without a step, a band of pale stone across it (sept 664 to 672); campus_layout.py says the same for the next cook
-    { auto z = [&w](float x, float y) { const float a = w.groundZ(x, -65.6f), b = std::min(a, w.groundZ(x, -61.1f)); return a + (b - a) * clampf((59 - x) / 2, 0, 1) * clampf((y + 65.5f) / 4.3f, 0, 1); }; std::vector<float> h; for (int i = 0; i <= 9; i++) for (int j = 0; j <= 4; j++) h.push_back(z(50.8f + 8.2f * i / 9, -65.5f + 4.3f * j / 4));
-      auto at = [&](float x, float y) { const float u = clampf((x - 50.8f) / 8.2f * 9, 0, 8.999f), v = clampf((y + 65.5f) / 4.3f * 4, 0, 3.999f); const int i = int(u), j = int(v); const float a = u - i, b = v - j; const float* q = &h[size_t(i * 5 + j)]; return (q[0] * (1 - b) + q[1] * b) * (1 - a) + (q[5] * (1 - b) + q[6] * b) * a; }; patch("brick", 50.8f, -65.5f, 59.0f, -61.2f, at, 47, .95f); patch("palestone", 50.8f, -61.75f, 56.0f, -61.2f, at, 47, .95f); }
-    // brick through the gap in the hedge before Hartley, up to its wire gate (sept 384, 386)
-    // earth, not grass, under the hedges by the walk before Earl Hall (sept 1488)
-    patch("mulch", -82.2f, 15.72f, -44.05f, 17.25f, [&w](float x, float) { return w.groundZ(x, 17.3f); }); patch("mulch", -55.23f, 9.0f, -53.98f, 13.98f, [&w](float, float y) { return w.groundZ(-53.9f, std::min(y, 13.9f)); }); patch("mulch", -53.98f, 13.02f, -44.0f, 13.98f, [&w](float x, float) { return w.groundZ(x, 12.95f); });
-    patch("brick", 74.05f, -173.25f, 75.45f, -171.45f, [&w](float, float y) { return w.groundZ(75.7f, y); }, 45);
-    // Uris: between the landings of the two ramps and the terrace, and the slit along their parapets
-    auto ramp = [](float x, float) { return mixf(47.76f, 46.3f, clampf((std::fabs(x) - 25) / 15.4f, 0, 1)); }; for (int s = 0; s < 2; s++) { const float a = s ? 24.7f : -26.6f, b = s ? 26.8f : -24.3f; patch("concrete", a, 69.6f, b, 69.9f, ramp, 47); patch("concrete", s ? 24.7f : -40.2f, 67.7f, s ? 40.5f : -24.3f, 67.8f, ramp, 47); }
-    // the head of the steps before Butler's west side and the pockets beside the lights at both ends of its long flight
-    patch("brick", -48.0f, -120.65f, -42.3f, -120.0f, northOf(-119.95f), 41); patch("brick", -23.6f, -120.8f, -23.2f, -120.0f, northOf(-119.95f), 41.2f); patch("brick", 21.4f, -120.8f, 22.6f, -120.0f, northOf(-119.95f), 41.2f);
-    // joints between Uris's coping and its east terrace, and along the paving east of Fairchild; a finger lower than the bands of stone that cross them
     // the strip between 116th Street's paving and the Law School's wall, open above the pit
     patch("yard", 150.2f, 20.0f, 163.4f, 23.2f, [](float x, float) { return 41.38f + .051f * (x - 154); }, 41.8f);
-    patch("brick", 35.0f, 76.4f, 35.1f, 123.5f, [](float, float) { return 47.785f; }, 47); patch("panel", 48.0f, 126.4f, 48.115f, 146.9f, [](float, float) { return 46.265f; }, 46.27f);
     // Morningside Drive beside the look-out at 112th Street: three cells of the pavement fell two metres below their neighbours
     { const auto south = beside(0, 0); std::vector<float> lo, hi; const float x0 = 366.2f, x1 = 373.7f, y0 = -435.3f, y1 = -432.2f; const int n = 13; for (int i = 0; i <= n; i++) { const float x = mixf(x0, x1, float(i) / n); lo.push_back(south(x, y0 - .05f)); hi.push_back(south(x, y1 + .05f)); }
       patch("sidewalk", x0, y0, x1, y1, [=](float x, float y) { const float u = clampf((x - x0) / (x1 - x0) * n, 0, n - .001f); const int i = int(u); const size_t k = size_t(i); return mixf(mixf(lo[k], lo[k + 1], u - i), mixf(hi[k], hi[k + 1], u - i), (y - y0) / (y1 - y0)) - .06f; }, 1e9f, .9f); }
     w.buildGroundIndex();
 }
+// The sunk yard on Manhattan Avenue: one wall from the light well to its northern end, set where the upper yard really ends and running down past the floor of the lower one
+void sunkWall(const World& w, MeshBuilder& b) {
+    bool groundAt(const World&, float, float, float&); std::vector<vec3> e; int found = 0;
+    for (int k = 0; k <= 40; k++) { const float y = -63.6f + .34f * k; float x = 464.3f, z = 9.95f, g; while (x < 466.6f && groundAt(w, x, y, g) && g > 9.5f) { z = g; x += .02f; } const bool ok = x > 464.4f && x < 466.5f; found += ok; e.push_back({ok ? x - .04f : 464.49f, y, z - .004f}); }
+    b.frame({0, 0, 0}); b.tint = {186, 182, 175}; for (size_t k = 0; k + 1 < e.size(); k++) { const vec3 p = e[k], q = e[k + 1]; b.quad({p.x, p.y, 8.0f}, {q.x, q.y, 8.0f}, q, p, M_CONCRETE); } b.tint = {};
+    fprintf(stderr, "sunk yard: edge found at %d of %zu, x %.2f to %.2f\n", found, e.size(), e.front().x, e.back().x);
+}
 // Light wells and sunk yards between houses that had no floor, and a wall in Riverside Park that ended above the earth. Found with --holes; each a face or two, the parts that lie under the houses are never seen
 void pitFloors(MeshBuilder& b) {
     b.frame({0, 0, 0}); b.tint = {186, 182, 175}; auto flat = [&](float x0, float y0, float x1, float y1, float zw, float ze) { b.quad({x0, y0, zw}, {x1, y0, ze}, {x1, y1, ze}, {x0, y1, zw}, M_SLAB); };
-    flat(462.6f, -73.0f, 470.7f, -62.3f, 8.16f, 8.16f); b.quad({464.5f, -63.6f, 8.1f}, {464.5f, -62.2f, 8.1f}, {464.5f, -62.2f, 9.93f}, {464.5f, -63.6f, 9.93f}, M_CONCRETE);      // light well south of the yard on Manhattan Avenue
+    flat(462.6f, -73.0f, 470.7f, -62.3f, 8.16f, 8.16f);      // light well south of the yard on Manhattan Avenue; its western wall: sunkWall
     flat(153.6f, 9.0f, 161.2f, 19.4f, 41.38f, 41.80f); flat(160.8f, 9.0f, 167.0f, 25.2f, 41.76f, 42.0f);      // between the Law School's terrace and the house east of it
     flat(-223.0f, 233.9f, -213.8f, 236.4f, 34.93f, 34.93f);      // areaway at the south-west corner of the seminary
     b.tint = {152, 147, 140}; for (vec3 q : {vec3{-461.2f, -457.2f, 10.7f}, vec3{-457.2f, -455.2f, 10.0f}}) b.quad({-466.78f, q.x, 5.6f}, {-466.78f, q.y, 5.6f}, {-466.78f, q.y, q.z}, {-466.78f, q.x, q.z}, M_GRANITE); b.quad({-467.12f, -455.3f, 5.6f}, {-467.12f, -446.8f, 5.6f}, {-467.12f, -446.8f, 9.4f}, {-467.12f, -455.3f, 9.4f}, M_GRANITE);      // foot of the wall beside the steps at 108th Street
@@ -67,6 +58,6 @@ void groundRims(World& w, MeshBuilder& b) {
             if (deck || !hit) continue; float hi = std::max({dz[0], dz[1], dz[2]}), lo = 9; for (float z : dz) if (z > -8) lo = std::min(lo, z); if (hi > 1.5f || (hi < .012f && gap == 0) || hi < 0) continue; for (float& z : dz) if (z < -8) z = hi; const float da = std::max({dz[0], dz[0] * 1.2f - dz[1] * .2f, 0.f}) + .02f, db = std::max({dz[2], dz[2] * 1.2f - dz[1] * .2f, 0.f}) + .02f, m = dz[1] - (dz[0] + dz[2]) / 2 > .03f ? dz[1] - (dz[0] + dz[2]) / 2 : 0;
             const vec3 o{n.x * gap, n.y * gap, 0}; auto& v = out[size_t(r)]; const vec3 in{-n.x * .01f, -n.y * .01f, -.003f}; /* a finger behind a kerb that has its own face */ v.insert(v.end(), {A + in, A + o - vec3{0, 0, da + m}, B + o - vec3{0, 0, db + m}, B + in}); } }, 256);
     size_t n = 0; for (size_t r = 0; r < R.size(); r++) for (size_t k = 0; k + 3 < out[r].size(); k += 4) { auto& v = out[r]; if (R[r].soft) { b.tint = {150, 138, 124}; b.quad(v[k], v[k + 1], v[k + 2], v[k + 3], M_SOIL); } else { b.tint = {214, 210, 204}; b.quad(v[k], v[k + 1], v[k + 2], v[k + 3], M_CONCRETE); } n++; } b.tint = {};
-    pitFloors(b); b.frame({0, 0, 0}); b.tint = {206, 200, 192}; b.box({-118.72f, -120.88f, 39.25f}, {-118.40f, -120.05f, 39.895f}, M_GRANITE); b.tint = {};      // the end of the granite band above the pavement of Broadway stood hollow
+    pitFloors(b); sunkWall(w, b); b.frame({0, 0, 0}); b.tint = {206, 200, 192}; b.box({-118.72f, -120.88f, 39.25f}, {-118.40f, -120.05f, 39.895f}, M_GRANITE); b.tint = {};      // the end of the granite band above the pavement of Broadway stood hollow
     fprintf(stderr, "rims: %zu single edges, %zu faces\n", R.size(), n);
 }
