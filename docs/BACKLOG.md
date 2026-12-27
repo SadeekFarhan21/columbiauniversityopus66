@@ -240,3 +240,13 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
   - Schapiro (CEPSR): stone more beige than in kid 910. Limestone columns in sun are speckled (sept 370).
   - Lawns paler and yellower than in tour 1440 and 1458.
 - Shadows of the sun on cars (27 December, branch car-light, local, 48e9bc674): the wide shade of the rooms (`sunSoft`) used outdoors too cures the teeth at a car's shadow and the hard edge of a far roof's shade, and costs .6 to .8 ms at 3840 x 2160 on an RTX 4000. Not merged: first a fresh measurement on the owner's Mac. Edits: `sunShadow` returns `sunSoft` always; least width `mix(c == 0 ? 1.7 : .9, 1.9,`; looks spread within the square by `fract(rnd + float(i) * vec2(.7548777, .5698403)) - .5`. Open whatever is chosen: teeth on the sill of a car where the sun only grazes it; the dithered dark plate under cars leaves a lattice of dots on the road.
+
+## The campus from above: what is still open (27 December 2026, branch from-above; seen beside drone1 and drone2)
+- Uris, pale low roofs: in drone2 304 and 324 the black growth lies in a few large fields at the ends and round the mends; ours is spread more evenly. The attic of the tower's north side was not looked at.
+- Milbank, east wing (drone2 110): the plant has the right place and mass, not the true run of every duct; the glass houses lack their upright front panes and are too bright.
+- The Diana's facade is more orange than in the films of December; Altschul's bands lack the darker weather marks of drone2 262.
+- Wien's two low tile roofs lie behind their balustrades in every film: their colour is a guess, now duller.
+- Pupin's plaza is bluish and dark where drone1 178 shows it brownish; the brick of East Campus and Wien is more orange than in drone1 244.
+- Copper roofs show single darker sheets by lot (Schermerhorn, Barnard), which the films do not have so sharply.
+- The white tower near 125th Street (b_tower125.cpp) is far too bright under a grey sky (drone2 262); St. John's and Riverside's walls are blotchy from the air.
+- John Jay, Hartley and Wallach, Pulitzer: the dark openings in the copper are real (light wells and dormers, drone1 142, 150); do not close them.

@@ -704,7 +704,7 @@ void main() {
         if (IS(ROCKM) && vE.x > .93 && vE.x < .95) schist(vP, gN, dist / (min(uProj[1][1], 1.664) * PIXH * .5), alb, N, rough, ao);
 #ifndef INST
         if (IS(BANKM)) slopeGrass(vE.y, hgt, dist, V, gN, alb, ao, sunVis);
-        if (IS(ROOFPALE) && gN.z > .96 && tint.g > .74 && hallRoof(vP)) { alb = tint * .46; deckRoof(tint, alb, gN, dist, alb, N, rough); } else if ((IS(CITYROOF) || IS(ROOFPALE)) && gN.z > .9) flatRoof(IS(ROOFPALE) ? tint * .72 : tint, gN, dist, alb, N, rough); else if (IS(ROOFTAR) && gN.z > .96 && vP.z > 47. && hallRoof(vP)) deckRoof(tint, textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint, gN, dist, alb, N, rough); else
+        if (IS(ROOFPALE) && gN.z > .96 && tint.g > .74 && hallRoof(vP)) { alb = tint * .36; deckRoof(tint, alb, gN, dist, alb, N, rough); } else if (IS(CITYROOF) && gN.z > .96 && vP.z > 60. && vP.z < 61. && abs(vP.x) < 36. && vP.y > 60. && vP.y < 116.) deckRoof(tint, textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint, gN, dist, alb, N, rough); else if ((IS(CITYROOF) || IS(ROOFPALE)) && gN.z > .9) flatRoof(IS(ROOFPALE) ? tint * .72 : tint, gN, dist, alb, N, rough); else if (IS(ROOFTAR) && gN.z > .96 && vP.z > 47. && hallRoof(vP)) deckRoof(tint, textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint, gN, dist, alb, N, rough); else
         hueDrift(mat, bond, brk, gN, T, ashlar && pale ? stn.h : ashlar || laid ? fract(abs(bo) * 7.) : brk ? pr : vec2(-1.), pk, dist, alb);
 #ifndef NOWEATHER
         if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb); if (IS(HERRING) && level && !own) wornField(vP.xy, pr, alb); if (IS(LIMEST)) draggedShaft(gN, dist, alb, N);

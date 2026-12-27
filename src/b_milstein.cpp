@@ -85,7 +85,7 @@ void claremont(World& w, Wall& v, Rng& g, float z) {
     { const vec3 p = v.at(11.6f, 0, z + .8f), q = v.at(11.6f, -.22f, z + .8f); w.st.tint = {150, 104, 58}; w.st.cyl(p, q, .075f, .075f, 10, M_PAINT); for (float s : {-.13f, .13f}) { const vec3 c = v.at(11.6f + s, -.14f, z + .8f), e = v.at(11.6f + s * 1.5f, -.30f, z + .74f); w.st.cyl(c, e, .055f, .062f, 10, M_PAINT, 3); } w.st.tint = {}; }
 }
 void altschul(World& w, Rng& g) {
-    Building* b = hero(w, 1079205); if (!b) return; b->hero = true; b->surf.clear(); const Tint C{230, 218, 198}, P{216, 203, 183}, DK{40, 38, 38}, G{70, 70, 72}; const float zb = std::min(38.f, w.groundZ(-225.f, 119.f) - .25f), zr = 94.8f, z9 = 46.1f; auto head = [](int k) { return 90.15f - 4.02f * k; };
+    Building* b = hero(w, 1079205); if (!b) return; b->hero = true; b->surf.clear(); const Tint C{250, 233, 204}, P{238, 219, 190}, DK{40, 38, 38}, G{70, 70, 72}; const float zb = std::min(38.f, w.groundZ(-225.f, 119.f) - .25f), zr = 94.8f, z9 = 46.1f; auto head = [](int k) { return 90.15f - 4.02f * k; };
     // smooth faces in lifts of one storey: a shadow line at each floor and, on the broad ones, at every third of the width
     auto lines = [&](Wall& f, float x0, float x1, float z0, float z1, Tint t) { const Tint j = mul(t, .74f); for (float h = 90.15f - 4.02f * 15; h < z1 - .3f; h += 4.02f) if (h > z0 + .3f) f.quad(x0, x1, h, h + .022f, -.004f, M_CONCRETE, j); if (const int n = int((x1 - x0) / 6.f); n > 1) for (int k = 1; k < n; k++) { const float x = mix(x0, x1, float(k) / n); f.quad(x - .009f, x + .009f, z0, z1, -.004f, M_CONCRETE, j); } };
     auto wall = [&](vec2 a, vec2 b, float z0, float z1, Tint t) { float L; Wall f = between(w, a, b, &L); f.quad(0, L, z0, z1, 0, M_CONCRETE, t); lines(f, 0, L, z0, z1, t); };
