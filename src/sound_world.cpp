@@ -69,7 +69,7 @@ struct Sound {
     int pick(const std::string& fam) { auto& f = mixer().bank.of(fam); if (f.empty()) return -1; auto it = lastPick.find(fam); int k = g.i(int(f.size())); if (it != lastPick.end() && f.size() > 1) { const int l1 = it->second & 255, l2 = it->second >> 8; for (int q = 0; q < 6 && (k == l1 || (f.size() > 3 && k == l2)); q++) k = g.i(int(f.size())); lastPick[fam] = k | (l1 << 8); } else lastPick[fam] = k | (255 << 8); return f[size_t(k)]; }
     float amp(int clip, float spl) const { const Clip& c = mixer().bank.clips[size_t(clip)]; return gainOf(spl + adapt - FULL - (c.loop ? LOOP : SHOT) + c.add); }
     // St Paul's Chapel from within: what sounds outside comes in through the open door (nine to five), or hardly at all through the walls
-    float nave = 0 /* any house */, church = 0 /* the chapel alone, whose tail was measured */; vec3 portal{69.8f, -.3f, 48.4f}; bool house = false; float houseDoor = 0; /* another building one can enter (inside.cpp) */ float ajar() const { return house ? houseDoor : m.hour >= 9 && m.hour < 17 ? 1.f : 0.f; }
+    float nave = 0 /* any house */, church = 0 /* the chapel alone, whose tail was measured */; vec3 portal{69.8f, -.3f, 48.4f}; bool house = false; float houseDoor = 0; /* another building one can enter (inside.cpp) */ float ajar() const { return house ? houseDoor : (m.hour >= 9 && m.hour < 17) || m.run >= 0 ? 1.f : 0.f; }
     float walled(vec3 p, bool diffuse) const { return nave < .01f || (!diffuse && chapel::within(p)) ? 0 : nave * mixf(23, 12 + 8 * std::log10(1 + length(portal - ear) / 4), ajar()); }      // decibels lost on the way in
     // how a sound at p with so many decibels at the ear arrives: which ear first, which duller, how much of it is the place's answer
     Ears hear(vec3 p, float g0, float o, float cut, bool diffuse) const {
@@ -292,11 +292,15 @@ struct Sound {
     void bells(float dt) {
         const float day = m.day, hour = m.hour; if (clock < 0 || std::fabs(hour - lastHour) > 1e-5f || day != lastDay) { const double c = hour, d = c - (clock < 0 ? c : clock); if (clock < 0 || std::fabs(d) > .03) clock = c; else { if (d > 0) strike(clock, c); clock = c; } lastHour = hour; lastDay = day; } else { const double c = clock + dt / 3600.; strike(clock, c); clock = c; }      // where the clock of the light stands still, this one runs on
     }
+    void peal(vec3 C, double wait) { static const float P[5] = {1.f, .891f, .794f, .749f, .667f}; static const int R5[4][5] = {{0, 1, 2, 3, 4}, {1, 0, 3, 2, 4}, {1, 3, 0, 4, 2}, {3, 1, 4, 0, 2}}; for (int k = 0; k < 20; k++) later.push_back({now + wait + k * .62 + (k / 5) * .5, "bell", C, 88, P[R5[k / 5][k % 5]], 0}); }
     void strike(double a0, double a1) {
-        const int h0 = int(std::floor(a0)), h1 = int(std::floor(a1)); const vec3 T{-285, 295, 128}, C{47, 2, 66}; if (h1 == h0) { const int q0 = int(std::floor(a0 * 4)), q1 = int(std::floor(a1 * 4)); if (q1 != q0 && h1 >= 7 && h1 < 23) { static const float N[4] = {.75f, .63f, .561f, .5f}; const int n = q1 % 4; for (int k = 0; k < 2 * n + 1; k++) later.push_back({now + .2 + k * 1.35, "bell", T, 104, N[(k * 3 + n) % 4], 0}); } return; }
+        const int h0 = int(std::floor(a0)), h1 = int(std::floor(a1)); const vec3 T{-285, 295, 128}, C{47, 2, 66};
+        if (m.run >= 0) {      // in the day that all share an hour lasts about a minute: of all the strokes only noon and six are left, the great bell and after it the peal of the chapel, twice in half an hour
+            if (h1 == h0 || (h1 != 12 && h1 != 18)) return; for (int k = 0; k < (h1 == 12 ? 12 : 6); k++) later.push_back({now + 1 + k * 3.1, "bourdon", T, 113, 1, 0}); peal(C, h1 == 12 ? 42 : 24); return; }
+        if (h1 == h0) { const int q0 = int(std::floor(a0 * 4)), q1 = int(std::floor(a1 * 4)); if (q1 != q0 && h1 >= 7 && h1 < 23) { static const float N[4] = {.75f, .63f, .561f, .5f}; const int n = q1 % 4; for (int k = 0; k < 2 * n + 1; k++) later.push_back({now + .2 + k * 1.35, "bell", T, 104, N[(k * 3 + n) % 4], 0}); } return; }
         const int h = (h1 + 11) % 12 + 1; if (h1 % 24 >= 7) for (int k = 0; k < h; k++) later.push_back({now + 1 + k * 3.1, "bourdon", T, 113, 1, 0});
         if (h1 % 24 >= 8 && h1 % 24 < 23) for (int k = 0; k < h; k++) later.push_back({now + 6.5 + k * 2.4, "bell", C, 84, .8f, 0});      // the chapel strikes after it, small and near
-        if (h1 == 12 || h1 == 18) { static const float P[5] = {1.f, .891f, .794f, .749f, .667f}; static const int R5[4][5] = {{0, 1, 2, 3, 4}, {1, 0, 3, 2, 4}, {1, 3, 0, 4, 2}, {3, 1, 4, 0, 2}}; for (int k = 0; k < 20; k++) later.push_back({now + 48 + k * .62 + (k / 5) * .5, "bell", C, 88, P[R5[k / 5][k % 5]], 0}); }
+        if (h1 == 12 || h1 == 18) peal(C, 48);
     }
     void thunder() { if (!anyBolt) { bolts = a.bolts; anyBolt = true; } if (a.bolts > bolts) { const float d = std::max(150.f, a.boltDist); const vec3 p = ear + vec3{std::cos(a.boltDir), std::sin(a.boltDir), .35f} * std::min(d, 2500.f); later.push_back({now + d / 343, d < 2200 ? "thunder" : "thunder_far", p, 144 - 20 * std::log10(d / std::min(d, 2500.f)) - (d < 2200 ? 0.f : 4.f) - 8 * (1 - smoothstep(200, 900, d)), g.range(.88f, 1.05f), -1}); note("lightning", 0, p); } bolts = a.bolts; }
 

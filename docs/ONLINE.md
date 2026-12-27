@@ -337,7 +337,22 @@ At most 2 KB; from one address 20 at once, then one a minute. The server adds th
 
 ## The day that everybody shares
 
-Whoever enters sees the true date and hour of New York, worked out from the server's clock (`campusMoment`, src/campusday.cpp), and a weather that follows from the hour by a fixed rule: fronts come by every few days, in lots of three hours, and cold spells decide between rain and snow. It is not the weather outside, but everybody has the same, and nothing is sent for it. Every three minutes, every minute while the sun is low and every quarter of a minute while it rises or sets, the engine goes on to the hour that is then (`campusTime` in src/main.cpp) and the renderer blends from one to the next; another weather draws up over two to three minutes.
+In the short day a whole day goes round in half an hour, the same for everybody, from the server's clock alone; nothing is sent for it. Two functions in src/campusday.cpp, both from seconds since 1970, tell the two clocks apart:
+
+**Which day a visitor sees** is one line in `web/config.js`, `SHORT_DAY`: while it is `false` the page has the day of before, New York's true hour with weather in lots of three hours (`slowMoment`), drawn by the shader lines of before; `?day=30` shows the short day to one visitor alone, `?day=24` the long one. Two visitors with different days see each other as always, each in his own light.
+
+| | what it is | what goes by it |
+|---|---|---|
+| `campusMoment(utc)` | the **campus's** day: the true date of New York, an hour that goes from 0 to 24 in 1800 seconds beginning with every true half hour, and the shared weather | sun, sky, lamps, windows, birds, how many people are out, bells |
+| `trueMoment(utc)` | New York's **true** date and clock, summer time included | what is meant for people: "back at four in the morning" |
+
+**The hours** are warped so that in every season 12 of the 30 minutes are dark (the sun more than six degrees down) and 18 light, and the way between six degrees below and six above takes three and a half minutes each morning and evening. An hour lasts between 37 seconds (noon in June) and about four minutes (sunrise in March). The speed never jumps, and what a clock on campus would show is always the hour of the sun in the sky. `web/loader.js` has the same rule once more (`campusHour`), for the page has to know which light to bring before the engine runs: change both together.
+
+**The weather** is a chain in lots of 210 seconds, a quarter of a minute more or less, that goes only to neighbours: clear, veils, fair, broken, overcast, drizzle or rain, wet, clearing. Something falls in about a sixth of the time; snow only where the date is cold, thunder only on warm afternoons out of a closed sky. The next sky draws up in 52 seconds, rain waits until the clouds are there, puddles dry within three minutes, and in the cold snow lies on under the next clouds. The chain is drawn by lot, begins anew from fair weather every three and a half hours, and is the same for all (`chain`). `ONLINETEST=1 ./build/morningside` checks both rules over a year.
+
+**How it looks smooth.** The renderer asks for moments ahead (`Daylight::future`). Each sky is drawn for a moment some seconds ahead, everything the light of an hour consists of is worked out with it, and what is shown lies on the straight line between two of them (`Daylight::course`); the sun itself, and with it every shadow, stands in each picture where it has to. Of the four nearest shadow maps (on the strong tier the two nearest) there are two each, for places of the sun a quarter to half a degree apart, and each pixel reads one of the two by a chance that goes over from the first to the second (`uSunWay`; src/sunmaps.cpp, light.frag, behind `SUNWAY`, which native programs only set once "Time passes" is switched on). They are drawn piece by piece out of sight. While the clock stands there is only one of each, and the picture is what it was.
+
+**Bells**: only at noon and at six, the great bell of Riverside Church and after it the peal of the chapel. An hour of a minute has no room for more. The chapel's doors stay open day and night in the shared day, or they would shut somebody in for twenty minutes.
 
 Any change by hand (slider, keys `[ ]`, `1` to `6`, "Changes by itself") gives the player a day of their own; the row "Same as everybody" on the page "Weather" says which it is and leads back. "Fly" and "Everything faster" and their keys are not there in a browser.
 
@@ -349,9 +364,9 @@ spring at:0417-1745:fair 84 -104.7 1.7 180 5 52
 summer at:0628-1800:fair 0 -42 7 -90 -5 60
 ```
 
-`?at=SECONDS` (since 1970) lets the shared hour stand still, for tests and pictures: without a graphics card every new hour takes minutes of drawing. With `&pace=60` it runs from there, a minute in every second.
+`?at=SECONDS` (since 1970) lets the shared hour stand still, for tests and pictures: without a graphics card every new hour takes minutes of drawing. With `&pace=1` it goes on from there as always, with `&pace=10` ten times as fast.
 
-**Light by the clock.** The bounce of the sun is kept from 21 places on its courses over the year, 0.8 MB each, and an hour needs the two to four round where the sun stands. So before one enters the page fetches the sky's part, those of the sun that make up five sixths of the present hour, and the lamps if they burn (at tiers 1 and 2 first in cells of four metres). The rest of this hour follows at once, that of all others when everything else is there, the nearest first (`hourNeeds` in web/loader.js, `Bounce::arrived`). The engine asks the page before it changes the hour (`needHour`); where something is missing the old light stands until `web_light` says that it has come. The light of the grey looks as filmed (5 to 12 MB) is fetched when somebody chooses one.
+**Light by the clock.** The bounce of the sun is kept from 21 places on its courses over the year, 0.8 MB each, and an hour needs the two to four round where the sun stands. So before one enters the page fetches the sky's part, those of the sun that make up five sixths of the present hour, and the lamps if they burn (at tiers 1 and 2 first in cells of four metres). Then the engine names the hours of the next two and a half minutes every five seconds (`needAhead`), and the page brings what is missing, one file after the other; nobody waits, and where something is late the others stand in for it. A day needs 7 of the 21 places near midwinter and midsummer (5.6 MB) and 14 in between (11 MB); when everything else is there they are put into the browser's store, and what the sun has left behind is let go of in the page. When a player turns to a day of his own the engine asks first (`needHour`), and the old light stands until `web_light` says that the new one has come. The light of the grey looks as filmed (5 to 12 MB) is fetched when somebody chooses one.
 
 | before one enters, MB | by day | by night | at dusk, at most |
 |---|---|---|---|
