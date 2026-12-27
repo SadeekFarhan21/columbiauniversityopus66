@@ -417,6 +417,7 @@ void trustees(Kit& k, int ante, int room) {
     Rng rr(9); auto seat = [&](float x, float y, float yw) { k.put(CH, {x + rr.range(-.03f, .03f), y + rr.range(-.04f, .04f), AF}, yw + rr.range(-.08f, .08f)); }; for (int e = 0; e < 6; e++) { const float x = a0 + .45f + e * .69f; seat(x, b0 - .18f, PI); seat(x, b1 + .18f, 0); } for (int e = 0; e < 4; e++) { const float y = b0 + 1.12f + e * .72f; seat(a0 - .18f, y, PI / 2); seat(a1 + .18f, y, -PI / 2); } for (int e = 0; e < 4; e++) seat(x1 - .42f, -24.0f + e * .80f, -PI / 2);
 }
 void build(Kit& k) {
+    k.plan.key = .35f;      // the Rotunda by night is lit for its guests, not a cave
     k.lampsByDay = .7f; auto T = [](float x0, float y0, float x1, float y1, float z0, float z1) { return Box{{x0, y0, z0}, {x1, y1, z1}}; };
     const int rot = k.room("Rotunda", {T(-R0, -R0, R0, R0, AF, DOME), T(-HX, -OUTW, HX, OUTW, AF, CEILZ + .5f), T(-OUTW, -HX, OUTW, HX, AF, CEILZ + .5f), T(-AH - .1f, -OUTW - .5f, AH + .1f, OUTW + .5f, CEILZ, ZS + 6.8f), T(-OUTW - .5f, -AH - .1f, OUTW + .5f, AH + .1f, CEILZ, ZS + 6.8f)}, {0, -1.6f, AF + 2.4f});
     const int ves = k.room("Vestibule", {T(VX0, VY0, VX1, -OUTW, VF, VTOP + .42f)}, {XC, -19.4f, VF + 2.0f}); int ov[4]; for (int q = 0; q < 4; q++) { const vec2 c = turn(diag(OU, 0), q); ov[q] = k.room(std::string("Oval hall ") + char('1' + q), slices(OU - OR, OU + OR, -OW - OR, OW + OR, AF, AF + 4.4f, q), {c.x, c.y, AF + 1.7f}); }
