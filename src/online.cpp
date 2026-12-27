@@ -111,6 +111,7 @@ void Others::draw(const Camera& eye, float dt, std::vector<PersonDraw>& to, bool
         Now n = g.is; if (g.away) { const float c = std::cos(g.yaw), s = std::sin(g.yaw); n = {}; n.p = g.p; n.heading = g.yaw; n.speed = g.walk.v; n.v = {c * n.speed, s * n.speed, 0};
             // now and then they look at something, and at the player when they come close
             const int beat = int((now + hashf(g.id, 41) * 5) / 3.5); float look = hashf(g.id, beat) < .55f ? 0 : (hashf(beat, g.id) - .5f) * 1.5f; const vec3 e = eye.p - g.p; if (flat(e) < 4) { const float a = turned(std::atan2(e.y, e.x) - g.yaw); if (std::fabs(a) < 1.3f) look = clampf(a, -1.1f, 1.1f); } g.glance += (look - g.glance) * (1 - std::exp(-dt * 3)); n.view = g.yaw + g.glance; }
+        if (vec3 at; const float k = use::lens(g.id, n.p, at, dt)) { const vec3 e = at - n.p - vec3{0, 0, 1.63f * g.look.height}; const float to = turned(std::atan2(e.y, e.x) - n.heading), is = clampf(turned(n.view - n.heading), -1.35f, 1.35f) * heeds(turned(n.view - n.heading)), h = k * heeds(to); n.view = n.heading + is + (to - is) * h; n.pitch += (std::atan2(e.z, std::hypot(e.x, e.y)) - n.pitch) * h; }
         drive(g, n, dt, first); PersonDraw d = g.look; const float K = std::max(.5f, d.height * d.wide); const bool sits = !g.away && n.state & SITS; const int how = sits ? 3 : g.figure >= 0 ? 1 : 2;
         if (how == 1) { Figure& f = figs[size_t(g.figure)]; f.step(g.w, dt); d = f.d; }
         else {

@@ -20,6 +20,12 @@
   <p id="note" role="status" hidden><span id="notetext"></span> <button id="noteact" type="button" hidden></button></p>
   <button id="ringopen" type="button" aria-label="Gestures"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.8a1.4 1.4 0 0 1 2.8 0V11V4.4a1.4 1.4 0 0 1 2.8 0V11V5.6a1.4 1.4 0 0 1 2.8 0V12.5V9a1.4 1.4 0 0 1 2.8 0v6.2c0 3.6-2.3 6-5.8 6-2.6 0-4.1-1-5.4-3.2l-3-5.2a1.4 1.4 0 0 1 2.4-1.4z"/></svg><kbd>G</kbd></button>
   <div id="ringlay" hidden></div>
+  <button id="photoopen" type="button" aria-label="Your telephone: take a photograph" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><circle cx="12" cy="8.6" r="2.7"/><path d="M10.4 18.6h3.2"/></svg><kbd>0</kbd></button>
+  <div id="photopads" hidden>
+    <button type="button" data-photo="0" aria-label="Put the telephone away"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <button type="button" data-photo="2" aria-label="Take the picture"><i></i></button>
+    <button type="button" data-photo="1" aria-label="Turn the telephone round"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.6L20 8.5M20 4v4.5h-4.5M20 13a8 8 0 0 1-14 4.6L4 15.5M4 20v-4.5h4.5"/></svg></button>
+  </div>
   <button id="chatopen" type="button" aria-label="Write to the others" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-4.5 3.6V16H4z"/><path d="M8 9h8M8 12h5"/></svg></button>
   <section id="chat" aria-label="Chat" hidden>
     <div id="chatlog" role="log" aria-live="polite" aria-relevant="additions" aria-label="What was said"></div>

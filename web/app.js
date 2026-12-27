@@ -7,13 +7,14 @@ import { createHud } from './hud.js';
 import { createChat } from './chat.js';
 import { createMic } from './mic.js';
 import { createDay } from './day.js';
-import { createTouch } from './touch.js'; import { createRing } from './ring.js';
+import { createTouch } from './touch.js'; import { createRing } from './ring.js'; import { createPhoto } from './photo.js';
 import * as again from './again.js';
 import { choose, less, pick, plan, report, send, spent, start } from './start.js';
 
 const $ = i => document.getElementById(i), body = document.body.classList, COARSE = matchMedia('(pointer:coarse)').matches, canvas = $('canvas');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
+const photo = createPhoto({ before() { people(false); chat.show(false); if (day.open) settings(false); }, after() { if (stage === 'campus') { canvas.focus(); lookSoon(); } } });
 const net = createNet(), hud = createHud(net), day = createDay(), touch = createTouch(net), ring = createRing({ before() { people(false); chat.show(false); if (day.open) settings(false); touch.letGo(); }, after() { if (stage === 'campus') { canvas.focus(); lookSoon(); } } }), chat = createChat(net, hud, { muting: () => mic.muted(), ask: q => { people(false); ask(q); }, turned(on) { if (on) { day.show(false); people(false); } keys(); if (!on && stage === 'campus' && !$('ask1').open) { canvas.focus(); lookSoon(); } } });
 const mic = createMic(net, hud, { store, say: w => chat.note(w), muted: () => chat.muted, ask: q => { people(false); ask(q); }, here: held => stage === 'campus' && !broken && !(held && (hud.sheet || document.body.classList.contains('quiet'))) });
 let stage = 'door', engine = null, broken = null, news = '', old = false, away = false, world = null, letIn, last = ['', 0], waiting = null;      // broken: the graphics card or the memory gave out, and the world is no longer there; waiting: who could not be registered yet because the server did not answer; news, old: what loader.js says while one walks; away: I have left, and my character walks by itself
@@ -60,7 +61,7 @@ async function enter() {
   if (!engine) {
     if (spent()) return again.go({ enter: true, fresh, waiting: packed() }, true); /* something else went wrong after the card had been given some of the world: that needs the page anew */ fetchWorld(); letIn();
     try { engine = await world; chat.start(); } catch (e) { if (less(e)) return afresh(e); reportable(true); door(net.token && net.me && !waiting ? 'back' : menu.mode) /* whoever has just been registered is not registered again by the next try */; menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
-    crowdFor(engine.tier ?? plan.tier); const decode = async b => (await faces()).decodeFace(b); hud.start(engine); mic.start(engine); day.start(engine); touch.start(engine); ring.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
+    crowdFor(engine.tier ?? plan.tier); const decode = async b => (await faces()).decodeFace(b); hud.start(engine); mic.start(engine); day.start(engine); touch.start(engine); ring.start(engine); photo.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
   } else { if (away && net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); dress(); if (away || waiting || !net.here) spawn(); }
   away = false;
   stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; must = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); notes(); if (!COARSE) look();

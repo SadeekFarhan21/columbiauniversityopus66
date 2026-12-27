@@ -8,13 +8,13 @@ struct Others;
 namespace use {
 enum Kind : uint8_t { NOTHING, SEAT, PLATE /* the button beside a door */, PERSON /* a high five */, DOOR /* a shut leaf; the server knows nothing of it */, KINDS };      // the first three have the same numbers in server/src/use.js
 struct Thing { vec3 at; float yaw = 0 /* where its front looks */; uint8_t kind = NOTHING, state = 0; int16_t of = -1 /* the building it belongs to */; int gate = -1; };
-struct Keys { bool use = false /* pressed just now */, wave = false, point = false, clap = false, come = false /* down */; uint8_t pose = 0 /* a gesture taken from the wheel just now (gesture::Pose) */; };      // of this picture
+struct Keys { bool use = false /* pressed just now */, wave = false, point = false, clap = false, come = false /* down */; uint8_t pose = 0 /* a gesture taken from the wheel just now (gesture::Pose) */, holds = 0 /* the same, for as long as it is said: the telephone */; };      // of this picture
 void begin(World& w);                                                                 // the things of the finished world; once
 void ridden(Player& me, float dt);                                                    // instead of step() while a thing carries the player (board, pogo stick): what the others are told, and what one hears of them, goes on
 void step(Player& me, Camera& aim, const Intent& in, const Keys& k, const std::vector<PersonDraw>& people, float dt);      // instead of Player::update(): sits, stands, walks, and uses what is there
 void mine(PersonDraw& d, const Walker& w, float dt);                                  // the player's own body, after Figure::step: what the hands do is laid over it
 void other(int id, PersonDraw& d, const Walker& w, float dt);                         // the same for somebody else, by their number
-void gone(int id); void left(int id) /* logged out, and walks on */; bool moves(int id);                                                 // moves: their arms are at something
+void gone(int id); void left(int id) /* logged out, and walks on */; bool moves(int id);      float lens(int id, vec3 feet, vec3& at, float dt) /* 0..1: he looks into the telephone that somebody holds up beside or before him, there */;                                                 // moves: their arms are at something
 void settings();                                                                      // its rows in the menu
 // ---- the line on the picture, and the button for thumbs
 enum Can : int { CAN_NOT, CAN_USE, CAN_RISE /* E gets up */, CAN_LEAN /* sits on steps: E leans back, and up again */ };

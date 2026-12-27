@@ -82,7 +82,7 @@ static void onStep(Arms& a, PersonDraw& d, const In& in, int build, float dt) {
             else { t.wrist = {std::max(S.x - .13f, -behind + .10f), sg * .31f, .055f}; t.dir = {-.75f, sg * .65f, 0}; t.palm = {0, 0, -1}; t.pole = {-.5f, sg * .8f, .1f}; t.grip = .05f; t.index = .05f; } arm(d.now, build, s, t, lean); } }
     for (int s = 0; s < 2; s++) legTo(d.now, build, s, vec3{foot - .640f, 0, .31f - drop} * in.sit);      // the clip is made for soles .31 lower, some .64 ahead
 }
-float lasts(uint8_t p) { static const float T[POSES] = {0, 2.0f, 1.9f, 1.8f, 2.1f, 5.f, 0, 0, 2.0f, 1.75f, 2.7f, 1.9f}; return p < POSES ? T[p] : 0; }
+float lasts(uint8_t p) { static const float T[POSES] = {0, 2.0f, 1.9f, 1.8f, 2.1f, 5.f, 0, 0, 2.0f, 1.75f, 2.7f, 1.9f, 20.f, 20.f}; return p < POSES ? T[p] : 0; }
 void start(Arms& a, uint8_t pose) { if (pose >= POSES) pose = NONE; if (pose != a.pose || pose == WAVE || pose == CLAP) { a.t = pose == a.pose ? std::min(a.t, .45f) : 0; a.pose = pose; a.claps = 0; a.any = a.any || pose; } }
 void meet(Arms& a, vec3 palms) { a.met = 0; a.mate = palms; a.any = true; }
 float leaning(const Arms& a) { return ease(a.back); }
@@ -111,6 +111,10 @@ int apply(Arms& a, PersonDraw& d, const In& in) {
         use[0] = use[1] = true; const float q = std::max(0.f, t - .55f), pump = .5f - .5f * std::cos(2 * PI * std::min(q * 1.55f, 3.f)); tilt = -.07f; for (int s = 0; s < 2; s++) { Target& r = T[s]; const float sg = s ? -1.f : 1.f; r.wrist = S[s] + vec3{.030f + .03f * (1 - pump), sg * (.150f - .02f * pump), .345f + .085f * pump}; r.dir = normalize(vec3{.05f, sg * .12f, 1}); r.palm = normalize(vec3{.80f, -sg * .60f, 0}); r.pole = {.10f, sg * .95f, -.2f}; r.grip = .10f; r.index = .03f; r.thumb = 0; r.lift = .20f + .10f * pump; }
     } else if (pose == BOW) {      // from the hips, one hand before the belly; the eyes go down with it
         use[1] = true; Target& r = T[1]; const float down = smoothstep(.10f, .72f, t) * (1 - smoothstep(1.12f, 1.75f, t)); tilt = .36f * down; bent = .32f * down; r.wrist = {.185f, -.070f, S[1].z - .275f}; r.dir = {.16f, .98f, .04f}; r.palm = {-.98f, .16f, .05f}; r.pole = {-.10f, -.95f, -.45f}; r.grip = .10f; r.index = .06f;
+    } else if (pose == PHOTO) {      // upright before the eyes, the palm at its back; it goes up and down with the look
+        use[1] = true; Target& r = T[1]; const float p = clampf(in.pitch, -.8f, .8f), breath = .003f * std::sin(in.time * 1.6f); r.wrist = S[1] + vec3{.405f - .05f * std::fabs(p), .105f, .045f + .20f * std::sin(p) + breath}; r.dir = normalize(vec3{-.10f + std::sin(p) * -.6f, .30f, 1}); r.palm = square({-1, -.05f, .02f}, r.dir); r.pole = {-.05f, -.60f, -.8f}; r.grip = .34f; r.index = .26f; r.lift = .05f;
+    } else if (pose == SELFIE) {      // the arm nearly straight, a little up and out, the telephone looks back over it
+        use[1] = true; Target& r = T[1]; const float breath = .004f * std::sin(in.time * 1.6f); r.wrist = S[1] + vec3{.470f, -.030f, .150f + breath}; r.dir = {-.06f, .22f, 1}; r.palm = square({-1, .22f, 0}, normalize(r.dir)); r.pole = {.0f, -.55f, -.85f}; r.grip = .34f; r.index = .26f; r.lift = .12f; turn = .10f;
     } else if (pose == OFFER) {
         use[1] = true; Target& r = T[1]; const float face = clampf(view, -.6f, .6f); turn = face * .4f; r.wrist = S[1] + yawed({.225f, -.070f, .135f + .004f * std::sin(in.time * 1.9f)}, face); r.dir = yawed({.10f, .03f, 1}, face); r.palm = yawed({1, .05f, .08f}, face); r.pole = {-.1f, -.7f, -.75f}; r.grip = .06f; r.index = .04f; r.lift = .08f;
         if (a.met >= 0) {      // up, a little back, and there; the hand gives with the blow and falls away from it
@@ -130,7 +134,7 @@ int apply(Arms& a, PersonDraw& d, const In& in) {
     if (!a.fresh) d.before = a.was; a.was = d.now; a.fresh = false; a.any = wants || a.up[0] > 0 || a.up[1] > 0 || std::fabs(a.turn) > .002f || std::fabs(a.tilt) > .002f || std::fabs(a.hips) > .002f; return struck;
 }
 // ---- for pictures and tests ---------------------------------------------------------------------------------------------------
-static const char* NAMES[POSES] = {"none", "wave", "point", "clap", "come", "offer", "steps", "back", "thumb", "shrug", "cheer", "bow"};
+static const char* NAMES[POSES] = {"none", "wave", "point", "clap", "come", "offer", "steps", "back", "thumb", "shrug", "cheer", "bow", "photo", "selfie"};
 static void after(PersonDraw& d, Arms& a, uint8_t pose, float t, float view, float pitch) { const Bones raw = d.now; In in; in.pose = pose; in.view = view; in.pitch = pitch; in.dt = 1 / 30.f; in.who = 7; for (float q = 0; q <= t; q += in.dt) { d.now = raw; in.time = q; apply(a, d, in); } d.before = d.now; }
 vec3 palmsMeet(const PersonDraw& a, const PersonDraw& b) { const vec3 u = shoulder(a, 1), v = shoulder(b, 1), m = (u + v) * .5f, c = (a.at + b.at) * .5f; return {mixf(m.x, c.x, .35f), mixf(m.y, c.y, .35f), std::min(m.z + .24f, std::min(u.z, v.z) + .36f)}; }
 bool line(const std::string& l, std::vector<PersonDraw>& people) {

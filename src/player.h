@@ -53,6 +53,7 @@ struct Player {
     void fly(bool on);
     void update(const Intent& in, float dt);                 // moves in steps of 1/120 s whatever the frame rate, and shows the state between the last two
     void look(Camera& c, float dt);                          // puts the camera where the eye is
+    float open(vec3 a, vec3 e, float far) const { return sight(a, e, far); }      // how far one sees from a along e
     void zoom(float clicks);                                 // the wheel, or parts of a click from two fingers: away from the head, or back into it
     void nearer();                                           // the key, a wheel of three steps: far, near, first person, and out again to where the wheel last had it, if that was not near
     void behind(bool third);                                 // the key: behind the shoulder, as far as the wheel last had it, or into the head
