@@ -11,7 +11,8 @@ void ask(int what);                       // a key, a button of the page, a fing
 void step(Player& me, bool able, float dt);      // able: on foot or seated, no window open
 bool ready() /* one looks at its screen */; bool out(); bool turned();                // is it in the hand; does it look back at its owner
 uint8_t pose();                           // for use::step: what the arm does, 0 nothing
-bool sees(Camera& c, const Player& me, const PersonDraw* body, float dt);      // the picture is the telephone's: c becomes its eye. body: as it was drawn last
+bool sees(Camera& c, const Player& me, const PersonDraw* body, float shape /* breadth of the picture over its height */, float dt);      // the picture is the telephone's: c becomes its eye. body: as it was drawn last
+Walker eyes(const Walker& w);              // the player as he is, but he looks into the lens that looks back at him
 void take(int W, int H, unsigned framebuffer);      // after the picture, before the letters over it
 float dark(float dt);                     // 1 while the shutter is shut
 float hint();                             // how much of the line with its keys is there
