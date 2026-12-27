@@ -23,7 +23,9 @@ export class Server {
             if (kv) { const r = spawnSync("node_modules/.bin/wrangler", ["kv", "key", "put", name, "--path", p, "--binding", "WORLD", "--local", "--persist-to", this.dir, "-c", "wrangler.kv.toml"], { cwd: HOME, env: ENV, encoding: "utf8" }); if (r.status) throw new Error(r.stdout + r.stderr); }
         }
     }
-    async start() {
+    // A free port can be taken by another server of the tests before this one has it: wrangler then ends at once, and another port is tried
+    async start() { const own = this.port; for (let k = 0; ; k++) try { return await this.begin(); } catch (e) { if (k > 2 || this.child.exitCode === null) throw e; this.port = own; await pause(300); } }
+    async begin() {
         this.port ??= await freePort(); this.log = "";
         const args = ["dev", "--local", "--ip", "127.0.0.1", "--port", this.port, "--inspector-port", await freePort(), "--persist-to", this.dir, "--show-interactive-dev-session=false", "--log-level", "warn"];
         args.push(...(this.kv ? ["-c", "wrangler.kv.toml"] : ["--assets", this.assets])); for (const [k, v] of Object.entries({ ADMIN_KEY: ADMIN, NEW_WAIT: 0, ...this.vars })) args.push("--var", `${k}:${v}`);
@@ -34,7 +36,7 @@ export class Server {
             try { if ((await fetch(this.url + "/api/world")).ok) return this; } catch { }
             await pause(100);
         }
-        this.stop(); throw new Error("the server did not start:\n" + this.log);
+        const over = this.child.exitCode !== null; if (!over) this.stop(); throw new Error("the server did not start" + (over ? ", ended with " + this.child.exitCode : "") + ":\n" + this.log);
     }
     get url() { return "http://127.0.0.1:" + this.port; }
     stop(signal = "SIGKILL") { return new Promise(r => { if (this.child.exitCode !== null || this.child.signalCode) return r(); this.child.once("exit", r); process.kill(-this.child.pid, signal); }); }

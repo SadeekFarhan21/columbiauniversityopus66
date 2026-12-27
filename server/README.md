@@ -16,7 +16,7 @@ It then answers at `http://localhost:8787` to pages from `http://localhost:<any 
 npm test
 ```
 
-starts real servers with databases of their own on free ports and plays players against them, in about 45 seconds.
+starts real servers with databases of their own on free ports and plays players against them, in about a minute and a half.
 
 ## Put it online
 
