@@ -67,6 +67,7 @@ uniform int uFar;      // far squares have no borders to creep over (gbuffer.ver
 #endif
 uniform sampler2DArray uAlb, uNrm, uLeaf; uniform sampler2D uMat, uGz; uniform vec4 uGzR;
 #include "rears.glsl"
+#include "deckroof.glsl"
 #include "facade.glsl"
 #include "metal.glsl"
 #include "lampglass.glsl"
@@ -703,7 +704,7 @@ void main() {
         if (IS(ROCKM) && vE.x > .93 && vE.x < .95) schist(vP, gN, dist / (min(uProj[1][1], 1.664) * PIXH * .5), alb, N, rough, ao);
 #ifndef INST
         if (IS(BANKM)) slopeGrass(vE.y, hgt, dist, V, gN, alb, ao, sunVis);
-        if ((IS(CITYROOF) || IS(ROOFPALE)) && gN.z > .9) flatRoof(IS(ROOFPALE) ? tint * .72 : tint, gN, dist, alb, N, rough); else
+        if (IS(ROOFPALE) && gN.z > .96 && tint.g > .74 && hallRoof(vP)) { alb = tint * .36; deckRoof(tint, alb, gN, dist, alb, N, rough); } else if (IS(CITYROOF) && gN.z > .96 && vP.z > 60. && vP.z < 61. && abs(vP.x) < 36. && vP.y > 60. && vP.y < 116.) deckRoof(tint, textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint, gN, dist, alb, N, rough); else if ((IS(CITYROOF) || IS(ROOFPALE)) && gN.z > .9) flatRoof(IS(ROOFPALE) ? tint * .72 : tint, gN, dist, alb, N, rough); else if (IS(ROOFTAR) && gN.z > .96 && vP.z > 47. && hallRoof(vP)) deckRoof(tint, textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint, gN, dist, alb, N, rough); else
         hueDrift(mat, bond, brk, gN, T, ashlar && pale ? stn.h : ashlar || laid ? fract(abs(bo) * 7.) : brk ? pr : vec2(-1.), pk, dist, alb);
 #ifndef NOWEATHER
         if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb); if (IS(HERRING) && level && !own) wornField(vP.xy, pr, alb); if (IS(LIMEST)) draggedShaft(gN, dist, alb, N);
@@ -716,7 +717,7 @@ void main() {
 #endif
 #endif
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
-        if (SILT && !IS(WATERM) && level && !(IS(ABLOCK) && gN.z > .7) /* boards let the sand fall through */ && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); if (hexa || brk) rough = max(rough, IS(TANPAVER) ? .505 : .52); if (hexa) { alb = mix(alb, vec3(dot(alb, vec3(.3, .6, .1))), .6); hexRim(st * 1.4245, vP.xy, gN, epx, alb, N, ao, sunVis); } else if (brk) openJoint(sat((.76 - c.a) * (IS(DECKBRICK) ? .9 : 1.) * .85), gN, N, ao, sunVis); }      // silt.glsl, detail.glsl
+        if (SILT && !IS(WATERM) && level && !(IS(ABLOCK) && gN.z > .7) /* boards let the sand fall through */ && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); if (hexa || brk) rough = max(rough, IS(TANPAVER) ? .505 : .52); if (hexa) { alb = mix(alb, vec3(dot(alb, vec3(.3, .6, .1))), .6) * (IS(HEXP) ? vec3(1.05, 1., .90) : vec3(1.)); hexRim(st * 1.4245, vP.xy, gN, epx, alb, N, ao, sunVis); } else if (brk) openJoint(sat((.76 - c.a) * (IS(DECKBRICK) ? .9 : 1.) * .85), gN, N, ao, sunVis); }      // silt.glsl, detail.glsl
         if ((SILT || TIER < 1) && !IS(WATERM) && uLitterR.w > 0. && gN.z > .8 && dist < 260. && cls < .99) {      // swept walks carry fewer leaves than lawns, beds keep them
             vec2 gu = (vP.xy - uGzR.xy) * uGzR.zw; float lies = smoothstep(.74, .45, abs(vP.z - textureLod(uGz, gu, 0.).r)); if (lies > 0.) fallen(vP, gN, epx, lies * (IS(LAWN) ? 1. : IS(BANKM) || IS(LEAFBED) || IS(LITTERM) || IS(IVY) || IS(E_SOIL) ? 1.25 : IS(E_MULCH) ? .5 : swept(vP.xy, foot.d, foot.h)), IS(LAWN) ? mix(1., .42, smoothstep(3., 10., dist)) : 1., alb, N, rough, ao);
         }
@@ -739,12 +740,20 @@ void main() {
 #if KIND == 3
     if (uCar > 0) { coat = shadeCar(mat, uCar, V, dist, N, alb, rough, emit); if (IS(CARPAINT) || coat) cls = coat ? 1. : 0.; }
 #endif
+#if KIND == 0 && !defined(INST)
+    if ((IS(PAINTM) || IS(ALUM)) && gN.z > .97 && vP.z > 58. && hallRoof(vP)) dullLid(alb, rough);
+#endif
     if (metal > .5) cls = 1. / 3.;
     // specular antialiasing from normal variance (Tokuyoshi and Kaplanyan); not for panes, whose roughness tells light.frag how much of the picture is cloth in daylight
     float was = rough;
     vec3 dx = dFdx(N), dy = dFdy(N); float var = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? 0. : .25 * (dot(dx, dx) + dot(dy, dy)); rough = sqrt(sqrt(sat(rough * rough * rough * rough + min(var, .18)))); 
     if (gWave != vec2(0) && was < .1) rough = was;      // drops and waves on a pane bend what it mirrors, they do not make it dull
-    if (cls > .99) { if (coat) rough = rough < .25 ? (was > .084 ? clamp(rough, .0855, .0995) : clamp(rough, .07, .0830)) : rough; else if (rough < .1) rough = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? min(rough, .06) : .02; }      // light.frag tells a pane (.02, up to .06 with a shade drawn) from a clear coat (.085) by its roughness
+#if KIND == 3
+    bool fold = (uCar == 1 || uCar == 3) && int(vE.w * 255. + .5) == 1;      // dFdx knows only blocks of two by two: along every crease of the steel some blocks went over .25, lost their coat and stood there as a row of pale teeth. mirror.frag spreads its looks over a fold by itself
+#else
+    const bool fold = false;
+#endif
+    if (cls > .99) { if (coat) rough = rough < .25 || fold ? (was > .084 ? clamp(rough, .0855, .0995) : clamp(rough, .07, .0830)) : rough; else if (rough < .1) rough = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? min(rough, .06) : .02; }      // light.frag tells a pane (.02, up to .06 with a shade drawn) from a clear coat (.085) by its roughness
 #if KIND == 3
     if (uCar > 0 && IS(CARGLASS) && rough < .22) rough = .05;
     bool goes = uCar > 0 && vNow.w > 0. && !(emit.g > emit.b * 6. && emit.g > emit.r * .2);      // it drives, and this is no amber lamp

@@ -36,12 +36,13 @@ struct Walker {
     float camera = 0;                    // metres from the camera to the head, 0 in first person: hide the body when it is under about .5
 };
 // What the player wants, from keys, a gamepad or a script. ahead and aside: -1..1, together no more than 1; fast: Shift, twice in quick succession to sprint; duck: held down to crouch.
-struct Intent { float ahead = 0, aside = 0, up = 0; bool fast = false, sprint = false, slow = false, jump = false, duck = false; float yaw = 0, pitch = 0; };
+struct Intent { float ahead = 0, aside = 0, up = 0; bool fast = false, sprint = false, slow = false, keep = false /* the body goes on looking where it looks: a step back */, jump = false, duck = false; float yaw = 0, pitch = 0; };
 // How to walk and to look, for the keys and the settings panel.
 struct WalkSet {
     bool third = false;                  // the camera behind the shoulder
     float far = 3.2f;                    // how many metres behind
     bool hurry = false;                  // everything a gear faster, to cross the map: jog, sprint, and 12 m/s
+    float even = 0;                      // over 0: this pace and no other, for measured walks
     bool crouch = false;
     float sway = 1;                      // motion of the head: 0 none, 1 as in life
     float mouse = 1, fov = 62;           // turning speed of mouse and stick; degrees from the foot to the top of the picture, 45 to 80 (main.cpp gives it to the camera)
