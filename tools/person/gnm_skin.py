@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Skin, eyes and fine hair of the heads of gnm.py.
-usage: gnm_skin.py gnm_head.npz BODY.npz SKINS[:SKINS] SCAN assets/person/face [tools/person/faces/NAME.json ...]
+usage: gnm_skin.py gnm_head.npz BODY.npz SKINS[:SKINS] SCAN assets/person/face [tools/person/faces/NAME.json ...]      --half: pictures half as wide, for the many heads of the crowd (assets/person/face/more.txt)
 Without names: what all share (skin_n, fine_*). With names: the pictures of these people out of their files of controls.
 BODY: MakeHuman's body as body.py reads it. SKINS: folders with its skins (PNG, CC0). SCAN: folder with head.OBJ, bump.png and lambertian.jpg of 'Infinite, 3D Head Scan' by Lee Perry-Smith (CC BY 3.0; docs/licences/InfiniteHeadScan.txt).
 Broad colour comes from the skins drawn for MakeHuman's body, every person from one source of their own; the light still in them is divided out. Where skin is redder, yellower or greyer is the mean of all of them, both halves of the face alike, and to a part what the own source has. Pores, fine lines and the finest change of colour come from the scan, mirrored, only what is smaller than some 3 mm. gnm_wear.py lays both on. Gloss and the hairs of the brows are painted by places on the model itself.
@@ -336,4 +336,4 @@ def main(model, body, skins, scan, out, *people, size=2048, fine=4096):
     del H, big, suv, sfar; src = {os.path.basename(d): os.path.join(d, f) for q_ in skins.split(':') for d, _, fs in os.walk(q_) for f in fs if f.endswith('.png') and 'NRM' not in f and 'SPEC' not in f}; many = layout(S, K, uv, far, [src[n] for n in LAYOUT]); print('mean of them', zones(K, many))
     for f in people: person(g, S, K, src, None, uv, far, q, pit, many, controls(f), out)
 LAYOUT = ('young_caucasian_male', 'middleage_caucasian_female', 'middleage_asian_male', 'young_asian_male', 'onlytheghosts_young_eurasian_female', 'toigo_light_skin_male_freckles')
-if __name__ == '__main__': main(*sys.argv[1:])
+if __name__ == '__main__': half = '--half' in sys.argv; main(*[a for a in sys.argv[1:] if a != '--half'], **(dict(size=1024) if half else {}))
