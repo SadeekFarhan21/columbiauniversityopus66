@@ -19,7 +19,7 @@ struct Timetable {
     void forget() { kept.assign(size_t(slots()), {}); }      // another day, chosen by hand
     vec3 about(const Trip& r, double t) const;      // where they are, as the crow flies: before their way is known
     float near(const Trip& r, vec3 e) const;      // how near that takes them to e
-    static constexpr int CROSS = 1350, WALKS = CROSS + 350 /* the second lot stays on Broadway, whose pavements were too empty with the first alone */ /* as many as in the film of October 2023, as People::FILMED: --crowd counts both */, ROUND = 1200; static float sitting(const Moment& m);      // which part of the seats is taken
+    static constexpr int CROSS = 1350, WALKS = CROSS + 800 /* the second lot stays on Broadway, whose pavements were too empty with the first alone; by eye, more of them in the evening (make): three outside looks at 350 called it deserted. At most 2600, for the numbers in make() */ /* as many as in the film of October 2023, as People::FILMED: --crowd counts both */, ROUND = 1200; static float sitting(const Moment& m);      // which part of the seats is taken
     std::vector<Goal> goals; std::vector<Seat> seats; std::vector<uint8_t> hard;      // hard: links of the map on which one gets stuck, because they cut a corner over a bed or through a gap that is too narrow (one in eleven): only taken where there is no other way
 private:
     const Nav* nav = nullptr; std::vector<float> sum; struct Kept { int64_t round = INT64_MIN; bool on = false; Trip trip; }; std::vector<Kept> kept; bool make(int slot, int64_t round, double begin, const Sky& sky, Trip& r) const; int door(Rng& r) const; int far(Rng& r, vec3 from, bool doors) const;
