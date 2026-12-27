@@ -130,7 +130,7 @@ static void edgesArk(Ark& a, GLuint& id) {
 }
 // ---- what is written ---------------------------------------------------------------------------------------------------------------------------------
 static void protoArk(Ark& a, Proto& p) {      // all of them by name, as in kept.cpp: a new member does not build before it is thought of here (without `snowy` the snow on the hedges lay there in every weather)
-    auto& [name, ink, lod, dist, radius, body, tree, foliage, shadow, collide, day, eve, snowy, fair, veil, leafy, nlod, vehicle, farAs, shadeAs, shadowLod, wideLod] = p; (void)ink; (void)lod; a(name, dist, radius, body, tree, foliage, shadow, collide, day, eve, snowy, fair, veil, leafy, nlod, vehicle, farAs, shadeAs, shadowLod, wideLod); }
+    auto& [name, ink, lod, dist, radius, body, tree, foliage, shadow, collide, day, eve, snowy, fair, veil, leafy, clear, nlod, vehicle, farAs, shadeAs, shadowLod, wideLod] = p; (void)ink; (void)lod; a(name, dist, radius, body, tree, foliage, shadow, collide, day, eve, snowy, fair, veil, leafy, clear, nlod, vehicle, farAs, shadeAs, shadowLod, wideLod); }
 // the laid ground as corners, to a millimetre, and triangles; its squares are found again on the device
 void indexGround(World& w);
 static void groundArk(Ark& a, World& w) {
@@ -247,10 +247,10 @@ void Cook::arrays() {
     Renderer& R = r; id.resize(big.size(), 0);    // all there that one needs at the gate: the vertex arrays that look into them
     GLuint of[KINDS] = {}; for (size_t j = 0; j < big.size(); j++) of[big[j].what] = id[j]; R.vboS = of[STILL_V]; R.iboS = of[STILL_I]; R.vboE = of[STILL_E]; R.vboP = of[THING_V]; R.iboP = of[THING_I]; glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     if (tier < 3) {      // the world lies in files of its own, square by square and pack by pack (nearby.cpp)
-        R.squares = tier > 1 ? std::make_unique<Slabs>(Slabs::SQUARES, 262144, 589824, 57344, true) : std::make_unique<Slabs>(Slabs::SQUARES, 65536, 147456, 14336); /* small ones have shorter numbers for their triangles and stand less empty, a third less in all, for some forty calls more */ R.squares->sides = tier > 0; R.stock = std::make_unique<Slabs>(Slabs::THINGS, 65536, 196608, 0); R.meshes = R.stock.get(); glGenBuffers(1, &R.dyn); }
+        R.squares = tier > 1 ? std::make_unique<Slabs>(Slabs::SQUARES, 262144, 589824, 57344, true) : std::make_unique<Slabs>(Slabs::SQUARES, 65536, 147456, 14336); /* small ones have shorter numbers for their triangles and stand less empty, a third less in all, for some forty calls more */ R.squares->sides = tier > 0; R.stock = std::make_unique<Slabs>(Slabs::THINGS, 65536, 196608, 0); R.meshes = R.stock.get(); glGenBuffers(8, R.dyn.buf); }
     else {
     glGenVertexArrays(1, &R.vaoS); glBindVertexArray(R.vaoS); glBindBuffer(GL_ARRAY_BUFFER, R.vboS); vtxLayout(); if (of[STILL_E]) { glBindBuffer(GL_ARRAY_BUFFER, of[STILL_E]); glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); } else glVertexAttrib4f(5, 0, 0, 0, 0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, R.iboS);
-    glGenVertexArrays(1, &R.vaoP); glBindVertexArray(R.vaoP); glBindBuffer(GL_ARRAY_BUFFER, R.vboP); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, R.iboP); glGenBuffers(1, &R.dyn); for (GLuint j = 5; j < 9; j++) { glEnableVertexAttribArray(j); glVertexAttribDivisor(j, 1); }
+    glGenVertexArrays(1, &R.vaoP); glBindVertexArray(R.vaoP); glBindBuffer(GL_ARRAY_BUFFER, R.vboP); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, R.iboP); glGenBuffers(8, R.dyn.buf); for (GLuint j = 5; j < 9; j++) { glEnableVertexAttribArray(j); glVertexAttribDivisor(j, 1); }
     }
     if (R.nGlass) { glGenVertexArrays(1, &R.vaoG); glBindVertexArray(R.vaoG); glBindBuffer(GL_ARRAY_BUFFER, of[GLASS_V]); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, of[GLASS_I]); } if (R.nStain) { glGenVertexArrays(1, &R.vaoSt); glBindVertexArray(R.vaoSt); glBindBuffer(GL_ARRAY_BUFFER, of[STAIN_V]); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, of[STAIN_I]); } glBindVertexArray(0); R.arrive();
 #ifdef __EMSCRIPTEN__
@@ -272,7 +272,7 @@ int Cook::rest(int k, std::string* needs, const char** words) {
     if (step("Preparing the light", "")) { R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); } if (!R.web && step("Setting the signs", "assets/type/*")) R.printPictures();      /* in a browser with the letters, later */
     if (step("Opening the view", "cooked/seen*")) Sight::load(R, cookedDir() + "seen.blk");      // a star: what a tier does not have is not waited for
     if (step("Opening the view", "")) { Distant::load(R, cookedDir() + "far.blk"); Plants::load(R, cookedDir() + "plants.blk"); }      // in a browser each asks for its file while one is walking already
-    if (step("Waking the people", "assets/person/*")) R.loadPeople(); if (!R.web && step("Waking the birds", "assets/birds/*,assets/dogs/*")) birdsLoad(R), dogsLoad(R), gear::load(R), aloftLoad(R); if (step("Hanging the leaves", "assets/world/sprigs.bin")) R.loadSprigs(); if (step("Laying the paving", "assets/light/open.pak,assets/world/doors.txt" /* the doors for the passers-by, who are read once the last step is done */)) { R.loadOpenMap(); std::vector<uint8_t>().swap(R.openData); }
+    if (step("Waking the people", "assets/person/*")) R.loadPeople(); if (!R.web && step("Waking the birds", "assets/birds/*,assets/dogs/*")) birdsLoad(R), dogsLoad(R), gear::load(R), aloftLoad(R); if (step("Hanging the leaves", "assets/world/sprigs.bin")) R.loadSprigs(); if (step("Laying the paving", "assets/light/open.pak,assets/world/doors.txt,assets/models/car_sedan.tex" /* the doors for the passers-by, who are read once the last step is done */)) { R.loadOpenMap(); std::vector<uint8_t>().swap(R.openData); R.loadAutos(); }
     for (int j = 0, m = R.materials(-1); j < m; j++) if (n++ == k) { if (words) *words = "Weathering brick and stone"; R.materials(j, needs); }
     return n;
 }

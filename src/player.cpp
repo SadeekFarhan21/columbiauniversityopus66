@@ -166,6 +166,7 @@ void Player::teleport(float x, float y, float yawDeg, float at) {
     const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = stood = 0; ground = true; leapt = dash = any = tilt = yaw;
     s.feet = now.p; s.vel = {0, 0, 0}; s.heading = s.view = yaw; s.pitch = s.speed = s.slope = s.jumpIn = s.air = 0; s.ground = z; s.stand = Walker::GROUND; s.phase = s.climb = 0; eyeAt = {x, y, z + EYE * tall};
 }
+void Player::shift(vec3 d) { for (vec3* p : {&now.p, &last.p, &good, &mark, &edge0, &edge1, &stepped, &sat.from, &sat.p.p, &sat.p.front, &s.feet, &s.seat, &s.fell.at, &s.hold[0], &s.hold[1], &eyeAt}) *p = *p + d; for (float* z : {&from, &stay, &s.ground}) *z += d.z; }
 void Player::fly(bool on) { sat.on = false; s.sit = 0; s.flying = on; s.climb = vz = 0; v = {0, 0, 0}; now.lift = liftV = now.dip = dipV = now.amp = 0; from = now.p.z; last = now; if (!on) { ground = false; air = 1; from = -1e9f; } }
 vec3 Player::eye(const Pose& q) const {      // the head sits on the neck: looking down it goes forward and down, walking it rises over the standing leg and leans to it
     const float a = q.amp * set.sway, up = -a * (1 + .35f * q.steep) * std::cos(4 * PI * (q.phase - .04f)), si = .6f * a * (1 + .35f * q.steep) * std::sin(2 * PI * (q.phase - .04f)), cp = std::cos(s.pitch), sp = std::sin(s.pitch), f = .08f * cp - .10f * sp, h = .10f * (cp - 1) + .08f * sp;

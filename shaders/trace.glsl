@@ -6,6 +6,7 @@ uniform sampler2D uHgt, uWall, uRoof; uniform vec4 uMap;
 uniform sampler2D uPic, uPicD; uniform int uPicN; uniform vec4 uPicC[11], uPicR[11], uPicT[11];
 #endif
 vec3 gJ = vec3(0);      // three random numbers of this pixel and frame, -.5 to .5: the grain of map and pictures is spread by them and settles into soft edges (taa.frag)
+float gWide = 0.;      // how far the looks of one pixel are spread (car paint): what is finer melts together
 bool gLeafy, gSeen, gPlain = false;      // trees come from a picture; a picture was used; keep to the map alone
 // The lamps on posts nearest to the eye (Renderer::mirrorMaps): the middle of the globe, and how much larger than life size the model stands
 uniform int uGlobes; uniform vec4 uGlobe[16];
@@ -82,7 +83,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
 #if TIER > 1
     own = picOf(P, N);
 #endif
-    { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); gJ = vec3(ign(j), ign(j + 31.7), ign(j + 73.1)) - .5; } float js = own >= 0 && dist > 9. ? 0. : 1.;      // where a picture leads and the pane is not close, the way over the map stays the same from pixel to pixel: much quicker
+    if (gWide == 0.) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); gJ = vec3(ign(j), ign(j + 31.7), ign(j + 73.1)) - .5; } float js = own >= 0 && dist > 9. ? 0. : 1.;      // where a picture leads and the pane is not close, the way over the map stays the same from pixel to pixel: much quicker
     float rh = max(length(R.xy), 1e-3), s = R.z / rh; vec2 e = R.xy / rh; vec3 col; float st = 4. / max(4., abs(s)), t = .35 * st, tp = 0., tau = 0.; hit = false; bool lean = N.z > .3; vec2 q = P.xy + N.xy * (lean ? .1 : .7 + .8 * js * max(gJ.y, 0.)) + vec2(-N.y, N.x) * (lean ? 0. : js * gJ.x); bool out_ = lean || P.z >= roofZ(q); float z = P.z, tb = 0., cover = 0., ca = 0., cb = 0., pn = max(dot(e, N.xy), .02), near = .07, tn = -1.;      // cover: how far from the wall the ray is when it comes out from under a roof: a portico, an arcade
     for (int i = 0; i < (TIER < 1 ? 26 : 44); i++) {
         tp = t; t += (TIER < 1 ? max(1.1, t * .20) : max(.8, t * .115)) * st; vec2 h = q + e * t; vec2 uv = (h - uMap.xy) * uMap.zw; z = P.z + s * t; if (min(uv.x, uv.y) < 0. || max(uv.x, uv.y) > 1. || (s > 0. && z > 190.)) break;
@@ -115,7 +116,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
 #if TIER > 1
         if (!got && !gPlain) for (int k = 0; k < 11 && !got; k++) { if (k >= uPicN) break; vec3 d = vec3(h, z) - uPicC[k].xyz; if (picAt(k, uPicR[k], d, pu)) { float r = length(d); got = abs(textureLod(uPicD, pu, 0.).r - r) < (1.1 + .012 * r) * (1. + 1.2 * gJ.z); if (got) own = k; } }      // any other picture that shows this very spot
 #endif
-        vec2 uv = (h - n.xy - uMap.xy) * uMap.zw; float px = (dist + t / rh) * 1.4 / PIXH; bool pane = false; vec3 al = wall ? textureLod(uWall, uv, 0.).rgb : textureLod(uRoof, uv, 0.).rgb; al *= al; 
+        vec2 uv = (h - n.xy - uMap.xy) * uMap.zw; float px = (dist + t / rh) * 1.4 / PIXH + gWide * t / rh; bool pane = false; vec3 al = wall ? textureLod(uWall, uv, 0.).rgb : textureLod(uRoof, uv, 0.).rgb; al *= al; 
 #if TIER > 1
         if (got) al = picCol(pu, log2(max(1., px * uPicR[own].z * float(textureSize(uPic, 0).x) / (PI * length(vec3(h, z) - uPicC[own].xyz)))), n, pane); if (pane) { n = -vec3(abs(e.x) > abs(e.y) ? vec2(sign(e.x), 0.) : vec2(0., sign(e.y)), 0.); al = vec3(.02); } if (lost) { al = textureLod(uPic, pu, 4.5).rgb; al *= al * .45; n = normalize(vec3(-e, .3)); pane = false; } 
 #endif
@@ -123,7 +124,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
         vec3 E = giE(g, n) + lampsOn(vec3(h, z), n);
         vec3 glow = vec3(0); if (wall && !got && n.y < -.5 && abs(h.y - 160.5) < 1.6 && abs(h.x - .35) < 20.1) al *= schapiro(h.x - .35, z, px);
         else if (wall && !got) {      // some front or other: windows, dark, with a pale shade, or lit
-            float u = abs(n.x) > .5 ? h.y : h.x; vec2 c = vec2(u / 3.1, z / 3.95 + .3), id = floor(c); vec2 f = abs(fract(c) - vec2(.5, .55)) * vec2(3.1, 3.95); vec2 w = vec2(max(px, .04)); vec2 k = smoothstep(vec2(.58, 1.02) + w, vec2(.58, 1.02) - w, f); float h1 = hash12(id + 17.3), h2 = hash12(id + 71.9), lit = step(h1, LITFRAC * .75), in_ = mix(k.x * k.y, .19, sat(px * 1.2));
+            float u = abs(n.x) > .5 ? h.y : h.x; vec2 c = vec2(u / 3.1, z / 3.95 + .3), id = floor(c); vec2 f = abs(fract(c) - vec2(.5, .55)) * vec2(3.1, 3.95); vec2 w = vec2(max(px, .04)); vec2 k = smoothstep(vec2(.58, 1.02) + w, vec2(.58, 1.02) - w, f); float h1 = hash12(id + 17.3), h2 = hash12(id + 71.9), lit = mix(step(h1, LITFRAC * .75), LITFRAC * .75, sat(px * .7)), in_ = mix(k.x * k.y, .19, sat(px * 1.2));
             float shut = smoothstep(-w.y, w.y, (fract(c.y) - .55) * 3.95 - (h2 * 2.6 - 1.2)); al = mix(al, mix(vec3(.030, .032, .035), vec3(.30, .30, .28), shut * step(.38, h2)) , in_); glow = in_ * lit * (1. - .5 * shut) * vec3(1., .80, .52) * ROOMS * (1. - .5 * uHour.w * sat(LAMPS * 20.)) * .040; }
         { float nl = dot(n, uSunDir.xyz); if (lost) E += uSunCol.rgb * .10; else if (nl > 0. && sunny(vec3(h, z), n)) E += uSunCol.rgb * nl / PI; }
         col = al * E + glow; if (pane) { vec3 r2 = reflect(R, n); float h2 = hash12(floor(vec2(abs(n.x) > .5 ? h.y : h.x, z) / 2.6) + 3.); col = skyPane(skyL(vec3(r2.xy, abs(r2.z) + .03), 3.)) * (.09 + .5 * pow(1. - abs(dot(R, n)), 4.)) * smoothstep(-.1, .45, r2.z) + (.012 + .03 * h2 * h2) * INTERIOR + (h2 < LITFRAC * .8 ? vec3(1., .80, .52) * ROOMS * (1. - .5 * uHour.w * sat(LAMPS * 20.)) * .035 : vec3(0)); } float od = uFog.x * t; col = mix(col, sky, 1. - exp(-od));
@@ -134,7 +135,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
     }
 #endif
     if (tau > 0. && !gLeafy) {      // the haze of a bare crown breaks up into boughs and twigs
-        float c = 1. - exp(-tau * mix(1., 5., SEASON)), az = atan(e.y, e.x) * tb, el = s * tb; vec2 b = vec2(az, el * .8); vec2 wv = vec2(vnoise(b * .55), vnoise(b * .55 + 17.)) * 2.2; float px = (dist + tb) * 1.4 / PIXH, D = exp2(.5 * floor(2. * log2(max(tb, 1.)))), br = boughs(vec2(atan(e.y, e.x), s) * D, D, px); br = mix(br, .42, sat(px * 4.)); { float gap = smoothstep(.30, .52, vnoise(b * 1.3 + wv + 5.) * .45 + vnoise(b * 4.1 + wv * 2.) * .33 + vnoise(b * 13. + 7.) * .22); br = mix(br, mix(gap, .62, sat(px * 2.)), SEASON * .85); }      /* a crown in leaf is clumps with sky and walls between them, not a green veil */
+        float c = 1. - exp(-tau * mix(1., 5., SEASON)), az = atan(e.y, e.x) * tb, el = s * tb; vec2 b = vec2(az, el * .8); vec2 wv = vec2(vnoise(b * .55), vnoise(b * .55 + 17.)) * 2.2; float px = (dist + tb) * 1.4 / PIXH + gWide * tb, D = exp2(.5 * floor(2. * log2(max(tb, 1.)))), br = boughs(vec2(atan(e.y, e.x), s) * D, D, px); br = mix(br, .42, sat(px * 4.)); { float gap = smoothstep(.30, .52, vnoise(b * 1.3 + wv + 5.) * .45 + vnoise(b * 4.1 + wv * 2.) * .33 + vnoise(b * 13. + 7.) * .22); br = mix(br, mix(gap, .62, sat(px * 2.)), SEASON * .85); }      /* a crown in leaf is clumps with sky and walls between them, not a green veil */
         vec3 X = P + R * (tb / rh), E = giE(giFetch(X), normalize(vec3(-e * .7, .7))); float fine = sat(px * 9.), spot = mix(smoothstep(.34, .70, vnoise(b * 2.4 + wv) * .40 + vnoise(b * 6.3 + 3.) * .32 + mix(vnoise(b * 19. + wv * 3.), .5, fine) * .28), .40, sat(px * 3.));      // what the sun does not reach in a crown and what it does stand in clear spots beside each other
         if (sunny(X, vec3(0))) E += uSunCol.rgb * mix(.35, .30 + .55 * sat(.5 - .5 * dot(e, uSunDir.xy)), SEASON) * spot * mix(1., .75, SEASON) / PI;      // in full leaf the crowns opposite are the brightest thing a shaded front mirrors (September film, 1440 to 1448)
         col = mix(col, mix(vec3(.085, .075, .07), mix(vec3(.062, .084, .030), vec3(.16, .09, .025), sat(uYear.z)), SEASON) * E, sat(c * 1.55 * br));
