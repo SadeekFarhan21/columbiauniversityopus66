@@ -280,3 +280,6 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - Drawing the depth of all of the still world beforehand (`EARLY=2`) is .6 to 1.1 ms slower here. `EARLY=0` is the same as 1 here; on a Mac it was not measured for this: `EARLY=0 ./build/morningside --bench`.
 - Plaza before Computer Science: in the summer film two round cream pots, about 1 m high, with clipped conical evergreens stand at the head of the steps (about (27,150) and (17,152)); both winter films lack them. Set them out from May to October only. (The jet of water in the same film is a broken sprinkler, not to be built.)
 - Fairchild, red tile panels: in life groups of three to eight tiles were replaced and stand out a shade darker or lighter (winter film of 2021, second 708); ours are all of one tone.
+- Union Seminary: the two walled terraces beside the refectory ((-204, 254) and (-181, 254), `src/b_union.cpp`, `court`) are bare sheets of bluestone: joints, a drain, traces of water. Seen only from the air and from windows.
+- Grant's Tomb: a hairline slit in the wall by the steps at (-372, 471), about 2 m up, through which the lit room shows as a dotted yellow line; only within 2 m.
+- Passage under Fairchild: the film has two small service carts parked there; there is no model of one yet.

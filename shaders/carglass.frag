@@ -16,7 +16,8 @@ void main() {
     else {
         vec3 R = reflect(-V, N); bool hit = false; float far = 1e4; vec3 sky, col; if (part == 33) col = skyE(R) / PI; else { col = mirrorTrace(vP, N, R, dist, hit, sky, far); if (hit && R.z < 0.) col *= mix(.22, 1., smoothstep(.2, 3.4, far)); }
         col = lampsIn(col, vP, R, hit ? far : 1e4, dist); vec3 E = giE(giFetch(vP + N * .5), N); float nl = dot(N, uSunDir.xyz); if (nl > 0. && uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * nl / PI;
-        o = vec4(min(col * F + vec3(.55, .54, .51) * c * E, vec3(4000.)), 1.);
+        vec3 beam = vec3(0.); if (part == 33 && (int(vI.w + .5) & 1) != 0) { float a = sat((-V.x * vYaw.y + V.y * vYaw.x) * sign(p.y)); a *= a * a; beam = vec3(1., .95, .87) * (dot(uFogCol.rgb, vec3(.33)) * 3. + LAMPS * (uHour.w > .5 ? 110. + 3800. * a * a : 80.)) * (.25 + .75 * nv * nv); }      // the lens of a lit head lamp: as in car.glsl it dazzles whoever stands before the car
+        o = vec4(min(col * F + vec3(.55, .54, .51) * c * E + beam, vec3(4000.)), 1.);
     }
     float h0 = uCam.z - uFog.z, dh = D.z * uFog.y, T = exp(-uFog.x * dist * exp(-max(h0, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.)); o.rgb = uPass == 0 ? mix(vec3(1), o.rgb, T) : o.rgb * T;
 }

@@ -38,7 +38,7 @@ bool autoPart(int part, int k, vec3 p, vec3 n, float seed, float film, vec3 dust
     if (part == A_NET) { if (keepsOut(comb(vUV))) discard; alb = mix(vec3(.013), dust, .10 * film); rough = .5; return false; }
     if (part == A_BORDER) { if (keepsOut(borderMap(vUV, k))) discard; alb = vec3(.004); rough = .6; return false; }
     if (part == A_FRIT) { alb = vec3(.004); rough = .55; return false; }
-    if (part == A_BLACK) { alb = mix(vec3(.004), vIC.rgb * vIC.rgb * .30, .72 * smoothstep(.0032, .0105, px)); rough = .9; return false; }      // the bottom of a gap: narrower than a pixel it only dims the paint, or it would break into dots
+    if (part == A_BLACK) { if (dot(N, uCam.xyz - vP) < 0.) N = -N; /* the lining of a wheel arch is seen from within: turned to the sky it caught the street lamps through the wing */ alb = mix(vec3(.004), vIC.rgb * vIC.rgb * .30, .72 * smoothstep(.0032, .0105, px)); rough = .9; return false; }      // the bottom of a gap: narrower than a pixel it only dims the paint, or it would break into dots
     if (part == A_LINING) { alb = mix(vec3(.018), dust, .25 + .3 * film); rough = .95; return false; }
     if (part == A_CLOTH) { float w = smoothstep(.0035, .001, px); alb = vec3(.034, .035, .037) * (1. - .35 * w * step(.5, fract((p.x + p.z) * 420.)) * step(.5, fract((p.y - p.z) * 420.))); rough = .95; return false; }
     if (part == A_SOFT) { alb = vec3(.019, .019, .020); rough = .55; return false; }
