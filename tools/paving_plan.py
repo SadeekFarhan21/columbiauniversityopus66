@@ -826,7 +826,14 @@ def write(C, b, S2, K2, area):
     here = {json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) for w in C.WALLS}; F["walls"] = [w for w in F["walls"] if json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) in here or not box(*area).contains(Point(w["p"][0]))]      # a wall the layout has struck out
     has = {json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) for w in F["walls"]}; new = [json.loads(json.dumps(w)) for w in C.WALLS if box(*area).contains(Point(w["p"][0])) and json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) not in has]; F["walls"] += new; print("walls: %d new or moved" % len(new), [[round(float(c), 1) for c in w["p"][0]] for w in new])
     F["hedges"] = json.loads(json.dumps(C.HEDGES))      # the beds move with the layout, so must what grows on their edge
+    raised(F["edging"])
     json.dump(F, open(W + "/features.json.n", "w"), separators=(",", ":")); os.replace(W + "/features.json.n", W + "/features.json"); print("edging: %d kept as they were, %d from the plan" % (len(keep), len(out)))
+RAISED = [(-81.46, -165), (79.1, -170), (73.894, -250)]      # kerbs before a lawn that lies higher than they do: the stone reaches up to the turf (area_edging.cpp, toBed). Named by a place on their line, so that laying anew never loses them: before Pulitzer and Furnald, by John Jay, between John Jay and Butler
+def raised(E):
+    for q in RAISED:
+        n = [e for e in E if e["k"] == "kerb" and LineString(e["p"] + e["p"][:1] * bool(e.get("closed"))).distance(Point(q)) < .1]
+        for e in n: e["bed"] = True
+        if not n: print("FAULT raised lawn without its kerb", q)
 if __name__ == "__main__":
     v = sys.argv; area = [float(q) for q in v[v.index("--area") + 1:v.index("--area") + 5]] if "--area" in v else [-126, -264, 120, 204]; log = []; C, a, b, n = plan(area, log); wa, wb = [], []
     for t, c, w in (("before", a, wa), ("after", b, wb)): print("%-7s" % t, count(by_material(c), area, w), "| planting", {k: v for k, v in count(by_material(c), area, w, True).items() if k in ("jogs", "stubs", "slants")}, "holes %d, twice %.3f m2" % holes(c, area))
