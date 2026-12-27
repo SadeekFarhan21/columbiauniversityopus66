@@ -19,6 +19,7 @@ struct WeatherNow {
 // Two clocks (campusday.cpp), both from the server's: utc is seconds since 1970, and nothing is sent.
 constexpr double CAMPUS_DAY = 1800;      // seconds in which the shared day goes round once
 Moment campusMoment(double utc);      // the CAMPUS's: the true date, but a whole day in half an hour, and the weather that all players share at that time
+Moment slowMoment(double utc);        // the shared day at its true length: New York's hour, weather in lots of three hours
 Moment trueMoment(double utc);        // the TRUE one: date and hour that a clock in New York shows (weather: that of the campus). For everything that is meant for people and not for the sky: "back at four in the morning"
 float campusSpeed(double utc);        // how many times faster the campus's clock goes at that time than the true one: about 25 while the sun is low, 45 to 80 else
 const WeatherNow& weatherNow(); Moment momentShown();      // fall.cpp

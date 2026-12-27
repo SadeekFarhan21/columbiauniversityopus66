@@ -58,3 +58,16 @@ static void weatherAt(double utc, Moment& m) {
 Moment trueMoment(double utc) { Moment m = dateOf(utc); m.weather = skyOf([&] { int64_t n = int64_t(std::floor(utc / LOT)) + 1; while (lotStart(n) > utc) n--; return n; }()); return m; }
 Moment campusMoment(double utc) { Moment m = dateOf(utc); m.hour = std::min(23.99999f, float(campusHour(utc, m.day))); weatherAt(utc, m); return m; }
 float campusSpeed(double utc) { double v = 0; campusHour(utc, dateOf(utc).day, &v); return float(v * 3600); }
+// ---- the day as it was before: New York's true hour, and weather in lots of three hours as fronts come by every few days. The page has it for all who have not asked for the short one (web/config.js)
+static float grey(int64_t b) { const double t = double(b); return 1 / (1 + std::exp(-(wave(t / 19, 1) * 6.4f + wave(t / 7, 2) * 2.6f + wave(t / 2.3, 3) * 1.2f))); }      // 0 settled .. 1 a front, about as often each
+static int skyAt(int64_t b, float day, int hour) {
+    const float g = grey(b), warm = degrees(b, day); if (g > .955f) return warm > 19 && hour >= 12 && hour < 21 ? W_STORM : warm < .5f ? W_SNOW : W_POUR; if (g > .86f) return warm < -.5f ? W_SNOW : warm < 1.5f ? W_FLURRY : W_RAIN; if (g > .81f) return warm < 1 ? W_FLURRY : hour >= 4 && hour < 10 && lot(b, 6) < .3f ? W_FOG : W_MIST;
+    return g > .66f ? W_OVERCAST : g > .53f ? W_BROKEN : g > .34f ? W_FAIR : g > .22f ? W_VEIL : W_CLEAR;
+}
+Moment slowMoment(double utc) {
+    const double t = newYork(utc); const int64_t d = int64_t(std::floor(t / 86400)), b = int64_t(std::floor(t / 10800)); const int y = yearOf(d); Moment m; m.day = float(std::min<int64_t>(365, d - daysTo(y, 1, 1) + 1)); m.hour = float((t - double(d) * 86400) / 3600); m.weather = skyAt(b, m.day, int(m.hour));
+    if (m.weather <= W_OVERCAST) {      // what was there before: puddles for some hours after rain, snow for two days while it is cold
+        for (int k = 1; k <= 2; k++) if (const int was = skyAt(b - k, m.day, (int(m.hour) + 24 - 3 * k) % 24); was == W_RAIN || was == W_POUR || was == W_STORM) { m.weather = W_WET; break; } if (m.weather <= W_FAIR && degrees(b, m.day) < 2.5f) for (int k = 1; k <= 16; k++) if (degrees(b - k, m.day) < 2.5f) { if (skyAt(b - k, m.day, 6) == W_SNOW) { m.weather = W_WHITE; break; } } else break;
+    }
+    return m;
+}

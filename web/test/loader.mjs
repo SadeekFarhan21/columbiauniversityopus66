@@ -19,7 +19,7 @@ await new Promise(r => server.listen(0, r)); const url = `http://localhost:${ser
 const start = (page, more = '') => page.evaluate(async more => { const { boot } = await import('./loader.js'), said = []; try { const M = await boot({ canvas: document.getElementById('canvas'), tier: 0, onProgress: (t, f) => said.push(f), onNews: (...a) => (window.said ||= []).push(a) }); window.M = M; const first = [...M.log]; await M.sound; return { first, all: M.log, said, tier: M.tier }; } catch (e) { return { error: e.message }; } }, more);
 
 try {
-  const context = await browser.newContext(), page = await context.newPage(); await page.goto(url); const part = s => '/' + sets[s].parts[0][0];
+  const context = await browser.newContext(), page = await context.newPage(); await page.goto(url + "?day=30"); const part = s => '/' + sets[s].parts[0][0];
   fail.set(part('tier0'), 2); fail.set(part('near0'), 1); let r = await start(page);
   ok(!r.error && r.first.join() === 'cooked/world.blk,cooked/walk.blk,assets/light/a,cooked/square000.blk', 'it starts, although the first part breaks off and is refused once ' + (r.error || '')); ok(asked.filter(u => u === part('tier0')).length === 3, 'what failed was asked for again');
   ok(r.all?.join() === [...(r.first || []), 'cooked/walkfar.blk', 'assets/type/x', 'assets/type/y', 'sound'].join(), 'then the far parts, all letters before the first is read, then the sounds'); ok(r.said?.at(-1) === 1 && r.said.every(f => f >= 0 && f <= 1), 'the bar goes from 0 to 1');
