@@ -14,7 +14,7 @@ McKim, Mead & White 1901-02, built for the students' YMCA; today religious life 
 ## Second look, 27 December 2026
 Beside the photographs of the National Register form [P], from the same places (tests/inside_earl_photos.txt); four rounds.
 - By day the windows light the rooms and the lamps little; walls deeper cream; roller shades half down over the south windows; taller covers with a perforated panel over the radiators; heavier ironwork on the stair; tables of brown mahogany.
-- Hall of the first floor: large notice board and black Windsor chairs at the east end, polished mosaic (F_MOSAIC a1 20, see churches_kit.patch). The doors along it moved to make room [G].
+- Hall of the first floor: large notice board and black Windsor chairs at the east end, polished mosaic (F_MOSAIC a1 20). The doors along it moved to make room [G].
 - Schiff Room: the tubes are off in every photograph, so they give no light; an abstract painting of our own over the mantel; dark blue armchairs.
 - Third floor: oak skirting in the vestibule; brick fireplace, dark window frames, a round blue rug with flowers. Auditorium: cooler white, curtain in uneven folds.
 - The print over the mantel is a drawing of our own; its lines are strokes, not letters.
