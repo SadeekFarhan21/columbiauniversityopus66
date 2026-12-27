@@ -70,3 +70,4 @@ Documented: architects, half-round double-height room with gallery, ray-shaped f
 - Walk `uris_out` leads down the plaza stair and only ends on the campus, not with `--insidewalk`; it failed there with the old pack too.
 - Floor of the hall: waxed terrazzo (a0 224). It mirrored the lamps as torn white patches until kit commit 2f422b14; now they are soft glows.
 - Handed in after that commit: 4.9 to 5.65 (another blind reader), better in 11 of 13, equal in two, worse in none; best 6. Sheet: docs/img/rooms/uris_final.jpg.
+- Brown smudges round the middle of the library's ceiling: not the bake, but our helping lamps. They shone up from 1.1 m under the plaster, so their pools ended 4 m from the middle; one lamp in the middle lit only the hub, and the ring between had nothing but light thrown back by the wood. Helping lamps now stand 2.2 m and lower and thin out to the middle. The photographs show the middle dimmer too, but evenly.
