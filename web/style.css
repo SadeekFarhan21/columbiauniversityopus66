@@ -175,6 +175,7 @@ dialog output{display:block;font:500 38px/1.2 var(--sans);letter-spacing:.16em;c
 .line .who{display:inline;min-height:0;padding:0;border:0;border-radius:0;background:none;color:var(--blue);font-weight:500;text-align:start}.line .who:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
 .line small{font-size:13px;color:var(--dim)}.line .school{margin:0 7px 0 6px}.line .way{margin-right:5px;color:inherit}
 .line.from,.line.to{background:rgba(66,40,10,.86);color:#ffe9c9}.line.from .who,.line.to .who{color:#ffc978}.line.from .school,.line.to .school{color:#dcc4a0}
+.line.waits{animation:waits .2s .5s both}.line.waits .words::after{content:" sending";font-size:13px;opacity:0;animation:shows .2s .5s both}@keyframes waits{to{opacity:.6}}@keyframes shows{to{opacity:.8}}
 .line.note{color:var(--dim);font-size:15px}
 #chat.open{pointer-events:auto!important}#chat.open #chatlog{max-height:min(420px,46vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--blue) rgba(12,24,34,.5)}#chat.open .line{background:rgba(12,24,34,.86)}#chat.open .line.from,#chat.open .line.to{background:rgba(66,40,10,.92)}#chat.open .line.gone{opacity:1;visibility:visible;transition:none}
 #chatbar{display:flex;align-items:center;background:rgba(12,24,34,.92);border:1px solid var(--blue);border-radius:2px}#chatbar.private{background:rgba(58,35,8,.96);border-color:#ffc978}
