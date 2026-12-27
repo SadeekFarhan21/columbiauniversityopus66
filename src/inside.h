@@ -30,7 +30,7 @@ struct Grip { vec3 at, into /* the way the palm looks */; bool pull = false; }; 
 void automatic(bool on); bool automatic();                // the old way: they open for the walker, too. On in tests and scripts, off in the window
 bool before(vec3 feet, float yaw, int& plan, int& gate);  // the shut door he stands before, from either side
 void ask(int plan, int gate, vec3 feet);                  // he opens it: one leaf of two, and it shuts again by itself, never on anybody
-bool asking(vec3 feet, vec3& way, bool& back);            // he has just done so. way: to the leaf; back: it swings towards him, and he stands where it needs room
+bool asking(vec3 feet, vec3& way, float& step);           // he has just done so. way: to the leaf, or to its handle if he pulls; step: 1 he has to step up to it, -1 it swings towards him and he stands where it needs room
 float yields(vec3 feet, vec3 way);                         // how fast he may go on (way: where to, of length 1) while the leaf he has pulled swings towards him: 1 as he likes, below 0 a step back
 vec3 barred(vec3 from, vec3 to);                          // a shut leaf is as good as a wall
 struct Shut { vec3 at; float wide; }; std::vector<Shut> shuts();      // doors that have fallen shut since this was last asked for: sound_world.cpp
