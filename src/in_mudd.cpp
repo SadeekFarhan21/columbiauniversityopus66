@@ -242,7 +242,7 @@ void street(Kit& k, int me) {
     for (float x : {54.0f, 57.0f, 65.2f, 68.4f}) for (float y : {190.0f, 193.2f, 196.2f}) k.light({x, y, C1 - 1.8f}, 1500, 1, NEUTRALC, .6f); for (float y : {192.8f, 196.2f}) k.light({61.0f, y, C1 - 2.2f}, 1500, 1, NEUTRALC, .6f); for (float y : {177.0f, 180.4f, 183.6f}) k.light({64.66f, y, C1 - 1.7f}, 1500, 1, NEUTRALC, .5f);
     used_in::bagAt(k, {52.0f, 196.7f, F1 + .44f}, .6f); used_in::bagAt(k, {68.4f, 193.6f, F1 + .44f}, .2f, {58, 76, 64}); smoke(k, {57.4f, 192.0f, C1}); smoke(k, {65.4f, 180.0f, C1});
 }
-void build(Kit& k) {
+void build(Kit& k) { k.lampsByDay = 2.2f;
     std::vector<Box> h{{{WX, 173.38f, F4 - LOW}, {EX, NY, TOP}}, {{VX0 - .02f, VY0, F4 - LOW}, {VX1, 173.45f, 49.98f}}, {{45.9f, 167.0f, F4 - LOW}, {VX0 + .02f, 173.45f, 49.97f}}}; for (int e = 0; e < 22; e++) { const float y0 = 165.0f + e * .385f, y1 = y0 + .385f, d = std::max(std::fabs(y0 - DC.y), std::fabs(y1 - DC.y)), x = std::sqrt(std::max(0.f, 5.70f * 5.70f - d * d)); if (x > .5f) h.push_back({{DC.x - x, y0 - .03f, F4 - LOW}, {std::min(DC.x + x, 47.33f), y1 + .03f, 49.97f}}); }      // the round room in strips that overlap, or splinters of what the campus has there would be left between them
     const int c = k.room("Carleton Commons", h, {46.6f, 181.2f, F4 + 1.7f});
     const int l = k.room("Lobby", {{{LX0, LY0, F4}, {LX1, LY1, 49.95f}}, {{HX, HY, F4}, {LX1, LY0 + .01f, 49.95f}}}, {61.0f, 181.2f, F4 + 1.7f}), d = k.room("Chef Don's", {{{DX0, DY0, F4}, {DX1, DY1, DH}}}, {58.6f, 185.8f, F4 + 1.6f});

@@ -125,6 +125,6 @@ struct Lerner {
 #include "in_lerner_hall.inl"
 #include "in_lerner_rooms.inl"
 };
-void build(Kit& k) { k.lampsByDay = .42f; Lerner L(k); L.all(); }      // on a bright day the glass front gives the light; the galleries fall nearly to black in every photograph
+void build(Kit& k) { k.lampsByDay = 3.f; Lerner L(k); L.all(); }      // on a bright day the glass front gives the light; the galleries fall nearly to black in every photograph
 Reg reg("lerner", "Alfred Lerner Hall", build);
 }

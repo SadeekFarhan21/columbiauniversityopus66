@@ -154,7 +154,7 @@ void bow(Kit& k, int me) {
     k.slab({86.2f, AY0, F4 + .12f}, {94.8f, AY0 + .04f, CA - .3f}, OAKD, 4); for (float x : {87.9f, 93.1f}) k.blackboard({x, AY0 + .045f, F4 + .92f}, PI, 2.5f, 1.3f); k.screen({90.5f, AY0 + .16f, F4 + 1.2f}, PI, 3.6f, 2.05f); k.lectern({87.0f, AY0 + 1.2f, F4}, 0, OAKD); k.table({93.2f, AY0 + .72f, F4}, 0, 1.5f, .6f, OAKD, 1); onTable(k, {92.9f, AY0 + .72f, F4 + .75f}, PI, 0); onTable(k, {93.45f, AY0 + .66f, F4 + .75f}, .4f, 4); onTable(k, {93.75f, AY0 + .85f, F4 + .75f}, .4f, 2); k.exitSign({83.6f, AY0 + .03f, F4 + 2.32f}, PI); k.exitSign({97.3f, AY0 + .03f, F4 + 2.32f}, PI); k.clock({85.4f, AY0 + .01f, F4 + 2.7f}, PI, .16f);
     for (float R : {5.2f, 7.4f, 9.6f}) for (int e = -3; e <= 3; e++) { const float a = e * .26f; const vec2 p{BC.x + R * std::sin(a), BC.y + R * std::cos(a)}; if (p.y > AY0 + .4f && p.x > AX0 + .4f && p.x < AX1 - .4f) k.downlight({p.x, p.y, CA}, 2200), used_in::up(k, {p.x, p.y, CA}, 900, 2.0f); } rbox(k, {90.28f, 153.2f, CA - .40f}, {90.72f, 153.6f, CA - .24f}, .03f, look::PAINTW, 4); k.rod({90.5f, 153.4f, CA - .24f}, {90.5f, 153.4f, CA}, .02f, look::PAINTW, 8);
 }
-void build(Kit& k) {
+void build(Kit& k) { k.lampsByDay = 2.f;
     const float o = .04f; const int g = k.room("Galleries", {{{WX0, SY0, F4 - o}, {EX1, SY1, C4 + .02f}}, {{WX0, SY1 - .02f, F4 - o}, {WX1, GN, C4 + .02f}}, {{EX0, SY1 - .02f, F4 - o}, {EX1, EN + .30f, C4 + .02f}}}, {79.8f, 160.0f, F4 + 1.7f});
     const int h = k.room("Red staircase", {{{HX0, HY0, F4 - o}, {HX1 + .25f, SY0 + .02f, CT + .02f}}}, {102.4f, 141.6f, F4 + 2.6f});
     const int b = k.room("Floor 4 corridor", {{{BX0 - .02f, BY0 + 1.2f, F4 - o}, {BX1, 149.6f, C4 - .08f}}}, {107.4f, 143.0f, F4 + 1.7f});

@@ -283,7 +283,7 @@ void chandler(Kit& k, int co, int rm) {
     // blinds of grey cloth, half drawn
     k.soft(true); int e = 0; for (float y : {121.62f, 124.89f, 128.16f, 131.45f}) { const float h = (y > 131 ? 1.30f : 2.04f) / 2, d = .95f + .25f * (e++ % 3); k.slab({RX0 - .22f, y - h + .01f, 55.60f - d}, {RX0 - .217f, y + h - .01f, 55.60f}, look::CLOTH.tint({176, 180, 184})); k.rod({RX0 - .22f, y - h, 55.60f - d}, {RX0 - .22f, y + h, 55.60f - d}, .012f, look::STEEL, 6); } k.soft(false);
 }
-void build(Kit& k) {
+void build(Kit& k) { k.lampsByDay = 2.f;
     // the hall has two storeys and a round end: hulls in slices, a little wider than the air
     std::vector<Box> h{{at(HW, VD - .02f, 0), at(-HW, 11.5f, ZTOP + .25f)}, {at(UPIER, 0, 0), at(-UPIER, VD, ZC0)}}; for (float v = 11.5f; v < 19.35f;) { const float w = v < 15 ? 1.4f : v < 18 ? .8f : .45f; const float u = std::sqrt(std::max(0.f, RA * RA - (v - VA) * (v - VA))) + .02f; h.push_back({at(u, v, 0), at(-u, std::min(19.41f, v + w), ZTOP + .25f)}); v += w; }
     const int hl = k.room("Lecture hall 309", h, at(0, 6.4f, 3.4f)); const int eh = k.room("Entrance hall", {{{HX0, HY0, FL}, {HX1, HY1, FL + HH + .22f}}}); const float e0 = YS + VD - .30f;
