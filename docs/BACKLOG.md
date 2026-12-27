@@ -235,8 +235,23 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
   - Three orange traffic cones stand by the wall in ours at tour 648; the owner wants none.
   - Furnald's entrance: big black crowned wall lanterns stand at both sides of each arch, and the name FURNALD in bronze letters on the wall (kid 2672, feb21 1772); ours has tiny lamps (as tour 1938 shows them) and no letters there. The black runs on the arched front are weaker in ours; the glazing of the arched windows is patchy, in life one even lattice.
   - Furnald's damp stains hang from sills, cornice and corners since sweep 4; they are still much fainter than in the film (feb21 1786, kid 2672).
-  - Jefferson's name: the camera of tour 1920 is about a metre off; Pulitzer's doors are greyer than the red brown wood of feb21 1676, its west grille shows amber light where the film is black.
+  - Jefferson's name: the camera of tour 1920 is about a metre off (Pulitzer's doors: done by sweep 5).
   - Revson brick (tour 1196, kid 2038): the white salt blotches look like spots of paint.
   - Schapiro (CEPSR): stone more beige than in kid 910. Limestone columns in sun are speckled (sept 370).
   - Lawns paler and yellower than in tour 1440 and 1458.
+- Sweep 5, 27 December (side A), 37 views beside tour, feb21, sept and kid. Done: College Walk (even grey hexagons without salt clouds in December, higher and sharper kerbs, less pink); Pulitzer's doors in brown oak (the rule for weathered bench boards had caught their tint); Hamilton's statue dark brown on a buff pedestal, his balconets with stars in squares; the wall between Hamilton and Hartley without rain stripes (`Ashlar::top` was not set); the terrace wall and piers before Butler in brown stone; brick bands of the north courts warm red; Kent's ramp wall in upright slabs under a coping; Schermerhorn's window reveals no longer mustard. Open:
+  - Kent's ramp wall (kid 1794): slabs, joints and coping stand, but the stone is still speckled where the film has broad brown clouds and veins.
+  - Pillars of the arcade at tour 556: grey clouds with straight edges on the pale concrete, the film shows it even. The kerb of College Walk has a thin pale line of sand at its foot (tour 52), the film brown leaves.
+  - `NEARONLY` with `--shots` crashed once at (90, -65), radius 75, in `InsideArt::begin`; the same views without it (kid 1794, 2064) come out well.
+  - Terrace wall before Butler (tour 1800, feb21 1524): faces that look at the building get about a third of the light that the east faces get, the films show them alike. Made up for in the colour of the stone (`towardsButler`), still somewhat darker than in life; the cause in the light is not found.
+  - Pupin's porch (kid 956): milky glass with streaks and pale panes below, in life dark and clear.
+  - Pulitzer's west gate shows amber light where the film is black (feb21 1656); herringbone brick before Pulitzer and Furnald is more purple than the orange red of feb21 1632 and 1656.
+  - Hamilton (feb21 1334): the cartouche beside the portico is smaller and plainer than in life; its windows are pale where the film has clear green glass.
+  - 114th Street gate by John Jay (tour 1622): shape of piers and balustrade; the solved camera is about a metre off.
+  - Schermerhorn, west corner (kid 1242): a round table with seats and three bins are missing.
+  - Low's lower steps (tour 214) are a colder grey than in the film; all sunlit limestone is a little yellower than in kid.
+  - Deck wall of International Affairs (sept 914): wall and brick lighter and redder than in the film.
+  - Alma Mater (kid 208): the marble of the plinth a little pale. Windows at sept 1614 show pale blinds, in life dark glass. Near white patch behind the shrub at sept 88.
+  - sept 1724: a big granite pedestal stands at the right, the film seems to show a round kerb there (a passer-by hides most of it).
+  - Side B: DETOUR sign before Lerner (feb21 1632, `cl_detour` in src/area_clutter.cpp; the owner wants no building works); red leaves in winter on the tree before Pulitzer (feb21 1632, 1656); conifers and shrubs of the Law plaza far too large (kid 1918); ball on a stem by Low's steps where a holly grows from the ground (tour 214).
 - Shadows of the sun on cars (27 December, branch car-light, local, 48e9bc674): the wide shade of the rooms (`sunSoft`) used outdoors too cures the teeth at a car's shadow and the hard edge of a far roof's shade, and costs .6 to .8 ms at 3840 x 2160 on an RTX 4000. Not merged: first a fresh measurement on the owner's Mac. Edits: `sunShadow` returns `sunSoft` always; least width `mix(c == 0 ? 1.7 : .9, 1.9,`; looks spread within the square by `fract(rnd + float(i) * vec2(.7548777, .5698403)) - .5`. Open whatever is chosen: teeth on the sill of a car where the sun only grazes it; the dithered dark plate under cars leaves a lattice of dots on the road.
