@@ -143,7 +143,8 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 
 ## Openings to the sky left on 27 December 2026 (from `--holes quick`; 18 left of 28, together 0.17 sr; each line can be put into a `--shots` list)
 Cured on 27 December (side A): the slits behind kerbs (s2, s3, s10), joints in roads, the foot of the stair near (-248, 531), the roof edge east of the Law School's terrace (s6, s7), Morningside Park's edge near (393, 349).
-- Left, free to take, mark the line first: `hole1 overcast 118.88 -83.55 1.66 89 5 60` (a slit 1 m long high up between the Law School's wall and the bridge), `hole2 overcast -324.66 -122.72 1.66 37 -14 60` (kerb on Riverside Drive: a sharp corner of the plan, stones that cross), `s1 overcast 336.80 418.50 1.66 -86 -56 60` (two small slits in the earth at a rock).
+- Left, free to take, mark the line first: `hole2 overcast -324.66 -122.72 1.66 37 -14 60` (see the kerbs below), `s1 overcast 336.80 418.50 1.66 -86 -56 60` (two small slits in the earth at a rock). hole1 (118.88, -83.55) is none: the bridge stands a metre from the Law School's wall and one sees the sky between.
+- Kerbs of Riverside Drive where two plans meet: a metre or so of stones is missing or bent at (-319, -115), (-335.2, -182.5), (-317, 134.5), (-332.7, -279), (-317.8, -92.6); also look at (-337.4, -196.7), (-338.4, -263.4), (-317, 148.5). Some of the short faces there (`curbFaces`, src/kerbstones.cpp) run the wrong way round, so the row breaks up: turn them by their neighbours before the rows are made.
 - The three at the rock bank beside the cathedral go with the new bank (side A, in work).
 - The brick path in the cathedral's close ends in a leaf bed with a strip of stone at (320, -474).
 - A loose plate lies at the stairs on Riverside Drive, (-371.5, -111).
