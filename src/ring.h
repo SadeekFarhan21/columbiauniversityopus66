@@ -18,8 +18,15 @@ void poll(GLFWwindow* w, float dt, bool free);    // reads the keys; free: nothi
 bool move(float dx, float dy);                    // true: the mouse was for the wheel, the view stands still
 bool wheel(float clicks);                         // true: so was its wheel
 void touch(int wheel, float dx, float dy, bool up);      // a finger from the middle of the button, in thirds of the wheel's radius; up: let go
+void stays(int wheel);                            // a short tap of its key leaves it open, until a field is clicked, or 1 to 9, or Enter; its key again, Esc or the right button closes it. Else a tap is Pick -1
+void show(int wheel);                             // so opened by a button of the page; once more: closed
+bool click(bool left);                            // a button of the mouse went down: true if that was for the wheel
+void at(float x, float y, bool up);               // a finger or a free mouse, from the middle of the picture in heights of it; up: takes the field, or closes it if that was beside the ring
+void cancel(); bool busy();                       // busy: open, or the key that closed it is still down
 bool open(); float pace();                        // how fast the world goes meanwhile: natively a third, online as ever
 bool taken(int wheel, Pick& p); void holds(int wheel, int row);      // true once; holds: what is in the hand gets a mark
 void draw(std::vector<float>& v, int w, int h, float dt, panel::Text text);
+extern bool (*keys)(int key);                     // tests press them here; else null
+void larger(float k);                             // of the usual size, for small screens; it never becomes wider than the picture
 void stage(int wheel, float dx, float dy);        // for stills: open, and pointing there
 }
