@@ -130,6 +130,8 @@ extern "C" {
 EMSCRIPTEN_KEEPALIVE const char* web_people() { static std::string s; s = gPeople.said(); return s.c_str(); }
 // is somebody who stands at x, y, z seen from the eye ex, ey, ez: head, chest or knees, past walls and all that is solid? For the test of who comes into view and how
 EMSCRIPTEN_KEEPALIVE int web_sees(float ex, float ey, float ez, float x, float y, float z) { const vec3 e{ex, ey, ez}; for (float h : {1.6f, 1.1f, .5f}) { const vec3 d = vec3{x, y, z + h} - e; const float l = length(d); if (l < 1 || !gPeople.hidden(e, d * (1 / l), l - .4f)) return 1; } return 0; }
+// the other players and the characters of those who have left, as the passers-by see them: n, then n times x, y, z, speed
+EMSCRIPTEN_KEEPALIVE const float* web_others() { static std::vector<float> o; o.assign(1, float(gPeople.others.size())); for (auto& q : gPeople.others) o.insert(o.end(), {q.p.x, q.p.y, q.p.z, length(q.v)}); return o.data(); }
 EMSCRIPTEN_KEEPALIVE const float* web_folk() { static std::vector<float> o; o.assign(1, 0.f); for (auto& f : gPeople.all) if (f.on) { o[0] += 1; o.insert(o.end(), {float(f.id), f.p.x, f.p.y, f.p.z, float(f.act)}); } return o.data(); }
 }
 // CLOCK=UNIX --crowd: two programs that begin at other times, in other places, with a player who stands in the way of one of them: do they show the same people where both can see them?

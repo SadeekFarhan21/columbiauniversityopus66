@@ -1,4 +1,5 @@
 // The passers-by (src/people_clock.cpp) in the page: what they cost, with a card that only keeps account, and whether two visitors who come at different times see the same ones. The real engine, nothing is drawn, so that it takes a minute or two.
+// --bump: the player runs at people for a minute; then a second visitor stands where people pass, leaves, and walks on as an NPC: does anybody go through anybody?
 // --first: the first ten seconds after coming in, picture by picture: who comes or goes in sight, and when
 //   node web/dev/serve.mjs 8080 --site build-web/site        in another window
 //   NODE_PATH=$(npm root -g) node web/test/folk.mjs [http://localhost:8080/columbia/] [--tier 1] [--at SECONDS] [--two] [--seconds 10] [--places "x,y,yaw;x,y,yaw"]
@@ -21,6 +22,15 @@ async function visitor(name, who, diary) {
   return v;
 }
 try {
+  if (flag('bump')) {
+    const a = await visitor('Ada', 'woman'); await a.pose([-6, -80, 0]); await sleep(5000);
+    // every picture: how near is the nearest passer-by to me and to each of the others? Middles of bodies: under .30 m two people stand in each other
+    const watch = (s, run) => a.p.evaluate(([s, run]) => new Promise(done => { const e = morningside.engine, t0 = performance.now(), o = { pictures: 0, me: 9, meIn: 0, near: 0, others: 9, othersIn: 0, met: 0, ran: 0, most: 0 }; let last = null, was = -1; const f = () => { const h = e.HEAPF32, n = h[e._web_numbers() >> 2]; if (n === was) return requestAnimationFrame(f); was = n; const s0 = [...h.subarray(e._on_state() >> 2, (e._on_state() >> 2) + 9)], me = s0.slice(5, 8), F = []; { const q = e._web_folk() >> 2; for (let i = 0; i < h[q]; i++) F.push([...e.HEAPF32.subarray(q + 1 + i * 5, q + 6 + i * 5)]); } const O = []; { const q = e._web_others() >> 2; for (let i = 0; i < e.HEAPF32[q]; i++) O.push([...e.HEAPF32.subarray(q + 1 + i * 4, q + 5 + i * 4)]); }
+      const gap = (p, m = 1) => { let d = 99, who = null; for (const q of F) if (Math.abs(q[3] - p[2]) < m) { const l = Math.hypot(q[1] - p[0], q[2] - p[1]); if (l < d) d = l, who = q; } return [d, who]; }; o.pictures++; const [d] = gap(me); o.me = Math.min(o.me, d); o.meIn += d < .3; o.near += d < 1; for (const q of O) { const [g] = gap(q); o.others = Math.min(o.others, g); o.othersIn += g < .3; o.met += g < 1.5; } if (last) o.ran += Math.hypot(me[0] - last[0], me[1] - last[1]); last = me; o.most = Math.max(o.most, O.length);
+      if (run) { const T = F.filter(q => Math.abs(q[3] - me[2]) < 3 && q[4] !== 5).map(q => [Math.hypot(q[1] - me[0], q[2] - me[1]), q]).filter(q => q[0] > 1.1).sort((p, q) => p[0] - q[0])[0]; if (T) { const to = Math.atan2(T[1][2] - me[1], T[1][1] - me[0]), off = Math.atan2(Math.sin(to - s0[4]), Math.cos(to - s0[4])); e._on_input(1, 0, Math.max(-.12, Math.min(.12, off)), 0, 1); } }
+      if (performance.now() - t0 > 1000 * s) { e._on_input(0, 0, 0, 0, 0); done(o); } else requestAnimationFrame(f); }; f(); }), [s, run]), say = o => `${o.pictures} pictures, ran ${o.ran.toFixed(0)} m; I to the nearest ${o.me.toFixed(2)} m, ${o.near} pictures within a metre, ${o.meIn} in somebody; others (${o.most}) to the nearest passer-by ${o.others === 9 ? '-' : o.others.toFixed(2)} m, ${o.met} times within 1.5 m, ${o.othersIn} in somebody`;
+    const r = await watch(60, true); ok(r.ran > 60 && r.near > 20 && r.meIn === 0, 'running at people for a minute:', say(r)); await a.pose([-6, -80, 0]); const b = await visitor('Ben', 'man'); await b.pose([-20, -100, 90]); await sleep(4000); const q = await watch(60, false); ok(q.most > 0 && q.othersIn === 0, 'round a player who stands there:', say(q));
+    await b.p.close(); await sleep(6000); const w = await watch(90, false); ok(w.most > 0 && w.othersIn <= w.pictures * .002, 'round one who has left and walks on:', say(w)); await browser.close(); process.exit(bad ? 1 : 0); }
   if (flag('first')) {
     const a = await visitor('Ada', 'woman', true), r = await a.p.evaluate(() => folkDiary); const t0 = r[0][0], seen = [], ids = new Map(); let last = null;
     for (const [t, list] of r) { const now = new Map(list.map(q => [q[0], q])); if (last) { for (const [i, q] of now) if (!last.has(i)) seen.push([((t - t0) / 1000).toFixed(2), 'comes', i, q[1], q[2], q[3]]); for (const [i, q] of last) if (!now.has(i)) seen.push([((t - t0) / 1000).toFixed(2), 'goes', i, q[1], q[2], q[3]]); } last = now; }
