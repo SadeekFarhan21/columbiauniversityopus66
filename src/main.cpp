@@ -68,7 +68,13 @@ struct App {
 };
 static App* A;
 static bool gHeadless = false; static int gFake[512] = {0};      // scripted keys for --walk
-static bool down(App& a, int k) { return gHeadless ? gFake[k] != 0 : online::keys() && (k == GLFW_KEY_F12 || (!panel::takes(k) && !flags::writing())) && glfwGetKey(a.win, k) == GLFW_PRESS; }
+#ifdef __EMSCRIPTEN__      // GLFW there knows no sticky keys: a tap between two pictures would be lost. Kept from its press to the end of the next picture
+static uint8_t gTapped[GLFW_KEY_LAST + 1]; static void onKey(GLFWwindow*, int k, int, int act, int) { if (k >= 0 && k <= GLFW_KEY_LAST && act == GLFW_PRESS) gTapped[k] = 1; }
+static bool isDown(GLFWwindow* w, int k) { return glfwGetKey(w, k) == GLFW_PRESS || gTapped[k]; }
+#else
+static bool isDown(GLFWwindow* w, int k) { return glfwGetKey(w, k) == GLFW_PRESS; }
+#endif
+static bool down(App& a, int k) { return gHeadless ? gFake[k] != 0 : online::keys() && (k == GLFW_KEY_F12 || (!panel::takes(k) && !flags::writing())) && isDown(a.win, k); }
 static std::string gStage;
 static void stage(World& w) { float x = 0; size_t p = 0; while (p < gStage.size()) { size_t e = gStage.find(',', p); if (e == std::string::npos) e = gStage.size(); std::string n = gStage.substr(p, e - p); p = e + 1; int k = w.proto(n); if (k < 0) { fprintf(stderr, "no model %s\n", n.c_str()); continue; } float r = w.protos[k].radius * .8f; x += r; w.put(k, {x, -900, 200}); x += r + .5f; } w.st.frame({0, 0, 0}); w.st.tint = {150, 150, 150}; w.st.box({-20, -940, 199}, {x + 20, -860, 200}, M_CONCRETE); w.st.tint = {}; }
 void longStones(Mesh& m);      // world.cpp
@@ -227,7 +233,7 @@ static void drawHud(App& a, int w, int h, float dt) {
         for (int q = 0; q < 2; q++) { const float o = q ? 1 : 2; const vec4 e = q ? vec4{1, .75f, .1f, 1} : vec4{0, 0, 0, .6f}; R(X - 13 * k, Y - o * k, X - 4 * k, Y + o * k, e); R(X + 4 * k, Y - o * k, X + 13 * k, Y + o * k, e); R(X - o * k, Y - 13 * k, X + o * k, Y - 4 * k, e); R(X - o * k, Y + 4 * k, X + o * k, Y + 13 * k, e); }
         R(X0, Z, X1, Z + 104 * k, {.03f, .05f, .07f, .80f}); R(X0 + 18 * k, Z + 74 * k, X1 - 18 * k, Z + 75 * k, {1, .75f, .1f, .9f}); T(X0 + 18 * k, Z + 14 * k, 17 * k, "Flag " + std::to_string(flags::number()) + "   What is wrong here? (may stay empty)"); std::string l = flags::line(); while (l.size() > 1 && text(v, 0, 0, 18 * k, l, c, true) > 670 * k) l.erase(0, 1); T(X0 + 18 * k, Z + 46 * k, 18 * k, l + "_"); T(X0 + 18 * k, Z + 82 * k, 13 * k, "Enter keeps it, Esc drops it", .8f);
     }
-    if (a.place > 0) { a.place -= dt; float al = std::min(1.f, a.place); float px = 34 * k; float tw = text(v, 0, 0, px, a.placeName, c, true); T(w * .5f - tw / 2, h * .16f, px, a.placeName, al); } panel::draw(v, w, h, penText); ring::larger(online::thumbs() ? 1.42f : clampf(760.f / h, 1, 1.38f)); ring::draw(v, w, h, dt, penText); a.r.drawHud(v, w, h);
+    if (a.place > 0) { a.place -= dt; float al = std::min(1.f, a.place); float px = 34 * k; float tw = text(v, 0, 0, px, a.placeName, c, true); T(w * .5f - tw / 2, h * .16f, px, a.placeName, al); } panel::draw(v, w, h, penText); ring::larger(online::thumbs() ? 1.42f : clampf(760.f / h, 1, 1.38f), online::thumbs()); ring::draw(v, w, h, dt, penText); a.r.drawHud(v, w, h);
 }
 static void tick() {
     App& a = *A; double t = glfwGetTime();
@@ -260,6 +266,9 @@ static void tick() {
     hold::after(a.r, real); check::note(a.r, 0);
 #endif
     load::over(w, h, real, out);
+#ifdef __EMSCRIPTEN__
+    memset(gTapped, 0, sizeof gTapped);
+#endif
 #ifndef __EMSCRIPTEN__
     if (static const char* g = getenv("GRAB"); g && pressed(a, GLFW_KEY_F12)) { static int n = 0; std::vector<uint8_t> px(size_t(w) * h * 3); glBindFramebuffer(GL_READ_FRAMEBUFFER, out); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px.data()); stbi_flip_vertically_on_write(1); stbi_write_jpg((std::string(g) + "/" + std::to_string(n++) + ".jpg").c_str(), w, h, 3, px.data(), 88); stbi_flip_vertically_on_write(0); }      // tests of the menu: F12 keeps the window as it is
 #endif
@@ -401,7 +410,11 @@ static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropP
 #ifdef __EMSCRIPTEN__
     if (preset < 0) { a.r.look = kPresets[0]; a.shared = true; a.r.setMoment(campusMoment(campusClock())); } else      // the light of any hour is what the page has brought (tools/web_bundle.py)
 #endif
-    a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); glfwSetScrollCallback(a.win, onWheel); glfwSetCharCallback(a.win, [](GLFWwindow*, unsigned c) { flags::letter(c); }); glfwSetInputMode(a.win, GLFW_STICKY_KEYS, 1); glfwSetInputMode(a.win, GLFW_STICKY_MOUSE_BUTTONS, 1);      /* a short tap counts even when pictures come slowly */ a.last = glfwGetTime(); use::begin(a.w); settings(a); a.me.set.third = true;
+    a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; 
+#ifdef __EMSCRIPTEN__
+    glfwSetKeyCallback(a.win, onKey); ring::keys = [](int k) { return isDown(A->win, k); };
+#endif
+    glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); glfwSetScrollCallback(a.win, onWheel); glfwSetCharCallback(a.win, [](GLFWwindow*, unsigned c) { flags::letter(c); }); glfwSetInputMode(a.win, GLFW_STICKY_KEYS, 1); glfwSetInputMode(a.win, GLFW_STICKY_MOUSE_BUTTONS, 1);      /* a short tap counts even when pictures come slowly */ a.last = glfwGetTime(); use::begin(a.w); settings(a); a.me.set.third = true;
 #ifdef __EMSCRIPTEN__
     panel::dontKeep("Render scale");      // hold.cpp finds it anew at each visit: a size set once, or by a slip, on a screen that was perhaps another one, was kept for ever
 #endif
