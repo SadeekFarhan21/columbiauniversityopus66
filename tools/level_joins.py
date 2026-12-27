@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""python3 tools/level_joins.py [--write]      Where the campus' own paving meets the city's pavement at a gate, both lie level.
+The heights of the campus come from its survey, those of the pavements from the streets; at the gates they missed each other by 3 to 20 cm, and the engine closed the difference with a
+stone riser: every gate stood on a little platform. Here the campus' side is bent towards the pavement within a few metres of the join. Run again, it finds nothing left to do.
+Called by tools/lay_walks.sh after the paving has been written."""
+import struct, sys, numpy as np
+FILE = "assets/world/ground.bin"
+# the join from A to B, a point on the campus' side, how far the paving is bent, the highest difference that counts as a miss
+JOINS = [((-125.46, -89), (-116.6, -89), (-121, -95), 6, .16), ((-125.46, -120), (-118.9, -120), (-121, -114), 9, .45), ((-118.9, -121.2), (-118.9, -120), (-117, -120.6), 9, .45),
+         ((117.0, -89), (124, -89), (120, -95), 6, .16), ((-118.9, -198.6), (-118.9, -187.4), (-116, -193), 5, .20), ((-118.9, -187.4), (-116.9, -187.4), (-118, -190), 3, .20),
+         ((41.4, -262), (55, -262), (47, -260), 2.6, .20)]
+WALK = (-118.9, -121.25, -100, -119.9)      # the walk's own paving goes on past the line of the south join, up to the wall of Journalism: it is bent with the rest
+SKIP = {"road", "curb", "crosswalk", "paint", "median", "water"}
+def load(path):
+    b = open(path, "rb").read(); n, = struct.unpack_from("<i", b, 0); o = 4; L = []
+    for _ in range(n): k = b[o]; nm = b[o + 1:o + 1 + k].decode(); o += 1 + k; t, = struct.unpack_from("<i", b, o); o += 4; L.append([nm, np.frombuffer(b, "<f4", t * 9, o).reshape(-1, 3, 3).copy()]); o += 36 * t
+    return L, b[o:]
+def store(path, L, rest):
+    with open(path + ".new", "wb") as f:
+        f.write(struct.pack("<i", len(L)))
+        for nm, a in L: s = nm.encode(); f.write(struct.pack("<B", len(s)) + s + struct.pack("<i", len(a)) + a.astype("<f4").tobytes())
+        f.write(rest)
+    import os; os.replace(path + ".new", path)
+def heights(T, x, y):
+    A, B, C = T[:, 0], T[:, 1], T[:, 2]; d = (B[:, 1] - C[:, 1]) * (A[:, 0] - C[:, 0]) + (C[:, 0] - B[:, 0]) * (A[:, 1] - C[:, 1]); ok = abs(d) > 1e-7; d = np.where(ok, d, 1)
+    u = ((B[:, 1] - C[:, 1]) * (x - C[:, 0]) + (C[:, 0] - B[:, 0]) * (y - C[:, 1])) / d; v = ((C[:, 1] - A[:, 1]) * (x - C[:, 0]) + (A[:, 0] - C[:, 0]) * (y - C[:, 1])) / d
+    m = ok & (u >= -1e-3) & (v >= -1e-3) & (u + v <= 1.001); return u[m] * A[m, 2] + v[m] * B[m, 2] + (1 - u[m] - v[m]) * C[m, 2]
+def conform(L, a, t, ln, R):
+    """Along an edge that two pieces share each has corners of its own; bent, they would part there. So every triangle round the join gets a corner wherever a neighbour has one."""
+    r = R + 6; c0 = a + t * ln / 2; P = np.concatenate([q[:, :, :2].reshape(-1, 2) for nm, q in L if nm not in SKIP and len(q)]); P = np.unique(P[(abs(P - c0) < ln / 2 + r).all(1)].round(3), axis=0).astype(float)
+    for e in L:
+        nm, q = e
+        if nm in SKIP or not len(q): continue
+        near = np.where((q[:, :, :2].min(1) < c0 + ln / 2 + R).all(1) & (q[:, :, :2].max(1) > c0 - ln / 2 - R).all(1))[0]; new, gone = [], []
+        for i in near:
+            ring, more = [], False
+            for k in range(3):
+                A, B = q[i][k].astype(float), q[i][(k + 1) % 3].astype(float); d = B[:2] - A[:2]; l = np.hypot(*d); ring.append(A)
+                if l < .05: continue
+                w = P - A[:2]; al = w @ d / l; on = (abs(w @ np.array([-d[1], d[0]]) / l) < .006) & (al > .02) & (al < l - .02)
+                for s in np.unique((al[on] / l).round(4)): ring.append(np.array([*P[on][np.argmin(abs(al[on] / l - s))], A[2] + (B[2] - A[2]) * s])); more = True
+            if not more: continue
+            m = q[i].mean(0); gone.append(i); new += [np.array([u, v, m]) for u, v in zip(ring, ring[1:] + ring[:1])]
+        if gone: e[1] = np.concatenate([np.delete(q, gone, 0), np.array(new, np.float32)])
+def main():
+    L, rest = load(FILE)
+    for turn in range(3): print("turn", turn + 1); bend(L, not turn)
+    if "--write" in sys.argv: store(FILE, L, rest)
+def bend(L, first):
+    moved = 0
+    for a, b, inside, R, most in JOINS:
+        a, b = np.array(a, float), np.array(b, float); ln = np.hypot(*(b - a)); t = (b - a) / ln; n = np.array([-t[1], t[0]]); n *= np.sign(np.dot(np.array(inside) - a, n)); far = R + 14; conform(L, a, t, ln, R) if first else None
+        near = np.concatenate([q[(abs(q[:, :, 0].mean(1) - a[0]) < far + ln) & (abs(q[:, :, 1].mean(1) - a[1]) < far + ln)] for nm, q in L if nm not in SKIP]); s = np.linspace(.06, ln - .06, max(4, int(ln / .4))); S, D = [], []
+        for k in s:
+            p = a + t * k; o, i = heights(near, *(p - n * .03)), heights(near, *(p + n * .03))
+            if len(o) and len(i):
+                d = float(np.median(o) - np.median(i))
+                if abs(d) < most: S.append(k); D.append(d)
+        if not D: print("no paving on both sides", a, b); continue
+        print("(%.1f, %.1f) to (%.1f, %.1f): off by %.3f .. %.3f m" % (*a, *b, min(D), max(D))); S, D = np.array(S), np.array(D)
+        if max(abs(D)) < .004: continue
+        for nm, q in L:
+            if nm in SKIP: continue
+            g = q[:, :, :2].mean(1); c = g - a; own = (g[:, 0] > WALK[0]) & (g[:, 0] < WALK[2]) & (g[:, 1] > WALK[1]) & (g[:, 1] < WALK[3]); m = ((c @ n > 0) | own) & (c @ n < far) & (c @ t > -far) & (c @ t < ln + far)
+            if not m.any(): continue
+            p = q[m][:, :, :2] - a; al, of = p @ t, p @ n; of = np.where(own[m][:, None], abs(of), of); w = np.hypot(np.maximum(of, 0), np.maximum(np.maximum(-al, al - ln), 0)) / R; f = np.clip(1 - w, 0, 1); f = f * f * (3 - 2 * f)
+            f = np.where(of < -.25, 0, f); dz = f * np.interp(al, S, D); q[np.where(m)[0], :, 2] += dz.astype(np.float32); moved += int((abs(dz) > 5e-4).sum())
+    print("corners moved:", moved)
+if __name__ == "__main__": main()
