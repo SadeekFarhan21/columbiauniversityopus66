@@ -9,6 +9,18 @@ layout(location = 1) out vec4 oSkin;
 #define WHO(k) (PART != 1 && who == k)
 uniform float uSkin, uShine; uniform vec4 uSkinBox;      /* how far skin is treated by scatter.frag, metres (0: not at all), and in which part of the picture, pixels; oSkin: its diffuse light by the root of its colour, and the distance; uShine: 1 for a trial that shows only what the surface of skin throws back, -1 only what comes from below it */
 uniform sampler2D uG0, uG1, uG2, uDepth, uAO, uSSR, uLights; uniform highp sampler2DArray uSM; uniform highp usampler2D uLG;
+// What this hour cannot need, known when the program is made (Renderer::lightFor)
+#ifdef OUTDOORS
+#define uIn0 vec4(0.)
+#endif
+#ifdef LAMPLESS
+#undef LAMPS
+#define LAMPS 0.
+#define uGrid vec4(0.)
+#endif
+#ifdef SUNLESS
+#define uSunCol vec4(0.)
+#endif
 #include "gi.glsl"
 // how many looks into the shadow maps: for what stands close before the sun and for what stands far away, for the edge of its shadow (and as many as that again on people), within crowns; steps of the short ray for near shadows. taa.frag evens out what fewer leave rough
 #if TIER < 1
