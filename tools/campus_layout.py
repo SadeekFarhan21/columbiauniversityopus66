@@ -470,10 +470,14 @@ add("lawn", "garden", poly((17.9, 147.4), (18.4, 148.1), (19.5, 148.7), (21.3, 1
 add("limestone", "cepsr", poly((26.85, 149.75), (23.9, 149.8), (21.0, 150.0), (18.8, 149.9), (17.3, 149.3), (16.4, 148.7), (17.9, 147.4), (18.4, 148.1), (19.5, 148.7), (21.3, 148.9), (26.85, 148.7)))
 add("panel", "cepsr", R(-20.4, 164.3, -15.5, 165.9)); add("limestone", "cepsr", R(17.14, 159.5, 31.2, 162.6)); add("ivy", "cbed", unary_union([R(21, 161.7, 30.56, 164.4), R(27.6, 164.4, 30.56, 175.6)]))
 EGRID = R(28, 117.5, 47.6, 191).union(R(47, 128, 51.5, 174))
-EX = (34.13, 37.81, 41.41, 45.0, 48.6); EY = (128.0, 131.55, 135.1, 138.7, 142.25, 145.9, 149.5, 156.72, 160.0, 163.4, 167.0, 170.7, 174.3, 177.95, 181.6, 185.21)      # from 584, 650, 660 and 676 straightened, and the aerial
-for x in EX: add("bandx", "eng", R(bandc(x) - BW / 2, 126.4, bandc(x) + BW / 2, 185.7 if x < 40 else 168))
+EX = (34.13, 37.81, 41.20, 44.79, 48.6); EY = (128.0, 131.55, 135.1, 138.7, 142.25, 145.9, 149.5, 156.72, 160.0, 163.4, 167.0, 170.7, 174.3, 177.95, 181.6, 185.21)      # from 584, 650, 660 and 676 straightened, and the aerial
+for x in EX: add("bandx", "eng", R(bandc(x) - BW / 2, 126.4 if x < 40 else 124.95, bandc(x) + BW / 2, 185.7 if x < 40 else 168))
 for y in EY: add("bandy", "eng", R(31.2, bandc(y) - BW / 2, 52.4 if y < 172 else 37.5, bandc(y) + BW / 2))
-DRUM = Point(42.41, 170.72); add("bandr", "eng", DRUM.buffer(6.81, 48).difference(R(47.9, 160, 60, 190))); add("brick", "eng", R(41, 117, 78, 126.4))
+DRUM = Point(42.41, 170.72); add("bandr", "eng", DRUM.buffer(6.81, 48).difference(R(47.9, 160, 60, 190))); add("brick", "eng", unary_union([R(41, 117, 51.7, 123.6), R(51.7, 117, 78, 126.4)]))
+# the edge of the plaza at the passage below Fairchild: herringbone up to a row of pale slabs, a band of brick in line with the face of the pier, then at once a whole row of panels (tour 692, 696 and 700 solved together); and the
+# slabs that run along the foot of the wall under Uris's outside stair (tour 710 to 720 laid flat)
+add("bandy", "eng", R(41, 124.1, 51.7, 124.95)); add("limestone", "eng", R(41.6, 123.6, 51.7, 124.1)); add("panel", "eng", R(49.12, 124.95, 51.15, 127.45)); add("bandx", "eng", R(51.15, 124.95, 51.7, 127.45)); add("bandx", "eng", R(47.9, 124.95, 48.12, 126.4))
+add("limestone", "upper", R(44.2, 99.35, 44.8, 117.0)); add("limestone", "eng", R(44.2, 117.0, 44.8, 123.6))
 SEAL = R(34.64, 150.01, 40, 156.21).intersection(Point(35.2, 153).buffer(4.4, 32))
 add("panel", "eng", SEAL)
 add("lawn", "lawnbed", R(37.38, 146.7, 47.5, 159.42).difference(Point(36.30, 153.22).buffer(3.52, 32)))
