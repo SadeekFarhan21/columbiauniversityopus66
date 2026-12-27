@@ -49,6 +49,8 @@
   "gap": -1
  },
  "hair": {
+  "style": "swept",
+  "length": 0.085,
   "colour": "black",
   "mm": 2.5,
   "recede": 8

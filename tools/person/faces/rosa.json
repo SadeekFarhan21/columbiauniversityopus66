@@ -51,6 +51,8 @@
   "long": 0.85
  },
  "hair": {
+  "style": "bun",
+  "high": 0.03,
   "colour": "salt",
   "mm": 3,
   "recede": 5,
