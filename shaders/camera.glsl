@@ -31,6 +31,8 @@ vec3 film(vec3 c) {
 // how much the light is brightened at this place of the picture
 float exposure(vec3 c, vec2 uv) {
     float lm = texelFetch(uLum, ivec2(0), 0).r, ev = exp2(-lm + uPost.x) * .27; if (uDim > 0.) { float k = log2(1.03 - 2. / (2. + log2(1. + exp2(lm - uDim) * 1000.) * .30103)) + .667; ev *= exp2(max(k, -2.4)); }      // at night the eye does not make up for everything (uDim: stops of the common gain, daylight.cpp)
+    if (uFall.z > 0. && uNight < 1.) {      // lying snow: a meter makes grey of it. Whoever photographs snow opens up until it is white again: in the sun as far as snow in this very sun needs, under a grey sky by two thirds of a stop
+        float k = .65; if (uSunCol.w > 0.) k = log2(max(.56 * exp2(uPost.x) / max(.29 * dot(uSunCol.rgb, vec3(.2126, .7152, .0722)) * (max(uSunDir.z, 0.) + .15) * ev, 1e-6), 1.)); ev *= exp2(min(k, 1.3) * uFall.z * (1. - max(uNight, 0.))); }
     if (uEven.y < 1.) { vec2 e = texture(uEye, uv).rg; float l = e.x * log2(max(dot(c, vec3(.2126, .7152, .0722)), 1e-5)) + e.y; l -= lm; ev *= exp2(((l > 0. ? uEven.x : uEven.y) - 1.) * l); }
     if (uShade.y > 0.) { inShade = 1. - smoothstep(uShade.x, uShade.y, dot(c, vec3(.2126, .7152, .0722))); ev *= exp2(-uShade.z * inShade); }
     return ev;
