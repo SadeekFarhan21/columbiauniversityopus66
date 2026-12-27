@@ -309,8 +309,9 @@ export class Campus extends DurableObject {
     move(s, m, now) {
         const p = this.person(s.id); if (!p) return;
         s.move = m; s.at = s.heard = now; s.dirty = true;
-        s.place = [p.x, p.y, p.z, p.h] = [round(m.x), round(m.y), round(m.z), round(m.heading / 65536 * 2 * Math.PI)]; this.note(s);
-        if (s.hold && !(m.state & 16) && now - s.hold.since > 4000) this.letGo(s);      // walks about, and the word that they got up was lost
+        s.place = [p.x, p.y, p.z, p.h] = [round(m.x), round(m.y), round(m.z), round(m.heading / 65536 * 2 * Math.PI)];
+        if (s.hold) { if (m.state & 16) s.hold.sat = true; else if (now - s.hold.since > (s.hold.sat ? 4000 : 30000)) this.letGo(s); }      // walks about, and the word that they got up was lost; a slow device may take seconds until one sees it sit
+        this.note(s);
         this.moved.add(s.id); const wait = this.sent + this.every - now;
         if (this.timer === null) this.timer = setTimeout(() => this.pass(), Math.max(0, wait)); else if (wait < -50) this.pass();      // under load a timer comes late
     }

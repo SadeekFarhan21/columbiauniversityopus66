@@ -19,6 +19,10 @@ test("a seat far away is refused, and one that somebody walked away from is free
     const a = await visitor([60, 60, 41]), b = await visitor(here); a.use(SEAT, 1, ...code(bench)); assert.equal((await a.nextUse(u => u.kind === SEAT)).who, 0); a.move({ x: 10.4, y: -50.6, z: 41.4 }); await pause(30); a.use(SEAT, 1, ...code(bench)); await b.nextUse(u => u.who === a.id && u.state === 1);
     a.move({ x: 10, y: -50, z: 41.9, state: 16 }); await pause(4200); a.move({ x: 11, y: -51, z: 41.4 }); await b.nextUse(u => u.who === a.id && u.state === 0); await a.close(); await b.close();
 });
+test("a slow device takes long to sit down: the seat stays theirs, and is given back when they leave", async () => {
+    const a = await visitor(here), b = await visitor(here); a.use(SEAT, 1, ...code(bench)); await b.nextUse(u => u.who === a.id && u.state === 1); await pause(4300); a.move({ x: 10, y: -50.1, z: 41.4 }); await pause(300); b.use(SEAT, 1, ...code(bench)); const no = await b.nextUse(u => u.kind === SEAT && u.who === a.id); assert.equal(no.state, 1, "still taken");
+    await a.close(); await b.nextUse(u => u.who === a.id && u.state === 0); await b.close();
+});
 test("pages of before: they hear nothing new, stay, and their seats count", async () => {
     const old = await visitor(null, {}), a = await visitor(here); assert.equal(old.hi.use, 1); old.move({ x: 10, y: -50, z: 41.9, state: 16 }); await pause(50); a.use(SEAT, 1, ...code([10.2, -50, 41.9])); assert.equal((await a.nextUse(u => u.kind === SEAT)).who, old.id);
     a.hands(1); a.hands(0); a.use(PERSON, 1, old.id); a.send({ t: "find", on: false }); await pause(200); assert.equal(old.uses.length, 0); assert.ok(!old.all.some(m => m.t === "find")); assert.equal(old.closed, null); assert.ok(old.moves.length); await a.close(); await old.close();
