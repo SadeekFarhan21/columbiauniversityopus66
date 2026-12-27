@@ -125,7 +125,7 @@ void Others::draw(const Camera& eye, float dt, std::vector<PersonDraw>& to, bool
 // The pictures of faces: written against Renderer::setFace(slot, rgba, shape), Renderer::faceSlots and PersonDraw::face, and doing nothing where a build has none of them.
 template <class R> static auto slotsOf(R& r, int) -> decltype(int(r.faceSlots)) { return r.faceSlots; } template <class R> static int slotsOf(R&, long) { return 0; }
 template <class R> static auto send(R& r, int slot, const uint8_t* a, const int8_t* b, int) -> decltype(r.setFace(slot, a, b), void()) { r.setFace(slot, a, b); } template <class R> static void send(R&, int, const uint8_t*, const int8_t*, long) {}
-template <class D> static auto give(D& d, int slot, int) -> decltype(d.face = slot, void()) { d.face = slot; } template <class D> static void give(D&, int, long) {}
+template <class D> static auto give(D& d, int slot, int) -> decltype(d.photo = slot, void()) { d.photo = slot; } template <class D> static void give(D&, int, long) {}
 void Others::faces(Renderer& r, std::vector<PersonDraw>& to, int mine) {
     const int n = slotsOf(r, 0); if (n < 1) return; if (int(slots.size()) != n) { for (auto& q : all) q.second.slot = -1; slots.assign(size_t(n), {}); faceSent = false; } int sent = 0;      // place 0 is the player's own; a picture takes the card about a millisecond, so there is one in a frame
     if (!face.empty()) { if (!faceSent) { send(r, 0, face.data(), shape.data(), 0); faceSent = true; sent++; } if (mine >= 0 && mine < int(to.size())) give(to[size_t(mine)], 0, 0); }
