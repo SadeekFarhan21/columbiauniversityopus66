@@ -1,6 +1,8 @@
 // Leaves that come down one by one. How many a tree lets go follows from its calendar (seasons.cpp): the share of its foliage that is gone from one day to the next, spread over the day as the wind asks for it. Each is on its
 // way for some ten seconds, in one of three ways that real leaves have: it swings from side to side like a boat, turns over and over about its long axis, or spirals round its stalk. It lands on whatever is there and lies as
 // the painted litter does (litter.glsl), until the next gust picks it up again or nobody is near.
+#include "cook.h"
+#include "tree_walls.h"
 #include "aloft.h"
 #include "birds.h"
 #include "bvh.h"
@@ -88,7 +90,7 @@ struct Bug {
     int kind = BOMBUS; vec3 p, v, up{0, 0, 1}, goal, q, q0; Quat r, r0; float size, yaw = 0, roll = 0, pitch = 0, t = 0 /* seconds left of what it does */, phase = 0, glide = 0, wing = 0, wing0 = 0, seed = 0, stay = 40; int over = 0 /* places it still flies to before it settles */; bool sits = false, off = false; bool bee() const { return kind < WHITE; }
 };
 struct Beds {
-    struct Bloom { vec3 p, n; float id; }; struct Sort { std::string name; float bee, fly; std::vector<Bloom> spot; }; struct Plant1 { Inst i; int sort; }; struct Here { float sum; int plant; float share, scale; };
+    struct Bloom { vec3 p, n; float id; }; struct Sort { std::string name; float bee, fly; std::vector<Bloom> spot; void ark(Ark& a) { a(name, bee, fly, spot); } }; struct Plant1 { Inst i; int sort; }; struct Here { float sum; int plant; float share, scale; };
     std::vector<Sort> sort; std::vector<Plant1> plant; std::unordered_map<int, std::vector<int>> at; std::vector<Here> near; std::vector<Bug> bug; float look = 0, act = 0, sum = 0, clock = 0; vec3 eye0; Rng g{77};
     static int key(float x, float y) { return (int(std::floor(y / 6)) + 2048) * 8192 + int(std::floor(x / 6)) + 2048; }
     void build(const World& W) {
@@ -108,7 +110,7 @@ struct Beds {
     bool pick(vec3 from, bool close, vec3& out, vec3* up = nullptr) {      // an open flower, of five the one that is highest and best seen; close: rather one by
         int good = 0; float best = 0; for (int t = 0; t < 24 && !near.empty(); t++) {
             const float u = g.f() * sum; const Here& h = *std::lower_bound(near.begin(), near.end(), u, [](const Here& a, float b) { return a.sum < b; }); const Plant1& P = plant[size_t(h.plant)]; const Sort& s = sort[size_t(P.sort)]; const Bloom& b = s.spot[size_t(g.i(int(s.spot.size())))]; if (b.id >= h.share * .97f) continue;
-            const float w = h.scale * (1 + P.i.hw), c = std::cos(P.i.yaw), e = std::sin(P.i.yaw), x = b.p.x * w, y = b.p.y * w; const vec3 q = P.i.p + vec3{x * c - y * e, x * e + y * c, b.p.z * h.scale * (1 + P.i.hh)}; if (close && length(q - from) > .5f + .1f * t) continue; const vec3 n{b.n.x * c - b.n.y * e, b.n.x * e + b.n.y * c, b.n.z}; const float s2 = q.z + .30f * dot(n, normalize(eye0 - q)) - .05f * length(eye0 - q); if (!good || s2 > best) { best = s2; out = q; if (up) *up = n; } if (++good == 5) break; }
+            const float w = h.scale * (1 + P.i.hw), c = std::cos(P.i.yaw), e = std::sin(P.i.yaw), x = b.p.x * w, y = b.p.y * w; const vec3 q = P.i.p + vec3{x * c - y * e, x * e + y * c, b.p.z * h.scale * (1 + upBy(P.i))}; if (close && length(q - from) > .5f + .1f * t) continue; const vec3 n{b.n.x * c - b.n.y * e, b.n.x * e + b.n.y * c, b.n.z}; const float s2 = q.z + .30f * dot(n, normalize(eye0 - q)) - .05f * length(eye0 - q); if (!good || s2 > best) { best = s2; out = q; if (up) *up = n; } if (++good == 5) break; }
         return good > 0;
     }
     void come(const Moment& m, bool bee, vec3 eye) {
@@ -167,4 +169,8 @@ void aloftSee(Renderer& R, const Camera& cam, const vec4 pl[6]) {
     if (rows.empty()) return; AnimalWatch watch; glUseProgram(G.p.id); glBindVertexArray(G.vao); glBindBuffer(GL_ARRAY_BUFFER, G.row); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(rows.size() * sizeof(Flake)), rows.data(), GL_STREAM_DRAW); AloftArt::bind(R, 0, G.wings, G.p, "uWings"); glDisable(GL_CULL_FACE);
     for (int s = 0; s < 3; s++) { const size_t n = to[s + 1] - to[s]; if (!n) continue; for (int q = 0; q < 5; q++) glVertexAttribPointer(GLuint(1 + q), 4, GL_FLOAT, 0, sizeof(Flake), (void*)(to[s] * sizeof(Flake) + size_t(q) * 16)); glDrawArraysInstanced(GL_TRIANGLES, G.first[s], G.first[s + 1] - G.first[s], GLsizei(n)); const int t = (G.first[s + 1] - G.first[s]) / 3 * int(n); gMeter.draws++; gMeter.tris += t; R.stats[1]++; R.stats[2] += t; }
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
+}
+void aloftArk(Ark& a, const World& w, const Bvh& col) {
+    uint32_t n = uint32_t(A.crown.size()); a(n); if (!a.out) A.crown.resize(n); for (auto& c : A.crown) a.rounded(c, a.tier > 2 ? 0 : 64); a.rounded(A.tree, a.tier > 2 ? 0 : 256, 7); a(F.sort, F.plant); if (a.out) return;
+    A.w = &w; A.col = &col; for (size_t k = 0; k < A.tree.size(); k++) A.at[A.key(A.tree[k].p.x, A.tree[k].p.y)].push_back(int(k)); for (size_t k = 0; k < F.plant.size(); k++) F.at[F.key(F.plant[k].i.p.x, F.plant[k].i.p.y)].push_back(int(k));
 }

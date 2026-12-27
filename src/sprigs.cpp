@@ -1,3 +1,4 @@
+#include "cook.h"
 #include "kept.h"
 #include "sprigs.h"
 #include "load.h"
@@ -28,10 +29,14 @@ bool sprigMeshes(std::vector<Vtx>& V, std::vector<uint32_t>& I, uint32_t first[k
             for (int k = 0; k < n[0]; k++) {
                 float f[18]; memcpy(f, leaves + size_t(k) * 72, 72); int pic = int(f[0]); const vec3 o{f[1], f[2], f[3]}, d = normalize(vec3{f[4], f[5], f[6]}), side = normalize(cross(d, vec3{f[7], f[8], f[9]})), nn = cross(side, d); const float L = f[10], W = f[11], fold = f[12], curl = f[13], own = f[14]; const bool lobed = pic < 3;
                 if (own > .84f) pic = pic == 0 ? 11 : pic == 4 ? 12 : pic == 7 ? 13 : pic == 3 ? 14 : pic;      // every sixth has been eaten at
-                const int nu = l ? 1 : 3, nw = l ? 1 : 2; const uint32_t base = uint32_t(V.size()); const float U = L / 1.42f, y0 = lobed ? -.54f * U : 0, y1 = lobed ? 1.46f * U : L;
+                // no leaf is flat: folded along its midrib, the halves arching back towards the margin, the margin in slow waves that differ on both sides, the whole a little twisted and falling over at the tip
+                const int nu = l ? 1 : 4, nw = l ? 1 : 2; /* the rest of the curve lies in the normals */ const uint32_t base = uint32_t(V.size()); const float U = L / 1.42f, y0 = lobed ? -.54f * U : 0, y1 = lobed ? 1.46f * U : L, r1 = std::fmod(own * 37.7f, 1.f), r2 = std::fmod(own * 71.3f + k * .377f, 1.f), r3 = std::fmod(own * 113.9f + k * .193f, 1.f);
+                const float bow = curl * .8f + .25f * r1, tip = (l ? .15f : .35f) + .75f * r2 * r2, lift = std::max(fold, .10f) * (.7f + .8f * r3), wave = l ? 0 : (.018f + .034f * r2) * (lobed ? 1.3f : 1.f), twist = (r3 - .5f) * .7f;
+                auto at = [&](float t, float w) { const float s0 = y0 + (y1 - y0) * t, q = std::max(0.f, s0) / std::max(L, 1e-4f), a = bow * q + tip * q * q * q; float y = std::min(s0, 0.f), h = 0; for (int e = 0; e < 6; e++) { const float z = q * (e + .5f) / 6, b = bow * z + tip * z * z * z; y += std::cos(b) * q * L / 6; h -= std::sin(b) * q * L / 6; }
+                    const vec3 up = nn * std::cos(a) + d * std::sin(a); const float X = W * .5f * w, m = std::fabs(w), Z = W * .5f * lift * (m - .42f * m * m) + W * wave * m * m * std::sin(9.5f * t + (w > 0 ? 6.3f * r1 : 6.3f * r2 + 2)), tw = twist * q, co = std::cos(tw), si = std::sin(tw); return o + d * y + nn * h + up * (Z * co + X * si) + side * (X * co - Z * si); };
                 for (int i = 0; i <= nu; i++) for (int j = 0; j <= nw; j++) {
-                    const float t = float(i) / nu, w = float(j) / nw * 2 - 1, s0 = y0 + (y1 - y0) * t, a = curl * std::max(0.f, s0) / std::max(L, 1e-4f), y = s0 > 0 && std::fabs(curl) > .01f ? std::sin(a) / curl * L : s0, h = s0 > 0 && std::fabs(curl) > .01f ? -(1 - std::cos(a)) / curl * L : 0, X = W * .5f * w, Z = std::fabs(X) * (l ? 0 : fold); const vec3 up = nn * std::cos(a) + d * std::sin(a);
-                    Vtx v{}; v.p = o + d * y + nn * h + up * Z + side * X; v.n = packN(normalize(up - side * (l ? 0.f : (w > 0 ? 1.f : w < 0 ? -1.f : 0.f) * fold))); v.u = ((pic & 3) + .5f + w * .494f) / 4; v.v = ((pic >> 2) + 1 - (.006f + t * .988f)) / 4; for (int q = 0; q < 3; q++) v.c[q] = uint8_t(clampf(f[15 + q], 0, 1) * 255 + .5f); v.mat = 39; v.ex[0] = uint8_t(clampf(own * 255 + .5f, 1, 255)); v.ex[1] = uint8_t(clampf(t * L * 2.5f, 0, 1) * 255); v.ex[2] = uint8_t(k * 97 & 255); v.ex[3] = 255; V.push_back(v);
+                    const float t = float(i) / nu, w = float(j) / nw * 2 - 1, e = .02f; const vec3 du = at(std::min(1.f, t + e), w) - at(std::max(0.f, t - e), w); const vec3 dw = w == 0 ? at(t, .08f) - at(t, -.08f) : at(t, std::min(1.f, w + .08f)) - at(t, std::max(-1.f, w - .08f));
+                    Vtx v{}; v.p = at(t, w); v.n = packN(normalize(cross(dw, du))); v.u = ((pic & 3) + .5f + w * .494f) / 4; v.v = ((pic >> 2) + 1 - (.006f + t * .988f)) / 4; for (int q = 0; q < 3; q++) v.c[q] = uint8_t(clampf(f[15 + q], 0, 1) * 255 + .5f); v.mat = 39; v.ex[0] = uint8_t(clampf(own * 255 + .5f, 1, 255)); v.ex[1] = uint8_t(clampf(t * L * 2.5f, 0, 1) * 255); v.ex[2] = uint8_t(k * 97 & 255); v.ex[3] = 255; V.push_back(v);
                 }
                 for (int i = 0; i < nu; i++) for (int j = 0; j < nw; j++) { const uint32_t a = base + uint32_t(i * (nw + 1) + j), c = a + uint32_t(nw + 1); for (uint32_t q : {a, a + 1, c + 1, a, c + 1, c}) I.push_back(q); }
             }
@@ -51,7 +56,7 @@ bool sprigMeshes(std::vector<Vtx>& V, std::vector<uint32_t>& I, uint32_t first[k
 struct SprigCopy { Vtx card; Inst tree; }; static_assert(sizeof(SprigCopy) == 72, "sprig layout");
 void Renderer::loadSprigs() {
     std::vector<Vtx> v; std::vector<uint32_t> i; bool have = false; load::away([&] { have = sprigMeshes(v, i, spFirst, spCount); }); if (!have) { fprintf(stderr, "assets/world/sprigs.bin is missing: crowns stay flat near the eye\n"); return; }
-    glGenVertexArrays(1, &vaoSp); glBindVertexArray(vaoSp); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * 32), v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 4), i.data(), GL_STATIC_DRAW);
+    if (LIFT) for (Vtx& c : v) c.n ^= LIFT; glGenVertexArrays(1, &vaoSp); glBindVertexArray(vaoSp); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * 32), v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 4), i.data(), GL_STATIC_DRAW);
     vtxLayout(); glGenBuffers(1, &vboSp); for (int k = 5; k < 13; k++) { glEnableVertexAttribArray(GLuint(k)); glVertexAttribDivisor(GLuint(k), 1); } glBindVertexArray(0);
     size_t t[2] = {}, c = 0; for (int s = 0; s < kSprigs; s++) for (int l = 0; l < 2; l++) t[l] += spCount[s][l] / 3; for (auto& q : gCards) c += q.second.card.size(); fprintf(stderr, "sprigs: %zu and %zu triangles in all, %zu sprays may take their form\n", t[0], t[1], c);
 }
@@ -67,4 +72,10 @@ void Renderer::drawSprigs(const Camera& cam, const vec4 pl[6]) {
         glVertexAttribPointer(9, 3, GL_FLOAT, 0, 72, o); glVertexAttribPointer(10, 2, GL_FLOAT, 0, 72, o + 16); glVertexAttribPointer(11, 4, GL_UNSIGNED_BYTE, 1, 72, o + 24); glVertexAttribPointer(12, 4, GL_UNSIGNED_BYTE, 1, 72, o + 28); glVertexAttribPointer(5, 4, GL_FLOAT, 0, 72, o + 32); glVertexAttribPointer(6, 4, GL_FLOAT, 0, 72, o + 48); glVertexAttribPointer(7, 4, GL_UNSIGNED_BYTE, 1, 72, o + 64); glVertexAttribPointer(8, 4, GL_UNSIGNED_BYTE, 1, 72, o + 68);
         glDrawElementsInstanced(GL_TRIANGLES, int(spCount[s][l]), GL_UNSIGNED_INT, (void*)(size_t(spFirst[s][l]) * 4), int(n)); const long q = long(spCount[s][l] / 3 * n); tris += size_t(q); gMeter.draws++; gMeter.tris += q; stats[1]++; stats[2] += int(q); }
     glEnable(GL_CULL_FACE); static const bool say = getenv("DRAWSTATS"); if (say) fprintf(stderr, "sprigs: %zu sprays, %zuk triangles\n", all, tris / 1000);
+}
+void SprigCards::ark(Ark& a) { a(cells); uint32_t n = uint32_t(card.size()); a(n); if (!a.out) card.assign(n, {}); a.corners(card.data(), n, a.tier > 2 ? 0 : 1024, 1024, true); }
+// For the browser only the sprays that come near an eye on the ground: as high as eleven metres; none for telephones, whose crowns stay cards. Their places to a millimetre.
+void sprigArk(Ark& a) {
+    if (!a.out || a.tier > 2) { a(gCards); return; } std::map<int, SprigCards> G; if (a.tier) for (auto& [proto, S] : gCards) { SprigCards o; for (auto c : S.cells) { if (c.lo.z > 11) continue; const uint32_t f = uint32_t(o.card.size()); for (uint32_t k = c.first; k < c.first + c.n; k++) { Vtx v = S.card[k]; v.n = 0; for (float* q : {&v.p.x, &v.p.y, &v.p.z, &v.u, &v.v}) *q = std::round(*q * 1024) / 1024; o.card.push_back(v); } c.first = f; o.cells.push_back(c); } if (!o.cells.empty()) G[proto] = std::move(o); }
+    a(G);
 }

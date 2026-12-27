@@ -56,6 +56,7 @@ const float kDepth[N_LAYERS] = {.007f, .006f, .006f, .007f, .0f, .0f, .0f, .0045
 const float kBond[N_LAYERS][2] = {{6, 128}, {8, 224}, {11, 336}, {11, 336}, {}, {}, {}, {}, {}, {}, {}, {}, {10, 214}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {6, 128}};
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);
 bool builtSteps(float x, float y);      // stonework.cpp: a flight laid stone by stone stands here
+void kerbBed(size_t i0, size_t i1);      // kerbstones.cpp
 bool parkKerb(float x, float y);      // area_riverside.cpp: the brown old kerb on the park side of Riverside Drive
 static bool readAny(const char* stem, std::vector<uint8_t>& d) { return readFile(assetPath(std::string("assets/world/") + stem + ".bin"), d); }
 static bool readWorld(const char* stem, std::vector<uint8_t>& d) { std::string p = assetPath(std::string("assets/world/") + stem); return readFile(p + ".bin", d) || packRead(p + ".pak", d); }      // the web bundle ships these packed
@@ -94,17 +95,17 @@ bool loadWorld(World& w) {
     barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); { void groveGround(World&); groveGround(w); } muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); unionGround(w); dodgeGymGround(w); northGround(w); driveGround(w); viaductGround(w); gardenGround(w); seminaryGround(w); benchGround(w); driveLevel(w); w.buildGroundIndex(); northGaps(w); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
-void World::buildGroundIndex() {
-    gIdx.assign(size_t(GW) * GH, {}); gAll.clear();
-    for (auto& kv : ground) { if (kv.first == "paint" || kv.first == "crosswalk") continue; for (auto& t : kv.second) {
-        int id = int(gAll.size()); gAll.push_back(t); float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y});
+void indexGround(World& w) {      // which triangles of the ground touch each square of 6 m
+    auto& gIdx = w.gIdx; gIdx.assign(size_t(GW) * GH, {}); for (size_t k = 0; k < w.gAll.size(); k++) {
+        const int id = int(k); const SurfTri t = w.gAll[k]; float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y});
         for (int j = std::max(0, int((y0 - GY0) / GS)); j <= std::min(GH - 1, int((y1 - GY0) / GS)); j++) for (int i = std::max(0, int((x0 - GX0) / GS)); i <= std::min(GW - 1, int((x1 - GX0) / GS)); i++) gIdx[size_t(j) * GW + i].push_back(id);
-    } }
+    }
 }
+void World::buildGroundIndex() { gAll = {}; for (auto& kv : ground) if (kv.first != "paint" && kv.first != "crosswalk") gAll.own.insert(gAll.own.end(), kv.second.begin(), kv.second.end()); indexGround(*this); }
 bool groundAt(const World& w, float x, float y, float& best) {      // the laid ground alone: false where there is none
     int i = int((x - GX0) / GS), j = int((y - GY0) / GS); best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return false;
     for (int id : w.gIdx[size_t(j) * GW + i]) {
-        auto& t = w.gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
+        const SurfTri t = w.gAll[size_t(id)]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
         float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::max(best, u * t.a.z + v * t.b.z + q * t.c.z);
     }
     return best > -1e8f;
@@ -112,7 +113,7 @@ bool groundAt(const World& w, float x, float y, float& best) {      // the laid 
 float World::groundZ(float x, float y) const {
     int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return terrain.at(x, y);
     for (int id : gIdx[size_t(j) * GW + i]) {
-        auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
+        const SurfTri t = gAll[size_t(id)]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
         float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::max(best, u * t.a.z + v * t.b.z + q * t.c.z);
     }
     for (auto& s : stairR) if (x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]) { float u = (x - s.r[0]) / (s.r[2] - s.r[0]), v = (y - s.r[1]) / (s.r[3] - s.r[1]); bool ns = s.d == 'N' || s.d == 'S'; float along = s.d == 'N' ? v : s.d == 'S' ? 1 - v : s.d == 'E' ? u : 1 - u, across = ns ? u : v; best = std::max(best, mixf(mixf(s.a[0], s.a[1], across), mixf(s.b[0], s.b[1], across), along)); }
@@ -120,7 +121,7 @@ float World::groundZ(float x, float y) const {
 }
 bool overDeck(float x, float y) { return (x > 120.3f && x < 148.5f && y > -71.2f && y < -13.2f) || (x > -427.6f && x < -402.4f && y > 881.f && y < 1180); }      // Revson's deck; the viaduct of Riverside Drive
 float World::streetZ(float x, float y) const {
-    if (!overDeck(x, y)) return groundZ(x, y); int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = 1e9f; for (int id : gIdx[size_t(j) * GW + i]) { auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::min(best, u * t.a.z + v * t.b.z + q * t.c.z); } return best < 1e8f ? best : terrain.at(x, y);
+    if (!overDeck(x, y)) return groundZ(x, y); int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = 1e9f; for (int id : gIdx[size_t(j) * GW + i]) { const SurfTri t = gAll[size_t(id)]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::min(best, u * t.a.z + v * t.b.z + q * t.c.z); } return best < 1e8f ? best : terrain.at(x, y);
 }
 static Mat matByName(const std::string& s) { return s == "limestone" ? M_JURA : s == "granite" ? M_GRANITE : s == "brick" ? M_BRICK_HALL : s == "pinkgranite" ? M_PINKGRANITE : s == "concrete" ? M_CONCRETE : M_GRANITE; }
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise, const World* gw); void stepSlabs(World& w);      // src/stonework.cpp
@@ -221,7 +222,7 @@ void buildGround(World& w) {
         auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_SLAB : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk" || kv.first == "median" /* the double yellow lines */; float lift = paint ? .012f : 0; b.tint = kv.first == "concrete" ? Tint{197, 195, 191} : kv.first == "rampslab" ? Tint{224, 250, 255} : kv.first == "courtslab" ? Tint{187, 191, 192} : kv.first == "bedsoil" ? Tint{132, 120, 110} : kv.first == "greywalk" ? Tint{191, 192, 191} : kv.first == "hexpale" ? Tint{202, 200, 204} : kv.first == "panel" ? Tint{230, 243, 224} : kv.first == "palewalk" ? Tint{240, 238, 230} : kv.first == "playcourt" ? Tint{112, 150, 112} : kv.first == "plaza" ? Tint{} : kv.first == "sett" ? Tint{190, 200, 212} : kv.first == "flagstone" ? Tint{76, 92, 108} : kv.first == "blacktop" ? Tint{138, 146, 153} : kv.first == "closedrive" ? Tint{214, 214, 214} : kv.first == "deckbrick" ? Tint{217, 190, 159} : kv.first == "lanebrick" ? Tint{176, 206, 182} : kv.first == "terracebrick" ? Tint{246, 230, 190} : kv.first == "courtpav" ? Tint{204, 188, 172} : kv.first == "gravel" ? Tint{122, 113, 98} : kv.first == "palestone" ? Tint{172, 172, 172} : kv.first == "limestone" ? Tint{206, 208, 210} : kv.first == "chapelwalk" ? Tint{212, 204, 180} : kv.first == "parkgrass" ? Tint{235, 235, 225} : kv.first == "curb" ? Tint{182, 176, 159} : Tint{};
         const bool kerbed = kv.first == "road" || kv.first == "curb" || kv.first == "sidewalk" || kv.first == "yard" || kv.first == "parkgrass" || kv.first == "parkpath" || kv.first == "hexpale";      // their faces are cooked
         std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; if (kv.first == "ivy") b.tint = {146, 142, 146}; const int band = kv.first == "bandx" ? 1 : kv.first == "bandy" || kv.first == "pupinpav" ? 2 : kv.first == "bandr" ? 3 : kv.first == "deckew" ? 1 : kv.first == "platex" ? 2 : kv.first == "platey" ? 3 : 0 /* the boarded plaza: deckAt() in shaders/deck.glsl */; if (band && m0 == M_DECKBRICK) b.tint = {194, 200, 201}; if (kv.first == "pupinpav") b.tint = {142, 150, 166}; const Tint t0 = b.tint; bool med = kv.first == "median";
-        const bool bank = kv.first == "leafbed" || kv.first == "lawn"; for (auto& t : kv.second) {
+        const bool bank = kv.first == "leafbed" || kv.first == "lawn"; const size_t bed0 = b.i.size(); for (auto& t : kv.second) {
             if (bank && (closeRock(t, true) || (kv.first == "leafbed" && leafSlope(t)))) continue; if (m0 == M_GRANITE && builtSteps((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) continue; m = m0; b.tint = t0; if (m0 == M_AGGREGATE && t.a.y > 30 && kv.first == "greywalk") b.tint = {201, 188, 170}; /* the ring walk by Mathematics is warm tan (1424) */ if (m0 == M_AGGREGATE && t.a.y > -46 && kv.first == "aggregate") b.tint = {255, 255, 246}; /* browner by the chapel than on Low Plaza (884) */ if (kv.first == "greywalk" && t.a.x < -86.9f && t.b.x < -86.9f && t.c.x < -86.9f) { m = M_JURA; b.tint = {150, 148, 147}; } /* under the bins before Mathematics lie plain grey slabs, not washed gravel (sept 1434) */ if (m0 == M_GRANITE && kv.first == "curb" && parkKerb(t.a.x, t.a.y)) b.tint = {134, 120, 110}; if (kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (m0 == M_IVY) { const float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (coverKind(cx, cy) >= 0) { m = M_LITTER; b.tint = {206, 186, 164}; } else if (bareBed(cx, cy)) { m = M_LITTER; b.tint = {128, 116, 106}; } } if (m0 == M_MULCH) { const float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx > -38 && cx < -16 && cy > 132 && cy < 150) { m = M_SOIL; b.tint = {122, 108, 96}; } /* brown garden soil before Schapiro (530) */ else if (std::fabs(cx) < 122 && cy > -270 && cy < 200) b.tint = {216, 172, 143}; /* bark chips, red-brown in the sun and not grey-white (sept 1484: 216, 172, 138) */ } if (med) { m = M_ROADPAINT; b.tint = {250, 196, 60}; }
             if (kv.first == "courtslab" && t.a.y < 0) b.tint = {118, 120, 122};      // the field at the corner of Dodge: the grey of the strips round it, seven tenths as light (film and aerial 2024); the courts before Uris are lighter
             if (kv.first == "flagstone" && t.a.y < 78 && !(t.a.x > 140 && t.a.x < 170)) { if (t.a.x > 75) { m = M_GRAVEL; b.tint = {132, 134, 142}; } else b.tint = {138, 146, 153}; } else if (kv.first == "flagstone" && t.a.y < 78) b.tint = {104, 114, 124};      // stone dust under the tables of the Van Amringe court (autumn film 356), blacktop behind Havemeyer's bay
@@ -232,6 +233,7 @@ void buildGround(World& w) {
             b.i.insert(b.i.end(), {id[0], id[under ? 2 : 1], id[under ? 1 : 2]});
             if (!paint && q[0].x > -135 && q[0].x < 235 && q[0].y > -275 && q[0].y < 215) for (int k = 0; k < 3; k++) { vec3 A = q[k], B = q[(k + 1) % 3]; uint64_t a = kv3(A), c = kv3(B); const uint64_t ek = a < c ? a * 1000003u + c : c * 1000003u + a; auto& e = edge[ek]; const bool soil = m == M_SOIL || m == M_MULCH, both = soil && earth.count(ek); if (soil) earth.insert(ek); if (e.first == 1) { vec3 P = e.second.first, Q = e.second.second; if (length(vec2{P.x - A.x, P.y - A.y}) > .02f) std::swap(P, Q); float da = A.z - P.z, db = B.z - Q.z; if (std::max(da, db) >= 1.2f && std::min(da, db) > -.01f) tall.push_back({A, B, P, Q}); else if (std::min(da, db) <= -1.2f && std::max(da, db) < .01f) tall.push_back({Q, P, B, A}); else if (kerbed && std::max(std::fabs(da), std::fabs(db)) < .22f) {} else if (std::max(da, db) > .035f && std::max(da, db) < 1.2f && std::min(da, db) > -.01f) (both ? sunk : step).push_back({A, B, P, Q}); else if (std::min(da, db) < -.035f && std::min(da, db) > -1.2f && std::max(da, db) < .01f) (both ? sunk : step).push_back({Q, P, B, A}); } e.first++; e.second = {A, B}; }
         }
+        if (kv.first == "curb") kerbBed(bed0, b.i.size());
     }
     b.tint = {}; if (turned) fprintf(stderr, "ground: %zu triangles lay on their face and were turned over\n", turned);
     { void groundRims(World&, MeshBuilder&); groundRims(w, b); }
