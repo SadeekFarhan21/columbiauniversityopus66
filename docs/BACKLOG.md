@@ -136,6 +136,11 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 - `h2 overcast -467.39 -455.89 1.66 57 -48 60`: Riverside, a gap where a wall's end meets the wall beside it, 0.1 m.
 - DONE `h3 overcast -220.30 309.70 1.66 77 -15 60`: yard with stone houses, a strip between the paving and the wall, 0.2 x 0.6 m.
 
+## Openings to the sky left on 27 December 2026 (from `--holes quick`; 28 in all, together 0.24 sr; each line can be put into a `--shots` list)
+All lie in the streets or are seen from the air only; free to take, mark the line first.
+- On main before this landing too: `s1 overcast 336.80 418.50 1.66 -86 -56 60` (the largest, 0.4 m), `s2 overcast -322.15 -118.33 1.66 -25 -37 60`, `s3 overcast -338.38 -302.38 1.66 55 -48 60`, `s4 overcast -248.40 531.20 1.66 -175 -67 60`, `s5 overcast 118.71 -85.15 1.66 89 5 60`; from the air `s6 overcast 180.60 53.68 52.96 -51 -56 60` and `s7 overcast 206.88 53.80 54.14 -156 -43 60` (house east of the Law School's terrace).
+- Not in main's list of the same evening, although the ground there is the same (the quick test shoots a third of the rays): `s8 overcast 352.74 -471.81 1.66 107 -41 60`, `s9 overcast -132.80 509.25 1.66 139 -41 60`, `s10 overcast -336.52 333.25 1.66 -54 -49 60`, `s11 overcast 275.33 49.27 1.66 -171 -8 60`.
+
 ## Faults the owner photographed on 25 December 2026
 IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25, plaza-dec25.
 - Stone: dark outline round slabs, wall caps and mouldings; light line at Fairchild's corner. Fixed in panes60, to be looked at.
