@@ -219,7 +219,7 @@ A whole day goes round in half an hour, the same for everybody, from the server'
 
 **How it looks smooth.** The renderer asks for moments ahead (`Daylight::future`). Each sky is drawn for a moment some seconds ahead, everything the light of an hour consists of is worked out with it, and what is shown lies on the straight line between two of them (`Daylight::course`); the sun itself, and with it every shadow, stands in each picture where it has to. Of the four nearest shadow maps (on the strong tier the two nearest) there are two each, for places of the sun a quarter to half a degree apart, and each pixel reads one of the two by a chance that goes over from the first to the second (`uSunWay`; src/sunmaps.cpp, light.frag, behind `SUNWAY`, which native programs only set once "Time passes" is switched on). They are drawn piece by piece out of sight. While the clock stands there is only one of each, and the picture is what it was.
 
-**Bells**: only at noon and at six, the great bell of Riverside Church and after it the peal of the chapel. An hour of a minute has no room for more.
+**Bells**: only at noon and at six, the great bell of Riverside Church and after it the peal of the chapel. An hour of a minute has no room for more. The chapel's doors stay open day and night in the shared day, or they would shut somebody in for twenty minutes.
 
 Any change by hand (slider, keys `[ ]`, `V`, `1` to `6`, "Changes by itself") gives the player a day of their own; the row "Same as everybody" on the page "Weather" says which it is and leads back. "Fly" and "Everything faster" and their keys are not there in a browser.
 

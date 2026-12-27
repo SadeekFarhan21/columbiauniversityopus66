@@ -69,7 +69,7 @@ struct Sound {
     int pick(const std::string& fam) { auto& f = mixer().bank.of(fam); if (f.empty()) return -1; auto it = lastPick.find(fam); int k = g.i(int(f.size())); if (it != lastPick.end() && f.size() > 1) { const int l1 = it->second & 255, l2 = it->second >> 8; for (int q = 0; q < 6 && (k == l1 || (f.size() > 3 && k == l2)); q++) k = g.i(int(f.size())); lastPick[fam] = k | (l1 << 8); } else lastPick[fam] = k | (255 << 8); return f[size_t(k)]; }
     float amp(int clip, float spl) const { const Clip& c = mixer().bank.clips[size_t(clip)]; return gainOf(spl + adapt - FULL - (c.loop ? LOOP : SHOT) + c.add); }
     // St Paul's Chapel from within: what sounds outside comes in through the open door (nine to five), or hardly at all through the walls
-    float nave = 0; vec3 portal{69.8f, -.3f, 48.4f}; bool house = false; float houseDoor = 0; /* another building one can enter (inside.cpp) */ float ajar() const { return house ? houseDoor : m.hour >= 9 && m.hour < 17 ? 1.f : 0.f; }
+    float nave = 0; vec3 portal{69.8f, -.3f, 48.4f}; bool house = false; float houseDoor = 0; /* another building one can enter (inside.cpp) */ float ajar() const { return house ? houseDoor : (m.hour >= 9 && m.hour < 17) || m.run >= 0 ? 1.f : 0.f; }
     float walled(vec3 p, bool diffuse) const { return nave < .01f || (!diffuse && chapel::within(p)) ? 0 : nave * mixf(23, 12 + 8 * std::log10(1 + length(portal - ear) / 4), ajar()); }      // decibels lost on the way in
     // how a sound at p with so many decibels at the ear arrives: which ear first, which duller, how much of it is the place's answer
     Ears hear(vec3 p, float g0, float o, float cut, bool diffuse) const {

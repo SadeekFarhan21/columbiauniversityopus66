@@ -174,7 +174,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   }
   await all; if (lost) throw lost; walking = up = true; log.push(['in the world', performance.now() - t0]); Module.startLog = log; Module.tier = tier; Module.downloaded = total; Module.fetched = brought; onProgress('Welcome', 1);
   // the rest of the light of this hour at once; that of the others when everything else is there
-  const thisHour = hours ? (async () => { for (const [k] of now.sun ? now.suns : []) if (!first.includes(k)) { await sun(k, () => {}, patient); Module._web_hours(); } if (now.lamps) for (const n of hours.lamps) { await lamps(n, () => {}, patient); await files.until(index.sets[n].files.map(f => f[0]).join()); Module._web_hours(); } })().catch(e => console.warn('light of this hour:', e.message)) : null;
+  const thisHour = hours ? (async () => { for (const [k, w] of now.sun ? now.suns : []) if (w > MUCH && !first.includes(k)) { await sun(k, () => {}, patient); Module._web_hours(); } if (now.lamps) for (const n of hours.lamps) { await lamps(n, () => {}, patient); await files.until(index.sets[n].files.map(f => f[0]).join()); Module._web_hours(); } })().catch(e => console.warn('light of this hour:', e.message)) : null;
   // what stands farther from the gate follows while one is walking already, then the recordings: nobody has to wait for them
   Module.whole = (async () => {
     for (let was = performance.now(), quick = 5; ;) {      // some milliseconds of work between two pictures; where pictures take long there is time for more
