@@ -65,10 +65,12 @@ void Bounce::aim(Renderer& R, const Moment& m, vec3 sun, vec3 sky, vec3 lamps) {
 void Bounce::begin(Renderer& R) {
     (void)R; again = false; int id[4]; float w[4], sum = 0; sunShares(mom, id, w); bool gone[4] = {}, soon = false;
     for (int k = 0; k < 4; k++) { bool in = false; for (int s = 0; s < 4; s++) in |= place[s] == id[k]; const int h = in || w[k] <= 0 ? 2 : here(sunFile(id[k])); soon |= h == 1; gone[k] = h == 0; if (!gone[k]) sum += w[k]; }
-    if (soon) { again = true; return; } if (sum > 0) for (int k = 0; k < 4; k++) w[k] = gone[k] ? 0 : w[k] / sum;      // what is still away is a small share: the others stand in for it until it comes
+    if (soon) { again = true; return; } if (sum <= 0 && w[0] + w[1] + w[2] + w[3] > 0 && gone[0] + gone[1] + gone[2] + gone[3]) {      // nothing of this hour is here yet: the light that is there stays; at the very start the nearest that has come stands in
+        if (!first) { again = true; return; } int best = -1; float far = 9; const vec3 S = sunAt(mom); for (int k = 0; k < SUNS; k++) if (const float d = length(sunPlace(k) - S); d < far && here(sunFile(k)) == 2) far = d, best = k; if (best >= 0) id[0] = best, w[0] = sum = 1, w[1] = w[2] = w[3] = 0, gone[0] = false; } if (sum > 0) for (int k = 0; k < 4; k++) w[k] = gone[k] ? 0 : w[k] / sum;      // what is still away is a small share: the others stand in for it until it comes
     busy = true; at = 0; wSun = cSun; wSky = cSky; wLamps = cLamps; bool used[4] = {}, done[4] = {}; for (int k = 0; k < 4; k++) wShare[k] = 0;
     for (int k = 0; k < 4; k++) for (int s = 0; s < 4; s++) if (!used[s] && !done[k] && place[s] == id[k]) { used[s] = done[k] = true; wShare[s] = w[k]; }
     for (int k = 0; k < 4; k++) if (!done[k] && w[k] > 0) for (int s = 0; s < 4; s++) if (!used[s]) { put(s, id[k]); used[s] = done[k] = true; wShare[s] = w[k]; break; }
+    first = false;
 }
 void Bounce::step(Renderer& R, int slices) {
     if (!on) return; if (lampBit > 0) lampsIn(R); if (!busy) { if (!again) { if (out[1 - front][0][0] && nowSeconds() - rest > 15) pair(1 - front, false); return; } pair(1 - front, true); begin(R); if (!busy) return; } auto& p = R.pBounce; glUseProgram(p.id); glUniform4f(p.u("uShare"), wShare[0], wShare[1], wShare[2], wShare[3]); glUniform3f(p.u("uSunC"), wSun.x, wSun.y, wSun.z); glUniform3f(p.u("uSkyC"), wSky.x, wSky.y, wSky.z); glUniform3f(p.u("uLampC"), wLamps.x, wLamps.y, wLamps.z); { const vec2 c = sunCourse(mom); const vec3 d = sunOf(c.x, c.y); glUniform3f(p.u("uToSun"), d.x, d.y, d.z); static const float lit = getenv("LEAFLIT") ? float(atof(getenv("LEAFLIT"))) : getenv("NOTREEMAP") ? -1.f : .75f; glUniform1f(p.u("uLit"), lit); } const int total = dim[0][2] + dim[1][2];
