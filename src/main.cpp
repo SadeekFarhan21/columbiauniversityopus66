@@ -41,6 +41,7 @@ int plainViews(World& w, const std::string& list, const std::string& dir, int W,
 #include "nav.h"
 #include "chapel_inside.h"
 #include "inside.h"
+#include "stacks.h"
 #include "people.h"
 #include "online.h"
 #include "birds.h"
@@ -222,6 +223,7 @@ static void update(App& a, float dt) {
         float turn = 0; if (!a.me.seated() || !a.me.sitting(in, dt, turn)) a.me.update(in, dt); c.yaw += turn;
     } }
     a.shown = c; a.shown.roll = 0; a.shown.fov = a.me.set.fov; a.feel.turn(a.shown, a.me.s, dt); a.me.look(a.shown, dt); { const vec3 at = a.shown.p; a.feel.shift(a.shown, a.me.s, dt); if (a.me.cuts(a.shown)) a.shown.p = at; } c.p = a.shown.p; a.r.lens = a.feel.lens();
+    { bool seam; if (const vec3 d = inside::stacksStep(a.me.s.feet, seam); dot(d, d) > 0) { a.me.shift(d); a.shown.p = a.shown.p + d; c.p = a.shown.p; if (seam) { a.body.shift(d); a.r.shift(d); } } }      // the stacks under Butler Library have no end (stacks.inl)
     { static bool held = true; const bool b = gHeadless ? gFake[500] : a.grabbed && !panel::open() && !flags::writing() && !mapview::open() && !ring::open() && glfwGetMouseButton(a.win, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS; if (!b) held = false; else if (!washer::on() && !snowball::on() && !chalk::on()) held = true; Camera v = c; v.p = a.shown.p; washer::step(a.me, v, b && !held && washer::on(), dt); snowball::step(a.me, v, b && !held && snowball::on(), dt); chalk::step(a.me, v, b && !held && chalk::on(), dt); }      // whoever takes it with the button down lets go first
     {      // U or the right button: nearer, as through a long lens; the camera's own swaying is not made larger with it
         const bool on = K(GLFW_KEY_U) || (!gHeadless && a.grabbed && !panel::open() && !flags::writing() && glfwGetMouseButton(a.win, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS); if (!flags::writing()) a.zoom = std::exp(mixf(std::log(a.zoom), on ? std::log(a.zoomTo) : 0.f, 1 - std::exp(-dt * 14))); if (!on && a.zoom < 1.004f) a.zoom = 1;
@@ -415,7 +417,7 @@ static void blocks(App& a, float yaw) {      // WALKDBG=1: what stands in the wa
 static int route(App& a, const std::string& l) {
     std::istringstream q(l); std::string s, nm; vec3 p, to; q >> s >> nm >> p.x >> p.y >> p.z >> to.x >> to.y >> to.z; inside::settle(p); std::fill(gFake, gFake + 512, 0); a.me.teleport(p.x, p.y, 0, p.z); a.cam.pitch = 0; const int still = 40; float yaw, way; char c; const bool third = getenv("THIRD"); a.me.set.third = third; int seen = 0, lost = 0; float back = 0; auto look = [&] { if (!third || !inside::within(a.me.s.feet + vec3{0, 0, 1})) return; seen++; back += a.me.s.camera; lost += !inside::within(a.shown.p) && !inside::within(a.shown.p + a.shown.dir() * .3f); };      // THIRD=1: the camera behind the walker has to stay in the rooms
     for (int k = 0; k < still; k++) update(a, 1 / 60.f); std::string where;
-    while (q >> yaw >> c >> way) { a.cam.yaw = yaw * PI / 180; const vec3 from = a.me.s.feet; float far = 0; gFake[GLFW_KEY_W] = 1; for (int k = 0; k < int(way * 60) + 120 && far < way - .12f; k++) { if (k % 12 == 0) inside::settle(a.me.s.feet); /* a walk must not depend on how fast packs are read */ update(a, 1 / 60.f); look(); far = length(vec2{a.me.s.feet.x - from.x, a.me.s.feet.y - from.y}); } gFake[GLFW_KEY_W] = 0; for (int k = 0; k < 20; k++) update(a, 1 / 60.f); char b[60]; snprintf(b, sizeof b, " (%.1f %.1f %.2f)", a.me.s.feet.x, a.me.s.feet.y, a.me.s.feet.z); where += b; }
+    while (q >> yaw >> c >> way) { a.cam.yaw = yaw * PI / 180; vec3 from = a.me.s.feet; float far = 0; gFake[GLFW_KEY_W] = 1; for (int k = 0; k < int(way * 60) + 120 && far < way - .12f; k++) { if (k % 12 == 0) inside::settle(a.me.s.feet); /* a walk must not depend on how fast packs are read */ const vec3 was = a.me.s.feet; update(a, 1 / 60.f); if (const vec3 d = a.me.s.feet - was; dot(d, d) > 9) from = from + d; /* put back by one repeat of the stacks (stacks.h) */ look(); far = length(vec2{a.me.s.feet.x - from.x, a.me.s.feet.y - from.y}); } gFake[GLFW_KEY_W] = 0; for (int k = 0; k < 20; k++) update(a, 1 / 60.f); char b[60]; snprintf(b, sizeof b, " (%.1f %.1f %.2f)", a.me.s.feet.x, a.me.s.feet.y, a.me.s.feet.z); where += b; }
     static const bool why = getenv("WALKDBG"); const vec3 d = a.me.s.feet - to; const bool ok = std::hypot(d.x, d.y) < .6f && std::fabs(d.z) < .25f; printf("%-22s %s%s, wanted (%.1f %.1f %.2f)\n", nm.c_str(), ok ? "ok  " : "FAIL", where.c_str(), to.x, to.y, to.z); if (why && !ok) blocks(a, a.cam.yaw); if (seen) printf("    camera: %.1f m behind on average, in %d of %d pictures not in a room\n", back / seen, lost, seen); a.me.set.third = false; return !ok;
 }
 // Scripted walks without a window: each line is "name x y yawDeg seconds run(0/1; 2 and 3: with a jump every second)". The seconds are those of the first walker, who went 1.9 m/s and ran 5.2: they stand for a way in metres, whatever the pace is now. Prints where the walker ends up and how the ground changed.
