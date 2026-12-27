@@ -34,6 +34,14 @@ Plan [C]: court (open to the sky, paved, z 46.25) x 82.2..98.4, y 156.6..172.4; 
 - Second look, 25 December 2026: calm veneer behind the boards of the bow-shaped lecture room, brighter ceilings.
 - Third look the same day: sheets along the galleries and the things on the tables are invented.
 
+## 2b. Lifted beside the photographs, 27 December 2026 (five rounds, together with Mudd)
+- Followed at full size [P]: polished dark red floor, cream walls, a red board along the wall beside the first flight, thicker oak rails with a turn at the foot, grey bin with a clear bag, printers; the lounge with rows of white tables, black chairs with broad backs, grey boards in oak, double doors of oak beside them, a table on castors before the screen, sink and cupboards seen through the left opening, a refrigerator through the right one; chairs with backs of red net, shelves of leaning paperbacks; carpet planks in close tones, blue-grey corridor.
+- Taken away: words that were made up on posters.
+- The rows of the lounge follow its photographs, their place in the room does not: board, doors and screen cannot all stand as they do in life while the court lies in the west.
+- Marks of a blind reader, before / after: red hall 5 / 6, board 4 / 5, screen 3 / 5.5, corridor 3.5 / 5.5, reading corner 3 / 4. The aim of 7 is not reached anywhere.
+- What is still not like life: the reading corner has blank wall where the photograph has tall corner windows from 1.6 m up, which only src/b_compsci.cpp (the shell) can open; the carpet lacks its fine woven stripes; floors lack speckle and sharp reflections; lamps are plain white panels; the walls of the lounge are a little too bright and lilac; the corridor behind the balconies is blue where the photograph shows cream.
+- Views: tests/inside_compsci_photos.txt; pictures before and after: docs/img/rooms/compsci_round5.jpg.
+
 ## 3. Ways in
 - From Mudd's lobby on floor 4, right-hand (south) side: glass doors [D], open 8-19 h; about (79.8, 173.4), 46.30 [G].
 - From the terrace: glazed door in the saw-tooth front at about (98.85, 147.6), 49.72 -> floor 5 [C]. Court doors: north side centre (90.5, 172.4) and east side (98.4, 164.5), 46.35 [C].
