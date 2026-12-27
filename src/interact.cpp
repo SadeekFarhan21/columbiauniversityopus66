@@ -1,12 +1,14 @@
 // See interact.h.
 #include "interact.h"
 #include "birds.h"
+#include "emotes.h"
 #include "inside.h"
 #include "look.h"
 #include "online.h"
 #include "out.h"
 #include "panel.h"
 #include "pushplates.h"
+#include "ring.h"
 #include "sound.h"
 #include <algorithm>
 #include <cmath>
@@ -43,7 +45,7 @@ float turned(float a) { return std::remainder(a, 2 * PI); }
 float flat(vec3 a) { return std::sqrt(a.x * a.x + a.y * a.y); }
 int known(Kind k) { return int(panel::recall(ROW[k].name)); } void knows(Kind k) { if (const int n = known(k); n < KNOWN) panel::remember(ROW[k].name, float(n + 1)); }
 void pose(Peer& p, uint8_t to, double from, float lasts) { p.pose = to; p.since = from; p.till = from + lasts; gesture::start(p.arms, to); }
-void tellHands() { const uint8_t b = hands(); if (b == told && !((b & 15) && (b & 15) < gesture::STEPS && now - toldAt > 9)) return; told = b; toldAt = now; send({3, b}); }
+void tellHands() { const uint8_t b = hands(); if (b == told && !((b & 15) && !gesture::seated(b & 15) && now - toldAt > 9)) return; told = b; toldAt = now; send({3, b}); }
 // characters whose players are away lift a hand to somebody who waves close by, one after the other, without stopping
 void answers(vec3 at) { for (auto& q : gOthers.all) { Others::Guest& g = q.second; if (!g.away || g.d2 > 60 * 60 || length(g.p - at) > 8 || length(g.p - at) < .3f) continue; Peer& p = peers[q.first]; if (p.pose || p.reply > now) continue; p.reply = now + .55 + .9 * hashf(q.first, 51); } }
 void clapped(vec3 at, bool two) { soundAt(two ? "five" : "clap", at, two ? 80.f : 76.f); birdsStartle(at, two ? 7.f : 11.f); }
@@ -82,6 +84,7 @@ static size_t nearest(vec3 p) { size_t b = ~size_t(0); float d = .30f; for (size
 std::function<void(const uint8_t*, int)> say;
 const std::vector<Thing>& things() { return all; }
 bool keeps(vec3 p) { for (auto& s : seats) if (length(vec2{s.second.at.x - p.x, s.second.at.y - p.y}) < NEARBY && std::fabs(s.second.at.z - p.z) < 1) return true; return false; }
+static int before_ = -1; bool faces() { return before_ >= 0; }
 uint8_t hands() { const Peer& p = self(); return uint8_t((p.pose ? p.pose : p.seat) | p.holds << 4); }
 void left(int id) { seats.erase(id); offers.erase(id); if (const auto it = peers.find(id); it != peers.end()) { it->second.pose = it->second.seat = 0; it->second.sat = false; } }
 void take(uint8_t what) { self().holds = what & 15; } int inHand(int id) { const auto it = peers.find(id); return it == peers.end() ? 0 : it->second.holds; }
@@ -113,7 +116,7 @@ void heard(const uint8_t* d, int n) {
     if (n && d[0] == 5) return out::heard(d, n);
     if (n < 4 || (d[0] != 3 && d[0] != 4)) return; const auto u16 = [](const uint8_t* p) { return uint16_t(p[0] | p[1] << 8); }; const auto u32 = [](const uint8_t* p) { return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24; }; const int many = u16(d + 2), size = d[0] == 3 ? 8 : 12; if (n < 4 + many * size) return;
     for (int k = 0; k < many; k++) { const uint8_t* q = d + 4 + k * size;
-        if (d[0] == 3) { const int id = int(u32(q)); if (id <= 0 || id == myId) continue; Peer& p = peers[id]; p.holds = q[4] >> 4; const uint8_t to = q[4] & 15; const float age = q[5] * .1f; if (to >= gesture::POSES) continue; const bool wave = to == gesture::WAVE && p.pose != to; if (to >= gesture::STEPS || !to) p.seat = to; if (to && to == p.pose) { p.till = now + 20; continue; } pose(p, to >= gesture::STEPS ? uint8_t(0) : to, now - age, 20.f); p.arms.t = std::max(p.arms.t, age); if (wave && age < 1) if (const auto g = gOthers.all.find(id); g != gOthers.all.end()) answers(g->second.p); continue; }
+        if (d[0] == 3) { const int id = int(u32(q)); if (id <= 0 || id == myId) continue; Peer& p = peers[id]; p.holds = q[4] >> 4; const uint8_t to = q[4] & 15; const float age = q[5] * .1f; if (to >= gesture::POSES) continue; const bool wave = to == gesture::WAVE && p.pose != to; if (gesture::seated(to) || !to) p.seat = to; if (to && to == p.pose) { p.till = now + 20; continue; } pose(p, gesture::seated(to) ? uint8_t(0) : to, now - age, 20.f); p.arms.t = std::max(p.arms.t, age); if (wave && age < 1) if (const auto g = gOthers.all.find(id); g != gOthers.all.end()) answers(g->second.p); continue; }
         const int kind = q[0] >> 4, state = q[0] & 15, who = int(u32(q + 8)); const float age = q[1] * .1f; const uint16_t a = u16(q + 2), b = u16(q + 4), c = u16(q + 6);
         if (kind == SEAT) {
             if (who == myId) continue; if (const auto s = seats.find(0); gMe && s != seats.end() && s->second.a == a && s->second.b == b && s->second.c == c && (state || !who)) { gMe->stepBack(); seats.erase(0); }      // somebody was first
@@ -144,11 +147,13 @@ void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vec
     }
     if (goal >= 0) { const Thing& t = all[size_t(goal)]; going += dt; const vec3 e = before(t, me.s.feet) - me.s.feet; if (me.s.flying || me.seated() || flat(t.at - me.s.feet) > 1.9f) goal = -1; else if (flat(e) < .07f || flat(t.at - me.s.feet) < STAND || going > 1.1f) { const Seat s = codeOf(t.at); open_[goal] = now + ROW[PLATE].holds; pressed(0, goal); sendUse(PLATE, 1, s.a, s.b, s.c); goal = -1; } }      // pressed when the hand can get there; whoever is held up by something presses all the same
     // the hands: a tap lasts as long as the movement needs, held down it goes on
+    before_ = !sits && able && (ring::open() || k.pose == gesture::OFFER) ? person(me, c.yaw) : -1; if (k.pose == gesture::OFFER) { if (before_ >= 0) offer(me, before_); }
+    else if (k.pose && !me.s.flying) { if (offered >= 0) sendUse(PERSON, 0), offered = -1; pose(I, k.pose, now, gesture::lasts(k.pose)); if (k.pose == gesture::WAVE) answers(me.s.feet); }      // taken from the wheel
     { static bool was[4] = {}; const bool is[4] = {k.wave, k.point, k.clap, k.come}; static const uint8_t P[4] = {gesture::WAVE, gesture::POINT, gesture::CLAP, gesture::COME}; for (int q = 0; q < 4; q++) { if (is[q] && !was[q] && !me.s.flying) { if (offered >= 0) sendUse(PERSON, 0), offered = -1; pose(I, P[q], now, gesture::lasts(P[q])); if (!q) answers(me.s.feet); } else if (is[q] && I.pose == P[q]) I.till = std::max(I.till, now + .25); was[q] = is[q]; } }
     if (offered >= 0) { const auto g = gOthers.all.find(offered); const bool near = g != gOthers.all.end() && !g->second.away && flat(g->second.p - me.s.feet) < 1.9f; if (now > offerEnds || !near || (me.s.speed > .9f && (in.ahead != 0 || in.aside != 0))) { sendUse(PERSON, 0); offered = -1; if (I.pose == gesture::OFFER) I.pose = 0; } }
     if (I.pose && now > I.till) I.pose = 0;
     // the body turns to whom or what the hand goes: seen from outside it would else reach behind itself
-    { float to = 1e9f; if (offered >= 0 || (I.mate >= 0 && now - I.met < 1)) { const auto g = gOthers.all.find(offered >= 0 ? offered : I.mate); if (g != gOthers.all.end()) to = std::atan2(g->second.p.y - me.s.feet.y, g->second.p.x - me.s.feet.x); } else if ((I.pose == gesture::POINT || I.pose == gesture::WAVE || I.pose == gesture::COME) && std::fabs(turned(c.yaw - me.s.heading)) > .8f) to = c.yaw; { const Peer& p = peers[0]; const int k = goal >= 0 ? goal : p.plate >= 0 && now - p.press < .75 ? p.plate : -1; if (k >= 0) to = std::atan2(all[size_t(k)].at.y - me.s.feet.y, all[size_t(k)].at.x - me.s.feet.x); } if (to < 9) me.face(to, dt); }
+    { float to = 1e9f; if (offered >= 0 || (I.mate >= 0 && now - I.met < 1)) { const auto g = gOthers.all.find(offered >= 0 ? offered : I.mate); if (g != gOthers.all.end()) to = std::atan2(g->second.p.y - me.s.feet.y, g->second.p.x - me.s.feet.x); } else if ((I.pose == gesture::POINT || I.pose == gesture::WAVE || I.pose == gesture::COME || I.pose == gesture::THUMB || I.pose == gesture::BOW) && std::fabs(turned(c.yaw - me.s.heading)) > .8f) to = c.yaw; { const Peer& p = peers[0]; const int k = goal >= 0 ? goal : p.plate >= 0 && now - p.press < .75 ? p.plate : -1; if (k >= 0) to = std::atan2(all[size_t(k)].at.y - me.s.feet.y, all[size_t(k)].at.x - me.s.feet.x); } if (to < 9) me.face(to, dt); }
     Intent go = in; if (const int o = offered >= 0 ? offered : I.mate; o > 0 && !me.seated() && (offered >= 0 || now - I.met < gesture::MEET) && in.ahead == 0 && in.aside == 0) if (const auto g = gOthers.all.find(o); g != gOthers.all.end()) {      // half a step closer, if the arms would not reach: each does it for themselves
         const vec3 e = g->second.p - me.s.feet; const float d = flat(e), a = std::atan2(e.y, e.x) - in.yaw; if (d > .90f) { const float v = clampf((d - .84f) * 2.4f, .22f, .48f); go.ahead = v * std::cos(a); go.aside = -v * std::sin(a); go.slow = true; } }      /* slowly: a long stride there looks like fencing */
     if (goal >= 0 && in.ahead == 0 && in.aside == 0) { const vec3 e = before(all[size_t(goal)], me.s.feet) - me.s.feet; const float a = std::atan2(e.y, e.x) - in.yaw, v = clampf(flat(e) * 5, .35f, 1.f); go.ahead = v * std::cos(a); go.aside = -v * std::sin(a); go.slow = true; }
@@ -185,7 +190,7 @@ int test() {
     // hands
     sent.clear(); Keys i; i.wave = true; go(i, .05f); ok(sent.size() == 1 && sent[0] == std::vector<uint8_t>({3, gesture::WAVE}), "a wave is two bytes"); go({}, 2.5f); ok(sent.size() == 2 && sent[1][1] == 0 && hands() == 0, "and is over by itself"); Keys p; p.point = true; go(p, 4); ok(hands() == gesture::POINT, "held down one goes on pointing"); go({}, 1.f); ok(hands() == 0, "let go it ends");
     // a high five
-    std::vector<PersonDraw> out; PersonDraw d; lookDraw("{}", d); gOthers.clock(1e9, 10); gOthers.look(7, d); { Others::Sample s; s.p = me.s.feet + vec3{0, -.95f, 0}; s.t = 1e9 + 1; s.heading = s.view = PI / 2; gOthers.move(7, s, 11); } Camera eye; eye.p = me.s.feet + vec3{0, 3, 1.7f}; eye.yaw = -PI / 2; gOthers.step(12, .02f, nullptr, eye); go({}, .5f); ok(found.kind == PERSON, "who looks at me can be asked"); sent.clear(); go(e, .02f); ok(hands() == gesture::OFFER && sent.size() == 2 && sent[0][1] == (PERSON << 4 | 1) && sent[0][2] == 7, "the hand goes up, and they are told"); go({}, 5.2f); ok(hands() == 0 && offered < 0, "after five seconds it sinks"); line("use meet 7 5", me); ok(self().mate == 7 && peers[7].mate == 0 && self().arms.met >= 0, "two hands find each other");
+    std::vector<PersonDraw> out; PersonDraw d; lookDraw("{}", d); gOthers.clock(1e9, 10); gOthers.look(7, d); { Others::Sample s; s.p = me.s.feet + vec3{0, -.95f, 0}; s.t = 1e9 + 1; s.heading = s.view = PI / 2; gOthers.move(7, s, 11); } Camera eye; eye.p = me.s.feet + vec3{0, 3, 1.7f}; eye.yaw = -PI / 2; gOthers.step(12, .02f, nullptr, eye); go({}, .5f); ok(found.kind == PERSON, "who looks at me can be asked"); sent.clear(); go(e, .02f); ok(hands() == gesture::OFFER && sent.size() == 2 && sent[0][1] == (PERSON << 4 | 1) && sent[0][2] == 7, "the hand goes up, and they are told"); go({}, 5.2f); ok(hands() == 0 && offered < 0, "after five seconds it sinks"); { Keys w; w.pose = gesture::OFFER; sent.clear(); go({}, 1); step(me, c, in, w, none, 1 / 60.f); ok(faces() && hands() == gesture::OFFER && offered == 7, "the same from the wheel"); go({}, 5.2f); } line("use meet 7 5", me); ok(self().mate == 7 && peers[7].mate == 0 && self().arms.met >= 0, "two hands find each other");
     // what it costs: one picture with nothing to use, one beside a bench, one person whose arms do something
     if (getenv("COST")) { server(false, 0); gOthers.all.clear(); Player bare; bare.w = &w; bare.col = me.col; const auto cost = [&](const char* n, float x, float y, float yaw, bool on, bool wave) { me.teleport(x, y, yaw, 40); c.yaw = yaw * PI / 180; in = {}; in.yaw = c.yaw; hintSet = 1; const int N = 6000; double t[2]; PersonDraw d2; personPose({}, d2.now); const Bones raw = d2.now; for (int k = 0; k < 2; k++) { const double t0 = nowSeconds(); for (int f = 0; f < N; f++) { if (k) { Keys q; q.wave = wave; step(me, c, in, q, none, 1 / 60.f); if (wave) d2.now = raw, d2.at = me.s.feet, mine(d2, me.s, 1 / 60.f); } else if (on) me.update(in, 1 / 60.f); } t[k] = (nowSeconds() - t0) / N * 1e6; } printf("use  cost, %-32s %.1f microseconds a picture more than walking alone (%.1f)\n", n, t[1] - t[0], t[0]); }; cost("nothing near", -10, -10, 90, true, false); cost("before a bench", 0, 1.2f, 90, true, false); cost("on steps", 11, 9, 270, true, false); cost("waving", -10, -10, 90, true, true); }
     // nonsense
@@ -193,6 +198,6 @@ int test() {
         static const float P[4][4] = {{0, 1.05f, .99f, 90}, {.55f, .78f, .99f, 90}, {-.60f, .70f, 1.10f, 90}, {.30f, .40f, .92f, 90}}; all.clear(); cell.clear(); Thing t; t.kind = PLATE; t.at = {-10 + P[k][0], -10 + P[k][1], 40 + P[k][2]}; t.yaw = -PI / 2; t.gate = 0; all.push_back(t); cell[{int(std::floor(t.at.x / CELL)), int(std::floor(t.at.y / CELL))}].push_back(0); open_.clear(); me.teleport(-10, -10, 90, 40); c.yaw = PI / 2 - std::atan2(P[k][0], P[k][1]) * .5f; found.kind = NOTHING; go({}, .6f); ok(found.kind == PLATE, "a button is found", k); sent.clear(); go(e, .02f); float took = .02f; for (; sent.empty() && took < 2; took += 1 / 60.f) go({}, 1 / 60.f); ok(sent.size() == 1 && sent[0][1] == (PLATE << 4 | 1) && took < 1.2f, "pressed when one is there, after so many seconds", took);
         float off = 9; for (int f = 0; f < 44; f++) { in.yaw = c.yaw; step(me, c, in, {}, none, 1 / 60.f); PersonDraw q; q.at = me.s.feet; q.yaw = me.s.heading; personPose({}, q.now); mine(q, me.s, 1 / 60.f); for (int s = 0; s < 2; s++) off = std::min(off, length(gesture::hand(q, s) - t.at)); } ok(off < .04f, "the palm lies on it, so many metres off", off); go({}, 1.5f); }
     all.clear(); cell.clear();
-    for (int k = 0; k < 4000; k++) { uint8_t b[64]; for (int q = 0; q < 64; q++) b[q] = uint8_t(hash2(k, q)); b[0] = 3 + (k & 1); if (k & 2) b[2] = uint8_t(k % 5), b[3] = 0; heard(b, int(hash2(k, 99) % 65)); } ok(true, "nonsense does no harm"); bad += out::test(); printf("use test %s\n", bad ? "FAILED" : "passed"); say = nullptr; return bad;
+    for (int k = 0; k < 4000; k++) { uint8_t b[64]; for (int q = 0; q < 64; q++) b[q] = uint8_t(hash2(k, q)); b[0] = 3 + (k & 1); if (k & 2) b[2] = uint8_t(k % 5), b[3] = 0; heard(b, int(hash2(k, 99) % 65)); } ok(true, "nonsense does no harm"); bad += out::test(); bad += emotes::test(); printf("use test %s\n", bad ? "FAILED" : "passed"); say = nullptr; return bad;
 }
 }
