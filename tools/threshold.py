@@ -69,8 +69,8 @@ def walk(a):
     if a.quick:
         env["NOPICS"] = "1"
         a.more = ["--tex", "512"] + a.more
-    if a.list_only:      # for an engine that is open already: "film LIST DIR" in a list of --shots
-        return print(f"film {os.path.abspath(a.dir)}/film.txt {os.path.abspath(a.dir)}")
+    if a.list_only:
+        return
     cmd = [a.engine, "--film", f"{a.dir}/film.txt", a.dir, "--size", str(a.size[0]), str(a.size[1])] + a.more
     if not os.environ.get("DISPLAY") and sys.platform.startswith("linux"):
         cmd = ["xvfb-run", "-a"] + cmd
@@ -240,7 +240,7 @@ q.add_argument("--size", nargs=2, type=int, default=[480, 270])
 q.add_argument("--far", type=float, default=8)
 q.add_argument("--crowd", action="store_true", help="with passers-by (they make noise in the numbers)")
 q.add_argument("--quick", action="store_true", help="small pictures of the materials: for numbers, where the processor draws")
-q.add_argument("--list-only", action="store_true", help="only write the list of the walk")
+q.add_argument("--list-only", action="store_true", help="only write DIR/film.txt, for an engine that is open already (--film - reads its list as it comes; a line into DIR before it)")
 q.add_argument("--no-campus", action="store_true")
 q.add_argument("--engine", default=f"{ROOT}/build/morningside")
 q.add_argument("--more", nargs=argparse.REMAINDER, default=[], help="whatever else the engine is told, last")
