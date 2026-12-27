@@ -278,6 +278,23 @@ What it measured on 27 December 2026, from 4 m before the door to 4 m behind it 
 
 Four metres were not enough: in Butler the passage ends 4.2 m behind the door, and with the room the whole picture jumped by 47 % in one step. The camera now goes from room to room by seconds as well (`raise`). Walks of 8 m after that, sun and night: in view 5 % at most (Butler at night, on the way in), elsewhere 1 to 4. With the rules of light changing at the sill on the way out, walks of 5 m: by day 1 to 3 %; at night 1 to 5 on the way in, 4 on the ways out of Low and Lerner, 7 on that of Butler, 1.2 to 1.4 m before the sill, where both leaves turn in the light of the hall and grow lighter. What still changes the whole picture there are leaves that swing past the eye, looked at one by one.
 
+The last build, walks of 5 m, Standard beside High (`--tier 1` and `2`; worst change between two pictures, what stays in view / the whole picture, in %):
+
+| | Standard | High |
+|---|---|---|
+| Butler, sun, in | 2 / 8.2 | 2 / 9.0 |
+| Butler, sun, out | 2 / 6.1 | 2 / 6.4 |
+| Low, sun, in | 2 / 14.0 | 3 / 14.4 |
+| Low, sun, out | 1 / 3.1 | 1 / 3.4 |
+| Butler, night, in | 5 / 23.8 | 5 / 22.5 |
+| Butler, night, out | 3 / 16.0 | 3 / 13.9 |
+| Low, night, in | 2 / 18.5 | 2 / 18.1 |
+| Low, night, out | 3 / 10.3 | 5 / 9.7 |
+
+The film of Butler (8 m, 640x360, the last build): sun 2 / 10.0 in and 2 / 6.4 out, night 5 / 16.8 in and 3 / 15.4 out. Three blind looks were taken, each by a fresh helper (a program, not a person) that did not know which film was which. In the last one, marks out of ten before and after: day in 1 and 7, day out 7 and 8, night in 1 and 9, night out 7 and 8. The ways out are close, and only Butler was judged so.
+
+**Not proven:** the cost of a picture and its smoothness on a graphics card or in a real browser (the shaders do compile in Chromium's WebGL2, both tiers); how early a pack is there at a run (only calculated); sound by ear; lightning, wet prints and E at a door that opens outwards, none of them seen on the campus. **Still to be seen:** speckle and streaks behind swinging leaves by day, white papers and a nearly black first second outside at night, soft dark bands in the corners of Butler's passage.
+
 So by day the aim of 2 to 3 % in what stays in view is met; at night it is not everywhere (Butler both ways, the ways out of Low and Lerner). Strips, every fourth picture, before over after: `docs/img/threshold/*_before_after.jpg`.
 
 ## In the online game
