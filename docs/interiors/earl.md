@@ -11,6 +11,20 @@ McKim, Mead & White 1901-02, built for the students' YMCA; today religious life 
 - Guessed: furniture of the Dodge Room, doors along the halls, prints.
 - Second round: tables in use, prints and a poster at the foot of the stair and in the hall.
 
+## Second look, 27 December 2026
+Beside the photographs of the National Register form [P], from the same places (tests/inside_earl_photos.txt); four rounds.
+- By day the windows light the rooms and the lamps little; walls deeper cream; roller shades half down over the south windows; taller covers with a perforated panel over the radiators; heavier ironwork on the stair; tables of brown mahogany.
+- Hall of the first floor: large notice board and black Windsor chairs at the east end, polished mosaic (F_MOSAIC a1 20, see churches_kit.patch). The doors along it moved to make room [G].
+- Schiff Room: the tubes are off in every photograph, so they give no light; an abstract painting of our own over the mantel; dark blue armchairs.
+- Third floor: oak skirting in the vestibule; brick fireplace, dark window frames, a round blue rug with flowers. Auditorium: cooler white, curtain in uneven folds.
+- The print over the mantel is a drawing of our own; its lines are strokes, not letters.
+
+### What is still not like life (last blind reader: 4.5 old, 5.4 new)
+- Floors and table tops mirror the windows far too weakly; the small mosaic lies in blocks without joints.
+- Rooms are lit too evenly, without the fall of daylight towards the dark corners; stains and wear, switches, pipes and cables are missing.
+- Faint dark smudges round pictures and in corners come from the baked light, which is kept only at the corners of a wall.
+- Curtain, rug and door casings are simpler than the real ones.
+
 ## 1. Floors
 | floor | level | windows |
 |---|---|---|

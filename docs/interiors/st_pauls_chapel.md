@@ -22,6 +22,8 @@ Two panoramas of the inside in the open collection of the university's art histo
 - **Light** [P]: by day too the lamps lead; the vaults are nearly black. Windows of the transepts let about 2 in a hundred through, those of the drum 2, of the apse 4; the panes are drawn as much brighter. `k.plan.key` (stops) takes the whole room down.
 - Rows of chairs leave the eastern half of the crossing free, as on the panoramas; rows face the middle under the galleries.
 
+- The box in which the room is mirrored now reaches over choir and transepts (`k.mirrorIn`); with the crossing alone the floor there turned white in full sun.
+
 ### What is still not like life (three blind readers, old against new: 3 to 5.7 on average, before round 7)
 - Varnish: our wood is matt and a little pink; the real one mirrors lamps in sharp streaks. The same for the floor: no lamp is mirrored as a point.
 - Carving: organ, stalls, galleries and beams are simplified; the arches have flowers in their coffers but not their dense relief.

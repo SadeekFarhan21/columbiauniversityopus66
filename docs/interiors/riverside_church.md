@@ -11,6 +11,22 @@ Legend: [D] documented (source in part 5; read as search-result text, the pages 
 - [G] narthex (3 x 2 bays, two columns; no picture shows it whole), dimensions of the galleries, what stands on the upper one, the maze as broken rings, 35 rows of pews.
 - Not built: Christ Chapel (photographs exist: Commons "2013 Interior ... (6)" to "(9)"), cloister passage. The galleries cannot be reached.
 
+## 0b. Second look, 27 December 2026 (holds where a line above says otherwise)
+Eighteen photographs of the inside on Wikimedia Commons, mostly of 2013 and 2014 [P], beside our picture from the same place; looked at, not copied. Five rounds.
+- **Light** [P]: by day the nave is cool and dim, the chancel warm and bright from hidden lamps, the vault nearly black. So: paler blue-grey stone in the nave, dark tiles in the vaults, lanterns that give little light, floods in the chancel. `ROOMKEY=-.5` was set for all trial pictures; it becomes `k.plan.key` as soon as claude/threshold is merged.
+- **Glass** [P]: deep cobalt and ruby in apse and aisles, paler and whiter in the clerestory. The panes let very little through and are drawn brighter (F_STAINED 20 to 22, see churches_kit.patch).
+- **Chancel** [P]: a screen of open carving in ranks of gables before all seven arches, with small figures; a tall gold cross with flared arms and a ring; a large bouquet on the table of yellow marble; ivy on the rail.
+- **South end** [P]: the gilded figure is larger than we had it and has its own lamp; the lower gallery lies in the dark.
+- Floor: grey slabs with joints, not polished.
+
+### What is still not like life (three blind readers; the last one gave 3.3 to the old state and 4.8 to the new)
+- Carving: screen, statues, capitals and flowers are simple models beside the real, crusted stone.
+- The figures in the glass cannot be made out; from near it is a mosaic of colours with a violet haze.
+- The chancel is lit too evenly and too yellow; the real one has hard light from one side with deep shade.
+- The south end is much too bright by day; the photograph is black but for the figure and the lamps under the gallery.
+- Lamps glare more than the real ones; arches a little too narrow, the triforium too low.
+- With the house drawn alone (`--inside`) a low sun shines through seams of the vault; on the whole campus it does not.
+
 ## 1. Levels
 - Nave, narthex and portal floor 40.80 [C, PF]. Chapel door sill 40.45, link doors 40.30 [C]. Cloister garden 36.70, so the cloister passage from Claremont Avenue lies about 4.5 m below the nave [C/E].
 - Chancel raised "slightly" [D]: 41.40, four steps of .15 [E].
