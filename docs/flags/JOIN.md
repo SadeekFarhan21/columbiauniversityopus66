@@ -81,3 +81,7 @@ Measured under an overcast sky on 111th and 113th Street: white cloth 1.7 before
 Cost for browsers on Windows (`tools/d3d/run.sh` of `claude/interiors`, the longest program): fastest of four runs each, 85.9 s before and 86.2 s after; the compiled text grows by .17 %. Single runs of one and the same text took between 86 and 191 s on this machine, so only the fastest of several say anything. That script stops with "free(): invalid pointer" where `TMPDIR` is set; start it with `env -i PATH=... HOME=...`.
 
 Green glass: a merge of 24 December had left two statements of `facade.glsl` behind a `//`, so the tint of the Schapiro Center (coat 13) and of East Campus (coat 20) did nothing. Both work again, with side A's word (their film, tour 526 to 534): [join/green_glass.jpg](join/green_glass.jpg). After dark the tint is the square root of the day's: daylight goes in and out through the pane, the light of a lamp only out (a sum; no picture at night to compare with).
+
+## The second landing, on top of side A's of 27 December
+
+Main merged with side A's `assets/light/open.pak`. 130 views along the streets and on campus looked at: whole, the new paving meets the streets. One thing of ours no longer fitted and is gone: the filled joint on Morningside Drive before East Campus, which had covered the end of the old paving. `--walk` passes; `--holes quick` 27 to the sky; `--clips` 375, line for line the list of `main`; `--zfight-quick` 617 in a million; `--shimmer` on Amsterdam Avenue .046 and by East Campus .122 levels, as before; shaders and `check_mac` pass.
