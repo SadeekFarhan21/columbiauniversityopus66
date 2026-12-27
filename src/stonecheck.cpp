@@ -20,10 +20,10 @@
 #include <map>
 #include <unordered_map>
 const char* madeWhere(size_t index);      // zfight.cpp
-namespace {
 bool stoneMat(int m) {
     switch (m) { case M_LIMESTONE: case M_GRANITE: case M_PINKGRANITE: case M_CONCRETE: case M_JURA: case M_MARBLE: case M_BLUESTONE: case M_PALESTONE: case M_PRECAST: case M_GRANITE_PALE: case M_STEP: case M_STEPPINK: case M_CATHSTONE: case M_ASHLAR: case M_QUARRY: case M_AGGREGATE: case M_SLAB: case M_KERB: case M_STONEWALL: return true; default: return false; }
 }
+namespace {
 bool coverMat(int m) { return m == M_LEAF || m == M_IVY || m == M_LITTER || m == M_HEDGE || m == M_LEAFBED || m == M_LAWN || m == M_ROADPAINT; }
 struct Find { std::string kind; vec3 p, n; float w, h, gap; std::string own, other; float score; };
 }
