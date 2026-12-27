@@ -11,7 +11,7 @@ static const Quality T[3] = {
     {"telephone",       .62f, .42f, .52f, 1.25f, 1.75f, 1024, 2, 2, true, false, false, true,  0, 4, 1.f,  .9f,  1.1f, 2.6f, .25f, false, 1.6f, 1, 2, 2048, .35f, 80, 10},
     {"standard",        .70f, .45f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, true,  0, 5, 1.f,  1.f , 1.1f, 1.5f, .35f, true,  1.2f, 2, 4, 2048, 1.f, 160, 64},
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  1.f, true,  1.f,  2, 8, 4096, 1.f, 220, 80}};
-Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
+float gFolkMore = 0; Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
 int tierNow() { return tier; } const Quality& tierOf(int k) { return T[std::clamp(k, 0, 2)]; }
 static void things(Renderer& r) {      // what may change from one frame to the next
     static const float D[4] = {1, 1, .8f, .62f}, G[4] = {1, 1.25f, 1.7f, 2.4f}; const int e = std::max(0, eased); const Quality &q = T[tier], &up = T[std::min(tier + 1, 2)]; const float k = float(std::max(0, -eased)) / 3; auto to = [&](float a, float b) { return a + (b - a) * k; }; gQ = q;
