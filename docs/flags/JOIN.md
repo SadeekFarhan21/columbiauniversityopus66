@@ -58,9 +58,22 @@ Times on four cores with a card imitated in software; they say how the two compa
 
 ## Open
 
-- By day shop rooms are nearly black behind the glass. That is meant: in photographs of two shops the room has 5 to 7 % of the light of the wall beside it (P1.md, row 30). Goods are hard to see so; rooms and blinds are the next step after the landing.
+- By day shop rooms are nearly black behind the glass. That is meant: in photographs of two shops the room has 5 to 7 % of the light of the wall beside it (P1.md, row 30). Beside a burning lamp a little more is seen since the change at the end of this page.
 - McGiffert Hall keeps P2's portal, after a photograph.
 - The buttress in the doorway on 122nd Street was mended twice; main's stands.
 - The brick of the walk by the Law School ("deckbrick" in `src/world.cpp`) is orange red on purpose, after photographs of 2022.
 - Pupin's screens (`pu_screen6`): move one side by 5 mm.
 - The tree pits that move with the trees need floors and paving made again.
+
+## After the landing: blinds, rooms and shops by day
+
+Before and after by day, in sun, at dusk and at night in rain: [join/blinds.jpg](join/blinds.jpg).
+
+| Cause | Change | Held against |
+|---|---|---|
+| The white blinds of the apartment houses are cloth models hung **before** their panes (`bk_shade`, `src/area_blocks.cpp`), so they took the whole daylight: 1.5 to 1.8 times the limestone beside them | what the glass takes from the light on its way in and out is taken in `drawnShade` (`shaders/facade.glsl`); the blinds that the glass shader draws itself come down too, in flats only, and by day a lamp behind them hardly shows | film feb21 at 1294 s, found by side A: one blind in the shade at .52 to .63 of its wall, cooler than the stone. Aim .6 to .8, about one household in eleven freshly white near 1 |
+| The cloth was one even area | slow waves across, darker under the head of the window, a bar in the hem | a guess, no photograph |
+| Lamps in flats dyed whole rooms orange at noon | by day the lamp loses .45 of its colour | a guess |
+| In shops by day the walls right beside a burning lamp were as dark as the rest | up to 2.2 times as light where the lamp's own pool lies. Behind the panes of a cafe, mirror picture included, the middle tone stays at .27 of the wall, the mean goes from .29 to .31 | a guess; the level of the rooms themselves is that of P1.md, row 30 |
+
+Measured under an overcast sky on 111th and 113th Street: white cloth 1.7 before, .77 to .84 now; slatted blinds 1.66 and .96. One kind of blind was salmon coloured; it is a greyish tan now. The campus windows keep their blinds: they were held against films. At night the cloth models are darker too, because the light of the street lamps goes through the same glass.
