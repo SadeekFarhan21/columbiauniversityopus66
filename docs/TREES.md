@@ -207,3 +207,7 @@ Photographs (looked at only, none is in the repository):
 
 - From some 30 m on a crown was made of patches a metre wide, some of them pale grey: every bough had one light all over, and the sheen lay on it whole although the colour of far leaves is halved. Now each leaf takes its own light where it is about a pixel wide (`gbuffer.frag`), and the sheen falls with the distance (`sheen` in `light.frag`). Summer only: 30 September has not one different pixel. No triangles, no draws.
 - Still open: the crowns became a little darker, the tops in the sun are weaker than in photographs, and the clumps and gaps themselves are as they were.
+
+![Before and after: elms at one o'clock, College Walk at five, College Walk looking up](trees/summer_lime.jpg)
+
+- The first mend of the light left the elms lime. Bright quarter of the leaves, red against green and blue against green (middle of ten photographs about .8 and .37): elms at one .72 and .25 before, .76 and .35 now; lindens at one .69 and .25, now .76 and .35; lindens at five .58 and .26, now .63 and .34; pin oak at five .71 and .34, hardly changed; elms at five .75 and .29, still a little too little blue.
