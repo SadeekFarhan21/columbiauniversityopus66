@@ -54,6 +54,7 @@ struct Player {
     void start(World& w);                                    // the same when `col` is there already (cook.cpp)
     void teleport(float x, float y, float yawDeg, float z = -1e9f /* on the ground */);
     void fly(bool on);
+    void shift(vec3 d);                                      // to a place that looks the same (stacks.h): nothing else changes
     void carry(vec3 feet, vec3 vel, bool ground, float duck, float yaw, float pitch, float dt);      // instead of update(): somebody else moves the walker (board.cpp). Whoever gets off goes on with the last speed
     void update(const Intent& in, float dt);                 // moves in steps of 1/120 s whatever the frame rate, and shows the state between the last two
     void look(Camera& c, float dt);                          // puts the camera where the eye is

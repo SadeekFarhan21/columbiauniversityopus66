@@ -41,6 +41,7 @@ int plainViews(World& w, const std::string& list, const std::string& dir, int W,
 #include "nav.h"
 #include "chapel_inside.h"
 #include "inside.h"
+#include "stacks.h"
 #include "people.h"
 #include "online.h"
 #include "birds.h"
@@ -222,6 +223,7 @@ static void update(App& a, float dt) {
         float turn = 0; if (!a.me.seated() || !a.me.sitting(in, dt, turn)) a.me.update(in, dt); c.yaw += turn;
     } }
     a.shown = c; a.shown.roll = 0; a.shown.fov = a.me.set.fov; a.feel.turn(a.shown, a.me.s, dt); a.me.look(a.shown, dt); { const vec3 at = a.shown.p; a.feel.shift(a.shown, a.me.s, dt); if (a.me.cuts(a.shown)) a.shown.p = at; } c.p = a.shown.p; a.r.lens = a.feel.lens();
+    { bool seam; if (const vec3 d = inside::stacksStep(a.me.s.feet, seam); dot(d, d) > 0) { a.me.shift(d); a.shown.p = a.shown.p + d; c.p = a.shown.p; if (seam) { a.body.shift(d); a.r.shift(d); } } }      // the stacks under Butler Library have no end (stacks.inl)
     { static bool held = true; const bool b = gHeadless ? gFake[500] : a.grabbed && !panel::open() && !flags::writing() && !mapview::open() && !ring::open() && glfwGetMouseButton(a.win, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS; if (!b) held = false; else if (!washer::on() && !snowball::on() && !chalk::on()) held = true; Camera v = c; v.p = a.shown.p; washer::step(a.me, v, b && !held && washer::on(), dt); snowball::step(a.me, v, b && !held && snowball::on(), dt); chalk::step(a.me, v, b && !held && chalk::on(), dt); }      // whoever takes it with the button down lets go first
     {      // U or the right button: nearer, as through a long lens; the camera's own swaying is not made larger with it
         const bool on = K(GLFW_KEY_U) || (!gHeadless && a.grabbed && !panel::open() && !flags::writing() && glfwGetMouseButton(a.win, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS); if (!flags::writing()) a.zoom = std::exp(mixf(std::log(a.zoom), on ? std::log(a.zoomTo) : 0.f, 1 - std::exp(-dt * 14))); if (!on && a.zoom < 1.004f) a.zoom = 1;
