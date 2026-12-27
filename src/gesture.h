@@ -9,9 +9,9 @@ constexpr float MEET = .66f;      // seconds from the word of the server until t
 struct Reach { vec3 at; vec3 way{0, 0, 1} /* where the fingers point */, palm{1, 0, 0} /* where the palm looks */; float grip = .12f /* 0 open .. 1 fist */; bool on = false; };      // a hand that goes to a place in the world: a door, a plate
 struct Arms {      // what is kept of one person from picture to picture
     uint8_t pose = NONE; float t = 0 /* seconds in it */, up[2] = {0, 0} /* 0 hangs .. 1 there: left, right */; float turn = 0, tilt = 0 /* of the chest, radians, for what is behind or far */; float beat = 0; vec3 last[2] /* wrist against the shoulder */, dir[2], palm[2], pole[2]; float grip[2] = {.12f, .12f}, index[2] = {.12f, .12f}, thumb[2] = {-1, -1}, hips = 0 /* bent forward there */; float met = -1 /* seconds since two hands have found each other, -1: none */; vec3 mate /* where the palms meet, in the world */;
-    float seat = 0 /* 1: sits on steps */, back = 0 /* leans back */, press = 0; bool gone = false /* has let go of what it reached for */; int claps = 0; Bones was; bool fresh = true, any = false; float height = 1, broad = 1;
+    float seat = 0 /* 1: sits on steps */, back = 0 /* leans back */, press = 0; bool gone = false /* has let go of what it reached for */; int claps = 0; float brolly = 0 /* 0 none .. 1 held up */; int doing[2] = {0, 0} /* what this hand is at */; float turns[2] = {0, 0} /* 1 .. 0: it goes over from that to something else */; vec3 from[2][4]; float held[2][3] = {}; Bones was; bool fresh = true, any = false; float height = 1, broad = 1;
 };
-struct In { uint8_t pose = NONE, seat = NONE /* STEPS or BACK */; bool first = false /* through one's own eyes */; float view = 0, pitch = 0 /* where they look: against the heading, radians */; float sit = 0; Steps on /* the flight they sit on, in metres of the world */; const Reach* reach = nullptr; float time = 0; float dt = 0; uint32_t who = 0; };
+struct In { bool umbrella = false /* in the right hand; what else the right one does the left one does then, and what needs both is done without it */; uint8_t pose = NONE, seat = NONE /* STEPS or BACK */; bool first = false /* through one's own eyes */; float view = 0, pitch = 0 /* where they look: against the heading, radians */; float sit = 0; Steps on /* the flight they sit on, in metres of the world */; const Reach* reach = nullptr; float time = 0; float dt = 0; uint32_t who = 0; };
 void start(Arms& a, uint8_t pose);                       // begins it, also again
 void meet(Arms& a, vec3 palms);                          // a high five: the palms are to meet there in MEET seconds
 float leaning(const Arms& a);                            // 0..1
@@ -20,6 +20,7 @@ int apply(Arms& a, PersonDraw& d, const In& in);         // changes d.now, and d
 float lasts(uint8_t pose);                               // seconds that a tap of the key gives
 vec3 hand(const PersonDraw& d, int right);               // the middle of the palm in the world, as it is drawn
 vec3 shoulder(const PersonDraw& d, int right);
+bool under(const Arms& a);                               // the umbrella is up, and open
 vec3 palmsMeet(const PersonDraw& a, const PersonDraw& b);      // where the right hands of two people come together
 bool line(const std::string& l, std::vector<PersonDraw>& people);      // "gesture NAME SECONDS [VIEW PITCH]" in lists of --shots: for the last person of the list, as it is after so long
 int test();                                              // GESTURETEST=1: reach, bones that keep their length, nothing that jumps; how many failed
