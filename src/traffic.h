@@ -13,4 +13,5 @@ extern bool (*peopleNear)(vec2 p, float r);   // set by whoever moves people: ca
 void trafficStep(World& w, float dt, vec3 eye, bool walker = true);      // once a frame, before the picture is drawn; walker: somebody stands at eye, for whom cars stop
 void trafficAgain(World& w);      // all vehicles and lights as at the first call: for pictures that are compared
 void trafficPush(vec2& p, float r, float z);  // moves a circle at height z out of the vehicles that drive
-double trafficTime();
+double trafficTime(); void trafficLights(double utc);      // the signals go by this clock from now on, the same for everybody online; not called: by their own, as natively
+
