@@ -191,6 +191,18 @@ Whatever stands about more than once is a *thing*: `int id = k.thing("my_stool",
 
 **Walking.** Triangles that are not soft, blocks of things and unseen fences along railings are a mesh of their own, asked beside the campus's (`Bvh::also`) by walker, camera and sound.
 
+## Stacks
+
+Behind the oak door in Butler's circulation hall the stacks go on for ever. `src/in_stacks.cpp` builds one repeat of shelves, aisles and cross aisles (16.32 by 15.21 m, measures in `src/stacks.h`) and round it a rim of the next ones, which only throws light on it and stops the walker at the seam; the rim's walls and things are left out of the pack. It lies 200 m under the hall.
+
+**No end.** `src/stacks.inl` (a part of `inside.cpp`) draws that one repeat up to twenty-five times round the eye. `inside::stacksStep`, called once a picture from `update` in `main.cpp`, puts the walker back by exactly one repeat when he is .3 m past its edge, and everything that remembers where he was goes with him (`shift` of `Player`, `Figure` and `Renderer`: the last picture's camera above all). The count of repeats goes on instead, and which books stand where, which lamps burn, what the cards say and what lies about are drawn by lot from that count: nothing changes in sight, no two repeats are alike, and what one has passed is there when one comes back. Nothing in there may use the place in the world for its pattern (marble, bronze, gilt and iron do: `vP` in `inside.frag`), or it jumps at the seam.
+
+**Light.** The bake burns all lamps. A small picture seen from above (`uDim` in `inside.vert`, five by five repeats) says how bright those near each place burn at the moment, and is multiplied with it: a little over half of them burn, some flicker, none burns further than 23 m off, and now and then the last one behind the walker goes out for a while. Nothing is drawn beyond 27 m, where it is black. The meter is held at -1.9 stops (`STACKKEY=` tries another).
+
+**The way in and out.** Whoever comes from the hall to y -234.15 in the dark room (7.93 to 9.33 m east, floor 47.90) is put 200 m down, if the pack is there; whoever goes back to y -233.75 is put up again. The door that leads out stands open in the repeat one came in by and in about a quarter of all others, with a lamp over it and a sign; in the rest it is shut.
+
+**Tests.** `--inside stacks tests/inside_stacks.txt OUT`, `--insidewalk stacks tests/inside_stacks_walk.txt`. `STACKAT=3,-2` begins in another repeat. `STACKNOWRAP=1` never puts the walker back: a `--film` with and without it has to give the same pictures (as far as the rim reaches, 2.6 m east and 4 m north).
+
 ## In the online game
 
 A cooked world (`src/cook.cpp`, docs/ONLINE.md) has no meshes to look at, so `inside::ark` writes down what `inside::open` found out from them: the plans, which triangles of the sheet of clear glass are panes in doors, and the panes of windows that show the true room. It takes the place of `inside::open`; the pieces cut out of the shells (`in_NAME_plug`, `_dark`, `_leaf0a` ...) are models like others, and their copies stay in the first block, for doors have to swing. The packs are the set `inside` of `world.json`; the engine asks for one with `needInside`, web/loader.js brings it and hands it to `on_inside`. A browser holds one building at a time. Tier 0 leaves out four rounds of light, tier 1 two (`gLighter`), tier 2 none.
