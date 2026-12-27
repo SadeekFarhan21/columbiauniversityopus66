@@ -308,6 +308,7 @@ struct InsideArt {      // what may look into the renderer
 #endif
         return all = true;
     }
+    static void ask(Renderer& r) { std::error_code ec; if (getenv("NOINSIDE") || !std::filesystem::exists(assetPath("assets/inside"), ec)) return; if (gCan.shares) for (int g = 0; g < SHARES; g++) r.build("inside.vert", "inside.frag", defs() + shareDefs(g)); else for (const char* d : {"", "#define THING\n"}) r.build("inside.vert", "inside.frag", defs() + d); for (const char* d : {"", "#define THING\n"}) r.build("inside.vert", "shadow.frag", std::string("#define SHADOW\n#define KIND 0\n") + d); r.build("inside.vert", "clear.frag", ""); }      // the same words as in use, share, shade and clear
     static Renderer::Prog& shade(Renderer& r, int k) { static Renderer::Prog p[2]; if (!p[k].id) p[k] = r.build("inside.vert", "shadow.frag", std::string("#define SHADOW\n#define KIND 0\n") + (k ? "#define THING\n" : "")); return p[k]; }
     static std::string defs() { std::string d = "#define SURFACE\n"; int n = F_FIRST;
 #define X(name, k, m) d += "#define F_" #name " " + std::to_string(n++) + "\n";
@@ -498,3 +499,4 @@ float lit() { return gLit; } float held(float h) { return gCur >= 0 ? std::max(h
 // a plan and a pack that were just made, for the preview
 void adopt(const Plan& p, Pack&& k) { gPlans.assign(1, p); gSites.clear(); gSites.push_back(std::make_unique<Site>()); auto& s = *gSites[0]; s.door.assign(p.gate.size(), 0); s.pk = std::move(k); solidOf(s.pk, s.col); s.st = Site::HERE; }
 }
+void insidePrograms(Renderer& r) { InsideArt::ask(r); }      // for warm.cpp: they are made beside the start, like all that the first picture needs
