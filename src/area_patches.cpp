@@ -26,10 +26,17 @@ void groundPatches(World& w) {
       patch("sidewalk", x0, y0, x1, y1, [=](float x, float y) { const float u = clampf((x - x0) / (x1 - x0) * n, 0, n - .001f); const int i = int(u); const size_t k = size_t(i); return mixf(mixf(lo[k], lo[k + 1], u - i), mixf(hi[k], hi[k + 1], u - i), (y - y0) / (y1 - y0)) - .06f; }, 1e9f, .9f); }
     w.buildGroundIndex();
 }
+// The sunk yard on Manhattan Avenue: one wall from the light well to its northern end, set where the upper yard really ends and running down past the floor of the lower one
+void sunkWall(const World& w, MeshBuilder& b) {
+    bool groundAt(const World&, float, float, float&); std::vector<vec3> e; int found = 0;
+    for (int k = 0; k <= 40; k++) { const float y = -63.6f + .34f * k; float x = 464.3f, z = 9.95f, g; while (x < 466.6f && groundAt(w, x, y, g) && g > 9.5f) { z = g; x += .02f; } const bool ok = x > 464.4f && x < 466.5f; found += ok; e.push_back({ok ? x - .04f : 464.49f, y, z - .004f}); }
+    b.frame({0, 0, 0}); b.tint = {186, 182, 175}; for (size_t k = 0; k + 1 < e.size(); k++) { const vec3 p = e[k], q = e[k + 1]; b.quad({p.x, p.y, 8.0f}, {q.x, q.y, 8.0f}, q, p, M_CONCRETE); } b.tint = {};
+    fprintf(stderr, "sunk yard: edge found at %d of %zu, x %.2f to %.2f\n", found, e.size(), e.front().x, e.back().x);
+}
 // Light wells and sunk yards between houses that had no floor, and a wall in Riverside Park that ended above the earth. Found with --holes; each a face or two, the parts that lie under the houses are never seen
 void pitFloors(MeshBuilder& b) {
     b.frame({0, 0, 0}); b.tint = {186, 182, 175}; auto flat = [&](float x0, float y0, float x1, float y1, float zw, float ze) { b.quad({x0, y0, zw}, {x1, y0, ze}, {x1, y1, ze}, {x0, y1, zw}, M_SLAB); };
-    flat(462.6f, -73.0f, 470.7f, -62.3f, 8.16f, 8.16f); b.quad({464.5f, -63.6f, 8.1f}, {464.5f, -62.2f, 8.1f}, {464.5f, -62.2f, 9.93f}, {464.5f, -63.6f, 9.93f}, M_CONCRETE);      // light well south of the yard on Manhattan Avenue
+    flat(462.6f, -73.0f, 470.7f, -62.3f, 8.16f, 8.16f);      // light well south of the yard on Manhattan Avenue; its western wall: sunkWall
     flat(153.6f, 9.0f, 161.2f, 19.4f, 41.38f, 41.80f); flat(160.8f, 9.0f, 167.0f, 25.2f, 41.76f, 42.0f);      // between the Law School's terrace and the house east of it
     flat(-223.0f, 233.9f, -213.8f, 236.4f, 34.93f, 34.93f);      // areaway at the south-west corner of the seminary
     b.tint = {152, 147, 140}; for (vec3 q : {vec3{-461.2f, -457.2f, 10.7f}, vec3{-457.2f, -455.2f, 10.0f}}) b.quad({-466.78f, q.x, 5.6f}, {-466.78f, q.y, 5.6f}, {-466.78f, q.y, q.z}, {-466.78f, q.x, q.z}, M_GRANITE); b.quad({-467.12f, -455.3f, 5.6f}, {-467.12f, -446.8f, 5.6f}, {-467.12f, -446.8f, 9.4f}, {-467.12f, -455.3f, 9.4f}, M_GRANITE);      // foot of the wall beside the steps at 108th Street
@@ -37,7 +44,7 @@ void pitFloors(MeshBuilder& b) {
 }
 
 // Where two pieces of ground meet that were cooked apart (the park and the street, a walk and a yard) they seldom end on the same corners or at the same height, and one looks through the step between them.
-// Every edge that no second triangle shares gets a face down to the ground beside it, as far as that lies lower, or across a joint of less than a hand's width.
+// Every edge that no second triangle shares gets a face down to the ground beside it, as far as that lies lower, or across a joint of up to two hands' width; one of 4 to 15 mm in a road shows as a bright line.
 void groundRims(World& w, MeshBuilder& b) {
     bool groundAt(const World&, float, float, float&); bool overDeck(float, float); struct Rim { vec3 a, b, c; bool soft; int n = 0; }; std::vector<Rim> R; std::unordered_map<uint64_t, Rim> E; E.reserve(200000);
     auto key = [](vec3 p) { return uint64_t(uint32_t(int(std::lround(p.x * 50)) + 100000)) << 20 | uint32_t(int(std::lround(p.y * 50)) + 100000); };
@@ -47,10 +54,14 @@ void groundRims(World& w, MeshBuilder& b) {
                 const bool same = key(e.a) == i; if (std::fabs((same ? e.a.z : e.b.z) - A.z) > .012f || std::fabs((same ? e.b.z : e.a.z) - B.z) > .012f) { Rim o; o.a = A, o.b = B, o.c = q[(k + 2) % 3], o.soft = soft; R.push_back(o); R.push_back(e); } } } }
     for (auto& e : E) if (e.second.n == 1) R.push_back(e.second); std::vector<std::vector<vec3>> out(R.size());
     parallelFor(int(R.size()), [&](int r) { const Rim& e = R[size_t(r)]; const vec2 d{e.b.x - e.a.x, e.b.y - e.a.y}; const float L = length(d); if (L < .03f) return; vec2 n{d.y / L, -d.x / L}; if (n.x * (e.c.x - e.a.x) + n.y * (e.c.y - e.a.y) > 0) n = {-n.x, -n.y}; const int N = std::max(1, int(L / 2.5f + .5f));
-        for (int i = 0; i < N; i++) { const vec3 A = e.a + (e.b - e.a) * (float(i) / N), B = e.a + (e.b - e.a) * (float(i + 1) / N); float dz[3], gap = 0; int hit = 0; bool deck = false; for (int k = 0; k < 3; k++) { const vec3 p = A + (B - A) * (.08f + .42f * k); dz[k] = -9; deck = deck || overDeck(p.x, p.y); for (float o : {.015f, .05f, .10f}) { float g; if (!groundAt(w, p.x + n.x * o, p.y + n.y * o, g)) continue; dz[k] = p.z - g; if (o > .02f) gap = std::max(gap, o); hit++; break; } }
+        for (int i = 0; i < N; i++) { const vec3 A = e.a + (e.b - e.a) * (float(i) / N), B = e.a + (e.b - e.a) * (float(i + 1) / N); float dz[3], gap = 0; int hit = 0; bool deck = false; for (int k = 0; k < 3; k++) { const vec3 p = A + (B - A) * (.08f + .42f * k); dz[k] = -9; deck = deck || overDeck(p.x, p.y); for (float o : {.004f, .015f, .05f, .10f, .15f, .21f}) { float g; if (!groundAt(w, p.x + n.x * o, p.y + n.y * o, g)) continue; if (o > .11f && std::fabs(p.z - g) > .25f) break; dz[k] = p.z - g; if (o > .01f) gap = std::max(gap, o); hit++; break; } }
             if (deck || !hit) continue; float hi = std::max({dz[0], dz[1], dz[2]}), lo = 9; for (float z : dz) if (z > -8) lo = std::min(lo, z); if (hi > 1.5f || (hi < .012f && gap == 0) || hi < 0) continue; for (float& z : dz) if (z < -8) z = hi; const float da = std::max({dz[0], dz[0] * 1.2f - dz[1] * .2f, 0.f}) + .02f, db = std::max({dz[2], dz[2] * 1.2f - dz[1] * .2f, 0.f}) + .02f, m = dz[1] - (dz[0] + dz[2]) / 2 > .03f ? dz[1] - (dz[0] + dz[2]) / 2 : 0;
             const vec3 o{n.x * gap, n.y * gap, 0}; auto& v = out[size_t(r)]; const vec3 in{-n.x * .01f, -n.y * .01f, -.003f}; /* a finger behind a kerb that has its own face */ v.insert(v.end(), {A + in, A + o - vec3{0, 0, da + m}, B + o - vec3{0, 0, db + m}, B + in}); } }, 256);
     size_t n = 0; for (size_t r = 0; r < R.size(); r++) for (size_t k = 0; k + 3 < out[r].size(); k += 4) { auto& v = out[r]; if (R[r].soft) { b.tint = {150, 138, 124}; b.quad(v[k], v[k + 1], v[k + 2], v[k + 3], M_SOIL); } else { b.tint = {214, 210, 204}; b.quad(v[k], v[k + 1], v[k + 2], v[k + 3], M_CONCRETE); } n++; } b.tint = {};
-    pitFloors(b); b.frame({0, 0, 0}); b.tint = {206, 200, 192}; b.box({-118.72f, -120.88f, 39.25f}, {-118.40f, -120.05f, 39.895f}, M_GRANITE); b.tint = {};      // the end of the granite band above the pavement of Broadway stood hollow
+    // Four places left over by the rule (--holes, 27 December): a plate a finger under the ground, from the heights beside it
+    { b.frame({0, 0, 0}); b.tint = {150, 144, 134}; auto under = [&](float x0, float y0, float x1, float y1) { const vec2 c[4] = {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}; float z[4], lo = 1e9f; bool ok[4]; for (int k = 0; k < 4; k++) { ok[k] = groundAt(w, c[k].x, c[k].y, z[k]); if (ok[k]) lo = std::min(lo, z[k]); } if (lo > 1e8f) return; vec3 q[4]; for (int k = 0; k < 4; k++) q[k] = {c[k].x, c[k].y, (ok[k] && z[k] - lo < .4f ? z[k] : lo) - .045f}; b.quad(q[0], q[1], q[2], q[3], M_CONCRETE); };
+      under(-249.75f, 530.95f, -248.75f, 531.30f); under(335.6f, 417.8f, 337.3f, 418.5f); under(392.3f, 348.0f, 394.6f, 349.9f);
+      b.tint = {186, 182, 175}; b.quad({147.7f, 51.10f, 48.37f}, {226.f, 51.10f, 48.37f}, {226.f, 51.95f, 48.37f}, {147.7f, 51.95f, 48.37f}, M_SLAB); b.tint = {}; }      // between the roof and the parapet of the house east of the Law School's terrace
+    pitFloors(b); sunkWall(w, b); b.frame({0, 0, 0}); b.tint = {206, 200, 192}; b.box({-118.72f, -120.88f, 39.25f}, {-118.40f, -120.05f, 39.895f}, M_GRANITE); b.tint = {};      // the end of the granite band above the pavement of Broadway stood hollow
     fprintf(stderr, "rims: %zu single edges, %zu faces\n", R.size(), n);
 }

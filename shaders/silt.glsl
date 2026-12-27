@@ -11,6 +11,7 @@ uniform sampler2D uSilt; uniform vec4 uSiltR;
 float sn(vec2 p) { return clamp(.5 + .22 * drift1(p), 0., 1.); }
 void siltOn(int mat, vec2 p, float px, float jt, bool laid, vec3 face, Foot f, inout vec3 alb, inout float rough, inout vec3 N, inout float ao) {
     vec2 u = (p - uSiltR.xy) * uSiltR.zw; if (uSiltR.z <= 0. || px > .30 || any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return; vec4 s = textureLod(uSilt, u, 0.); if (dot(s, vec4(1.)) < .01) return;
+    float lies = smoothstep(.74, .45, abs(vP.z - textureLod(uGz, (p - uGzR.xy) * uGzR.zw, 0.).r)); if (lies <= 0.) return; vec3 alb0 = alb, clear = N; float rough0 = rough, ao0 = ao;      // copings and benches stand out of it: gbuffer.frag asks for 75 cm, and that line ran slantwise over a coping like the edge of a second sheet
     bool stone = IS(GRANITEM) || IS(PINKGRAN) || IS(E_JURA) || IS(STEPM) || IS(STEPPINK) || IS(PALEGR) || IS(BLUEST) || IS(AGGR), pour = IS(SLABM) || IS(WALKM), road = IS(ASPH); if (!(laid || stone || pour || road)) return;      // ledges and copings belong to the weathering of walls
     float far = 1. - smoothstep(.10, .30, px), mid = 1. - smoothstep(.03, .09, px), fine = 1. - smoothstep(.003, .010, px), feet = min(s.b / .7, 1.), stand = smoothstep(.71, .95, s.b);
     float a = sn(p * .43 + 19.), b = sn(p * 1.9 + 47.), c = sn(p * 6.7 + 5.), d = mid > 0. ? vnoise(p * 23. + 13.) : .5, g = fine > 0. ? vnoise(p * 131.) : .5; float L = dot(alb, vec3(.30, .58, .12));
@@ -54,8 +55,8 @@ void siltOn(int mat, vec2 p, float px, float jt, bool laid, vec3 face, Foot f, i
         float at = smoothstep(.40, .0, f.d) * step(.03, f.h) + smoothstep(.55, .95, s.r) * .5, z = smoothstep(laid ? .53 : .50, laid ? .80 : .72, a * .5 + b * .3 + c * .2), seam = (pour || stone) && f.h > .03 ? exp(-max(f.d - .006, 0.) * 70.) * smoothstep(.40, .62, sn(p * 1.1 + 5.) * .7 + c * .3) : 0.; vec3 SALT = vec3(.52, .52, .50);
         alb = mix(alb, SALT, .55 * frost * mid * seam); alb = mix(alb, SALT, frost * mid * z * (at + .45) * (.20 * jt * (IS(HEXP) || IS(HEXPL) ? .1 : 1.) + (laid ? .040 * smoothstep(.30, .90, c * .5 + d * .3 + g * .2) : .10 * smoothstep(.30, .95, d * .8 + g * .2))));      // on the face of a brick a breath of white without an edge, on stone faint clouds
         if (px < .012) alb = mix(alb, SALT * .62, (road ? .5 : .34) * frost * spots(p + 3.9, .11, .0010, .0028, .7 * z * min(at + .5, 1.) * (road ? .3 : 1.), px));      // grains of salt: pale, not white dots (they shone on the bricks near the camera)
-        if (IS(HEXP) || IS(HEXPL)) alb = mix(alb, SALT * .75, .16 * frost * mid * (1. - jt) * smoothstep(.40, .70, a * .5 + b * .3 + d * .2));
+        if (IS(HEXP) || IS(HEXPL)) alb = mix(alb, SALT * .75, .16 * frost * (day > 200. ? .15 : 1.) /* the bloom is of February; College Walk is one even grey in December (tour 52 to 60) */ * mid * (1. - jt) * smoothstep(.40, .70, a * .5 + b * .3 + d * .2));
     }
-    ao = min(ao, 1.);
+    ao = min(ao, 1.); if (lies < 1.) { alb = mix(alb0, alb, lies); rough = mix(rough0, rough, lies); N = normalize(mix(clear, N, lies)); ao = mix(ao0, ao, lies); }
 }
 #endif

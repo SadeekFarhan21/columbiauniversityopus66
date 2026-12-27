@@ -1,0 +1,81 @@
+{
+ "about": "woman, 20, made by more_heads.py",
+ "seed": 9287,
+ "friendly": 1.21,
+ "smile": 0,
+ "chance": 0.96,
+ "age": 20,
+ "weight": 0.75,
+ "asymmetry": 0.24,
+ "shape": {
+  "face_long": -0.07,
+  "chin_long": -0.37,
+  "head_wide": 0.75,
+  "jaw_wide": -0.5,
+  "cheekbones": -0.09,
+  "forehead_high": -2.13,
+  "head_deep": -1.77,
+  "brow_ridge": -2.4,
+  "forehead_steep": 0.72,
+  "nose_long": 2.4,
+  "nose_wide": 0.97,
+  "nose_out": -0.33,
+  "nose_root": -0.84,
+  "nose_hump": -1.01,
+  "nose_up": 1.96,
+  "eyes_apart": -0.26,
+  "eye_long": -0.98,
+  "eye_open": 0.1,
+  "eye_tilt": 0.85,
+  "eye_deep": 0.06,
+  "brow_high": -0.01,
+  "mouth_wide": 0.45,
+  "lip_up": 0.59,
+  "lip_low": 1.71,
+  "lips_out": 0.7,
+  "philtrum": 1.1,
+  "chin_out": -0.27,
+  "chin_wide": -1.56,
+  "ear_big": -1.99,
+  "ears_out": -0.38,
+  "neck_wide": -1.96
+ },
+ "skin": {
+  "from": "young_african_female",
+  "tone": 5.6,
+  "undertone": 0.18,
+  "flush": 1.14,
+  "own": 0.15,
+  "freckles": 0,
+  "moles": 2,
+  "spots": 1,
+  "shine": 0.33
+ },
+ "eyes": {
+  "colour": "brown",
+  "droop": [
+   -2.0,
+   -2.9
+  ]
+ },
+ "brows": {
+  "colour": "black",
+  "wide": 0.8,
+  "dense": 1.04,
+  "arch": -0.27,
+  "high": 0.77
+ },
+ "hair": {
+  "style": "bun",
+  "top": 1,
+  "soft": 1,
+  "bun": 0.041,
+  "wisps": 16,
+  "mm": 3,
+  "colour": "black",
+  "lower": 12.5,
+  "recede": -1.2
+ },
+ "lashes": 1.09,
+ "tired": 0.13
+}

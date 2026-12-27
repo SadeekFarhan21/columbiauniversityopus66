@@ -11,7 +11,10 @@
 #endif
 vec4 gIn = vec4(99.);
 bool weathered(int m) { return m <= PINKGRAN || paleMat(m) || ISM(PALEGR) || ISM(CONCR) || ISM(PRECAST) || ISM(QUARRY) || ISM(CHAPELB) || ISM(WINGB) || ISM(PRESSB) || ISM(ECBRICK) || ISM(STACKB) || ISM(PALEBR) || ISM(SCHISTM) || ISM(RUBBLE) || ISM(ROCKM) || ISM(BLUEST) || ISM(STEPM) || ISM(STEPPINK); }      // walls, trim and bases; paving and metals have their own
-float heightAbove(vec3 gN, float dist) { vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; return dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.))) ? max(vP.z - textureLod(uGz, gu, 0.).r, -.2) : 99.; }
+float heightAbove(vec3 gN, float dist) {      // the map holds the topmost ground: beside a drop (the edge of a deck, a street under it) it climbs from one level to the other within a texel, and the foot of the wall would climb with it; what lies below a deck is not buried. An edge bends the ground or lifts it by far more than a slope does (.6 for one of forty in a hundred)
+    vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw, t = vec2(-gN.y, gN.x) * 1.6 * uGzR.zw; if (dist >= 160. || any(lessThanEqual(gu, vec2(0.))) || any(greaterThanEqual(gu, vec2(1.)))) return 99.;
+    float g = textureLod(uGz, gu, 0.).r, a = textureLod(uGz, gu + t, 0.).r, b = textureLod(uGz, gu - t, 0.).r, h = vP.z - g; return mix(max(h, -.2), max(h, 2.), max(smoothstep(.9, 1.5, max(abs(a + b - 2. * g), .5 * abs(a - b))), smoothstep(-.6, -1.4, h)));
+}
 struct Wx { vec3 pat; float soot, run, wash, spk, edge, gain; };      // patches (lightness, pink against green, warm against blue), strength of soot, of runs, of green films, of specks, of pale arrises; gain keeps the mean colour
 Wx wxOf(int mat, bool brick, bool pale) {
     if (brick) return Wx(vec3(.22, .03, .05), .45, .45, .20, 0., 0., 1.03);
@@ -70,7 +73,8 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
         float dl = vE.x * 255. / 127. * 8.; if (pale && dl < 7.9) s += .62 * smoothstep(.20, .46, a.a + .35 * m1 + .2 * n2) * exp(-dl * 1.1) * (.55 + .6 * b.r);      // grey-black clouds under the cornices that are never washed (John Jay, tour 1504)
 #endif
         if (up < 4.) s += .75 * smoothstep(.022 + .05 * old, .0, up + .02 * n1) + .42 * exp(-up * 11.) * (.35 + old);
-        if (foot < 1.2) { float f = foot + .16 * n1 - .06 * old; s += .55 * smoothstep(.018, .0, gIn.w + .012 * n2) * near + (pale ? .08 : .24) * smoothstep(.50, .0, f); float t = (.18 + .6 * old) * smoothstep(.20, .0, f); g += clean ? .08 * t : pale ? .3 * t : t; if (pale) h = (.45 + .65 * smoothstep(.36, .66, a.r)) * smoothstep(1.05, .35, hz + .16 * n1) * (clean ? .22 : 1.); if (clean) s += .9 * smoothstep(.26, .10, f + .30 * (a.a - .32)) * smoothstep(.22, .50, a.r); }      // splash from the ground: tan and a little darker (Pulitzer tour 1884, Butler 1350, Kent 1248)
+        bool butl = clean && vP.y < -209. && vP.y > -262. && abs(vP.x) < 33.;      // damp clouds up to a metre over the terrace (sept 266)
+        if (foot < 1.2) { float f = foot + .16 * n1 - .06 * old; s += .55 * smoothstep(.018, .0, gIn.w + .012 * n2) * near + (pale ? .08 : .24) * smoothstep(.50, .0, f); float t = (.18 + .6 * old) * smoothstep(.20, .0, f); g += clean ? .08 * t : pale ? .3 * t : t; if (pale) h = (.45 + .65 * smoothstep(.36, .66, a.r)) * smoothstep(1.05, .35, hz + .16 * n1) * (clean ? butl ? .34 : .22 : 1.); if (butl) s += .55 * smoothstep(.50, .80, a.r + .5 * (b.r - .4)) * smoothstep(1.25, .25, hz + .5 * n1) + .9 * smoothstep(.26, .10, f + .30 * (a.a - .32)) * smoothstep(.22, .50, a.r); }      // splash from the ground: tan and a little darker (Pulitzer tour 1884, Butler 1350, Kent 1248)
 #ifndef INST
         if (!brick && !clean && up > 4. && tall < .6 && hz > 2.4) { float c = smoothstep(.36, .60, a.a * .5 + b.r * .55 + .12 * (gN.y > .5 ? 1. : 0.)) * exp(-gEd.z * 5. * (1. - .5 * b.a)); moss += c * (.3 + .7 * smoothstep(2.4, 6., hz)); }      // the front of a cornice or hood nobody reaches: green and black from its top edge (feb21:760, tour 876)
 #endif
@@ -93,6 +97,7 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
 #if !defined(INST) && DMIN < 45
     float e = min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)); if (e < .04 && near > 0.) rub = W.edge * near * smoothstep(.022, .004, e + .025 * n1) * smoothstep(3.2, 1.6, hz);
 #endif
+    if (IS(GRANITEM) || IS(PALEGR) || IS(PINKGRAN)) r *= .35;      // dense stone: few runs
     s = min(s * W.soot, 1.); r = min(r * W.run, 1.) * (1. - rub * .7) * (clean ? .45 : 1.); g = min(g * W.wash, 1.) * (1. - .6 * s);
     vec3 film = clean ? vec3(.70, .70, .68) : vec3(.66, .73, .55), streak = clean ? vec3(.53, .52, .51) : vec3(.50, .52, .45);      // Butler is stained grey, not green (sept 240, 272)
     alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(IS(PINKGRAN) ? vec3(.56, .50, .47) : streak, clean ? streak : vec3(.55, .48, .39), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), film, g * .8) * mix(vec3(1.), vec3(.965, .815, .715), h) * mix(vec3(1.), vec3(.33, .36, .21), min(moss, 1.) * (pale ? .85 : .45)) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
