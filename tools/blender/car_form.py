@@ -3,11 +3,11 @@ import numpy as np; from scipy.interpolate import CubicSpline, PchipInterpolator
 A=np.array
 class Line:
     """smooth curve on the bare skin S0 (left half), with its sideways direction (up, or outwards)"""
-    def __init__(s,S,P,up=(0,0,1),k=0,close=None):
+    def __init__(s,S,P,up=(0,0,1),k=0,close=None,knot=.012):
         P=np.asarray(P,float)
         if k: from car_mesh import Cv; a=np.abs(P[0,0])<1e-6; P=Cv(np.r_[P[::-1][:-1]*[-1,1,1],P],k).f if a else Cv(P,k).f; P=P[P[:,0]>=-1e-9] if a else P
         keep=S.press; S.press=None; q=S.find(P); X=S.at(q); X[np.abs(P[:,0])<1e-6,0]=0
-        l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X,axis=0),axis=1))]; ok=np.r_[True,np.diff(l)>1e-6]; l,X,q=l[ok],X[ok],q[ok]; n=max(12,int(l[-1]/.012)); t=np.linspace(0,l[-1],n); X=np.stack([np.interp(t,l,X[:,j]) for j in range(3)],1); m=[abs(X[0,0])<1e-6,abs(X[-1,0])<1e-6]; e=[(1,nm(A([X[k+1 if k==0 else k][0]-X[k if k==0 else k-1][0],0,0]))) if q_ else (2,np.zeros(3)) for k,q_ in ((0,m[0]),(n-1,m[1]))]; s.f=CubicSpline(t,X,bc_type=tuple(e)); s.d1,s.d2=s.f.derivative(),s.f.derivative(2); s.len=t[-1]; s.t=np.linspace(0,s.len,max(50,int(s.len/.002))); s.tree=cKDTree(s.f(s.t)); N=S.nrm0(S.find(s.f(s.t))); S.press=keep
+        l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X,axis=0),axis=1))]; ok=np.r_[True,np.diff(l)>1e-6]; l,X,q=l[ok],X[ok],q[ok]; n=max(12,int(l[-1]/knot)); t=np.linspace(0,l[-1],n); X=np.stack([np.interp(t,l,X[:,j]) for j in range(3)],1); m=[abs(X[0,0])<1e-6,abs(X[-1,0])<1e-6]; e=[(1,nm(A([X[k+1 if k==0 else k][0]-X[k if k==0 else k-1][0],0,0]))) if q_ else (2,np.zeros(3)) for k,q_ in ((0,m[0]),(n-1,m[1]))]; s.f=CubicSpline(t,X,bc_type=tuple(e)); s.d1,s.d2=s.f.derivative(),s.f.derivative(2); s.len=t[-1]; s.t=np.linspace(0,s.len,max(50,int(s.len/.002))); s.tree=cKDTree(s.f(s.t)); N=S.nrm0(S.find(s.f(s.t))); S.press=keep
         L=nm(np.cross(N,nm(s.d1(s.t)))); sg=np.sign((L*np.asarray(up,float)).sum()) if close is None else np.sign((L*(np.asarray(close)-s.f(s.t))).sum()); L[[0,-1]]=np.where(np.array(m)[:,None],L[[0,-1]]*[0,1,1],L[[0,-1]]); s.L=CubicSpline(s.t,nm(L)*sg)
     def dist(s,X,reach):
         """(which points, their place on the line, signed distance)"""

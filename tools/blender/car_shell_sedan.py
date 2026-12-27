@@ -1,6 +1,6 @@
 """The sedan: its finished shape (car_sedan_shape.npz: skin, curves, junctions; our own drawing, metres), what is pressed into the skin, and which panels lie between the curves.
 python3 car_shell_sedan.py out.pkl builds it; python3 car_check.py out.pkl builds and checks it. The skin comes from car_skin.fair()."""
-from car_body import *
+from car_body import *; from shapely.geometry import LineString
 HUB=(-1.3885,1.4185); HANDLES=((.140,.848),(1.182,.892))      # front and rear axle; middle of the door handles (y,z)
 SHAPE=shape_of('car_sedan_shape.npz'); TRACK=(.7915,.7865); RIMS='five'      # middle of the tyres from the middle of the car
 def forms(S):
@@ -24,7 +24,7 @@ def forms(S):
     # front bumper: the edge of the chin, under the lower mouth and round to the wheel arch
     e=Cv(mir(smooth(A([[0,-2.355,.236],[.22,-2.336,.2365],[.42,-2.300,.239],[.58,-2.232,.245],[.69,-2.135,.254],[.765,-2.02,.266],[.835,-1.90,.279],[.872,-1.80,.288]]))),12).f; e=e[e[:,0]>=0]; l=Line(S,np.r_[[[0,*e[0,1:]]],e]); F.append(Crease(l,course(l,[(-2.35,.0095),(-2.23,.0100),(-2.0,.0080),(-1.81,.0055)]),course(l,[(-2.35,.024),(-2.28,.030),(-2.2,.055),(-1.81,.070)]),.060,.003,p=2.4)); F[-1].wide=[-.012,-.022,-.034,.0115]
     # number plate: a flat pocket in the lid
-    p=rounded([[-.215,.705],[.215,.705],[.235,.848],[-.235,.848]],.018); p=p[p[:,0]>=0]; p=p[np.argsort(np.arctan2(p[:,1]-.776,p[:,0]))]; p=np.r_[[[0,p[0,1]]],p[1:-1] if p[0,0]<1e-6 else p,[[0,p[-1,1]]]]; X=S.ev(S.find(np.c_[p[:,0],np.full(len(p),2.37),p[:,1]],(0,2))); F.append(Pocket(Line(S,X,close=S.ev(S.find([[0,2.37,.776]],(0,2)))[0]),.008,.012,.30))
+    p=rounded([[-.215,.705],[.215,.705],[.235,.848],[-.235,.848]],.018); p=np.asarray(LineString(np.r_[p,p[:1]]).segmentize(.003).coords)[:-1]; p=p[p[:,0]>=0]; p=p[np.argsort(np.arctan2(p[:,1]-.776,p[:,0]))]; p=np.r_[[[0,p[0,1]]],p[1:-1] if p[0,0]<1e-6 else p,[[0,p[-1,1]]]]; X=S.ev(S.find(np.c_[p[:,0],np.full(len(p),2.37),p[:,1]],(0,2))); F.append(Pocket(Line(S,X,close=S.ev(S.find([[0,2.37,.776]],(0,2)))[0],knot=.004),.008,.012,.30))
     # hollows behind the door handles
     for y0,z0 in HANDLES: a=np.linspace(0,2*np.pi,90); p=np.stack([y0+.074*np.sign(np.cos(a))*np.abs(np.cos(a))**.8,z0-.002+.034*np.sin(a)],1); F.append(Pocket(Line(S,flank(p),close=flank([[y0,z0]])[0]),.017,.030,.10,cup=True))
     # sill: a face with an edge of its own; wheel arch lips

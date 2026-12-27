@@ -1,6 +1,6 @@
 """The hatchback: its finished shape (car_hatch_shape.npz; our own drawing, metres), what is pressed into the skin, and which panels lie between the curves.
 python3 car_shell_hatch.py out.pkl builds it; python3 car_check.py out.pkl hatch builds and checks it"""
-from car_body import *
+from car_body import *; from shapely.geometry import LineString
 HUB=(-1.31,1.34); HANDLES=((.085,.803),(1.030,.832)); TRACK=(.7700,.7650); RIMS='nine'; SHAPE=shape_of('car_hatch_shape.npz')
 def forms(S):
     """what is pressed into the skin; own lines, given as a few points each"""
@@ -31,7 +31,7 @@ def forms(S):
     # rear corner below the ledge: the rear face and the flank meet in an edge
     p=near([[.732,1.957,.580],[.735,1.955,.555],[.738,1.952,.50],[.738,1.948,.43],[.737,1.946,.38],[.735,1.943,.33],[.734,1.94,.295]]); l=Line(S,p,up=(-.7,.7,0),k=4); F.append(Crease(l,course(l,[(.295,.0080),(.38,.0095),(.45,.0095),(.51,.0055),(.575,0)],2),.120,.120,.006))
     # number plate: a flat pocket in the tailgate
-    p=rounded([[-.215,.690],[.215,.690],[.232,.832],[-.232,.832]],.018); p=p[p[:,0]>=0]; p=p[np.argsort(np.arctan2(p[:,1]-.761,p[:,0]))]; p=np.r_[[[0,p[0,1]]],p[1:-1] if p[0,0]<1e-6 else p,[[0,p[-1,1]]]]; X=S.ev(S.find(np.c_[p[:,0],np.full(len(p),2.06),p[:,1]],(0,2))); F.append(Pocket(Line(S,X,close=S.ev(S.find([[0,2.06,.761]],(0,2)))[0]),.008,.012,.30))
+    p=rounded([[-.215,.690],[.215,.690],[.232,.832],[-.232,.832]],.018); p=np.asarray(LineString(np.r_[p,p[:1]]).segmentize(.003).coords)[:-1]; p=p[p[:,0]>=0]; p=p[np.argsort(np.arctan2(p[:,1]-.761,p[:,0]))]; p=np.r_[[[0,p[0,1]]],p[1:-1] if p[0,0]<1e-6 else p,[[0,p[-1,1]]]]; X=S.ev(S.find(np.c_[p[:,0],np.full(len(p),2.06),p[:,1]],(0,2))); F.append(Pocket(Line(S,X,close=S.ev(S.find([[0,2.06,.761]],(0,2)))[0],knot=.004),.008,.012,.30))
     # hollows behind the door handles
     for y0,z0 in HANDLES: a=np.linspace(0,2*np.pi,90); p=np.stack([y0+.074*np.sign(np.cos(a))*np.abs(np.cos(a))**.8,z0-.002+.034*np.sin(a)],1); F.append(Pocket(Line(S,flank(p),close=flank([[y0,z0]])[0]),.017,.030,.10,cup=True))
     y=np.linspace(-.88,.96,90); l=Line(S,Cv(flank(np.stack([y,.250+.010*(y-.9)/2],1)),5).f); F.append(Crease(l,course(l,[(-.88,.0035),(-.5,.0055),(.6,.0055),(.92,.0035)]),.030,.05,.004))
@@ -48,7 +48,7 @@ def panels(S,c,g,only=None):
     pan('roof',BODY,[s('head'),s('roofS'),r(c['hedR']),r(c['m_roof'])],h=.014); pan('screen',GLASS,[s('cowl'),s('wsS'),r(c['head']),r(c['m_scr'])],h=.016,sink=.0055,glass=Glass(both('cowl','wsS','head'),'mid',bow=.018))
     pan('spoiler',BODY,[s('hedR'),s('boot',0,G.tgS),r(c['glT']),r(c['m_sp'])]); bt=c['boot'].p(np.linspace(G.tgS,G.tgB,120)); pan('rear glass',GLASS,[s('glT'),s('boot',G.tgS,G.tgB),r(c['glB']),r(c['m_rg'])],h=.016,sink=.006,glass=Glass(np.r_[both('glT','glB'),bt,bt*[-1,1,1]],'mid',bow=.016))
     pan('tailgate',BODY,[s('glB'),s('boot',G.tgB,G.tg1),s('tailT',G.tt1),s('tailI'),r(c['tailB'],None,G.tt2),s('boot',G.tg2),r(c['lidB']),r(c['m_lo'])])
-    pan('tail outer',RED,[r(c['tailT'],G.tt1,0),s('tailB',0,G.tt2),r(c['boot'],G.tg2,G.tg1)],h=.009,flange=.005); pan('tail inner',RED,[s('tailT',G.tt1),s('tailI'),r(c['tailB'],None,G.tt2),r(c['boot'],G.tg2,G.tg1)],h=.009,flange=.005)
+    pan('tail outer',RED,[r(c['tailT'],G.tt1,0),s('tailB',0,G.tt2),r(c['boot'],G.tg2,G.tg1)],h=.009,flange=.005); pan('tail inner',LAMP,[s('tailT',G.tt1),s('tailI'),r(c['tailB'],None,G.tt2),r(c['boot'],G.tg2,G.tg1)],h=.009,flange=.005)
     pan('bumper rear',BODY,[s('lidB'),r(c['boot'],None,G.tg2),r(c['tailB'],G.tt2,G.t14),r(c['bump']),s('archR',G.ta3),r(c['val']),r(c['m_bump'])],holes=[c['refl']],tight={('bump','archR'):.0022}); pan('reflector',RED,[c['refl']],h=.009,flange=.005)
     pan('valance',DARK,[s('val',0,G.tv),s('valE'),r(c['valB']),r(c['m_val'])],sink=.012,flange=.006); k1,k2=[Curve(S,n+'+',c[n].p(np.linspace(0,c[n].len,120)),.002,flange=.010) for n in ('cornO','cornI')]; pan('corner lamp',LAMP,[Seg(k1),r(k2)],sink=.014,h=.009,flange=.005)
     windows(S,c,g,pan,[[-.575,1.20],[-.560,1.06],[-.548,.90]]); return P
@@ -86,7 +86,7 @@ def fitted(S,c,g,P):
     K['wipers']=([],wiper(W,.610,.000,(.020,.048),(.535,.012),lower(W,1))+wiper(W,-.050,-.570,(.048,.022),(.020,.012),lower(W,1))+wiper(w,.055,-.300,(.030,.045),(.030,.010),lower(Q,-1 if down else 1))); K['nets']=([honey(S,l,**k) for l,k in nets(c)],[])
     zb=c['belt'].p(np.linspace(0,c['belt'].len,200)); belt=lambda y:np.interp(y,zb[:,1],zb[:,2]); K['trim']=(seals(S,c)+door_card(S,-.56,.20,belt)+door_card(S,.30,.92,belt)+[(PLASTIC,rbox([.755,.13,.318],[.15,1.72,.085],.25,12,48))]+lining(S,[D[n] for n in ('roof','side','door front','door rear','frame front','frame rear','pane rear')],lambda X:.022+.045*ss((np.interp(X[:,1],zb[:,1],zb[:,2])-.012-X[:,2])/.10)*(np.abs(X[:,1]-.17)<1.12)),[])
     q=S.find([[0,2.06,.761]],(0,2)); m,n=S.at(q)[0],S.nrm(q)[0]; f=S.at(S.find([[x,-2.17,z] for x in (0,.07,.145) for z in np.linspace(.36,.51,9)],(0,2)))[:,1].min()
-    K['plates']=([],plate_us(m+n*.0045,n)+plate_us(A([0,f-.012,.435]),[0,-1,.0])+[(DARK,rbox([0,f+.014,.435],[.26,.048,.11],.2)),fin(S,1.31),(GLOWRED,rbox([0,1.742,1.262],[.27,.020,.020],.3))]); K['cabin']=I.cabin(HATCH); K['under']=I.under(HATCH); return K
+    K['plates']=([],plate_us(m+n*.0145,n)+plate_us(A([0,f-.012,.435]),[0,-1,.0])+[(DARK,rbox([0,f+.014,.435],[.26,.048,.11],.2)),fin(S,1.31),(GLOWRED,rbox([0,1.742,1.262],[.27,.020,.020],.3))]); K['cabin']=I.cabin(HATCH); K['under']=I.under(HATCH); return K
 def fittings(S,c,g,P): K=fitted(S,c,g,P); return sum([a for a,_ in K.values()],[]),sum([b for _,b in K.values()],[])
 def behind(S,c,g):
     from car_parts import handle,mirror; O=Openings(S,c); O.pair('mouthT','mouthS','mouthB'); O.lens('cornO','cornI',[-.02,.06,0])
