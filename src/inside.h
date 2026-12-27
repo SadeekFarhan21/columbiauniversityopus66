@@ -50,7 +50,8 @@ float key();                                             // stops by which the m
 void begin(Renderer& r, const Camera& c, vec4 pl[6]);     // what can be seen; from within, the world outside is narrowed to what doors and windows show
 void cast(Renderer& r, const mat4& m, int map, const mat4* part = nullptr);           // into a shadow map
 void draw(Renderer& r, const Camera& c);
-bool gleams();                                           // the lamps of the room where the eye is are mirrored by a pass of their own (gleam.frag)
+bool calm();                                             // rays that look for what a floor of the room mirrors pass over its lamps (ssr.frag): the few that meet one make blots
+bool gleams();                                           // at the full setting the lamps of the room where the eye is are mirrored by a pass of their own (gleam.frag)
 void glass(Renderer& r);                                  // that, and clear panes, over the lit picture
 void windows();                                         // clear panes of windows that show the true room to those outside
 void end(Renderer& r);
