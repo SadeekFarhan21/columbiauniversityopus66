@@ -7,6 +7,7 @@
 #include "coarse.h"
 #include "birds.h"
 #include "gear.h"
+#include "washed.h"
 #include "dogs.h"
 #include "aloft.h"
 #include "load.h"
@@ -82,7 +83,7 @@ bool loadVolume(const std::string& stem, const std::string& light, Volume& v) {
 }
 // ---- setup -----------------------------------------------------------------------
 void markPanes(World& w);      // panes.cpp
-std::string Renderer::source(const std::string& f, int depth) { std::string s = readText(assetPath("shaders/" + f)), o; size_t p = 0; if (s.empty()) fprintf(stderr, "missing shader %s\n", f.c_str()); if (f == "grime.glsl" && getenv("NOGRIME")) o = "#define NOGRIME\n"; if (f == "grime.glsl" && getenv("TESTRAIN")) o += "#define RAIN " + std::string(getenv("TESTRAIN")) + "\n"; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); if (l.rfind("#include \"", 0) == 0 && depth < 4) o += source(l.substr(10, l.rfind('"') - 10), depth + 1); else o += l + "\n"; p = e + 1; } return o; }
+std::string Renderer::source(const std::string& f, int depth) { static const char* const other = getenv("SHADERS"); /* a copy to try things out in, with the line "reload" */ std::string s = readText(other ? std::string(other) + "/" + f : assetPath("shaders/" + f)), o; size_t p = 0; if (s.empty()) fprintf(stderr, "missing shader %s\n", f.c_str()); if (f == "grime.glsl" && getenv("NOGRIME")) o = "#define NOGRIME\n"; if (f == "grime.glsl" && getenv("TESTRAIN")) o += "#define RAIN " + std::string(getenv("TESTRAIN")) + "\n"; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); if (l.rfind("#include \"", 0) == 0 && depth < 4) o += source(l.substr(10, l.rfind('"') - 10), depth + 1); else o += l + "\n"; p = e + 1; } return o; }
 static const struct { const char* n; int m; } kIds[] = {          // material numbers the shaders ask for by name
 #define ID(name, mat) {#name, mat},
 #include "shader_ids.inc"
@@ -518,7 +519,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         glBindVertexArray(vaoSt); glDrawElements(GL_TRIANGLES, nStain, GL_UNSIGNED_INT, nullptr); glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); gMeter.draws++; gMeter.tris += nStain / 3;
     }
     drawPrint(pl, cam);
-    tick("things"); Waters::surface(*this); tick("water"); soak(); if (falls.on) tick("soak");
+    tick("things"); Waters::surface(*this); tick("water"); if (!idPass) washed::draw(*this, cam, dt); soak(); if (falls.on) tick("soak");
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); int w2 = ao.w, h2 = ao.h;
     if (!(skip & SKIP_AO)) { glUseProgram(pThin.id); bind(0, GL_TEXTURE_2D, depth.id, pThin, "uDepth"); for (int k = 0; k < 4; k++) { glUniform1i(pThin.u("uK"), k); pass(pThin, fThin[k], std::max(1, w2 >> k), std::max(1, h2 >> k), true); } glUseProgram(pAO.id); bind(11, GL_TEXTURE_2D, thin.id, pAO, "uThin"); bind(0, GL_TEXTURE_2D, depth.id, pAO, "uDepth"); bind(1, GL_TEXTURE_2D, g1.id, pAO, "uG1"); bind(2, GL_TEXTURE_2D, hist[hi].id, pAO, "uPrev"); { static const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(3 + k, GL_TEXTURE_3D, vol[k], pAO, vn[k]); } bind(9, GL_TEXTURE_2D, texOpen, pAO, "uOpen"); bind(10, GL_TEXTURE_2D, texGz, pAO, "uGz"); { const vec4 q = canopy.floor && !getenv("NOTREEMAP") ? canopy.floorR : vec4{0, 0, 0, 0}; if (canopy.floor) bind(12, GL_TEXTURE_2D, canopy.floor, pAO, "uFloor"); glUniform4f(pAO.u("uFloorR"), q.x, q.y, q.z, q.w); } glUniform4f(pAO.u("uOpR"), opR.x, opR.y, opR.z, opR.w); glUniform4f(pAO.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); static const bool noBnc = getenv("NOBOUNCE"); glUniform1f(pAO.u("uBounce"), getenv("NOBACK") ? 0.f : haveLast && !noBnc ? 1.f : 0.f); pass(pAO, fAO, w2, h2, true); glUseProgram(pBlur.id); bind(0, GL_TEXTURE_2D, ao.id, pBlur, "uTex"); bind(1, GL_TEXTURE_2D, depth.id, pBlur, "uDepth"); bind(2, GL_TEXTURE_2D, g1.id, pBlur, "uG1"); pass(pBlur, fAOB, w2, h2, true); }
     tick("ao");
