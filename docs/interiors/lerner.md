@@ -92,4 +92,4 @@ Documented: room sizes from the fact sheet, seats, screen, floors' names, 2023 a
 - The hall mirrors by a box of its own (`mirrorIn`), whose foot lies at the topmost floor: dust is drawn from 1.5 m over that foot and lay brown on every ramp before.
 - `cutaway()` takes the brick of the west wing from the topmost landing for eyes within; a hull there left a hole for eyes outside.
 - Judge the waxed floor with 28 pictures or more (`--frames 28`); with 12 its mirroring is grainy.
-- Walk: the mark of `lerner_cafe` in tests/walks.txt (y -217.0) comes from a time when something stopped the walker behind the cafe's door; now the way runs its full length to y -218.2.
+- Walk: the mark of `lerner_cafe` in tests/walks.txt now stands at y -218.2, where the way really ends; 13 of 13.
