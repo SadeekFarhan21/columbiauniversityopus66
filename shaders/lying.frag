@@ -13,7 +13,7 @@ void main() {
     // how much of the sky is left between the walls, and whether the sun comes over the edge
     float open = 0., wide = max(lod, .6); for (int i = 0; i < 6; i++) { float a = (float(i) + jog) * 1.0472, s = 0.; vec2 d = vec2(cos(a), sin(a)); for (int j = 0; j < 3; j++) { float R = j == 0 ? .018 : j == 1 ? .045 : .095; s = max(s, (printHeight(printAt(q.xy + d * R, wide), vT) - h) / R); } open += 1. / (6. * (1. + s * s)); }
     float sun = 1.; vec3 L = uSunDir.xyz; if (uSunCol.w > 0.) { float up = L.z - dot(g, L.xy), far = min((.016 - h) / max(up, .02), .9); if (up <= 0.) sun = 0.; else for (int i = 0; i < 14; i++) { float u = (float(i) + .3 + .7 * jog) / 14.; u = far * u * sqrt(u) + .003; sun = min(sun, sat(.5 + (h + .0015 + u * up - printHeight(printAt(q.xy + L.xy * u, lod), vT)) / (.0025 + .03 * u))); } }
-    vec4 c = seat(q, 0.); gl_FragDepth = clamp(.5 * c.z / c.w + .5, 0., 1.); bool shine = uSunCol.w > 0.; open = shine ? .50 + .50 * open : .18 + .82 * open; sun = max(sun, .22); /* light goes some centimetres through snow: in the sun a print is never black */ write(N2, open, sat(-h / .07), sun);
+    vec4 c = seat(q, 0.); gl_FragDepth = clamp(.5 * c.z / c.w + .5, 0., 1.); bool shine = uSunCol.w > 0.; open = shine ? .50 + .50 * open : .18 + .82 * open; sun = max(sun, .28); /* light goes some centimetres through snow: in the sun a print is never black */ write(N2, open, sat(-h / .07), sun);
 }
 #else
 void main() {
