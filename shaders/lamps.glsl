@@ -17,7 +17,7 @@ vec2 lampSeen(vec3 P, vec3 N, vec3 C, float reach, vec4 l2, float rnd, bool crow
     float w, c; vec2 u; if (A.z >= A.x && A.z >= A.y) { w = A.z; c = D.z > 0. ? 4. : 5.; u = vec2(D.z > 0. ? -D.x : D.x, D.y); } else if (A.x >= A.y) { w = A.x; c = D.x > 0. ? 0. : 1.; u = vec2(D.x > 0. ? -D.y : D.y, D.z); } else { w = A.y; c = D.y > 0. ? 2. : 3.; u = vec2(D.y > 0. ? D.x : -D.x, D.z); }
     const float n = .36; if (w < n + .02) return vec2(1., 0.); float f = reach + 1.; u = u / (w * 1.06) * .5 + .5; float t = first + c, row = 2048. / R; vec2 tile = vec2(mod(t, row), floor(t / row)); float s = 0., thr = 0.;
     float rad = (map < .5 ? 2.2 : 1.1) / R, K = f * n / (f - n), z0 = f / (f - n);      // depth = z0 - K / w
-    int n2 = map < .5 ? 4 : 2; float one = 1. / float(n2);      /* with two looks the edges of shadows broke up into black grains while one walked */
+    int n2 = map < .5 && dot(P - C, P - C) < 81. ? 4 : 2; float one = 1. / float(n2);      /* with two looks the edges of shadows broke up into black grains while one walked; a lamp more than nine metres away is too weak for its grain to be seen, and gets two */
     for (int i = 0; i < 4; i++) { if (i >= n2) break; float d = lampDepth(u + vogel(i, n2, rnd) * rad, tile, R, map), b = K / max(z0 - d, 1e-5); if (crown) { float in_ = w - .12 - b; if (in_ <= 0.) s += one; else thr += one * exp(-in_ * .9); } else s += b > w - .03 - w * w * .0012 ? one : 0.; }
     return mix(vec2(1., 0.), vec2(s, thr), l2.y);
 }
