@@ -17,14 +17,14 @@
     X(RUG, 1.f, 0) /* knotted; texture coordinates from the middle, a0 and a1: half width and half length in dm */ \
     X(CLOTH, 1.f, 0) /* woven; a0: 1 fine, as books are bound in */ X(LEATHER, 1.f, 0) \
     X(BRONZE, 1.f, 1) X(GILT, 1.f, 1) X(STEEL, 1.f, 1) /* a0: perforated, a hole every so many mm (0: plain) */ X(CHROME, 1.f, 1) \
-    X(IRON, 1.f, 0) /* painted metal */ X(PAINT, 1.f, 0) /* eggshell paint on wood or metal; a0: gloss 0 .. 100 (0: 45) */ X(PLASTIC, 1.f, 0) X(RUBBER, 1.f, 0) /* a0: sheet with pale flecks, so many in a hundred (0: plain rubber); a1: grooves across the first texture coordinate every so many cm */ \
+    X(IRON, 1.f, 0) /* painted metal */ X(PAINT, 1.f, 0) /* eggshell paint on wood or metal; a0: gloss 0 .. 100 (0: 45) */ X(PLASTIC, 1.f, 0) X(RUBBER, 1.f, 0) /* a0: sheet with pale flecks, so many in a hundred (0: plain rubber), 100 more: waxed and polished by feet; a1: grooves across the first texture coordinate every so many cm */ \
     X(GLOW, 0.f, 0) /* gives light of its own; a0: brightness in hundreds of candela a square metre (a globe of 800 lm: 50); a1: 1 a skylight: shines with the day and is dark at night, a0: share of the sky's light it lets through, in tenths */ \
     X(SHADE, 1.f, 0) /* lamp shade, lit from within; a0 as GLOW */ \
     X(PAPER, .75f, 0) /* printed sheet; a0: which; texture coordinates in metres from its lower left corner, a1: width in cm */ \
     X(BOOKS, .16f, 0) /* a shelf of books on one flat face: u along the shelf, v up from the board in metres; a0: height in cm between boards, a1: which books */ \
     X(BOARD, .9f, 0) /* blackboard, wiped */ X(WHITE, 1.f, 0) /* whiteboard */ X(CORK, 1.f, 0) \
     X(ACOUSTIC, 1.f, 0) /* hung ceiling; a0: edge of a tile in cm (0: 61) */ \
-    X(TILEVAULT, 1.f, 0) /* Guastavino's tiles in herringbone */ X(CONCRETE, 1.f, 0) X(BRICK, 1.f, 0) \
+    X(TILEVAULT, 1.f, 0) /* Guastavino's tiles in herringbone */ X(CONCRETE, 1.f, 0) /* a0: cast against boards so many dm wide, with joints, tie holes and runs (0: as it is), a1: their height in dm (0: square) */ X(BRICK, 1.f, 0) \
     X(PANE, .05f, 0) /* dark glass */ X(SCREEN, .1f, 0) /* a0: 0 off */ X(DARK, .01f, 0) X(LEAF, 1.f, 0) \
     X(SKYDOME, 1.f, 0) /* matt blue plaster of a dome */ X(ZODIAC, 1.f, 0) /* bronze let into marble: texture coordinates in metres, a0: sign 0 .. 11 */ \
     X(ORNAMENT, 1.f, 0) /* painted by hand on plaster, wood or canvas, the tint is its ground; a0: pattern (0 only the brush, 1 guilloche, 2 key, 3 scrolls, 4 palmettes, 5 lozenges, 6 a square field with a rosette, 7 lines; whole walls of the eighteen nineties in metres, without the colours: 8 roundels in a net of rings, tone in tone, 9 vines, grapes and shields; bands: 10 slanting ribbons, 11 triangles and flowers; cast in relief: 12 leaves in two colours, 13 leaves tone in tone, 14 egg and dart, 15 small square blocks) + 16 x colours (0 gold, 1 cream and red, 2 gold and blue, 3 green and gold, 4 white, 5 rose and grey on old gold, 6 relief in old gold: pale on its own shade); a1: breadth in cm; texture coordinates in metres, v from edge to edge */ \
