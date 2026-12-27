@@ -67,23 +67,24 @@ static const struct { GLenum in, f, t; int b; } kForms[] = {{GL_R8, GL_RED, GL_U
     {GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, 4}, {GL_RG32UI, GL_RG_INTEGER, GL_UNSIGNED_INT, 8}, {GL_RGBA32UI, GL_RGBA_INTEGER, GL_UNSIGNED_INT, 16}, {GL_RGBA16UI, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, 8}};
 void Ark::texture(GLenum target, GLuint& id) {
     static const GLenum PAR[] = {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}; int32_t h[9] = {};      // internal format, width, height, layers (0: no texture), the four of PAR, levels made by the card itself
-    const bool flat = target == GL_TEXTURE_2D; glPixelStorei(GL_PACK_ALIGNMENT, 1); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    static struct { GLuint id = 0; int32_t h[9]; int l = 0; size_t y = 0; } part; const bool on = !out && more; const double until = slices ? nowSeconds() + .004 : 1e300; const bool flat = target == GL_TEXTURE_2D; glPixelStorei(GL_PACK_ALIGNMENT, 1); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 #ifndef __EMSCRIPTEN__
     if (out) { if (id) { glBindTexture(target, id); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_INTERNAL_FORMAT, &h[0]); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_WIDTH, &h[1]); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_HEIGHT, &h[2]); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_DEPTH, &h[3]); for (int k = 0; k < 4; k++) glGetTexParameteriv(target, PAR[k], &h[4 + k]); GLint w1 = 0; glGetTexLevelParameteriv(target, 1, GL_TEXTURE_WIDTH, &w1); h[8] = w1 > 0 && h[4] != GL_LINEAR && h[4] != GL_NEAREST; } }
 #endif
-    raw(h, sizeof h); if (!h[3]) return; int form = -1; for (int k = 0; k < int(sizeof kForms / sizeof *kForms); k++) if (int(kForms[k].in) == h[0]) form = k; if (form < 0) { fprintf(stderr, "cook: no way to write a texture of format %x\n", h[0]); good = false; return; } const auto& F = kForms[form];
+    if (on) memcpy(h, part.h, sizeof h); else raw(h, sizeof h); if (!h[3]) return; int form = -1; for (int k = 0; k < int(sizeof kForms / sizeof *kForms); k++) if (int(kForms[k].in) == h[0]) form = k; if (form < 0) { fprintf(stderr, "cook: no way to write a texture of format %x\n", h[0]); good = false; return; } const auto& F = kForms[form];
     const size_t line = size_t(h[1]) * size_t(F.b), all = line * size_t(h[2]) * size_t(h[3]); std::vector<uint8_t> t;
 #ifndef __EMSCRIPTEN__
     if (out) { t.resize(all); glGetTexImage(target, 0, F.f, F.t, t.data()); }
 #endif
-    if (!out) { glGenTextures(1, &id); glBindTexture(target, id); if (flat) glTexImage2D(target, 0, GLint(F.in), h[1], h[2], 0, F.f, F.t, nullptr); else glTexImage3D(target, 0, GLint(F.in), h[1], h[2], h[3], 0, F.f, F.t, nullptr); }
+    GLuint made = on ? part.id : 0; if (on) glBindTexture(target, made); else if (!out) { glGenTextures(1, &made); glBindTexture(target, made); if (flat) glTexImage2D(target, 0, GLint(F.in), h[1], h[2], 0, F.f, F.t, nullptr); else glTexImage3D(target, 0, GLint(F.in), h[1], h[2], h[3], 0, F.f, F.t, nullptr); }
     const size_t rows = std::max<size_t>(1, std::min<size_t>(size_t(h[2]), (size_t(1) << 20) / line)); std::vector<uint8_t> b(rows * line);      // a megabyte at a time
-    for (int l = 0; l < h[3]; l++) for (size_t y = 0; y < size_t(h[2]) && good; y += rows) {
+    more = false; for (int l = on ? part.l : 0; l < h[3]; l++) for (size_t y = on && l == part.l ? part.y : 0; y < size_t(h[2]) && good; y += rows) {
+        if (nowSeconds() > until) { part.id = made; memcpy(part.h, h, sizeof h); part.l = l; part.y = y; more = true; glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glPixelStorei(GL_PACK_ALIGNMENT, 4); return; }
         const size_t c = std::min(rows, size_t(h[2]) - y), n = c * line; uint8_t* q = out ? &t[(size_t(l) * size_t(h[2]) + y) * line] : b.data();
         if (F.b >= 4 || !out) { if (F.b >= 4) row(q, n / size_t(F.b), size_t(F.b)); else { row(q, n, 1); for (size_t i = line; i < n; i++) q[i] = uint8_t(q[i] + q[i - line]); } }      // maps of one or two bytes: what differs from the line above
         else { std::vector<uint8_t> e(q, q + n); for (size_t i = n; i-- > line;) e[i] = uint8_t(e[i] - e[i - line]); row(e.data(), n, 1); }
         if (!out) { if (flat) glTexSubImage2D(target, 0, 0, GLint(y), h[1], GLsizei(c), F.f, F.t, q); else glTexSubImage3D(target, 0, 0, GLint(y), l, h[1], GLsizei(c), 1, F.f, F.t, q); } }
-    if (!out) { for (int k = 0; k < 4; k++) glTexParameteri(target, PAR[k], h[4 + k]); if (h[8]) glGenerateMipmap(target); } glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    if (!out) { id = made; /* not before all of it is there */ for (int k = 0; k < 4; k++) glTexParameteri(target, PAR[k], h[4 + k]); if (h[8]) glGenerateMipmap(target); } glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glPixelStorei(GL_PACK_ALIGNMENT, 4);
 }
 // The lines where materials meet (borders.cpp): two texels each, the first five numbers of them floats, to a millimetre
 static void edgesArk(Ark& a, GLuint& id) {
@@ -158,7 +159,7 @@ void Cook::cut() { slice.clear(); for (size_t k = 0; k < big.size(); k++) { cons
 // One bit of a block that comes while somebody walks, some milliseconds each where that can be had; true: there is more of it. The pictures that go with a block come first.
 bool Cook::bits(Ark& a, int k, int& at) {
     going = false; if (k == LETTERS && r.printBit()) return true; if (k == BIRDS && birdsBit(r)) return true;
-    if (k == GRASS || k == BIRDS) { bit = at++; block(a, k); bit = -1; return a.good && at < (k == GRASS ? 7 : 5); } if (k >= COPIES && k < COPIES + 4) { bit = at++; block(a, k); bit = -1; return a.good && going; } block(a, k); return false;
+    if (k == GRASS || k == BIRDS) { a.slices = k == GRASS && at < 4; bit = at; block(a, k); bit = -1; if (!a.more || !a.good) at++; return a.good && at < (k == GRASS ? 7 : 5); } if (k >= COPIES && k < COPIES + 4) { bit = at++; block(a, k); bit = -1; return a.good && going; } block(a, k); return false;
 }
 void Cook::block(Ark& a, int k) {
     Renderer& R = r; a.tier = tier; a.rounded8 = !a.out && format < 5; size_t was = 0; static const bool tell = getenv("COOKLIST") != nullptr; auto say = [&](const char* s) { if (tell && a.out) fprintf(stderr, "    %-14s %8.2f MB\n", s, double(a.d.size() - was) * 1e-6), was = a.d.size(); };      // COOKLIST=1: how much each of them takes
