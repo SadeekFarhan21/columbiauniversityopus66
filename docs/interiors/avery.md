@@ -17,6 +17,7 @@ Looked at: the library's plans of its levels 300, 200 and 100 (pdf), the reading
   - In the middle a temple of white plaster under a glass hood.
   - Seen and not built: Brownie's Cafe (bwog 2017, Brownies_02: round white piers, brick-red tiles under gloss, white pin-up walls with spots, folding chairs, a stair at the end).
   - Still guessed: entrance hall, winding stair, Wood Auditorium.
+  - **Still not like life after round 5** (blind reader, 5.5 to 6 of 10): light too even away from the sun, table tops too clean and of one tone, paper pure white, carpet without wear, ornament of coffers and capitals too shallow, everything tidy. Entrance hall, stair and Wood Auditorium were baked anew and not lifted.
 - Not reachable from here: magazine.columbia.edu, www.arch.columbia.edu, mcid.mcah.columbia.edu, blogs.library.columbia.edu, columbiaspectator.com.
 
 ## 1. Extents, floors, doors
