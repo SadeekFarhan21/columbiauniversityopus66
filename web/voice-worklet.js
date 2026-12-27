@@ -53,11 +53,11 @@ export class Ear {
 
 if (globalThis.registerProcessor) {
   registerProcessor('voice-mouth', class extends AudioWorkletProcessor {
-    constructor() { super(); this.k = 0; this.most = 0; this.m = new Mouth(p => this.port.postMessage({ ...p, loud: this.m.loud }, [p.pcm.buffer])); this.port.onmessage = e => { this.m.set(!!e.data.want); this.port.postMessage({ loud: 0, sends: false }); }; }
+    constructor() { super(); this.k = 0; this.most = 0; this.to = null; this.m = new Mouth(p => this.to?.postMessage(p, [p.pcm.buffer])); this.port.onmessage = e => { if (e.data.port) { this.to = e.data.port; return; } /* the way to the encoder */ this.m.set(!!e.data.want); this.port.postMessage({ loud: 0, sends: false }); }; }
     process([[x]]) { if (x) this.m.take(x); if (++this.k % 24 === 0 && this.m.want) this.port.postMessage({ loud: this.m.loud, sends: this.m.on }); return true; }      // some fifteen times a second how loud it is
   });
   registerProcessor('voice-ear', class extends AudioWorkletProcessor {
-    constructor() { super(); this.e = new Ear(); this.k = 0; this.sum = 0; this.was = false; this.port.onmessage = e => { if (e.data.close) this.done = true; else if ('slow' in e.data) this.e.slow(e.data.slow); else this.e.push(e.data); }; }
+    constructor() { super(); this.e = new Ear(); this.k = 0; this.sum = 0; this.was = false; this.port.onmessage = ({ data: m }) => { if (m.close) this.done = true; else if ('slow' in m) this.e.slow(m.slow); else { this.from = m.port; this.from.onmessage = e => this.e.push(e.data); } }; }      // the way from the decoder
     process(_, [[y]]) {
       if (this.done) return false; const on = this.e.pull(y); for (let i = 0; i < y.length; i++) this.sum += y[i] * y[i]; if (++this.k < 16 && on === this.was) return true;      // 43 ms
       if (on || this.was) this.port.postMessage({ loud: Math.sqrt(this.sum / this.k / y.length), on, delay: this.e.delay, dry: this.e.dry, cut: this.e.cut }); this.was = on; this.k = 0; this.sum = 0; return true;
