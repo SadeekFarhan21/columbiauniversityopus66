@@ -9,7 +9,7 @@ constexpr float MEET = .66f;      // seconds from the word of the server until t
 struct Reach { vec3 at; vec3 way{0, 0, 1} /* where the fingers point */, palm{1, 0, 0} /* where the palm looks */; float grip = .12f /* 0 open .. 1 fist */; bool on = false; };      // a hand that goes to a place in the world: a door, a plate
 struct Arms {      // what is kept of one person from picture to picture
     uint8_t pose = NONE; float t = 0 /* seconds in it */, up[2] = {0, 0} /* 0 hangs .. 1 there: left, right */; float turn = 0, tilt = 0 /* of the chest, radians, for what is behind or far */; float beat = 0; vec3 last[2] /* wrist against the shoulder */, dir[2], palm[2], pole[2]; float grip[2] = {.12f, .12f}, index[2] = {.12f, .12f}; float met = -1 /* seconds since two hands have found each other, -1: none */; vec3 mate /* where the palms meet, in the world */;
-    float seat = 0 /* 1: sits on steps */, back = 0 /* leans back */, press = 0; int claps = 0; Bones was; bool fresh = true, any = false; float height = 1, broad = 1;
+    float seat = 0 /* 1: sits on steps */, back = 0 /* leans back */, press = 0; bool gone = false /* has let go of what it reached for */; int claps = 0; Bones was; bool fresh = true, any = false; float height = 1, broad = 1;
 };
 struct In { uint8_t pose = NONE, seat = NONE /* STEPS or BACK */; bool first = false /* through one's own eyes */; float view = 0, pitch = 0 /* where they look: against the heading, radians */; float sit = 0; Steps on /* the flight they sit on, in metres of the world */; const Reach* reach = nullptr; float time = 0; float dt = 0; uint32_t who = 0; };
 void start(Arms& a, uint8_t pose);                       // begins it, also again
