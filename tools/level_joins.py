@@ -3,8 +3,8 @@
 The heights of the campus come from its survey, those of the pavements from the streets; at the gates they missed each other by 3 to 20 cm, and the engine closed the difference with a
 stone riser: every gate stood on a little platform. Here the campus' side is bent towards the pavement within a few metres of the join. Run again, it finds nothing left to do.
 Called by tools/lay_walks.sh after the paving has been written."""
-import struct, sys, numpy as np
-FILE = "assets/world/ground.bin"
+import os, struct, sys, numpy as np
+FILE, FLOORS = "assets/world/ground.bin", "assets/world/floors.txt"
 # the join from A to B, a point on the campus' side, how far the paving is bent, the highest difference that counts as a miss
 JOINS = [((-125.46, -89), (-116.6, -89), (-121, -95), 6, .16), ((-125.46, -120), (-118.9, -120), (-121, -114), 9, .45), ((-118.9, -121.2), (-118.9, -120), (-117, -120.6), 9, .45),
          ((117.0, -89), (124, -89), (120, -95), 6, .16), ((-118.9, -198.6), (-118.9, -187.4), (-116, -193), 5, .20), ((-118.9, -187.4), (-116.9, -187.4), (-118, -190), 3, .20),
@@ -20,7 +20,7 @@ def store(path, L, rest):
         f.write(struct.pack("<i", len(L)))
         for nm, a in L: s = nm.encode(); f.write(struct.pack("<B", len(s)) + s + struct.pack("<i", len(a)) + a.astype("<f4").tobytes())
         f.write(rest)
-    import os; os.replace(path + ".new", path)
+    os.replace(path + ".new", path)
 def heights(T, x, y):
     A, B, C = T[:, 0], T[:, 1], T[:, 2]; d = (B[:, 1] - C[:, 1]) * (A[:, 0] - C[:, 0]) + (C[:, 0] - B[:, 0]) * (A[:, 1] - C[:, 1]); ok = abs(d) > 1e-7; d = np.where(ok, d, 1)
     u = ((B[:, 1] - C[:, 1]) * (x - C[:, 0]) + (C[:, 0] - B[:, 0]) * (y - C[:, 1])) / d; v = ((C[:, 1] - A[:, 1]) * (x - C[:, 0]) + (A[:, 0] - C[:, 0]) * (y - C[:, 1])) / d
@@ -42,10 +42,31 @@ def conform(L, a, t, ln, R):
             if not more: continue
             m = q[i].mean(0); gone.append(i); new += [np.array([u, v, m]) for u, v in zip(ring, ring[1:] + ring[:1])]
         if gone: e[1] = np.concatenate([np.delete(q, gone, 0), np.array(new, np.float32)])
+def fillers(L):
+    """assets/world/floors.txt closes bare spots of earth with floors as high as the ground beside them was; where that ground has been lowered they would stand up as blocks."""
+    T = np.concatenate([q for nm, q in L if nm not in SKIP and len(q)]); keep, gone = [], 0
+    for ln in open(FLOORS):
+        w = ln.split(); face = w[:1] == ["w"]
+        try: v = [float(k) for k in w[1 if face else 0:]]
+        except ValueError: v = []
+        if len(v) >= 8:
+            x, y = (v[0] + v[2]) / 2, (v[1] + v[3]) / 2
+            for a, b, inside, R, most in JOINS:
+                if min(a[0], b[0]) - R < x < max(a[0], b[0]) + R and min(a[1], b[1]) - R < y < max(a[1], b[1]) + R:
+                    P = [(v[0] + (v[2] - v[0]) * i, v[1] + (v[3] - v[1]) * j) for i in (.1, .5, .9) for j in (.1, .5, .9)]; near = T[(abs(T.mean(1)[:, 0] - x) < 15) & (abs(T.mean(1)[:, 1] - y) < 15)]
+                    z = min(v[6:8] if face else v[4:8]); over = [z - h.max() for h in (heights(near, *p) for p in P) if len(h)]
+                    if len(over) >= 5 and max(over) > .02 and max(over) < 1: gone += 1; break
+            else: keep.append(ln)
+        else: keep.append(ln)
+    print("fillers that stood up:", gone); return keep
 def main():
     L, rest = load(FILE)
     for turn in range(3): print("turn", turn + 1); bend(L, not turn)
-    if "--write" in sys.argv: store(FILE, L, rest)
+    F = fillers(L)
+    if "--write" in sys.argv:
+        store(FILE, L, rest)
+        with open(FLOORS + ".new", "w") as f: f.writelines(F)
+        os.replace(FLOORS + ".new", FLOORS)
 def bend(L, first):
     moved = 0
     for a, b, inside, R, most in JOINS:
