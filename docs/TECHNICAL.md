@@ -94,6 +94,10 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 
 "Camera feel" in the menu (`src/camfeel.cpp`): Direct is the default, the picture goes with the mouse at once. Smooth lets it follow about a tenth of a second behind. Body camera is a small wide-angle camera worn on the body: it hangs back a few degrees, swings a little too far, leans into turns, and feels every heel. The walker always goes where the mouse points.
 
+Zoom (hold G or the right mouse button, wheel for nearer or back) narrows the angle of view in `update()`; the levels of detail follow the angle, the mouse turns more slowly to match. Fine wear that a shader fades out by distance alone still fades as if one stood where one stands.
+
+Flags (`src/flags.cpp`, key P) write `flags/flags-DATE-TIME.zip`, one for each run: a JPEG of each view without the letters over it, and `flags.txt`, which is a list for `--shots` with the notes as comments. `unzip` it and render the same views with `./build/morningside --shots flags.txt OUT`.
+
 ## Renderer
 
 - Deferred physically based shading (GGX with energy-aware environment response) in linear light, with scanned albedo, normal, roughness and height maps.
@@ -107,7 +111,13 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 - Brick paving laid brick by brick (`src/paving.cpp`, `shaders/paving.glsl`): the shader works out which brick of the bond a point belongs to and fetches it from a random brick of one scanned sheet, so herringbone, running bond and kerb courses share a texture and never repeat. A half-metre map holds the direction of each walk and its nearest edges.
 - Windows: rooms behind the glass by interior mapping; what the panes mirror comes from a height and colour map of the whole site (`src/mirror.cpp`, `shaders/mirror.frag`), so a window shows the building and trees across the way, and the sky between them.
 - Occlusion culling in software (`src/occlude.cpp`), levels of detail and instancing for everything that repeats.
+- What a house takes for solid: panes, door leaves and shutters set as copies shut an opening like the wall round it; a porch or a room behind clear glass stays open as far in as a straight line from the street runs. The houses are hollow, so a dark core stands where the hiding takes them for solid (`src/cores.cpp`), drawn eight times as far off along the line of sight: it covers nothing that is really drawn and fills only cracks that would show the sky.
+- To test the hiding: `NOHIDE=1` leaves nothing out but keeps the cores, `CORERED=1` paints them in a glaring colour. With both on, every patch of that colour is a place one can look through and that counts as solid; it must never be more than specks in cracks. `NOOCCLUDE=1` switches off hiding and cores, `OCCBARE=1` takes the older rule without panes and leaves, `OCCLIST=1` lists the houses with the share that hides, `OCCMAP=file.ppm` draws the map. Pictures can only be compared between runs with the same list of views: the animation depends on the place in the list.
 - Temporal anti-aliasing, then a camera fitted to the film of the walk (below).
+
+**The still world far away** (`src/coarse.cpp`, switch `farworld`). Houses, ground and walls are one mesh without versions for the distance, and nine tenths of its triangles in a view have a side shorter than a pixel. So every square of 64 m gets two plainer lists of triangles over the same corners: neighbouring corners are drawn together as long as no surface moves by more than 3 or 8 cm, and as long as material, colour and the distances to the sides of the face (soot, joints) agree. A version serves from where its bound is .22 of a pixel. Shown on 130 views at the same moment with and without: outside of the view from the air no picture has more than one point in ten thousand that differs by more than 24 of 255; triangles fall by 14 to 25 %. To compare: a line `set farworld 0` in a list of shots. It costs 188 MB of indices and about 9 s at the first start on four threads, after that it is kept.
+
+A few hidden triangles between two visible pieces are drawn along, which spares a draw (`GAP` in `render.cpp`), and a thing that stands in view in two versions is drawn in the finer one alone where that adds fewer than 15,000 triangles (`arrange` in `lists.cpp`).
 
 ### The camera
 
@@ -214,6 +224,7 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 - Streets, shops and street furniture: © OpenStreetMap contributors, ODbL.
 - The city beyond (`src/skyline.cpp`, `tools/cook_skyline.py`, `tools/cook_skyland.py`): outlines, heights, water, parks and bridges from the Overture Maps Foundation (© OpenStreetMap contributors and others, ODbL), roofs and years from the NYC 3D Building Model and building footprints (NYC Open Data), street trees from NYC Parks, terrain tiles from USGS elevation data.
 - Aerial used for layout only: New York State orthoimagery.
+- Rubble in light mortar: `ex[1]` of a corner of `M_SCHIST` in the still world is how light and proud its mortar is, 0 none (dark sunk joints, as before) to 255 full; `lightMortar` in `shaders/gbuffer.frag`. Rain and soot darken it like the stone. `un::MORTAR` in `src/union_kit.h` sets it for Union Seminary, McGiffert Hall and Claremont Hall after photographs of March 2026.
 - Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_bark.py` lays out ridged and shaggy bark, plate by plate, and writes its relief for the trunk meshes (`src/trunk.h`); `tools/cook_ground.py` does the same for paving, smooth and flaking bark, turf, ground cover, leaf litter and mulch, and `tools/cook_textures.py` makes the rest.
 - The walker's body: base mesh, targets, skin weights, skin, eye, brow, lash and hair pictures from MakeHuman (makehumancommunity.org), released as CC0 by its makers; an invented face. Clothes, shoes, cap and backpack are made here: sewn and draped by Blender's cloth simulation and painted by `tools/person`.
 - The walker's gaits: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; free for all uses, created with funding from NSF EIA-0196217), in the BVH conversion of Bruce Hahne, made to loop, cleaned and fitted by `tools/person/motion.py`.
