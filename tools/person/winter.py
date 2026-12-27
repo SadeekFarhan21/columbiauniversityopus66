@@ -10,7 +10,7 @@ from scipy.spatial import cKDTree
 from bodies import ROOT, CORNER, NAMES, body, normals
 from skeleton import ID
 from mend import cloud, step, put, facing
-from under import dense, sparse, links, spread, pack
+from under import dense, sparse, links, pack
 A = [k for n, k in ID.items() if n.startswith(('upperarm', 'lowerarm', 'hand'))]
 def ease(x): return step(0, 1, x)
 def pn(n): n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); q = np.round(n * 511).astype(int) & 1023; return (q[:, 0] | q[:, 1] << 10 | q[:, 2] << 20).astype('<u4')
@@ -34,10 +34,11 @@ def make(J, P, over):
         lie = ease((strap.query(p)[0] - .012) / .045); v = p + n * (.004 + .009 * lie)[:, None]
         for g in ('_l', '_r'):      # the ribbed cuff let out: a straight sleeve
             b, h = J[ID['lowerarm' + g]], J[ID['hand' + g]]; L = np.linalg.norm(h - b); D = (h - b) / L; w = W[:, [ID[x + g] for x in ('lowerarm', 'lowerarm_twist', 'hand')]].sum(1); x = ((v - b) @ D) / L; m = (w > .5) & (x > .35); mid = b + np.outer((v - b) @ D, D); mid += np.stack([np.polyval(np.polyfit(x[m], (v - mid)[m][:, j], 1), x) for j in range(3)], 1); r = np.linalg.norm(v - mid, axis=1); bins = np.linspace(.35, 1.1, 12); prof = np.array([np.percentile(r[m & (np.abs(x - y) < .06)], 75) if (m & (np.abs(x - y) < .06)).sum() > 3 else np.nan for y in bins]); ok = np.isfinite(prof); prof = np.interp(x, bins[ok], prof[ok]); f = np.maximum(1, .84 * np.interp(.55, x[m][np.argsort(x[m])], prof[m][np.argsort(x[m])]) / prof); v = np.where((m & (r < .10))[:, None], mid + (v - mid) * (1 + (f - 1) * ease((x - .40) / .25))[:, None], v)
-        trunk = arm < .35; a = np.arctan2(v[:, 1], v[:, 0] - c); r = np.hypot(v[:, 1], v[:, 0] - c); hem = np.percentile(p[trunk][:, 2], .3); tt = np.clip((zs - p[:, 2]) / (zs - hem), 0, 1); m = trunk & (tt > 0); k_ = (zs - hem) / (zs - end); z = np.where(m, zs - (zs - end) * (k_ * tt + (1 - k_) * tt ** 2), v[:, 2])
-        q0 = np.linspace(hem - .01, zs + .02, 12); _, R0 = table(v[trunk & ((n[:, 0] * np.cos(a) + n[:, 1] * np.sin(a)) > .2)], c, q0, .30, .035); own = r - look(Q, R0, q0, a, p[:, 2]); inner = m & ((n[:, 0] * np.cos(a) + n[:, 1] * np.sin(a)) < -.1) & (tt > .75); goal = look(Q, R, zz, a, z) + .006 + np.clip(own, -.012, .012) * .45 * ~inner - .009 * inner
+        # (way, edge: the hem of the pullover goes up and down a little, but drawn out so far it would be torn)
+        trunk = arm < .35; a = np.arctan2(v[:, 1], v[:, 0] - c); r = np.hypot(v[:, 1], v[:, 0] - c); hem = np.percentile(p[trunk][:, 2], .3); way = np.linspace(-np.pi, np.pi, 72, endpoint=False); a0 = np.arctan2(p[:, 1], p[:, 0] - c); edge = np.array([p[trunk & (np.cos(a0 - x) > np.cos((.16, .24, .40)[lod]))][:, 2].min() for x in way]); edge = np.fft.ifft(np.fft.fft(edge) * (np.minimum(np.arange(72), 72 - np.arange(72)) < 6)).real; edge = np.interp(a0, way, edge, period=2 * np.pi); tt = np.clip((zs - p[:, 2]) / (zs - edge), 0, 1); m = trunk & (tt > 0); k_ = (zs - hem) / (zs - end); z = np.where(m, zs - (zs - end) * (k_ * tt + (1 - k_) * tt ** 2), v[:, 2])
+        q0 = np.linspace(hem - .01, zs + .02, 12); _, R0 = table(v[trunk & ((n[:, 0] * np.cos(a) + n[:, 1] * np.sin(a)) > .2)], c, q0, .30, .035); own = r - look(Q, R0, q0, a, p[:, 2]); inner = m & ((n[:, 0] * np.cos(a) + n[:, 1] * np.sin(a)) < -.1) & (tt > .75); goal = look(Q, R, zz, a, z) + .006 + np.clip(own, -.012, .012) * .45 * (1 - ease(tt)) * ~inner - .014 * inner
         k = np.where(m, ease((z0 + .03 - z) / .14), 0); r2 = r + (goal - r) * k; r2 = np.where(m, np.maximum(r2, 0), r); v[:, 0] = np.where(m, c + np.cos(a) * r2, v[:, 0]); v[:, 1] = np.where(m, np.sin(a) * r2, v[:, 1]); v[:, 2] = z
-        k = (ease((hip + .03 - z) / .16) * m)[:, None]; side = ease(.5 + v[:, 1] / .16); b = .5 * ease((knee - z + .06) / .20); L = np.zeros_like(W)
+        k = (ease((hip + .03 - z) / .16) * m)[:, None]; side = ease(.5 + v[:, 1] / .27); b = .5 * ease((knee - z + .06) / .20); L = np.zeros_like(W)
         for g, h in (('_l', side), ('_r', 1 - side)): L[:, ID['thigh' + g]] = h * (1 - b); L[:, ID['calf' + g]] = h * b
         W = W * (1 - k) + L * k; N = np.zeros((s.max() + 1, 3)); cnt = np.bincount(s)[:, None]; np.add.at(N, s, v); v = (N / cnt)[s]
         d['p'] = np.round(v * 8192) / 8192; f = facing(v, t, s); d['n'] = pn(f); sparse(d, W)
