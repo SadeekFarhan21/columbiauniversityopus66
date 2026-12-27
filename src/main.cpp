@@ -132,7 +132,7 @@ static Moment campusAhead(double s) { return campusMoment(gCampus + s * campusPa
 static void share(App& a, bool on) { if (on == a.shared) return; a.shared = on; a.r.day.future = nullptr; if (!on) return; letWeatherRun(false); askWind(-1); gCampus = campusClock(); giveMoment(a, campusMoment(gCampus)); fallBefore(gCampus); }
 static void campusTime(App& a, float dt) {
     if (!a.shared) { a.r.day.future = nullptr; return; } const double p = campusPace(); if (gByHand) gCampus += p * dt; else { gCampus += p * dt; const double off = campusClock() - gCampus; if (std::fabs(off) > std::max(2., 3 * p)) { gCampus += off; a.r.day.future = nullptr; giveMoment(a, campusMoment(gCampus)); fallBefore(gCampus); return; } gCampus += off * std::min(1.f, dt); }      // a page that slept wakes up in another hour
-    if (!a.r.day.on) { giveMoment(a, campusMoment(gCampus)); return; } if (p <= 0) return; a.r.day.future = campusAhead; fallChoose(campusMoment(gCampus), false); hourAhead(campusAhead);
+    if (!a.r.day.on) { giveMoment(a, campusMoment(gCampus)); return; } if (p <= 0) return; a.r.sunSetsOut(); a.r.day.future = campusAhead; fallChoose(campusMoment(gCampus), false); hourAhead(campusAhead);
 }
 #ifdef __EMSCRIPTEN__
 static constexpr bool kAlone = false;      // others see how one goes: nobody flies or runs at the speed of a car

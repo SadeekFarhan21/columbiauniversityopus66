@@ -20,7 +20,7 @@ static void things(Renderer& r) {      // what may change from one frame to the 
     if (tier < 2) setSwitch("runs", 1);      // a third fewer triangles of the still world, for a tenth of a millisecond of asking
     r.early = q.early; aloftShow(gQ.animals > 1);
 }
-void shadowsOf(Renderer& r) { static const int K[3] = {1280, 2048, 3072}; r.shadowSize = sw(SW_KEPT) ? K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, so a telephone can have finer ones
+void shadowsOf(Renderer& r) { static const int K[3] = {1280, 2048, 3072}; r.shadowSize = sw(SW_KEPT) ? r.web && tier > 1 ? 2560 /* there the clock runs, and that takes 14 maps instead of 9 (sunmaps.cpp): 370 MB, not 530 */ : K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, so a telephone can have finer ones
 void quality(Renderer& r, int k) {
     k = std::clamp(k, 0, 2); const bool other = k != tier; const int was = r.shadowSize; tier = k; eased = 0; things(r); shadowsOf(r); r.split = gQ.split && r.canSplit() && !gCan.shares; if (other || was != r.shadowSize /* the programs know the size of the maps */) r.remake();
 }

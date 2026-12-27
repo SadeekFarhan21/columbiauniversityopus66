@@ -39,7 +39,7 @@ bool within(const vec4 pl[6], vec3 lo, vec3 hi) { for (int k = 0; k < 6; k++) if
 }
 // Where the squares lie in this frame. What is drawn into them is chosen with the other lists (keptLists).
 void Renderer::placeKept(const Camera& cam) {
-    const vec3 now = sunDirOf(look); const bool all = accum >= 0, runs = day.runs() && !all; const int sets = runs ? SETS : MAPS; keptDue = true; if (!all && runs != twice) { twice = runs; turnMap(runs); shadowMaps(); } F.misc2.z = TOWARDS + AWAY; F.cascade = {BLEND, 0, 0, 0};
+    const vec3 now = sunDirOf(look); const bool all = accum >= 0, runs = day.runs() && !all && (web || sunWay); const int sets = runs ? SETS : MAPS; keptDue = true; if (!all && runs != twice) { twice = runs; turnMap(runs); shadowMaps(); } F.misc2.z = TOWARDS + AWAY; F.cascade = {BLEND, 0, 0, 0};
     const float key = float(int(showDay()) + int(festoon()) * 2 + crowns * 4) * 1000 + dayShown; if (shKey == -1) for (auto& K : kept) K.ok = false; /* the lamps have used them (lampshade.cpp) */ if (key != shKey) for (auto& K : kept) K.old = true; shKey = key; const float evening = F.misc2.x; if (evening != keptEvening) { keptEvening = evening; spoil(); }      // other cars are about
     if (keptLive != live) { keptLive = live; spoil(); }      // parasols opened or folded, and the like
     // Another season, or a sun that runs: one map a frame is laid anew, the one that is most wrong; until then each goes on with the light it was drawn by.
