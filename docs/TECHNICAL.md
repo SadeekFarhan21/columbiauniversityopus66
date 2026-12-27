@@ -94,7 +94,7 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 
 "Camera feel" in the menu (`src/camfeel.cpp`): Direct is the default, the picture goes with the mouse at once. Smooth lets it follow about a tenth of a second behind. Body camera is a small wide-angle camera worn on the body: it hangs back a few degrees, swings a little too far, leans into turns, and feels every heel. The walker always goes where the mouse points.
 
-Zoom (hold G or the right mouse button, wheel for nearer or back) narrows the angle of view in `update()`; the levels of detail follow the angle, the mouse turns more slowly to match. Fine wear that a shader fades out by distance alone still fades as if one stood where one stands.
+Zoom (hold U or the right mouse button, wheel for nearer or back) narrows the angle of view in `update()`; the levels of detail follow the angle, the mouse turns more slowly to match. Fine wear that a shader fades out by distance alone still fades as if one stood where one stands.
 
 Flags (`src/flags.cpp`, key P) write `flags/flags-DATE-TIME.zip`, one for each run: a JPEG of each view without the letters over it, and `flags.txt`, which is a list for `--shots` with the notes as comments. `unzip` it and render the same views with `./build/morningside --shots flags.txt OUT`.
 
@@ -236,3 +236,10 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 - Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
 
 The names and marks of Columbia University and of the businesses shown belong to their owners. This is an unofficial recreation.
+
+## Map, wheel and drone
+
+- **Map (M):** `src/mapview.*` draws `assets/world/map.bin`, which `tools/cook_map.py` (five minutes) cuts out of the same outlines the world is built from; colours, names and gates are of our own drawing. Sharp at every scale: triangles and letters, no picture. `--map LIST DIR` draws it without the world in two seconds ("name x y scale [px py]").
+- **Wheel (Q held):** `src/ring.*` is any wheel: `ring::add(name, key, pad)`, `ring::row(wheel, {name, line, drawing, kinds, reason why not})`, `ring::taken()`. `src/things.*` is the one of things. Whoever adds a thing adds one row and answers in `src/main.cpp` where `ring::taken` is asked.
+- **Things that move (`src/gear.*`, `shaders/gear.*`):** models built from code with up to eight turning parts, drawn into the picture and the two near shadow maps, with their own movement for the smoothing over time. `gear drone x y z yaw pitch roll spin` in lists of `--shots`.
+- **Drone (`src/drone.*`):** steps of 1/480 s; thrust with the lag of the motors, turning rates, drag, wash, ground effect, a ball of 12.5 cm against the walls one walks into. "Levels itself" turns the stick into a lean, "Free" into turning speed. `--drone-test` flies ten small trials without the world.

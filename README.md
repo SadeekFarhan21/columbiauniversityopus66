@@ -73,7 +73,9 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **F**, then **E** and **Q** | Fly, up and down |
 | **Tab** | Jump to the next place: Low steps, Butler, the chapel, Broadway and more |
 | **C**, mouse wheel | First or third person |
-| **G** or right mouse button, hold | Zoom in; the wheel goes closer or back |
+| Right mouse button or **U**, hold | Zoom in; the wheel goes closer or back |
+| **Q**, hold | The wheel of things to take: point with the mouse, let go. For now: the FPV drone |
+| Drone | **W A S D** fly, **Space** up, **Ctrl** or **X** down, mouse turns and tilts the camera, **Shift** faster, **E** takes it up again; "Free (acro)" in the wheel flies like a racing drone, best with a gamepad |
 | **M** | Map of the whole neighborhood: drag, zoom with the wheel, click a building or street and go there |
 | **P** | Flag something wrong: aim, press, type a few words, Enter. Picture and exact place go into one zip per walk in `flags/`; **Shift P** shows it |
 | **Esc** | Pause and settings: weather, graphics, sound, controls |
