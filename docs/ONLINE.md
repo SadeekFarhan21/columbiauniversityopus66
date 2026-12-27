@@ -133,7 +133,7 @@ Whoever stands near is heard. Off until a player turns it on, at every visit, he
 
 **The page sends nothing** while nobody speaks (from half a second of silence on) and while nobody with voice on is within 28 m. V held, or the microphone left open and V to close and open it, or only listening; on telephones a button to hold or to tap. A held key ends with the chat, the list, any menu, another window; an open microphone rests while the page is hidden, for its sign could not be seen. Whenever the microphone is open the button is yellow and says so; sign and microphone follow from the same line of code (`open` in web/mic.js). In the native program, and only there, V is the weather.
 
-**How it sounds.** 48 kHz, 24 kbit/s, 60 ms in a packet. Between the arrival of a piece and the ear lie 80 to 200 ms, more where pieces come late, less again when they do not (`Ear`). From the direction of the speaker's head (HRTF), clear up to 4 m, nothing at 25 (`level`). The engine says where that is and what stands between, some rays four times a second for each speaker:
+**How it sounds.** 48 kHz, 24 kbit/s, 60 ms in a packet. Between the arrival of a piece and the ear lie 80 to 200 ms, more where pieces come late, less again when they do not (`Ear`). A page that makes ten pictures a second or fewer gets the pieces later than that allows, and speech has holes there: 24 in nine seconds at 100 ms a picture, 5 at 60 ms, none at 60 pictures a second. From the direction of the speaker's head (HRTF), clear up to 4 m, nothing at 25 (`level`). The engine says where that is and what stands between, some rays four times a second for each speaker:
 
     const float* on_voice(int id, float loud)      metres to the right, up and ahead of the player's own head as the camera looks, distance, what stands between (0 nothing, .4 round a corner, .7 a wall or a shut door, 1 more than that, -1 nobody of that number is here); then the answer of the room: seconds until it is gone, strength, Hz, how much roof (0 to 1). id 0: the player's own voice
 
@@ -145,7 +145,7 @@ Whoever stands near is heard. Off until a player turns it on, at every visit, he
 
 **Browsers.** Both directions need WebCodecs with Opus: Chrome and Edge from 94 on, Firefox from 130 on (not on Android), Safari from 26 on, by Mozilla's tables. Elsewhere the button says that it cannot be done, or offers listening only.
 
-`node web/test/voice.mjs` tries it with the real server in Chromium and a made-up voice for a microphone (`--only talk|sound|line|quiet|time`), `server/test/voice.test.mjs` the server, `server/test/ears.test.mjs` the buffer, `server/test/voices-now.mjs` how many may speak, `tests/hear.txt` real walls and doors.
+`node web/test/voice.mjs` tries it with the real server in Chromium and a made-up voice for a microphone (`--only talk|sound|line|quiet|time`), `server/test/voice.test.mjs` the server, `server/test/ears.test.mjs` the buffer, `server/test/voices-now.mjs` how many may speak, `tests/hear.txt` real walls and doors, `web/test/live-voice.mjs DIR` the built page with the real engine.
 
 ## Logged out
 
