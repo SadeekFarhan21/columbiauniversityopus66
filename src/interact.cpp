@@ -1,5 +1,6 @@
 // See interact.h.
 #include "interact.h"
+#include "people.h"
 #include "birds.h"
 #include "emotes.h"
 #include "inside.h"
@@ -135,7 +136,7 @@ void ridden(Player& me, float dt) { now += dt; out::behind(gOthers.behind()); ou
 void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vector<PersonDraw>& people, float dt) {
     now += dt; out::behind(gOthers.behind()); out::step(now, dt); gMe = &me; eyeAt = me.s.feet; Peer& I = self(); for (auto it = open_.begin(); it != open_.end();) it = it->second < now ? open_.erase(it) : std::next(it);
     for (size_t q = 0; q < later.size();) if (now >= later[q].t) { const Click c = later[q]; if (c.motor) { const Thing& t = all[size_t(c.k)]; if (t.of >= 0) { auto& G = inside::plans()[size_t(t.of)].gate[size_t(t.gate)]; soundAt("opener", G.to(0, G.in, G.leafH), 52); } later[q] = later.back(); later.pop_back(); } else { soundAt("plate", all[size_t(c.k)].at, 58); later[q] = {now + .18, c.k, true}; q++; } } else q++;
-    const auto taken = [&](vec3 q) { for (auto& s : seats) if (s.first && length(vec2{s.second.at.x - q.x, s.second.at.y - q.y}) < NEARBY && std::fabs(s.second.at.z - q.z) < 1) return true; for (auto& o : people) if (length(vec2{o.at.x - q.x, o.at.y - q.y}) < NEARBY && (o.folk >= 0 || length(o.at - me.s.feet) > .45f /* another player, not the walker */)) return true; return false; };
+    const auto taken = [&](vec3 q) { for (auto& s : seats) if (s.first && length(vec2{s.second.at.x - q.x, s.second.at.y - q.y}) < NEARBY && std::fabs(s.second.at.z - q.z) < 1) return true; for (auto& o : people) if (length(vec2{o.at.x - q.x, o.at.y - q.y}) < NEARBY && (o.folk >= 0 || length(o.at - me.s.feet) > .45f /* another player, not the walker */)) return true; return gPeople.seatDue(q); /* somebody passing by sits there, whether this device draws them or not */ };
     const bool sits = me.seated(), able = !me.s.flying && me.s.onGround() && me.s.climb <= 0 && me.s.speed < 2.2f; ask -= dt;
     if (ask < 0) for (auto s = seats.begin(); s != seats.end();) { const auto g = s->first ? gOthers.all.find(s->first) : gOthers.all.end(); if (s->first && now - s->second.told > 4 && (g == gOthers.all.end() || g->second.away || !(g->second.is.state & Others::SITS))) s = seats.erase(s); else ++s; }      // the word that they got up may be lost, and people on old pages never say it
     const bool tells = k.use || online::thumbs() || hintSet == 1 || (!hintSet && known(SEAT) < KNOWN);      // a seat is looked for when somebody is to be told of it

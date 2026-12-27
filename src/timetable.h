@@ -1,0 +1,35 @@
+// Who passes by, from where to where and when, for everybody who is on the campus at the same time (docs/ONLINE.md, "Passers-by"). All of it follows from the shared clock and the map: time is cut into rounds of twenty minutes, which begin
+// at another moment for every place in the list; the number of the place and of the round are the dice that say who comes, by which door, whether they stand about or sit down on the way, with how many friends, and when. Nothing here
+// depends on frames, on who looks, or on what was asked before, so that every browser finds the same people without a word being sent. How they get round each other on the way is each program's own affair (people_clock.cpp).
+// Ways are looked for in slices: a browser has one thread for all of this and the picture.
+#pragma once
+#include "moment.h"
+#include "nav.h"
+#include <functional>
+struct Timetable {
+    struct Goal { vec3 p; float w; int node; uint8_t kind; };      // kinds as in People: 0 door, 1 the end of the map, 2 a place to stand about, 3 paths of the parks (not used)
+    struct Seat { vec3 p; uint8_t kind; float w; int node; int first = -1 /* of those side by side */, place = 0 /* its number among them */; int key() const { return int(hash2(int(std::floor(p.x * 2 + .25f)), int(std::floor(p.y * 2 + .25f))) % 2300u); } /* by the place and not by the number: a telephone may know fewer benches */ };
+    enum Mid : uint8_t { NONE, STANDS, SITS };
+    struct Trip { uint32_t id = 0 /* who: people_clock gives friends the next numbers */; double begin = 0 /* leaves the door, or (SITS) about then */, rest = 0, on = 0 /* gets there and goes on again; rest of who STANDS is known with the way */, end = 0 /* about */; int from = -1, mid = -1 /* a goal or a seat */, to = -1; Mid kind = NONE; uint8_t party = 1; float pace = 1.35f, stay = 0; };
+    struct Way { std::vector<vec3> p; std::vector<float> s /* metres from its start */, t /* seconds */; std::vector<vec3> nodes; std::vector<float> on /* every node the way goes by, which is what they walk along, and how far that is along the straightened one */; float metres() const { return s.empty() ? 0 : s.back(); } float seconds() const { return t.empty() ? 0 : t.back(); } vec3 at(float sec, float* gone = nullptr) const; };
+    using Sky = std::function<Moment(double)>;      // day, hour and weather at that time
+    void set(const Nav& n, std::vector<Goal> g, std::vector<Seat> s); bool ready() const { return nav && !goals.empty(); }
+    int slots() const { return WALKS + int(seats.size()); }
+    const Trip* at(int slot, double t, const Sky& sky);      // who belongs to this place in the list now, if anybody; kept until the round is over
+    void forget() { kept.assign(size_t(slots()), {}); }      // another day, chosen by hand
+    vec3 about(const Trip& r, double t) const;      // where they are, as the crow flies: before their way is known
+    float near(const Trip& r, vec3 e) const;      // how near that takes them to e
+    static constexpr int CROSS = 1350, WALKS = CROSS + 800 /* the second lot stays on Broadway, whose pavements were too empty with the first alone; by eye, more of them in the evening (make): three outside looks at 350 called it deserted. At most 2600, for the numbers in make() */ /* as many as in the film of October 2023, as People::FILMED: --crowd counts both */, ROUND = 1200; static float sitting(const Moment& m);      // which part of the seats is taken
+    std::vector<Goal> goals; std::vector<Seat> seats; std::vector<uint8_t> hard;      // hard: links of the map on which one gets stuck, because they cut a corner over a bed or through a gap that is too narrow (one in eleven): only taken where there is no other way
+private:
+    const Nav* nav = nullptr; std::vector<float> sum; struct Kept { int64_t round = INT64_MIN; bool on = false; Trip trip; }; std::vector<Kept> kept; bool make(int slot, int64_t round, double begin, const Sky& sky, Trip& r) const; int door(Rng& r) const; int far(Rng& r, vec3 from, bool doors) const;
+};
+// One way from place to place, looked for bit by bit: the same as Nav::way with the corners cut, to the last figure, however it is sliced.
+struct WaySearch {
+    void begin(const Nav& n, vec3 a, int from, int to, vec3 b, uint32_t seed, float pace, const std::vector<uint8_t>* hard = nullptr /* Timetable::hard */); bool busy() const { return stage != 0; }
+    int run(int work);      // so much of it, some .04 microseconds each (natively); what is left over of `work`, or 0
+    bool found = false; Timetable::Way way;      // when it is no longer busy
+private:
+    const Nav* nav = nullptr; const std::vector<uint8_t>* hard_ = nullptr; std::vector<float> g; std::vector<int> from_, touched; std::vector<std::pair<float, int>> heap; int stage = 0, a_ = -1, b_ = -1, left = 0, i = 0; uint32_t seed_ = 0; float pace_ = 1.35f; bool kerb = false; vec3 pa, pb; std::vector<vec3> raw; float far(int k) const;
+};
+int timetableTest();      // part of ONLINETEST=1

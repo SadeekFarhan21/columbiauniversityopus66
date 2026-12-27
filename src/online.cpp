@@ -5,6 +5,7 @@
 #include "flags.h"
 #include "look.h"
 #include "inside.h"
+#include "people.h"
 #include "interact.h"
 #include "places.h"
 #include "panel.h"
@@ -60,7 +61,13 @@ void Others::giveFace(int id, const uint8_t* rgba, const int8_t* form) {
 }
 // ---- where everybody is ---------------------------------------------------------------------------------------------------
 bool Others::open() {
-    if (stroll.ready()) return true; if (navFile.empty()) return false; nav = std::make_unique<Nav>(); if (nav->load(navFile) && stroll.open(*nav)) return true; fprintf(stderr, "no map of the paths: %s\n", navFile.c_str()); navFile.clear(); return false;
+    if (stroll.ready()) return true; if (navFile.empty()) return false; 
+#ifdef __EMSCRIPTEN__
+    if (gPeople.chart(navFile)) nav = &gPeople.map();      // one map for them and the passers-by: 20 MB
+#else
+    own_ = std::make_unique<Nav>(); if (own_->load(navFile)) nav = own_.get();
+#endif
+    if (nav && stroll.open(*nav)) return true; fprintf(stderr, "no map of the paths: %s\n", navFile.c_str()); navFile.clear(); return false;
 }
 vec3 Others::wander(const Stroll::Who& w, float* yaw) {
     if (!open()) { if (yaw) *yaw = w.heading; return w.from; }
@@ -81,7 +88,7 @@ void Others::step(double here, float dt, const Walker* me, const Camera& eye) {
         if (!g.away) { g.is = between(g, T); g.p = g.is.p + g.off; g.yaw = g.is.heading; while (g.way.size() > 3 && g.way[2].t < T - .5) g.way.erase(g.way.begin()); }
         else if (stroll.ready()) { walkOn(g, nowSeconds() - t0 < .003, budget, dt); if (g.leg.no < 0) { g.d2 = 1e18f; g.yaw = 99; continue; } g.yaw = g.yaw > 50 ? g.walk.yaw : turned(g.yaw + clampf(turned(g.walk.yaw - g.yaw), -5 * dt, 5 * dt)); g.p = g.walk.p + g.off;
             // steps aside for the player, a little and only as far as there is ground
-            vec2 to{0, 0}; if (me && !me->flying) { const vec2 e{g.p.x - me->feet.x, g.p.y - me->feet.y}; const float l = length(e); if (l < 1.05f && l > .01f && std::fabs(g.p.z - me->feet.z) < 1.2f) to = e * ((1.05f - l) / l * .8f); } const float r = length(to) > length(g.dodge) ? 5.f : 1.5f; vec2 d = g.dodge + (to - g.dodge) * (1 - std::exp(-dt * r)); if (length(d) < .002f) d = {0, 0}; else if (!nav->under({g.p.x + d.x, g.p.y + d.y, g.p.z}, .5f)) d = g.dodge * .9f; g.dodge = d; g.p.x += d.x; g.p.y += d.y; }
+            vec2 to{0, 0}; if (me && !me->flying) { const vec2 e{g.p.x - me->feet.x, g.p.y - me->feet.y}; const float l = length(e); if (l < 1.05f && l > .01f && std::fabs(g.p.z - me->feet.z) < 1.2f) to = e * ((1.05f - l) / l * .8f); } if (g.d2 < 90 * 90) { vec2 q{g.p.x + g.dodge.x, g.p.y + g.dodge.y}; const vec2 was = q; gPeople.push(q, .55f, g.p.z); q = q - was; /* and for those who pass by, stand and talk or sit there: these go round them as well, but not all can */ if (g.walk.v > .2f) { const vec2 h{std::cos(g.walk.yaw), std::sin(g.walk.yaw)}; const float s = clampf(gPeople.wayRound({g.p.x, g.p.y}, h, g.p.z, -g.dodge.x * h.y + g.dodge.y * h.x, g.walk.v), -1.6f, 1.6f); if (s != 0) to = vec2{-h.y, h.x} * s; } if (length(q) > .001f) to = (length(to) > .01f ? to : g.dodge) + q * 1.6f; } const float r = length(to) > length(g.dodge) ? 4.f : 1.5f; vec2 d = g.dodge + (to - g.dodge) * (1 - std::exp(-dt * r)); if (length(d) < .002f) d = {0, 0}; else if (!nav->under({g.p.x + d.x, g.p.y + d.y, g.p.z}, .5f)) d = g.dodge * .9f; g.dodge = d; g.p.x += d.x; g.p.y += d.y; }
         else { g.p = g.who.from; g.yaw = g.who.heading; g.walk = {}; g.walk.rest = 9; g.walk.left = 9; }
         const vec3 e = g.p + vec3{0, 0, 1} - eye.p; g.d2 = dot(e, e);
     }
@@ -182,7 +189,7 @@ vec3 Others::spawn(const Player& me, float x, float y, bool spread) const {
 namespace online {
 static Game G{}; static bool begun = false, keysOn = true; static double touch = -9; static struct { float ahead = 0, aside = 0, turn = 0, tilt = 0; int buttons = 0; } hand; static bool byThumb = false, used = false; static int tapped = 0; static struct { bool on = false, spread = false; float x = 0, y = 0, yaw = 90; } start; static std::string meLook;
 static void wearMine() { PersonDraw d; if (meLook.empty() || !begun) return; personLoad(); if (!lookDraw(meLook, d)) return; G.body->wear(d); G.me->tall = clampf(d.height * personEye(d.build), .86f, 1.14f); }
-static void arrive() { if (!begun || !start.on) return; start.on = false; if (vec3 q{start.x, start.y, G.me->w ? G.me->w->groundZ(start.x, start.y) : 0}; !start.spread) { float yaw = start.yaw * PI / 180; if (inside::doorstep(q, &yaw)) { G.go(q.x, q.y, yaw * 180 / PI); G.me->teleport(q.x, q.y, yaw * 180 / PI, q.z + .05f); return; } } /* a doorstep may lie on a porch, above the ground of the survey */ const vec3 p = gOthers.spawn(*G.me, start.x, start.y, start.spread); G.go(p.x, p.y, start.yaw); }
+static void arrive() { if (!begun || !start.on) return; gPeople.arrived(); start.on = false; if (vec3 q{start.x, start.y, G.me->w ? G.me->w->groundZ(start.x, start.y) : 0}; !start.spread) { float yaw = start.yaw * PI / 180; if (inside::doorstep(q, &yaw)) { G.go(q.x, q.y, yaw * 180 / PI); G.me->teleport(q.x, q.y, yaw * 180 / PI, q.z + .05f); return; } } /* a doorstep may lie on a porch, above the ground of the survey */ const vec3 p = gOthers.spawn(*G.me, start.x, start.y, start.spread); G.go(p.x, p.y, start.yaw); }
 void begin(const Game& g) { G = g; begun = true; gOthers.begin(g.me->col, assetPath("assets/world/nav.bin"));
 #ifdef __EMSCRIPTEN__
     gOthers.open();      // while the page still shows that it is loading
