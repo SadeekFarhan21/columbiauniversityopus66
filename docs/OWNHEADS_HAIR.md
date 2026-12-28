@@ -1,17 +1,10 @@
-# Hair and beards of players' own heads: how it stood when it changed hands (86b4725e)
+# Hair of players' own heads: where it stands (26 December 2026, 22:20)
 
-Judges (five fresh ones a round, eight views at 1.1 m, real heads, hair counted): 4.0 before strands, 4.3 with the first, 4.1 with strands that flow. In their words, most named first: "hair and beard are shells, not strands: a photograph shows overlapping locks, gaps with depth, uneven tips"; "hair-to-skin borders are cut, torn or smeared: a photograph shows single hairs thinning out over visible scalp, with a soft contact shadow"; "hair ends in a blunt, square block across the cheek"; "the beard is a stiff bib with a bald hole and a cut-off upper edge"; "loose black flakes at the neck" (afro); "a broad plastic sheen".
+Work rests here by the owner's word. Built on `claude/own-heads-engine` 6ec66d90; how strands work stands in [OWNHEADS.md](OWNHEADS.md), "Strands".
 
-Works: hair leans over clothes instead of breaking (`ownwear.cpp`); strands follow the shell and are bound to it (`strands()` in `headmath.cpp`, `Cooked::tie`); coils for curls; one band of sheen; old light in the picture evened out (`strand.frag`); all of it at the door too; FXC .3 s.
-
-Does not work:
-1. The border on the skin: the shell is drawn back there (`strand.frag`, `over`), the hairs across it are too few and all alike, and nothing darkens the skin below them.
-2. The outline stays that of the shell in the file, so it reads as a helmet however fine the strands are.
-3. Long hair ends bluntly on the shoulder (`lay()` tears the shell between ahead and behind; two rows less of shell and strands hanging on were not enough).
-4. Speckled shadow of strands on white cloth in the sun: `contact()` of `light.frag` meets them in the depth picture.
-5. The painted cards at the rim of an afro are flakes; they are left out only for straight hair.
-6. 36 bytes a corner; 24 were asked for. Two overlong triangles or so in 4 of 57 heads.
-
-About to do: thin out the shell at the hairline by density instead of by an edge; short hairs of unequal length and slope growing there out of the skin, with a soft darkening of the skin (openness of the face's corners below hair); cards of curls replaced by coils that stand off the shell; strands at the outline that leave it as locks.
-
-A check that found a crash: build `ownwear.cpp` and `headmath.cpp` with `-fsanitize=address` and lay every head over a torso.
+- **Judged** (16 made-up people, covered sky, 1.1 m, blind pairs, how often chosen): against the cards of before 32 of 32 (df499670, two viewers); against e6c4a19a 28 to 12, 8 equal (three viewers, one commit before the last colours of blond and short light hair). Full sun 26 to 2, 4 equal, on 79de41d9 with an older light; not judged again under today's. No judged count from behind at the true view; looked at by the maker only.
+- **Pictures from behind must be taken with 55 degrees at 3.2 m.** A longer lens showed the finest strands, not what players see: earlier verdicts from behind, taken with 30 degrees, were too kind.
+- **New**: strands have the light and dark of the photograph, their hue stays in the hair's own spread (`ownColours` in `grow.cpp`); locs and braids are matt and set evenly; the colour field at the door recolours strands (`dyed()` in `web/ownhead/change.js`).
+- **Checked**: readers of page and engine alike; damaged files with the address checker, 6 heads; Microsoft's compiler refuses nothing, slowest 3.8 s; server 42 of 42 (before the last merge); at most 58,104 corners on High, 23,540 on Standard. The last line (no inner body at the crown of cropped heads) was looked at on four people.
+- **Not proven**: in a browser, frame time while a head arrives, Standard in pictures, night and rain, hoods over this state.
+- **Known not to work**: blond bob, grey man and pixie lost to the state before with most viewers; strands still read as thick ribbons; cheek beards are a flat patch beside the long beard; side of the curly crop (Eye Gaze 04) still has a hard dark step; long fair hair is stringy; pink tint on Background Color 42; hairline about 10 % too low; locs of Expression x Sex 31 much too short; webcam pictures not worked on.
