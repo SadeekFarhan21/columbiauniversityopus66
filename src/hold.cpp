@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 // Only what one frame draws into is made anew. What is handed on from frame to frame (the picture put together so far, exposure, glare) stays, so that the step cannot be seen as a jump.
 void Renderer::rescale(float sc) {
@@ -96,7 +97,7 @@ bool Auto::next(float c, float g, float w) {
     if (late * 20 > FRAMES) return false; if (tried && since > 8) tried = 0, wait = 5; if (since < 1.5) return false; took = 0;
     const bool room = G >= 0 && G < want * .74f && C < want * .7f; if (since < (room ? 1.5f : wait)) return false;
     const bool heavy = work > 0 && C * gain[work] > .88f * want /* the page would be late again */; if (work > 0 && !heavy && (pix * 2 <= work * most || !pix)) { work--; less = C; return turn(2); } if (pix > 0) { lent = leap ? (pix + 1) / 2 : 1; pix -= lent; return turn(1); }      // half of what is missing at first; once that was too much, step by step
-    if (heavy) return false; if (rung > first) { const float up = beat * float(beats[size_t(rung) - 1]); if (since > std::max(25.f, wait) && C < 1.25f * up /* a page that works longer than this does not get there with all detail left out either */) { rung--; return turn(3); } return false; }
+    if (heavy) return false; if (rung > first) { const float up = beat * float(beats[size_t(rung) - 1]); if (since > std::max(C < .6f * up ? 6.f : 25.f, wait) /* a page with much time to spare need not wait long: what held it up, files that came in for one, is over */ && C < 1.25f * up /* a page that works longer than this does not get there with all detail left out either */) { rung--; return turn(3); } return false; }
     if (free()) return false; const bool all = pix <= -morePix && work <= -moreWork; if (rung > top && (all || wait > 30)) { const float up = beat * float(beats[size_t(rung) - 1]); if (since > (G >= 0 ? hurry * .5f : hurry) && C < .7f * up && (G < 0 || G < .75f * up)) { rung--; return turn(3); } if (all) return false; }      // quicker than some 100 a second only after every pixel is there
     if (C > .6f * want || (G >= 0 ? !room || since < 3 : since < std::max(8.f, wait))) return false;      // more than the tier has: only with time to spare, as far as that can be known, and at leisure
     if (pix > -morePix) { pix--; lent = 1; return turn(1); } if (work > -moreWork) { work--; return turn(2); } return false;
@@ -166,7 +167,7 @@ std::string status(const Renderer& r) { if (!want) return ""; char b[200];
      snprintf(b, sizeof b, "%d x %d pixels drawn, %.0f %% of each side%s", r.rw, r.rh, r.scale * 100, mind.held ? r.scale <= LEAST ? "; this view is too heavy even so" : "; the processor sets the pace here" : ""); return b; }
 // A made-up GPU: `fix` ms whatever the size and `pix` ms at full size, with noise; a heavy view comes and goes. Does it settle, hold the rate, and keep still?
 int test() {
-    struct Case { const char* n; float fix, pix, cpu; int hz; bool timer; } C[] = {{"light view", 4, 8, 5, 60, true}, {"29 ms (split assumed), 60", 9, 20, 5, 60, true}, {"29 ms (split assumed), 40", 9, 20, 5, 40, true}, {"mostly triangles", 13, 9, 5, 60, true}, {"too heavy", 25, 20, 5, 60, true}, {"slow processor", 4, 8, 24, 60, true}, {"no timer", 9, 20, 5, 40, false}}; int bad = 0; uint32_t z = 7;
+    struct Case { const char* n; float fix, pix, cpu; int hz; bool timer; } C[] = {{"light view", 4, 8, 5, 60, true}, {"29 ms (split assumed), 60", 9, 20, 5, 60, true}, {"29 ms (split assumed), 40", 9, 20, 5, 40, true}, {"mostly triangles", 13, 9, 5, 60, true}, {"too heavy", 25, 20, 5, 60, true}, {"slow processor", 4, 8, 24, 60, true}, {"no timer", 9, 20, 5, 40, false}}; int bad = 0; uint32_t z = getenv("HOLDSEED") ? uint32_t(atoi(getenv("HOLDSEED"))) : 7;
     for (auto& c : C) for (int beat = 0; beat < 2; beat++) { Mind m; float s = 1, t = 0, lo = 9, hi = 0, settled = 0; int turns = 0, late = 0, n = 0; const float want_ = 1000.f / c.hz; while (t < 40000) { const float load = t > 12000 && t < 20000 ? 1.35f : 1; z = z * 1664525 + 1013904223; const float g = (c.fix + c.pix * s * s) * load * (.96f + .08f * float(z >> 16) / 65535), d = 1000 / 120.f; float w = std::max(g, c.cpu); if (beat) w = std::ceil(w / d) * d;      // beat: the screen shows 120 pictures a second and waits for its turn
             t += w; const float q = m.next(s, 1, want_, c.timer ? g : -1.f, w); const bool calm = (t > 6000 && t < 12000) || t > 30000; if (q != s) { if (calm) turns++; s = q; } if (calm) { n++; late += g > want_; lo = std::min(lo, s); hi = std::max(hi, s); settled = s; } }
         const bool can = (c.fix + c.pix * .25f) < want_ * .88f, ok = turns <= 4 && (!can || late * 20 <= n) && (c.fix + c.pix > want_ * .8f || settled == 1); bad += !ok; printf("%-26s %s  scale %.2f (%.2f to %.2f), changes while calm %d, over the time %d of %d%s%s\n", c.n, beat ? "with the screen's beat" : "free running          ", settled, lo, hi, turns, late, n, can ? "" : "  (cannot be held)", ok ? "" : "  BAD"); }
