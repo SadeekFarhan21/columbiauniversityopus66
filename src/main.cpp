@@ -635,6 +635,7 @@ EMSCRIPTEN_KEEPALIVE const char* web_panel() { static std::string s; s = panel::
 EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, float v) { if (*page) panel::press(page, name, v); else panel::save(); }
 extern bool oneHour; EMSCRIPTEN_KEEPALIVE void web_onehour(int on) { oneHour = on != 0; }      // for comparing: the one light program that knows every hour, always
 EMSCRIPTEN_KEEPALIVE void web_hourask(int which) { A->r.hourOther = -1; A->r.hourAsk = which; } EMSCRIPTEN_KEEPALIVE int web_hourother() { return A->r.hourOther; }      // for tests: render.h
+EMSCRIPTEN_KEEPALIVE float web_hourgap() { return A ? A->r.hourGap : 0; }      // for the test of the device: how long the longest picture was in which a light program came in, ms; 0: none has yet
 EMSCRIPTEN_KEEPALIVE int web_hour() { return A ? A->r.hourNow() : -1; }      // which light program draws now: 0 the whole one
 EMSCRIPTEN_KEEPALIVE int web_lacks() { return A && A->r.lacks; }      // something that shows from here is still on its way, for tests
 EMSCRIPTEN_KEEPALIVE double web_heap() { return double(size_t(mallinfo().uordblks)); }      // bytes of the page's memory that the engine uses of those it has taken, for tests
