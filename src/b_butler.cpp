@@ -50,7 +50,7 @@ void window(World& w, const char* nm, std::vector<float> mull, float mw, bool hu
             if (l < 2) for (int n = 1; n < nx; n++) { float a = mixf(e[c], e[c + 1], float(n) / nx), o = mixf(x0.o, x1.o, float(n) / nx); bar({a, o - mu / 2}, {a, o + mu / 2}, C, D, -.012f, .03f, false); }
             if (l < 2) for (int n = 1; n < nz; n++) { float a = -1 + 2.f * n / nz; bar(x0, x1, {a, -mu / 2}, {a, mu / 2}, -.012f, .03f, true); }
         }
-        q.inst = false; if (hung) { q.hall = shade ? 41 : dark ? 61 : 0; q.fc(A, B, {0, 0}, D, .0f, M_GLASS); q.hall = shade || dark ? 61 : 0; q.fc(A, B, C, {0, 0}, .045f, M_GLASS); } else q.fc(A, B, C, D, .02f, dark ? M_DARK : M_GLASS); q.inst = true; q.hall = 0;
+        q.inst = false; if (hung) { q.hall = shade ? 41 : dark ? 61 : 0; q.fc(A, B, {0, 0}, D, .0f, M_GLASS); q.hall = shade || dark ? 61 : 0; q.fc(A, B, C, {0, 0}, .045f, M_GLASS); } else { q.hall = dark ? 61 : 0; q.fc(A, B, C, D, .02f, M_GLASS); } q.inst = true; q.hall = 0;
     }
     addKit(w, nm, k, 3, 28, 90, 600);
 }
