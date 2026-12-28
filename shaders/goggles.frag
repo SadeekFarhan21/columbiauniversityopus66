@@ -23,14 +23,14 @@ void main() {
     float shake = uAir.z; uv += shake * vec2(sin(at.y * 23. + t * 171.) + .5 * sin(at.y * 51. - t * 263.), .7 * sin(at.y * 19. - t * 197.)) * .0011;      // the frame trembles while the rows are read: everything wobbles
     vec2 v = flow(uv); uv += v * (at.y - .5) * uAir.y; vec2 away = (at - .5) * vec2(aspect, 1.); float edge = dot(away, away), jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + fract(t * 7.) * 5.588238);
     vec2 path = v * uAir.x, colour = (at - .5) * edge * (kind == 0 ? .0042 : kind == 1 ? .0075 : .0030); float soft = (kind == 0 ? 1.3 : kind == 1 ? 2.2 : 1.6) * smoothstep(.12, .95, edge) * uRes.y / 1080. + (kind == 1 ? .55 * uRes.y / 1080. : 0.);
-    const int N = 12; vec3 c = vec3(0.), sum = vec3(0.); for (int i = 0; i < N; i++) {
+    const int N = 16; vec3 c = vec3(0.), sum = vec3(0.); for (int i = 0; i < N; i++) {
         float s = (float(i) + jit) / float(N) - .5, q = fract((float(i) + .5) * .6180340) * 2. - 1., a = float(i) * 2.399963; vec2 u = uv + path * s + colour * q + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / float(N)) * soft * px;
         vec3 w = vec3(smoothstep(-.35, .9, q), 1. - abs(q) * .8, smoothstep(.35, -.9, q)) + .02; c += lin(textureLod(uTex, clamp(u, px, 1. - px), 0.).rgb) * w; sum += w; }
     c /= sum;
     float lm = texelFetch(uLum, ivec2(0), 0).r, ev = exp2(-lm) * .27, dark = smoothstep(.2, -4.2, lm);
     vec3 near = textureLod(uBloom, uv, 0.).rgb * ev, wide = textureLod(uWide, uv, 0.).rgb * ev;
     {   // light inside the lens: a veil round what burns out, ghosts on the other side of the middle, and smears of a thumb that light up in it
-        c += max(wide - .5, vec3(0.)) * vec3(1., .97, .92) * (kind == 2 ? .040 : .055) + (kind == 2 ? vec3(1., .30, .10) * max(lumi(near) - 1.1, 0.) * .10 : vec3(0.));
+        c += max(wide - 1.2, vec3(0.)) * vec3(1., .97, .92) * (kind == 2 ? .030 : .030) + (kind == 2 ? vec3(1., .30, .10) * max(lumi(near) - 1.1, 0.) * .10 : vec3(0.));
         vec2 m = .5 - uv; vec3 g = max(textureLod(uWide, .5 + m * .62, 0.).rgb * ev - 5., vec3(0.)) * vec3(.30, .62, 1.) + max(textureLod(uWide, .5 + m * 1.35, 0.).rgb * ev - 5., vec3(0.)) * vec3(1., .55, .28) * .6 + max(textureLod(uWide, .5 - m * .45, 0.).rgb * ev - 5., vec3(0.)) * vec3(.45, 1., .62) * .5; c += min(g * .010, vec3(.22));
         vec2 p = at * vec2(aspect, 1.); float smear = vnoise(p * vec2(3., 9.) + 7.) * vnoise(p * 2.3 + 31.) + .35 * smoothstep(.76, .9, vnoise(p * 21. + 3.)); c += wide * smear * smoothstep(.8, 3.5, lumi(wide)) * .045; }
     c *= 1. / pow(1. + edge * (kind == 0 ? .30 : kind == 1 ? .42 : .22), 2.);      // less light reaches the corners
