@@ -116,7 +116,7 @@ static bool oneHead(Head& h) {      // its corners, its hair and its expressions
     scalpUnderCards(h, v); corners(h.vao, v, i); return true;
 }
 // how wide the pictures are, as tools/web_bundle.py packs them: colour, own folds, pores, eyes and lashes, strands
-static const int WIDE[3][5] = {{512, 256, 512, 256, 512}, {1024, 512, 1024, 512, 1024}, {1024, 512, 2048, 1024, 2048}};
+static const int WIDE[3][5] = {{512, 256, 512, 256, 512}, {512, 256, 1024, 512, 1024}, {1024, 512, 2048, 1024, 2048}};
 int Renderer::headsBit() {      // 1: there was something to do, 0: the next file has not come, -1: all are in
     const std::string at = "assets/person/face/"; const int* W = WIDE[std::clamp(tierNow(), 0, 2)]; const auto n = [&](const char* e) { std::vector<std::string> v; for (auto& q : later.name) v.push_back(assetPath(at + q + e)); return v; };
     const auto bit = [&](GLuint& t, const std::vector<std::string>& f, int size, int kind, int k) { if (loadLayerBit(t, f, size, bc, kind, k)) return true; if (!k && f.size() > 1) loadLayers(t, f, size, bc, kind, int(f.size()), int(f.size())); /* how it is looked up: said at once and not after the last of them */ return false; };
