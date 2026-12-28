@@ -14,7 +14,7 @@ void groveRound(World& w); void groveWall(World& w, vec2 o, float yaw, float len
 namespace {
 using h96::Op; using h96::prism; using h96::frameOf; using h96::ringOf; using h96::ledge; using h96::archi; using h96::proto; using h96::run;
 const Mat L = M_PALESTONE, K = M_BRICK_HALL, C = M_COPPER;
-const Tint BK{250, 240, 224}, ST{218, 208, 192}, OLD{203, 188, 166}, DK{118, 119, 112}, CU{239, 235, 225}, SA{92, 112, 108}, PG{206, 204, 196}, SN{62, 84, 80}, DOOR{143, 163, 132}, CREST{222, 255, 236};
+const Tint BK{237, 226, 230}, ST{218, 208, 192}, OLD{203, 188, 166}, DK{118, 119, 112}, CU{239, 235, 225}, SA{92, 112, 108}, PG{206, 204, 196}, SN{62, 84, 80}, DOOR{143, 163, 132}, CREST{222, 255, 236};
 const float ZF = 47.70f, RV = .40f, XC = 86.78f, BELT = 15.62f, ATT = 16.36f, EAVE = 18.87f, CR = 19.70f, FLOOR = -.92f;   // floor line, depth of the windows, middle of the south front, belt, attic, cornice (foot and top), entrance floor
 const float SL[4] = {0, 6.07f, 11.52f, 16.40f}, HT[4] = {3.66f, 3.45f, 3.10f, 2.15f};                                     // sills and heights of the window openings
 const float WW[4] = {1.01f, .92f, .84f, .775f}, WN[4] = {.755f, .755f, .755f, .75f};                                     // half widths: broad and narrow windows
@@ -51,7 +51,7 @@ void slabIn(MeshBuilder& b, float hw, float low = .05f) { b.box({-hw - .01f, -.0
 void protos(World& w) {
     for (int n = 0; n < 2; n++) {
         const float* W = n ? WN : WW; const char* s = n ? "N" : "B"; auto nm = [&](const char* a) { return std::string("sch_") + a + s; };
-        auto low = [W](MeshBuilder& b, int l, float o) { const size_t v0 = b.v.size(); frameOf(b, W[0], HT[0], archi(o, RV, !l), L); ck::dye(b, v0, [W](vec3 p) { const float d = std::max(std::fabs(p.x) - W[0], p.z - HT[0]), t = clampf((p.z - .8f) / 2.6f, 0, 1); return d < .10f ? ck::blend({240, 230, 212}, {208, 186, 150}, t) : d < .22f ? ck::blend({250, 246, 238}, {226, 210, 184}, t) : ck::blend({250, 251, 250}, {238, 230, 216}, t); }); slabIn(b, W[0]); };      // rust-yellow towards the head
+        auto low = [W](MeshBuilder& b, int l, float o) { const size_t v0 = b.v.size(); frameOf(b, W[0], HT[0], archi(o, RV, !l), L); ck::dye(b, v0, [W](vec3 p) { const float d = std::max(std::fabs(p.x) - W[0], p.z - HT[0]), t = clampf((p.z - 1.9f) / 1.9f, 0, 1); return d < .10f ? ck::blend({247, 241, 230}, {222, 206, 180}, t) : d < .22f ? ck::blend({250, 246, 238}, {226, 210, 184}, t) : ck::blend({250, 251, 250}, {238, 230, 216}, t); }); slabIn(b, W[0]); };      // a little rust towards the head, pale below (kid 1242)
         proto(w, nm("1"), [&, W](MeshBuilder& b, int l) {      // ground floor: moulded frame, flat strips that carry the consoles, frieze, small dentils, hood
             const float h = HT[0], a = W[0] + .34f, c = W[0] + .57f; low(b, l, .35f); for (int e = -1; e <= 1; e += 2) { b.box({e < 0 ? -c : a, -.045f, 0}, {e < 0 ? -a : c, .02f, h + .96f}, L, 8 | 16 | 32); if (!l) b.box({e < 0 ? -c + .06f : a + .06f, -.058f, .10f}, {e < 0 ? -a - .06f : c - .06f, -.045f, h - .42f}, L, 8); }
             b.tint = {244, 232, 212}; b.box({-a, -.035f, h + .35f}, {a, .02f, h + .96f}, L, 8 | 1 | 2 | 16 | 32); b.tint = {128, 116, 106}; if (!l) { int k = int(2 * a / .117f); for (int q = 0; q < k; q++) { float x = -a + 2 * a * (q + .5f) / k; b.box({x - .033f, -.13f, h + .90f}, {x + .033f, -.03f, h + 1.02f}, L, 8 | 32); } } else b.box({-a, -.10f, h + .90f}, {a, -.03f, h + 1.02f}, L, 8 | 32);

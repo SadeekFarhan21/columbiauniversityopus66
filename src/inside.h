@@ -12,7 +12,7 @@ struct Room { std::string name; std::vector<Box> hull; };
 struct Gate { char kind = 'w' /* w window, d door to the outside, o opening between rooms */; vec3 at; float yaw = 0, w = 1, h = 2, d0 = 0, d1 = 0; /* from where to where along +Y the wall is cut */ int a = OUT, b = 0; bool arch = false;
     int leaves = 0; float leafH = 2.2f, in = 0; /* of doors: how many leaves swing, their height, where they hang along +Y */ float swing = -88; /* degrees inwards; below 0 outwards, as doors open by which people have to get out in New York. 88 clears the jambs whatever the leaf hangs in. Those that open inwards in life: docs/INTERIORS.md, The threshold */ float glass = 1; /* windows: share of the light let through */ float lw = 1; /* breadth of the leaves */
     vec3 to(float x, float y, float z) const { const float c = std::cos(yaw), s = std::sin(yaw); return {at.x + x * c - y * s, at.y + x * s + y * c, at.z + z}; } vec3 from(vec3 p) const { const float c = std::cos(yaw), s = std::sin(yaw); p = p - at; return {p.x * c + p.y * s, p.y * c - p.x * s, p.z}; } };
-struct Plan { std::string name, title; float key = 0; /* stops by which this house comes out lighter or darker than the meter would have it (a line `key -.7` in the plan; Kit::plan.key): the chapel is dark in life */ std::vector<Room> room; std::vector<Gate> gate; Box all; int plug = -1 /* what closed the shell behind the doors and in the rooms: away when the interior is here */, dark = -1 /* what stood behind the panes: away when the eye is within */; std::vector<std::array<int, 2>> leaf; /* gate and prototype of each leaf that swings */ std::vector<std::array<int, 2>> pane; /* the same of the dark glass in such leaves: away while the true hall is seen through them */ std::vector<std::array<int, 2>> light; /* and of the fixed panes over and beside the leaves: away for an eye on their inner side */ };
+struct Plan { std::string name, title; float key = 0; /* stops by which this house comes out lighter or darker than the meter would have it (a line `key -.7` in the plan; Kit::plan.key): the chapel is dark in life */ std::vector<Room> room; std::vector<Gate> gate; std::vector<std::array<float, SUNP>> sun; /* of each room, for each place of the sun: the share of the sun at its windows that comes past the campus (--insideshade, lines `sun` in the plan); none: all of it, as it was traced */ Box all; int plug = -1 /* what closed the shell behind the doors and in the rooms: away when the interior is here */, dark = -1 /* what stood behind the panes: away when the eye is within */; std::vector<std::array<int, 2>> leaf; /* gate and prototype of each leaf that swings */ std::vector<std::array<int, 2>> pane; /* the same of the dark glass in such leaves: away while the true hall is seen through them */ std::vector<std::array<int, 2>> light; /* and of the fixed panes over and beside the leaves: away for an eye on their inner side */ };
 bool readPlan(const std::string& text, Plan& p); std::string writePlan(const Plan& p);
 const std::vector<Plan>& plans();
 int roomAt(const Plan& p, vec3 q, bool* sill = nullptr);      // the room of a point, OUT if it is in none; sill: in the thickness of a wall, between a door's two sides
@@ -31,7 +31,7 @@ void automatic(bool on); bool automatic();                // the old way: they o
 bool before(vec3 feet, float yaw, int& plan, int& gate);  // the shut door he stands before, from either side
 void ask(int plan, int gate, vec3 feet);                  // he opens it: one leaf of two, and it shuts again by itself, never on anybody
 bool asking(vec3 feet, vec3& way, float& step);           // he has just done so. way: to the leaf, or to its handle if he pulls; step: 1 he has to step up to it, -1 it swings towards him and he stands where it needs room
-bool opens();                                              // the player has just set a door going: the others are told (interact.cpp)
+int opens();                                               // the player has just set a door going: the others are told (interact.cpp)
 bool aside(vec3 feet, vec3& way);                          // a leaf that somebody opens waits for him who stands there: way is where he makes room
 float yields(vec3 feet, vec3 way);                         // how fast he may go on (way: where to, of length 1) while the leaf he has pulled swings towards him: 1 as he likes, below 0 a step back
 vec3 barred(vec3 from, vec3 to);                          // a shut leaf is as good as a wall
@@ -45,17 +45,21 @@ void hold(float doors);                    // stills: how far the doors stand op
 vec2 half(); float quick();                               // for camera.glsl: how much less the meter makes up for a dark or light corner of a room (0 out of doors), and how light the room is on the whole
 float lit();                                             // 1: the eye is in a room, 0: it is not (gliding over)
 float held(float h);                                     // from which brightness on light is held back while frames are put together (taa.frag): higher in a room, where lamps make white paper far brighter than anything outside at night
+float bright();                                          // which share of the dimming that night has outside a room with burning lamps is spared, 0 to 1
 float key();                                             // stops by which the meter of the camera is raised in the room where the eye is: a white room is not to come out as grey as a dark one
 void begin(Renderer& r, const Camera& c, vec4 pl[6]);     // what can be seen; from within, the world outside is narrowed to what doors and windows show
 void cast(Renderer& r, const mat4& m, int map, const mat4* part = nullptr);           // into a shadow map
 void draw(Renderer& r, const Camera& c);
-void glass(Renderer& r);                                  // clear panes, over the lit picture
+bool calm();                                             // rays that look for what a floor of the room mirrors pass over its lamps (ssr.frag): the few that meet one make blots
+bool gleams();                                           // at the full setting the lamps of the room where the eye is are mirrored by a pass of their own (gleam.frag)
+void glass(Renderer& r);                                  // that, and clear panes, over the lit picture
 void windows();                                         // clear panes of windows that show the true room to those outside
 void end(Renderer& r);
 void tread(vec3 at, float yaw, int foot);      // somebody treads there: who comes in out of rain or snow leaves some wet prints behind the door
 struct Spill { vec3 at, way, power; /* radiance times area, in the units of the picture */ float half; }; std::vector<Spill> spill(Renderer& r, vec3 eye);      // light that falls out of doors at night, for the light pass (sendCarLamps)
 // ---- tools (inside_bake.cpp, not in the browser)
 int bakeOne(const std::string& name, const std::string& dir);      // --insidelight NAME: traces the light and writes plan and pack
+int shadeAll(const Bvh& campus, const std::string& dir, const std::string& only);      // --insideshade NAME or all: which part of the sun comes past the campus to the windows of each room, written into the plans
 int sizes();      // --insidelight sizes: how large every pack is, whole and as a telephone reads it
 bool prepare(World& w, const std::string& name);      // --inside NAME VIEWS DIR: the interior alone on a bare plain, without the campus; traced roughly unless its pack is newer than its source (RAYS=fine: as for the pack)
 // ---- the pack

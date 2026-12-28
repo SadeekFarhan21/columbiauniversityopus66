@@ -16,7 +16,7 @@
 #include <emscripten.h>
 #endif
 struct Plants::All {
-    struct Model { std::string name; uint32_t first[3] = {0, 0, 0}, count[3] = {0, 0, 0}; int32_t from = 0 /* the first step that saves anything */; void ark(Ark& a) { a.one(name); a.raw(first, 12); a.raw(count, 12); a.one(from); } }; bool there = false; std::vector<int> of /* prototype: its model, or -1 */; std::vector<uint32_t> mine /* the prototypes that have one */; std::vector<Model> model; std::vector<Renderer::PG> pg; std::unique_ptr<Slabs> slabs; GLuint dyn = 0; Renderer::List list; float from[3] = {1e9f, 1e9f, 1e9f}, bias = 1; std::string later; };
+    struct Model { std::string name; uint32_t first[3] = {0, 0, 0}, count[3] = {0, 0, 0}; int32_t from = 0 /* the first step that saves anything */; void ark(Ark& a) { a.one(name); a.raw(first, 12); a.raw(count, 12); a.one(from); } }; bool there = false; std::vector<int> of /* prototype: its model, or -1 */; std::vector<uint32_t> mine /* the prototypes that have one */; std::vector<Model> model; std::vector<Renderer::PG> pg; std::unique_ptr<Slabs> slabs; Renderer::Copies dyn; Renderer::List list; float from[3] = {1e9f, 1e9f, 1e9f}, bias = 1; std::string later; };
 static Plants::All L; static const float PIXEL[3] = {.05f, .12f, .30f}; static const uint32_t MARK = 0x544E4C50, VERSION = 1;
 static bool here([[maybe_unused]] const std::string& f) {      // in a browser the page brings a file when it is first asked for (web/loader.js)
 #ifdef __EMSCRIPTEN__
