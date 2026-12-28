@@ -20,7 +20,14 @@ if(EMSCRIPTEN)
   set(CMAKE_EXECUTABLE_SUFFIX ".html")
 else()
   if(NOT MSVC)
-    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -march=native -ffast-math")
+    # For whom the program is built. A world that is cooked for the browser should have the same bytes wherever it is made, or whoever came before fetches everything anew: -DARCH=x86-64-v3 takes no notice of the machine it is built on.
+    # Every world up to that of 28 December 2026 was cooked with "native"; the first one with a fixed ARCH is new for everybody once
+    set(ARCH "native" CACHE STRING "-march of the program: native, or x86-64-v3 for cooking")
+    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -march=${ARCH} -ffast-math")
+    if(NOT ARCH STREQUAL "native")
+      set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -mtune=generic")
+    endif()
+    set_source_files_properties(src/cook.cpp PROPERTIES COMPILE_DEFINITIONS "COOK_ARCH=\"${ARCH}\"")      # written beside a cooked world
     # the buildings run once, at the start: compiling them quickly matters more than their speed
     file(GLOB ONCE CONFIGURE_DEPENDS src/b_*.cpp src/area_*.cpp src/in_*.cpp)
     set_source_files_properties(${ONCE} PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Release>:-O1>")

@@ -26,6 +26,9 @@ onmessage = async e => {
   const {id, kind, bytes, more, high, how} = e.data; let out, slopes, error;
   try {
     if (kind === 1) out = await inflate(bytes);
+    else if (kind === 5) {      // in several parts, each packed for itself
+      const all = []; for (const b of bytes) { all.push(await inflate(b)); done(b); } out = new Uint8Array(all.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of all) { out.set(a, at); at += a.length; done(a); }
+    }
     else if (kind === 9) { P.press_grain(bytes[0], how[2], how[3], how[4]); out = layer(0); slopes = layer(1); P.press_done(); }
     else if (kind === 2) { const [d, h] = await Promise.all([pixels(bytes), high && pixels(high)]); out = how ? press(d, h, how) : pack(d); }
     else if (kind === 4) {      // colours in one picture, how opaque they are in a second: a canvas would spoil the colours of clear pixels
@@ -35,6 +38,7 @@ onmessage = async e => {
       out = how ? press(a, null, how) : pack(a);
     } else out = bytes;
   } catch (x) { error = String(x && x.message || x); }
+  if (kind === 5) return postMessage({id, out, error}, out ? [out.buffer] : []);
   if (out !== bytes) try { bytes.buffer.transfer?.(0); more?.buffer.transfer?.(0); high?.buffer.transfer?.(0); } catch { /* an older browser gives it back later */ }
   postMessage({id, out, slopes, error}, [out, slopes].filter(Boolean).map(o => o.buffer)); if (out !== bytes) done(bytes); if (more) done(more); if (high) done(high);
 };

@@ -70,7 +70,7 @@ bool Player::step(vec3 d) {
 void Player::unwedge(float gone, bool trying) {
     vec3& p = now.p; const float far = length(p - good); if (!trying || !ground || length(p - mark) > .25f) { mark = p; tried = 0; } else tried += H; if (any && far > 6) any = false;
     if ((!any || far > 1.2f) && ground && gone > .06f * H && openAt(p)) { good = p; any = true; }
-    if (tried <= 1) return; tried = 0; if (openAt(p)) return; vec3 to = any ? good : p;
+    if (tried <= 1) return; tried = 0; if (openAt(p) || inside::shutBy(p, {std::cos(tilt), std::sin(tilt), 0}) /* he pushes against a door that waits for his hand */) return; vec3 to = any ? good : p;
     for (int k = 0; !any && k < 96; k++) { const float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; const float g = floorAt(q, .55f, 2); if (g > p.z - 1 && g < p.z + UP) { q.z = g; if (openAt(q)) { to = q; break; } } }
     p = to; v = {0, 0, 0}; now.lift = liftV = 0; last = now;
 }
@@ -103,7 +103,7 @@ void Player::tick(const Intent& in, vec3 want, float along) {
     // the gears: stroll, walk, jog, sprint, and one to cross the map with
     if (in.fast && !fastHeld) { dash = clock - fastAt < .35f; fastAt = clock; } if (!in.fast) dash = false; fastHeld = in.fast;
     static const float GEAR[5] = {.9f, 1.4f, 3.f, 5.8f, 12.f}; const int gear = (set.hurry ? 2 : 1) + (in.sprint || dash ? 2 : in.fast ? 1 : 0) - (in.slow && !in.fast ? 1 : 0);
-    brisk = gear == 1 && amount > .9f && along > .7f && length(v) > 1 ? brisk + H : 0; float pace = GEAR[gear] + (gear == 1 ? .3f * smoothstep(3, 7, brisk) : 0);      // who walks on for some seconds walks briskly
+    brisk = gear == 1 && amount > .9f && along > .7f && length(v) > 1 ? brisk + H : 0; float pace = GEAR[gear] + (gear == 1 ? .3f * smoothstep(3, 7, brisk) : 0); if (set.even > 0) pace = set.even;      // who walks on for some seconds walks briskly
     if (amount > .01f && !set.third) { if (along < .4f) pace = std::min(pace, 3.f); pace *= along > 0 ? mixf(.9f, 1, along) : mixf(.9f, .7f, -along); }      // sideways and backwards
     const bool roof = now.duck > .1f && [&] { Bvh::Hit h; return col.trace({p.x, p.y, p.z + .9f}, {0, 0, 1}, .9f, h); }(); const float duckTo = (in.duck || set.crouch || roof) && !s.flying ? 1.f : 0.f; now.duck += clampf(duckTo - now.duck, -H / .28f, H / .28f); pace = mixf(pace, std::min(pace, .8f), now.duck);
     pace *= rise > 0 ? 1 / (1 + 1.6f * rise) : 1 / (1 + .8f * std::max(0.f, -rise - .06f)); if (ground && s.sinceLand < .25f && s.landSpeed > 4) pace *= .5f;
