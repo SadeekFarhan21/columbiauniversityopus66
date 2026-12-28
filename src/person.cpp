@@ -488,7 +488,8 @@ void personArk(Ark& a) {
 #ifndef __EMSCRIPTEN__
             if (a.tier == 1 && r == 0 && n.count > 3000 && !(p.head && !p.what)) {      // the finest mesh to a millimetre; but not head, eyes and brows, where lips and lids are finer than that: it left mouths open and smears beside the eyes
                 std::vector<float> at(v.size() * 5); for (size_t k = 0; k < v.size(); k++) { const vec3 q = unpackN(v[k].n); const float o[5] = {q.x, q.y, q.z, v[k].uv[0] / 65535.f, v[k].uv[1] / 65535.f}; memcpy(&at[k * 5], o, 20); } const float W[5] = {.002f, .002f, .002f, .05f, .05f}; std::vector<uint32_t> t(n.count);
-                n.count = uint32_t(meshopt_simplifyWithAttributes(t.data(), &i[n.first], n.count, v[0].p, v.size(), sizeof(Corner), at.data(), 20, W, 5, nullptr, 0, .0011f, meshopt_SimplifySparse | meshopt_SimplifyErrorAbsolute, nullptr)); i.resize(n.first); i.insert(i.end(), t.begin(), t.begin() + n.count); }
+                std::vector<uint8_t> held(v.size()); for (size_t k = 0; k < v.size(); k++) held[k] = !v[k].w[3] && v[k].b[3] > 180; /* the band round the neck of a shirt is drawn by how far each corner is from the opening (neckBand in capmesh.h): within four and a half centimetres all corners stay, or the seam runs in waves */
+                n.count = uint32_t(meshopt_simplifyWithAttributes(t.data(), &i[n.first], n.count, v[0].p, v.size(), sizeof(Corner), at.data(), 20, W, 5, held.data(), 0, .0011f, meshopt_SimplifySparse | meshopt_SimplifyErrorAbsolute, nullptr)); i.resize(n.first); i.insert(i.end(), t.begin(), t.begin() + n.count); }
 #endif
             done[was] = n; p.r[r] = n; }
 #ifndef __EMSCRIPTEN__
