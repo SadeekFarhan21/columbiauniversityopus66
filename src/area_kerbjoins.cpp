@@ -48,7 +48,7 @@ void kerbJoins(World& w) {
         // Along the Drive the survey's pavement lies up to a hand higher than its kerb (kerbstones.cpp makes the stones taller there): the new kerb is as high as the pavement behind it, in one easy line.
         // In the ramp of a crossing it lies lower, and the stones go down with it.
         { std::vector<float> h; for (size_t i = 0; i < Q.size(); i++) { const float high = Q[i].top.z - Q[i].foot.z, z = zAt(walk, at(i, .25f), Q[i].in.z); bool ramp = false; for (auto& r : kerbRamps()) ramp = ramp || std::hypot(r[0] - Q[i].foot.x, r[1] - Q[i].foot.y) < 1.7f; h.push_back(clampf(z, ramp ? Q[i].foot.z + std::min(.012f, high) : Q[i].top.z, Q[i].top.z + std::min(.14f, .28f - high))); }
-          h.front() = Q.front().top.z + std::max(0.f, std::min(h.front() - Q.front().top.z, .02f)); h.back() = Q.back().top.z + std::max(0.f, std::min(h.back() - Q.back().top.z, .02f));      // as the old stones it meets
+          h.front() = std::max(h.front(), Q.front().top.z); h.back() = std::max(h.back(), Q.back().top.z);
           for (int k = 0; k < 6; k++) { auto o = h; for (size_t i = 1; i + 1 < h.size(); i++) h[i] = (o[i - 1] + o[i] * 2 + o[i + 1]) / 4; }
           for (size_t i = 0; i < Q.size(); i++) { Q[i].top.z = Q[i].back.z = h[i]; Q[i].walk = {Q[i].back.x, Q[i].back.y, h[i]}; } }
         // out with what lay there
