@@ -234,7 +234,7 @@ A table that stood here compared four places with the film. Boxes round the crow
 
 ![Before on the left: four places on 25 September, one on 4 July, and one crown from five distances](trees/trial_crown_light.jpg)
 
-Three things together, from 4 m on and in full from 10 m: the leaves are lighter towards the top of a crown than at its foot; less direct sun (.58) and more light of the sky (1.45); and some green sunlight that has gone through several leaves, only where the sun reaches the crown at all. The last two only in autumn: they come in September (`LATE`) and go between 20 November and 2 December, so evergreens in winter are as they were. The first is painted on the leaves and so holds for summer too, where one hardly sees it.
+Three things together, from 4 m on and in full from 10 m: the leaves are lighter towards the top of a crown than at its foot; less direct sun (.58) and more light of the sky (1.45); and some green sunlight that has gone through several leaves, only where the sun reaches the crown at all. The last two only in autumn: they come in September (`LATE`) and go between 20 November and 2 December, so evergreens in winter are as they were; and they hold only for leaves that are still green, as those of the film are: under them the red maple by St Paul's lost its light and shade and became one even orange. The first is painted on the leaves and so holds for summer too, where one hardly sees it.
 
 Clipped row by Revson Plaza, 25 September, 35 m, linear light of what is green in the box, measured on the trial:
 
