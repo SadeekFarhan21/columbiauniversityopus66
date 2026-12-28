@@ -742,7 +742,7 @@ void main() {
 #if defined(INST) && KIND == 0
     if (IS(FABRICM) && abs(vE.w * 255. - 3.) < .5) drawnShade(vL.xz + vI.xy, vI.xy * 2., vI.w, dot(vP.xy, T.xy), vP.z, dist * 1.1 / PIXH, alb);
     if (IS(GLOBE) && abs(vI.w - 116.) < .5) { float k = sat(dot(N, V)); emit = max(emit, mix(vec3(1., .60, .20), vec3(1., .80, .42), k * k) * INTERIOR * 2.2 * (.45 + .55 * k)); }      // the globes over a stair burn day and night (film: warm yellow under a grey sky)
-    if (abs(vI.w - 116.) < .5 && vL.z < -.02 && abs(vL.x) < .95) emit += alb * INTERIOR * vec3(1., 1.02, 1.04) * (STAIRLIGHT * (.7 + .3 * N.z) * sat(-vL.z * .7) * (.55 + .45 * smoothstep(-2.6, 2.4, vL.y)));      // the shaft of a subway stair: what of the sky, its white walls and the lit hall below comes down there; the wide probes of light know nothing of a hole two metres wide, and it was black in the sun
+    if (abs(vI.w - 116.) < .5 && vL.z < -.02 && abs(vL.x) < .95) emit += alb * (1. - .8 * metal) * INTERIOR * vec3(1., 1.02, 1.04) * (STAIRLIGHT * (.7 + .3 * N.z) * sat(-vL.z * .7) * (.55 + .45 * smoothstep(-2.6, 2.4, vL.y)));      // the shaft of a subway stair: what of the sky, its white walls and the lit hall below comes down there; the wide probes of light know nothing of a hole two metres wide, and it was black in the sun
 #endif
 #ifndef INST
     if (IS(SASHM) && vE.z < .002 && vE.w < .014 && vE.x > .002 && dist < 45.) indoors(gN, dist, dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), vE.w > .008, alb, rough);
