@@ -84,6 +84,9 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
 #ifdef INST
             // the wax on her is thin and hard: next to no colour of its own, the sky shines in it and the sun glints (feb21 248 against tour 256)
             if (vUV.x > 44.) { float h; vec3 sl; toolMarks(vL, vLN, vUV.y, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.y, g = smoothstep(.30, .85, h); alb *= mix(1., .66 + .74 * g, k); rough += (.04 - .16 * g) * k - .07; metal = .66; alb = mix(alb, vec3(dot(alb, vec3(.3, .59, .11))), .50) * 1.62; ao *= mix(1., .72 + .28 * smoothstep(.1, .5, h), k); }
+            else if (vUV.x > 6. && vUV.x < 8.) {      // The Thinker: slate black, with scuffed pale crusts in patches on what the rain strikes (February film, 1050 to 1060 s); vUV.y: how much of them
+                float s = vnoise(vec2(p.x + p.y, p.z) * 78.) * .55 + vnoise(vec2(p.x - p.y, p.z + p.x) * 150. + 7.) * .45, b = vnoise(vec2(p.x - p.y, p.z) * 17. + 3.); alb = tint * vec3(1., 1., .2857) * (.70 + .85 * smoothstep(-.10, 1.05, wax)); metal = .30; rough = .50 + .26 * (q.rgh - .5) + .10 * hol;
+                float k = vUV.y * smoothstep(.62 - .24 * vUV.y, .80 - .24 * vUV.y, s + .30 * (b - .5)) * smoothstep(40., 12., dist) + vUV.y * .22 * smoothstep(12., 40., dist); alb = mix(alb, vec3(.088, .112, .110), k * .8); metal *= 1. - k; rough += .22 * k; }
             else if (vUV.x > 9.) { float h; vec3 sl; furrows(vUV, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.x < 20. ? .74 : vUV.x < 30. ? .62 : .14; alb = mix(alb, dot(alb, vec3(.3, .59, .11)) * vec3(.82, 1.08, .96), .50); alb *= mix(1., .30 + 1.50 * h * h, k); rough += .10 * (1. - h) * k; ao *= mix(1., .55 + .5 * h, k); worn *= h; }
 #endif
         }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
