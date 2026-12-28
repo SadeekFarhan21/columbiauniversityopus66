@@ -45,6 +45,10 @@ void main() {
                 open = life.z; deep = aB.w / 255. * min(1., life.z * 4.); p.x -= .014 * step(250., aB.w) * min(1., life.z * 2.5); a = -aB.z / 255. * life.z * .16; l = cos(a); m = sin(a); vec2 h = c.xz + vec2(-.078, -.040); v = p.xz - h; p.xz = h + vec2(v.x * l - v.y * m, v.x * m + v.y * l); nrm.xz = vec2(nrm.x * l - nrm.z * m, nrm.x * m + nrm.z * l);
             }
         }
+        float brow = texelFetch(uBones, ivec2(277, row), 0).w; if (brow > 0. && aX.y != 3.) {      // who speaks or greets lifts the brows and a little the cheeks; 0 for all others, and nothing of them moves
+            vec4 mid = texelFetch(uBones, ivec2(276, row), 0); vec3 d = vec3(P.x - mid.x, abs(P.y) - mid.y, P.z - mid.z); float ahead = smoothstep(-.005, .012, d.x);
+            p.z += brow * ahead * (.0027 * (aX.y == 2. ? step(abs(aB.y - 128.), 1.5) * step(0., d.z) : smoothstep(.0035, .0095, d.z)) * smoothstep(.060, .034, d.z) * smoothstep(.040, .022, d.y) + .0020 * exp(-dot(d.yz - vec2(.010, -.030), d.yz - vec2(.010, -.030)) / .00022)); p.x += brow * ahead * .0010 * exp(-dot(d.yz - vec2(.010, -.030), d.yz - vec2(.010, -.030)) / .00022);
+        }
         tint -= 16.; face = texelFetch(uBones, ivec2(266, row), 0).w;
         if (face > .5 && aX.y > 8.5) { vec2 q = (aUV - FACE_AT.xy) / FACE_AT.z; p.xyz += textureLod(uShape, vec3(q, face * 2. - 2.), 0.).xyz * .03; lean = textureLod(uShape, vec3(q, face * 2. - 1.), 0.).xyz * 2.; }
     }
@@ -56,7 +60,8 @@ void main() {
     gl_Position = uLVP * vec4(w, 1.);
 #else
     { vec4 f = texelFetch(uBones, ivec2(265, row), 0), k = texelFetch(uBones, ivec2(264, row), 0); vF = vec3(f.yz, face); vS = aX.y > 8.5 && aX.y < 9.5 && aX.w > 15.5 ? 1. : worn; float l = dot(A.xyz, A.xyz) + dot(B.xyz, B.xyz) + dot(C.xyz, C.xyz); vR = vec4(aP, clamp((1. - l / (3. * k.w * k.w)) * 5., 0., 1.)); }      // matrices that disagree add up to a shorter one: here something is bent
-    vM = vec3(0.); vE = vec4(0.); if (aX.y == 2.) open = texelFetch(uBones, ivec2(275, row), 0).z;      // hair too: long hair hangs behind the open mouth
+    vM = vec3(0.); vE = vec4(0.); if (aX.y == 3. && tint >= 0.) { vec4 c = texelFetch(uBones, ivec2(276, row), 0); vec2 g = texelFetch(uBones, ivec2(277, row), 0).xy; c.y *= sign(aP.y); vec3 o = normalize(p.xyz - c.xyz), ahead = vec3(cos(g.x) * cos(g.y), sin(g.x) * cos(g.y), sin(g.y)); float th = acos(clamp(dot(o, ahead), -1., 1.)); o = normalize(o + normalize(o - ahead * dot(o, ahead) + 1e-5) * tan(.5 * th * (1. - smoothstep(.36, .58, th)))); vM = vec3(dot(A.xyz, o), dot(B.xyz, o), dot(C.xyz, o)); }      // how the clear front of an eye stands: its mesh has the hollow iris behind it, and the front bulges out of the ball
+    if (aX.y == 2.) open = texelFetch(uBones, ivec2(275, row), 0).z;      // hair too: long hair hangs behind the open mouth
     if (open > 0.) { int h = 15 /* the head, PB_HEAD, three texels each */; vec4 a = texelFetch(uBones, ivec2(h, row), 0), b = texelFetch(uBones, ivec2(h + 1, row), 0), c = texelFetch(uBones, ivec2(h + 2, row), 0); vec3 t = at + vec3(a.w, b.w, c.w), v = uCam.xyz - t, e = (a.xyz * v.x + b.xyz * v.y + c.xyz * v.z) / dot(a.xyz, a.xyz); v = w - uCam.xyz; vM = (a.xyz * v.x + b.xyz * v.y + c.xyz * v.z) / dot(a.xyz, a.xyz); vE = vec4(e - vec3(texelFetch(uBones, ivec2(277, row), 0).z - .004, 0., texelFetch(uBones, ivec2(276, row), 0).w), open); }      // seen from the head: the eye of the camera, against the upper teeth, and the way from it to here. person.frag looks for the teeth between them
     vec3 n = nrm + lean; vN = vec3(dot(A.xyz, n), dot(B.xyz, n), dot(C.xyz, n)); A = B = C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k] + 132, row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 133, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 134, row), 0) * aW[k]; }
