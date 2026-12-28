@@ -46,7 +46,7 @@ web/avatar.js: `makeAvatar(file, {body, onProgress(0..1, words), onFound(canvas:
     POST   /api/pair/claim      {code} -> {token, person}
     GET    /api/face/<id>/<face>   bytes; a browser may keep them for a day. After a deletion or a change the old one is a 404 at once (within five minutes if it was asked for in another place of Cloudflare)
     GET    /api/lite/<id>/<lite>   the light copy of a whole head, in the same way
-    GET    /api/world           {online: how many are here, all: how many characters there are}    up to 5 s old. Names, places and faces only go to those who have a character themselves ("hi")
+    GET    /api/world           {online: how many are here, all: how many characters there are, lite: 1 where light copies of heads are taken}    up to 5 s old. Names, places and faces only go to those who have a character themselves ("hi")
     GET    /api/people          Bearer ADMIN_KEY -> {online, people: [person...]}, the same as in "hi"
     DELETE /api/person/<id>     Bearer ADMIN_KEY
     POST   /api/check           how it ran on a device, or what went wrong there (see below) -> 201 {ok: true}

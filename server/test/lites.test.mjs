@@ -42,7 +42,7 @@ test("through the server: it comes with the head, is told to all, and is gone at
     await put(token, { face: b64(good), lite: b64(lite) }); assert.ok((await get("lite", id, h)).equals(lite)); assert.ok(!("lite" in await put(token, { face: b64(faceFile({ body: 3 })), lite: b64(lite) })), "an old face has none"); assert.equal(await get("lite", id, h), 404); await watcher.close();
 });
 test("through the server: deleted with the character, by themselves and by the owner", async () => {
-    for (const by of ["themselves", "the owner"]) {
+    assert.equal((await ask("GET", "/api/world")).json.lite, 1); for (const by of ["themselves", "the owner"]) {
         const { token, person: { id, look } } = (await join({ face: b64(good), lite: b64(lite) })).json; assert.ok((await get("lite", id, look.lite)).equals(lite)); assert.ok((await get("face", id, look.face)).equals(good)); /* both lie in the cache now */ for (const [k, h] of [["lite", look.lite], ["face", look.face]]) assert.equal(await get(k, "000" + id, h), 404, "one spelling only");
         const r = by === "themselves" ? await ask("DELETE", "/api/me", { token }) : await ask("DELETE", "/api/person/" + id, { token: "only-for-these-light-tests" }); assert.equal(r.status, 200, r.text); assert.equal(await get("lite", id, look.lite), 404, by); assert.equal(await get("face", id, look.face), 404, by);
     }

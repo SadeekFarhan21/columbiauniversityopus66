@@ -175,7 +175,7 @@ export class Campus extends DurableObject {
             case "POST /api/pair/claim": return this.claim(request);
             case "POST /api/check": return this.result(request);
             case "GET /api/checks": this.admin(request); return json(200, { checks: this.received("checks"), faults: this.received("faults") });
-            case "GET /api/world": return json(200, { online: this.here.size, all: this.all });      // for the door: a few bytes, and no row is read
+            case "GET /api/world": return json(200, { online: this.here.size, all: this.all, lite: 1 /* it takes light copies of heads */ });      // for the door: a few bytes, and no row is read
             case "POST /api/report": return json(201, await this.chat.report(this.me(request), () => readJson(request, 32768)));
             case "GET /api/reports": this.admin(request); return json(200, { reports: this.chat.reports() });
             case "DELETE /api/reports": this.admin(request); return json(200, this.chat.dropReports());
