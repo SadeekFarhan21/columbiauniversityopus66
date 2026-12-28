@@ -335,6 +335,10 @@ void main() {
 #ifdef NO_SURFACE
     o0 = vec4(.4, .4, .4, vE.z); o1 = vec4(octEnc(normalize(vN)), .8, 0.); o2 = vec4(0., 0., 0., 1.); return;
 #endif
+#ifdef SHARE      // a triangle that another program draws goes at once, and all of it, for vMat is flat (it has to stay so: a pixel gone beside one that stays would leave that one's dFdx undefined). Only the program of what creeps over its neighbours has to work out first where that is (below)
+    #define OWN(m) (((m < 32 ? CM0 : m < 64 ? CM1 : m < 96 ? CM2 : CM3) >> uint(m & 31) & 1u) != 0u)
+    if (!(CSWAP > 0 && HAS(LAWN)) && !OWN(vMat)) discard;
+#endif
     vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); bool back = !gl_FrontFacing && uKind == 0; if (back) N = -N;
 #ifndef INST
     bvec4 inner = lessThan(vEd, vec4(0.)); gEd = back ? vec4(1000.) : mix(vEd, vec4(1000.), inner); gIn = back ? vec4(99.) : mix(vec4(99.), -vEd, inner);
@@ -356,7 +360,7 @@ void main() {
     Rim rim; Foot foot; foot.d = 9.; foot.h = 0.; vec3 ex = dFdx(vP), ey = dFdy(vP); float epx = max(length(ex), length(ey)) * .7 + 1e-4; vec2 euv = vUV; bool level = gN.z > .8, edgy = BORDERS && DMIN < 90 && NEARBY && (level || abs(gN.z) < .4) && epx < .06 && UPTO(90.); if (edgy) { edgesAt(vP, mat, level, rim, foot); if (CSWAP > 0 && level) edgeSwap(mat, tint, euv, vP.xy, rim); edgy = min(rim.d, foot.d) < 1.; }      // edges.glsl
 #endif
 #ifdef SHARE      // one of several programs that draw the same thing: what the others know is theirs (matclass.cpp, shares)
-    if (((mat < 32 ? CM0 : mat < 64 ? CM1 : mat < 96 ? CM2 : CM3) >> uint(mat & 31) & 1u) == 0u) discard;
+    if (CSWAP > 0 && !OWN(mat)) discard;
 #endif
     if (uKind == 1 && inRoom(vP)) gone = true;
     if (uKind == 1 && vC.a < 1.) { float e = floor(vE.x * 255. + .5); if ((e == 128. ? strand(.5, 1.) /* bulbs, stalks and the like have no rank: they fade */ : strand(clamp((e + .5) / 256., .004, .98), mix(.15, .6, smoothstep(.7, .2, vC.a)))) > vC.a) discard; }
