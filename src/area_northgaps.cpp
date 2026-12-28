@@ -66,6 +66,7 @@ void northGaps(World& w) {      // called by loadWorld when the other ground lie
     fill(w, "yard", {466.35f, 78.05f, 471.6f, 92.2f}, [](vec2 p) { return p.x < (p.y > 86.f && p.y < 91.2f ? 471.4f : 470.6f) && (p.y < 88.8f || p.x > 467.5f); }, 7.4f, 8.75f, true);
     { const float Z[][2] = {{79.3f, 8.45f}, {79.9f, 8.36f}, {80.6f, 8.26f}, {81.3f, 8.17f}, {82.0f, 8.10f}, {82.6f, 8.04f}}; auto& g = w.ground["yard"]; for (int k = 0; k < 5; k++) { const float y0 = Z[k][0], y1 = Z[k + 1][0], a = Z[k][1], b = Z[k + 1][1]; for (int e = 0; e < 2; e++) { const float x0 = e ? 470.1f : 469.6f, x1 = e ? 471.45f : 470.1f, p = e ? a : 8.05f, q = e ? b : 8.02f; g.push_back({{x0, y0, p}, {x1, y0, a}, {x1, y1, b}}); g.push_back({{x0, y0, p}, {x1, y1, b}, {x0, y1, q}}); } } }      // its niche, over the bare asphalt
     fill(w, "yard", {462.95f, -82.4f, 465.95f, -72.5f}, [](vec2) { return true; }, 8.f, 10.2f);
+    fill(w, "yard", {470.4f, -64.5f, 481.f, -59.5f}, [](vec2) { return true; }, 7.6f, 10.8f);      // the strip along the wall further east
     // the pavement of Broadway goes on under the edge of the gravel beside the tracks' wall
     for (float y = 507.f; y < 515.9f; y += .5f) { float a, b; if (!groundAt(w, -133.55f, y, a) || !groundAt(w, -133.55f, y + .5f, b)) continue; a -= .012f; b -= .012f; auto& g = w.ground["sidewalk"]; g.push_back({{-134.16f, y, a}, {-133.55f, y, a}, {-133.55f, y + .5f, b}}); g.push_back({{-134.16f, y, a}, {-133.55f, y + .5f, b}, {-134.16f, y + .5f, b}}); }
 }
