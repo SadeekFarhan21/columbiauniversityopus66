@@ -1,0 +1,29 @@
+// Which rooms of the houses one can walk into burn after dark (docs/INTERIORS.md, "Lit rooms after dark"). One rule for both, the painted room behind a pane seen from afar and the true one seen from near, so that nothing goes on or off as one comes closer.
+// Until eleven at night all of them; then one in three; from one o'clock to six only halls, stairs and what lies behind an outer door. Butler is open all night. Diana, Milstein and the Law School keep the draw of the other buildings: no film shows them fully lit.
+// 1 the room burns, 0 it is dark, -1 no rule: by day, and at dusk until its turn comes (rooms go on one after the other while the sun sinks from 1 to 4 degrees below the horizon)
+static bool hallLike(const Plan& p, int room) {
+    for (auto& g : p.gate) if (g.kind == 'd' && g.a == OUT && g.b == room) return true;
+    std::string n = p.room[size_t(room)].name; for (auto& c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
+    for (const char* no : {"lecture hall", "dining hall", "great hall"}) if (n.find(no) != std::string::npos) return false;
+    for (const char* yes : {"hall", "stair", "lobby", "lobbies", "corridor", "passage", "landing", "vestibule", "entrance", "foyer", "narthex", "lifts", "porch", "way ", "rotunda"}) if (n.find(yes) != std::string::npos) return true;
+    return false;
+}
+int burns(size_t k, int room, float hour, float el) {
+    if (k >= gPlans.size() || room < 0 || size_t(room) >= gPlans[k].room.size()) return -1; const Plan& p = gPlans[k]; if (p.name == "diana" || p.name == "milstein" || p.name == "law" || p.name == "stacks") return -1;
+    static std::vector<std::vector<uint8_t>> hall; if (hall.size() != gPlans.size()) { hall.clear(); for (auto& q : gPlans) { hall.emplace_back(); for (size_t i = 0; i < q.room.size(); i++) hall.back().push_back(hallLike(q, int(i))); } }
+    uint32_t h = 2166136261u; for (char c : p.name) h = (h ^ uint8_t(c)) * 16777619u; h = (h ^ uint32_t(room + 1)) * 16777619u; h ^= h >> 15; h *= 0x85ebca6bu; h ^= h >> 13; h *= 0xc2b2ae35u; h ^= h >> 16; const float own = float(h & 0xffff) / 65536, late = float(h >> 16) / 65536;      // the same on every machine
+    if (el > -1 - 3 * own) return -1; if (hall[k][size_t(room)] || p.name == "butler") return 1;
+    hour = std::fmod(hour + 24, 24.f); const float t = hour < 12 ? hour + 24 : hour, off = late < 1 / 3.f ? 24.5f + late * 1.5f /* the third that stays goes out by one */ : 22.75f + (late - 1 / 3.f) * .375f, on = 30 + own; return t < off || t > on;
+}
+// how much of its lamps the true room shows: they come on, as lamps with an eye do, while somebody walks into the house
+float burning(size_t k, int room, float hour, float el) { return burns(k, room, hour, el) ? 1.f : mixf(.03f, 1, smoothstep(.15f, .85f, gLit)); }
+// the rooms behind panes (rooms.h) that belong to a room of a plan: found once, from the panes that stand in the windows of the plans
+struct Mark { int k = -1, room = 0; };
+static const std::vector<Mark>& marks(const World& w) {
+    static std::vector<Mark> v; if (!v.empty()) return v; v.assign(std::max<size_t>(gRooms.size(), 1), Mark()); std::unordered_map<int64_t, std::vector<std::array<uint32_t, 2>>> at; const float C = 8; auto cell = [&](float x, float y) { return int64_t(std::floor(x / C)) * 1000003 + int64_t(std::floor(y / C)); };
+    for (size_t k = 0; k < gPlans.size(); k++) for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'w' || G.a != OUT) continue; const float R = G.w / 2 + 1; for (float x = std::floor((G.at.x - R) / C); x <= std::floor((G.at.x + R) / C); x++) for (float y = std::floor((G.at.y - R) / C); y <= std::floor((G.at.y + R) / C); y++) at[cell(x * C + 1, y * C + 1)].push_back({uint32_t(k), uint32_t(g)}); }
+    size_t n = 0; for (auto& P : w.inst) for (auto& i : P) { if (i.ex[0] != 255) continue; const size_t id = i.ex[1] | size_t(i.ex[2]) << 8; if (!id || id >= v.size() || v[id].k >= 0 || gRooms[id].hall) continue; const auto f = at.find(cell(i.p.x, i.p.y)); if (f == at.end()) continue;
+        for (auto& q : f->second) { auto& G = gPlans[q[0]].gate[q[1]]; const vec3 l = G.from(i.p); if (std::fabs(l.x) > G.w / 2 + .15f || l.z < -.3f || l.z > G.h + .3f || l.y < G.d0 - .6f || l.y > G.d1 + .3f || std::cos(i.yaw - G.yaw) < .8f) continue; v[id] = {int(q[0]), G.b}; n++; break; } }
+    fprintf(stderr, "rooms behind panes that belong to a plan: %zu\n", n); return v;
+}
+int burnsPane(const World& w, size_t id, float hour, float el) { auto& v = marks(w); return id < v.size() && v[id].k >= 0 ? burns(size_t(v[id].k), v[id].room, hour, el) : -1; }
