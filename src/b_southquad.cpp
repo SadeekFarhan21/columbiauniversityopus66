@@ -6,7 +6,7 @@
 #include "hall1896.h"
 using namespace bc;
 namespace {
-Mat BR = M_BRICK_RED; Tint BT{236, 206, 186}; const Tint WHT{226, 222, 212}, DKB{124, 112, 108}, SASH{46, 48, 46}, GRN{52, 84, 74}, GLZ{60, 84, 80}; const float FH = 2.965f, HEAD = 62.3f;      // storey, head of the seventh storey's windows
+Mat BR = M_BRICK_RED; Tint BT{255, 249, 234}; const Tint WHT{226, 222, 212}, DKB{124, 112, 108}, SASH{46, 48, 46}, GRN{52, 84, 74}, GLZ{60, 84, 80}; const float FH = 2.965f, HEAD = 62.3f;      // storey, head of the seventh storey's windows
 struct Win { float x, hw; };
 void dot(Wall& f, float x, float z) { f.box(x - .11f, x + .11f, -.035f, 0, z - .11f, z + .11f, M_LIMESTONE, WHT, 8); }
 // brick wall with the same windows in every storey: n storeys down from the head zh; soldier course over the windows, small pale stones between the bays

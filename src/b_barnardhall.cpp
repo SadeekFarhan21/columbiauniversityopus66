@@ -8,7 +8,7 @@ namespace {
 using wk::NOB; using mas::Mould;
 const float X1 = -186.0f, X0 = -202.7f, Y0 = -22.75f, Y1 = 23.95f, YC = .60f, L = Y1 - Y0, D = X1 - X0;       // brick faces
 const float ZG = 41.4f, ZW = 43.42f, ZBELT = 57.4f, ZATT = 58.5f, ZENT = 61.85f, ZP = 42.70f, CW = 1.40f;
-const Tint ST{240, 229, 208}, STD{224, 212, 190}, PS{242, 230, 206}, PSD{216, 202, 176}, SOOT{128, 116, 104}, BK{245, 201, 187}, FIELD{214, 206, 196}, DK{36, 39, 40}, CU{240, 222, 216}, WD{112, 74, 50}, GUT{218, 255, 252};
+const Tint ST{236, 229, 216}, STD{221, 212, 197}, PS{238, 230, 214}, PSD{213, 202, 183}, SOOT{128, 116, 104}, BK{220, 200, 192}, FIELD{198, 190, 184}, DK{36, 39, 40}, CU{240, 222, 216}, WD{112, 74, 50}, GUT{218, 255, 252};
 const float BAY[11] = {-20.40f, -16.88f, -13.36f, -9.84f, -4.92f, 0, 4.92f, 9.84f, 13.36f, 16.88f, 20.40f}, COL[4] = {-7.38f, -2.46f, 2.46f, 7.38f};
 const Mat LM = M_LIMESTONE, BM = M_BRICK_HALL; const float REV = .22f;
 // the glass shader picks blinds and lights from a hash of the seed; hardly a window of the hall was lit in the walk, so the seeds are searched: never lit, one in ten with a blind, the rest bare glass that mirrors the street
@@ -76,7 +76,7 @@ struct Fc { Face f; World& w; MeshBuilder& b;
     void box(vec3 a, vec3 c, Mat m, Tint t, int skip = NOB) { in(t); b.box(a, c, m, skip); }
 };
 void discs(MeshBuilder& b, float x, float z, float y) {                  // raised ring of headers on the stacked brick of a panel
-    wk::voussoirs(b, x, z, .255f, .470f, 0, 2 * PI, 30, y, y + .040f, .010f, M_TERRACOTTA, [&](int k, float&) { uint32_t h = hash2(k, int(x * 31)); int v = int(h % 36); return h % 7 == 0 ? Tint{124, 88, 84} : Tint{uint8_t(150 + v), uint8_t(86 + v / 2), uint8_t(79 + v / 2)}; });
+    wk::voussoirs(b, x, z, .255f, .470f, 0, 2 * PI, 30, y, y + .040f, .010f, M_TERRACOTTA, [&](int k, float&) { uint32_t h = hash2(k, int(x * 31)); int v = int(h % 36); return h % 7 == 0 ? Tint{112, 86, 82} : Tint{uint8_t(126 + v), uint8_t(88 + v / 2), uint8_t(82 + v / 2)}; });
 }
 void panel(mas::Wall& W, float x, float hw, float z0, float z1, std::vector<vec3>& rings) {      // laid brick panel between two attic windows: toothed edges, a frame, stacked headers of darker brick, the ring in the middle
     z0 = W.course(z0); z1 = W.course(z1); const float t = .105f, C = W.courses(1), i = .46f; W.pier(x - hw, x + hw, z0, z1, .028f); for (float s : {-1.f, 1.f}) { W.quoins(x + s * (hw - t / 2) - t / 2, x + s * (hw - t / 2) + t / 2, z0 + C, z1, 1, 1, .052f); if (hw > .9f) { W.quoins(x + s * (hw - .52f) - t / 2, x + s * (hw - .52f) + t / 2, z0 + C, z1, 1, 1, .052f); } }
