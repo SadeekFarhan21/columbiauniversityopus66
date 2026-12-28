@@ -115,8 +115,8 @@ void Others::heeds(Guest::Heed& h, int id, vec3 eyes, float yaw, bool speaks, fl
 }
 void Others::listen(const Camera& eye, float dt) {
     const double t = nowSeconds(); voices.clear(); ears.clear(); const auto hears = [&](float loud, bool fresh, double& said, float& talks) { if (fresh && loud > .08f) said = now; const bool on = now - said < .8 && now >= said; talks += (float(on) - talks) * (1 - std::exp(-dt / .15f)); return on; };
-    if (hears(ownBands[0], t - ownBandsAt < .2, ownSaid, ownTalks) && mine.z > -90) voices.push_back({0, mine, std::max(.15f, ownBands[0])});
-    for (auto& q : all) { Guest& g = q.second; if (!g.away && !g.way.empty() && g.d2 < 25 * 25 && hears(g.bands[0], t - g.bandsAt < .2, g.said, g.talks)) voices.push_back({g.id, mouth(g), std::max(.15f, g.bands[0])}); }
+    if (hears(ownTold.most[0], ownTold.on(t), ownSaid, ownTalks) && mine.z > -90) voices.push_back({0, mine, std::max(.15f, ownTold.most[0])});
+    for (auto& q : all) { Guest& g = q.second; if (!g.away && !g.way.empty() && g.d2 < 25 * 25 && hears(g.told.most[0], g.told.on(t), g.said, g.talks)) voices.push_back({g.id, mouth(g), std::max(.15f, g.told.most[0])}); }
     if (!voices.empty()) { if (mine.z > -90) ears.push_back({0, mine}); for (auto& q : all) if (Guest& g = q.second; !g.away && !g.way.empty() && g.d2 < 25 * 25) ears.push_back({g.id, mouth(g)}); }
     (void)eye; const auto speaks = [&](int id) { return std::any_of(voices.begin(), voices.end(), [&](auto& v) { return v.id == id; }); };
     for (auto& q : all) { Guest& g = q.second; if (!g.away && g.d2 < 25 * 25 && (!voices.empty() || g.heed.who >= 0)) heeds(g.heed, g.id, mouth(g), g.is.heading, speaks(g.id), dt); }
@@ -163,7 +163,8 @@ void Others::draw(const Camera& eye, float dt, std::vector<PersonDraw>& to, bool
         g.w.sit = sits ? 1 : 0; g.w.seat = g.p; use::other(g.id, d, g.w, still ? 0 : dt);      // waves, points, leans back (interact.h)
         // from the one kind of movement into the other within a quarter of a second
         if (S.how && S.how != how) { S.from = S.bones; S.mix = 1; S.dz = clampf(S.at.z - d.at.z, -.4f, .4f); } S.how = how; if (S.mix > 0) { S.mix = std::max(0.f, S.mix - dt / .28f); const float k = smoothstep(0, 1, S.mix); for (int b = 0; b < PB_BONES; b++) for (int e = 0; e < 12; e++) d.now.m[b][e] += (S.from.m[b][e] - d.now.m[b][e]) * k; d.at.z += S.dz * k; }
-        const bool jump = first || still || length(S.at - d.at) > 2.5f; d.before = jump ? d.now : S.bones; d.at0 = jump ? d.at : S.at; d.yaw0 = jump ? d.yaw : S.yaw; d.folk = -1; S.bones = d.now; S.at = d.at; S.yaw = d.yaw; S.age = turn; g.drawn = true; g.top = personTop(d); if (!still && q.first < 70) speakOn(g.lips, g.bands, !g.away && nowSeconds() - g.bandsAt < .2, dt, g.id, g.talks, now), lifeOn(d, g.id, now, mine.z > -90 ? mine : eye.p, g.lips, g.heed.at, g.heed.eyes); drawnAs.push_back(g.id); to.push_back(d); }
+        const bool jump = first || still || length(S.at - d.at) > 2.5f; d.before = jump ? d.now : S.bones; d.at0 = jump ? d.at : S.at; d.yaw0 = jump ? d.yaw : S.yaw; d.folk = -1; S.bones = d.now; S.at = d.at; S.yaw = d.yaw; S.age = turn; g.drawn = true; g.top = personTop(d); if (!still && q.first < 70) speakOn(g.lips, g.told.most, !g.away && g.told.on(nowSeconds()), dt, g.id, g.talks, now), lifeOn(d, g.id, now, mine.z > -90 ? mine : eye.p, g.lips, g.heed.at, g.heed.eyes); drawnAs.push_back(g.id); to.push_back(d); }
+    if (!still) { ownTold.taken(); for (auto& q : all) q.second.told.taken(); }
 }
 // The pictures of faces: written against Renderer::setFace(slot, rgba, shape), Renderer::faceSlots and PersonDraw::face, and doing nothing where a build has none of them.
 template <class R> static auto slotsOf(R& r, int) -> decltype(int(r.faceSlots)) { return r.faceSlots; } template <class R> static int slotsOf(R&, long) { return 0; }
@@ -195,7 +196,7 @@ const std::vector<float>& Others::tags(const Camera& c, float aspect, float high
 // ---- voices: the page plays them (web/voice.js), here is only where they come from and what stands in between ------------------
 vec3 Others::mouth(const Guest& g) const { return g.p + vec3{0, 0, (g.is.state & SITS ? .72f : g.is.state & DUCK ? 1.1f : 1.55f) * std::max(.6f, g.look.height)}; }
 float Others::speaks(int id, double here) const { if (id == 0) return here - ownAt < .25 ? own : 0; const auto it = all.find(id); return it != all.end() && !it->second.away && here - it->second.voiceAt < .25 ? it->second.voice : 0; }
-void Others::sound(int id, const float* b, double here) { const auto it = all.find(id); if (id && (it == all.end() || it->second.away)) return; float* to = id ? it->second.bands : ownBands; for (int k = 0; k < 4; k++) to[k] = clampf(b[k], 0, 1); (id ? it->second.bandsAt : ownBandsAt) = here; }
+void Others::sound(int id, const float* b, double here) { const auto it = all.find(id); if (id && (it == all.end() || it->second.away)) return; (id ? it->second.told : ownTold).hear(b, here); }
 float Others::hear(int id, float loud, vec3 ear, double here) {
     loud = clampf(loud, 0, 1); if (id == 0) { own = loud; ownAt = here; return 0; } const auto it = all.find(id); if (it == all.end() || it->second.away || it->second.way.empty()) return -1; Guest& g = it->second; g.voice = loud; g.voiceAt = here;
     static double last = -9; if (g.wall >= 0 && (here - g.wallAt < .22 || here - last < .004)) return g.wall; last = g.wallAt = here;      // some rays for each speaker four times a second, never those of two in one picture
@@ -237,7 +238,7 @@ void input(Intent& in, Camera& aim, bool flip) {
 }
 static std::vector<float> told(1, 0.f); static int mineAt = -1;
 void frame(double here, float dt, bool still) {
-    auto& P = G.r->people; mineAt = P.empty() ? -1 : 0; const Walker& me_ = G.me->s; gOthers.ownYaw = me_.heading; gOthers.mine = me_.flying ? vec3{0, 0, -99} : me_.sit > .5f ? me_.seat + vec3{0, 0, .75f} : me_.feet + vec3{0, 0, me_.eye}; if (!still && !P.empty() && !me_.first) speakOn(gOthers.ownLips, gOthers.ownBands, nowSeconds() - gOthers.ownBandsAt < .2, dt, 0, gOthers.ownTalks, gOthers.clocked() ? gOthers.now : here), lifeOn(P[0], 1 << 20, gOthers.clocked() ? gOthers.now : here, G.shown->p, gOthers.ownLips, gOthers.ownHeed.at, gOthers.ownHeed.eyes); if (!still) gOthers.step(here, dt, &G.me->s, *G.shown); if (gOthers.all.empty() && gOthers.face.empty()) { own::wear(P, mineAt, {}, G.shown->p); return; } gOthers.draw(*G.shown, still ? 0 : dt, P, still); gOthers.faces(*G.r, P, mineAt); own::wear(P, mineAt, gOthers.drawn(), G.shown->p);
+    auto& P = G.r->people; mineAt = P.empty() ? -1 : 0; const Walker& me_ = G.me->s; gOthers.ownYaw = me_.heading; gOthers.mine = me_.flying ? vec3{0, 0, -99} : me_.sit > .5f ? me_.seat + vec3{0, 0, .75f} : me_.feet + vec3{0, 0, me_.eye}; if (!still && !P.empty() && !me_.first) speakOn(gOthers.ownLips, gOthers.ownTold.most, gOthers.ownTold.on(nowSeconds()), dt, 0, gOthers.ownTalks, gOthers.clocked() ? gOthers.now : here), lifeOn(P[0], 1 << 20, gOthers.clocked() ? gOthers.now : here, G.shown->p, gOthers.ownLips, gOthers.ownHeed.at, gOthers.ownHeed.eyes); if (!still) gOthers.step(here, dt, &G.me->s, *G.shown); if (gOthers.all.empty() && gOthers.face.empty()) { gOthers.ownTold.taken(); own::wear(P, mineAt, {}, G.shown->p); return; } gOthers.draw(*G.shown, still ? 0 : dt, P, still); gOthers.faces(*G.r, P, mineAt); own::wear(P, mineAt, gOthers.drawn(), G.shown->p);
 }
 }
 extern "C" {

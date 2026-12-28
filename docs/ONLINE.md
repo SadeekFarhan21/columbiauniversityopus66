@@ -184,7 +184,9 @@ Whoever stands near is heard. Off until a player turns it on, at every visit, he
 | 3 s | 2349 | 555 |
 | 10 s | 2330 | 364, at the end 2 of a hundred |
 
-Three pictures a second lose nothing; below one a second the voice goes to pieces, and the lips with it, for they show what is heard. Nobody is cut off for it.
+Of that page three pictures a second lose nothing; below one a second the voice goes to pieces, and the lips with it. Nobody is cut off for it.
+
+**And the page of who listens.** While it draws the ear plays on, runs dry and says so: where a picture takes long that is always the last word before the next. By the last word alone the mouth of who spoke for 72 % of the time was open in 72, 72, 71, 40 and 2 % of the pictures, at 16, 100, 200, 480 and 1000 ms a picture; by the loudest since the last picture (`Told` in `src/online.h`) in 68, 74, 75, 78 and 79 %.
 
     const float* on_voice(int id, float loud)      metres to the right, up and ahead of the player's own head as the camera looks, distance, what stands between (0 nothing, .4 round a corner, .7 a wall or a shut door, 1 more than that, -1 nobody of that number is here); then the answer of the room: seconds until it is gone, strength, Hz, how much roof (0 to 1). id 0: the player's own voice
 

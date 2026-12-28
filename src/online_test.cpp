@@ -139,6 +139,15 @@ namespace { void faces() {      // when one blinks and looks (src/life.cpp), and
     double t0 = nowSeconds(); float sum = 0; for (int k = 0; k < 100000; k++) sum += lifeAt(k % 99, k * .1, true).shut; say(sum > 0 && nowSeconds() - t0 < .2, "time for it", "%.2f thousandths of a millisecond a face", (nowSeconds() - t0) * 10);
 } }
 // Three stand about, one speaks: who looks where, how soon, and that nobody stares; one more behind a wall, one with the back to them. Then twenty of them, for the time it takes
+// The lips of who speaks at few pictures a second: before every picture that takes long the sound has just run out, and the page has said so
+namespace { void slowLips(Bvh& col) {
+    personLoad(); floorOn(col); float open[5], late[5], flaps[5]; const int FPS[5] = {60, 30, 20, 10, 2}; for (int c = 0; c < 5; c++) {
+        Others O; O.begin(col, ""); O.clock(5e8, 10); PersonDraw l; O.look(1, l); double t = 10, said = 10; Camera eye; eye.p = {X - 60, Y - 2, 1.7f}; eye.yaw = PI / 2; const float D = 1.f / float(FPS[c]); std::vector<PersonDraw> to; int wide = 0, n = 0; double shut = -1; float was = 0; int turns = 0; float way = 0;
+        for (int f = 0; f < FPS[c] * 12; f++) { t += D; for (; said + .021 <= t; said += .021) { const double u = said - 10; const bool on = u > 1 && u < 9 && std::fmod(u, .25) < .17 && !(D > .15 && t - said < .06); const float b[4] = {on ? .8f : 0, .02f, .05f, .01f}; O.sound(1, b, nowSeconds()); }
+            Others::Sample s; s.t = 5e8 + t - 10; s.p = {X - 60, Y, 0}; s.heading = s.view = -PI / 2; O.move(1, s, t); O.step(t, D, nullptr, eye); to.clear(); O.draw(eye, D, to); const float j = O.all[1].lips.jaw; if (t > 11.6 && t < 18.8) { n++; wide += j > .05f; if ((j - was) * way < 0) turns++; way = j - was; } if (t > 19.05 && j < .02f && shut < 0) shut = t - 19; was = j; }
+        open[c] = float(wide) / float(std::max(1, n)); late[c] = float(shut); flaps[c] = float(turns) / 7.2f; }
+    say(open[0] > .6f && open[4] > .6f && open[2] > .6f && open[3] > .6f && late[0] < .4f && late[4] < 1.1f && flaps[0] < 10, "lips at 60, 20, 10, 2 pictures", "open in %.0f, %.0f, %.0f and %.0f %% of them", 100. * open[0], 100. * open[2], 100. * open[3], 100. * open[4]); say(late[0] > 0 && late[4] > 0, "and shut afterwards", "%.2f s after the last word at 60, %.2f at 10, %.2f at 2", late[0], late[3], late[4]);
+} }
 namespace { void standing(Bvh& col) {
     personLoad(); floorOn(col); Others O; O.begin(col, ""); O.clock(5e8, 10); PersonDraw l; l.bag = true; double t = 10; Camera eye; eye.p = {X - 60, Y - 6, 1.7f}; eye.yaw = PI / 2; const float D = 1 / 30.f; const int N = 20; std::vector<PersonDraw> to; float turn_ = 0;
     const auto at = [&](int k) { return vec3{X - 63 + float(k % 5) * 1.5f, Y - 2 + float(k / 5) * 1.5f, 0}; }; for (int k = 0; k < N; k++) O.look(k + 1, l); uint32_t used = 0; int alike = 0, pairs = 0, changes = 0; float jump = 0, early = 0; std::vector<int> was(N, -1); std::vector<float> on(N, 1); double cost = 0; int frames = 0;
@@ -165,5 +174,5 @@ namespace { void attends(Bvh& col) {
 } }
 int onlineTest() {
     std::vector<vec3> v; box(v, {X - 150, Y - 60, -1}, {X + 150, Y + 60, 0}); for (int k = 0; k < 12; k++) box(v, {X + 20 + k * .30f, Y - 20, -1}, {X + 20 + (k + 1) * .30f, Y - 10, .17f * (k + 1)}); box(v, {X + 23.6f, Y - 20, -1}, {X + 60, Y - 10, 2.04f}); Bvh col; col.build(v, {}, 4);
-    follow(col); slow(col); treads(col); bodies(col); names(); voices(); faces(); attends(col); standing(col); walks(); bad += timetableTest(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
+    follow(col); slow(col); treads(col); bodies(col); names(); voices(); faces(); attends(col); standing(col); slowLips(col); walks(); bad += timetableTest(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
 }
