@@ -5,10 +5,11 @@
 #include <cmath>
 #include <cstdlib>
 #include <algorithm>
+#include <string>
 bool stillMaking(unsigned id);      // render.cpp
 struct OwnArt { using Prog = Renderer::Prog; };
 static OwnArt::Prog gCrowd, gLight, gFirst, gLast, gSoft;
-void Renderer::ownSkinMake() { if (tierNow() < 1 || gLight.id) return; gLight = build("fs.vert", "light.frag", "#define SKIN\n"), gFirst = build("fs.vert", "ownscatter.frag", "#define FIRST\n"), gLast = build("fs.vert", "ownscatter.frag"), gSoft = build("fs.vert", "ownsoft.frag"); }
+void Renderer::ownSkinMake() { static std::string made; const std::string more = lightDef(); /* it reads the same shadow maps as the light of the picture, so it is told the same of them: how deep each is, and whether there are two of the near ones */ if (tierNow() < 1 || (gLight.id && made == more)) return; const bool again = gLight.id; made = more; gLight.loc.clear(); gLight = build("fs.vert", "light.frag", "#define SKIN\n" + more, gLight.id); if (!again) gFirst = build("fs.vert", "ownscatter.frag", "#define FIRST\n"), gLast = build("fs.vert", "ownscatter.frag"), gSoft = build("fs.vert", "ownsoft.frag"); }
 // In browsers the heads of the crowd (face.cpp) get their light here as well, side A has looked at it (docs/crowdlight): skin and eyes by the same program to 6 m, their hair by one of its own to 12. It is asked for when the first of them comes that near and never waited for: until then, and farther off, light.frag lights both as those of person.frag
 static const float CARDS = 12; float gCrowdLight = 1; bool gCrowdLit = false; static bool alone = false;      // alone: no player with a head of their own is near, whose light must stay
 void Renderer::crowdNear() {
@@ -16,7 +17,7 @@ void Renderer::crowdNear() {
     int* b = ownSkin.crowd; b[0] = rw; b[1] = rh; b[2] = b[3] = 0; for (auto& d : people) if (d.face > 1 && d.face < 128 && !d.noHead && length(d.at + vec3{0, 0, 1.6f * d.height} - vec3{F.cam.x, F.cam.y, F.cam.z}) < CARDS + .5f) {      // head and what hangs from it
         float q[4] = {1, 1, -1, -1}; bool behind = false; for (int k = 0; k < 8; k++) { const vec4 c = F.vp * vec4{d.at.x + (k & 1 ? .4f : -.4f), d.at.y + (k & 2 ? .4f : -.4f), d.at.z + (k & 4 ? 2.f : 1.1f) * d.height, 1}; if (c.w < .05f) { behind = true; break; } q[0] = std::min(q[0], c.x / c.w); q[1] = std::min(q[1], c.y / c.w); q[2] = std::max(q[2], c.x / c.w); q[3] = std::max(q[3], c.y / c.w); }
         if (behind) { if (length(d.at - vec3{F.cam.x, F.cam.y, d.at.z}) > 1.5f) continue; q[0] = q[1] = -1, q[2] = q[3] = 1; } if (q[0] >= 1 || q[1] >= 1 || q[2] <= -1 || q[3] <= -1) continue; const float side[2] = {float(rw), float(rh)}; for (int k = 0; k < 2; k++) b[k] = std::min(b[k], int((clampf(q[k], -1, 1) * .5f + .5f) * side[k])), b[k + 2] = std::min(int(side[k]), std::max(b[k + 2], int((clampf(q[k + 2], -1, 1) * .5f + .5f) * side[k] + 1))); }
-    ownSkin.cards = b[2] > b[0] && b[3] > b[1]; if (!ownSkin.cards) return; if (!gCrowd.id) gCrowd = build("fs.vert", "light.frag", "#define SKIN\n#define CROWD\n"); if (stillMaking(gCrowd.id)) { compiled(); ownSkin.cards = false; return; } gCrowdLit = true;
+    ownSkin.cards = b[2] > b[0] && b[3] > b[1]; if (!ownSkin.cards) return; static std::string made; if (const std::string more = lightDef(); !gCrowd.id || made != more) { gCrowd.loc.clear(); gCrowd = build("fs.vert", "light.frag", "#define SKIN\n#define CROWD\n" + more, gCrowd.id); made = more; } if (stillMaking(gCrowd.id)) { compiled(); ownSkin.cards = false; return; } gCrowdLit = true;
     int* a = ownSkin.box; if (!ownSkin.near) for (int k = 0; k < 4; k++) a[k] = b[k]; else for (int k = 0; k < 2; k++) a[k] = std::min(a[k], b[k]), a[k + 2] = std::max(a[k + 2], b[k + 2]);
 }
 bool Renderer::ownNear() {

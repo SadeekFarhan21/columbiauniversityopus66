@@ -1,5 +1,5 @@
 // Voice by nearness as players meet it: the page in Chromium with a made-up voice for a microphone, dev/mock.js for the engine, the real server under wrangler. Each part takes a minute at most; they can run side by side.
-//   (cd server && npm ci); NODE_PATH=$(npm root -g) node web/test/voice.mjs [folder for pictures]        --only talk|both|sound|line|quiet|slow|time: one part
+//   (cd server && npm ci); NODE_PATH=$(npm root -g) node web/test/voice.mjs [folder for pictures]        --only talk|both|sound|lips|line|quiet|slow|time: one part
 import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs'; import os from 'node:os'; import { randomBytes } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { start } from '../dev/serve.mjs'; import { ADMIN, Server } from '../../server/test/help.mjs'; import { writeVoice } from '../packet.js';
 const { chromium, devices } = createRequire(path.join(process.env.NODE_PATH || '/usr/lib/node_modules', 'x.js'))('playwright'), args = process.argv.slice(2), i = args.indexOf('--only'), ONLY = i < 0 ? null : args.splice(i, 2)[1], OUT = args[0]; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms)), db = v => 20 * Math.log10(v + 1e-9); let good = 0, bad = 0; const ok = (is, what, more = '') => { is ? good++ : bad++; console.log(`${is ? 'ok  ' : 'FAIL'} ${what}${more ? `  (${more})` : ''}`); };
@@ -79,6 +79,22 @@ const PARTS = {
       await me.evaluate(() => { morningside.engine.room = [.4, .3, 5000, 0]; }); await sleep(1500); const all = me.hear(2600); for (let k = 0; k < 6; k++) { await g.say(240); await sleep(160); } const s = await all; ok(s.step < near.step * 1.15, 'no click at six beginnings and ends', `largest step ${s.step.toFixed(3)}, in the middle of speaking ${near.step.toFixed(3)}`);
     } finally { await server.stop(); server.clean(); }
   },
+  // ---- the lips: how long after the sound the engine is told of it
+  async lips() {
+    const server = await serve({}); try {
+      const me = await visitor(server, 'Ear'), g = await ghost(server, 'Speaker', [100, 3]); await me.stand(100, 0); await me.voice('open'); await sleep(300);
+      await me.evaluate(async () => {      // the moment at which each eighth of a hundredth of a second leaves the loudspeaker, by the clock of the page
+        const v = morningside.mic.voice, ctx = v.ctx; await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([`registerProcessor('when', class extends AudioWorkletProcessor { process([x]) { let s = 0; if (x[0]) for (const v of x[0]) s += v * v; this.port.postMessage([currentTime, Math.sqrt(s / 128)]); return true; } })`], { type: 'text/javascript' })));
+        const t = new AudioWorkletNode(ctx, 'when', { numberOfOutputs: 0 }); window.when = []; t.port.onmessage = ({ data: [at, loud] }) => { const o = ctx.getOutputTimestamp(); when.push([o.performanceTime + (at - o.contextTime) * 1000, loud]); }; v.out.connect(t);
+      });
+      const all = await packets(); for (let k = 0; k < 12; k++) { await g.say(300, { one: n => all[(k * 4 + n) % all.length] }); /* another vowel each time */ await sleep(450); }
+      const r = await me.evaluate(id => {
+        const starts = (l, k, least) => { const o = []; let off = 1e9, on = false, last = -1e9; for (const [t, v] of l) if (v > least) { if (t - last > 200) o.push([t, t]); last = t; o.at(-1)[1] = t; } return o; }, all = morningside.engine.calls.filter(c => c[0] === 'on_lips'), sound = starts(when, 0, .003), lips = starts(all.filter(c => c[1] === id).map(c => [c[6], c[2]]), 0, .15);
+        const near = (l, t) => l.reduce((a, b) => Math.abs(b - t) < Math.abs(a - t) ? b : a, 1e9) - t, q = all.filter(c => c[1] === id), loud = q.filter(c => c[2] > .3); return { n: sound.length, from: sound.map(s => near(lips.map(l => l[0]), s[0])), to: sound.map(s => near(lips.map(l => l[1]), s[1])), end: q.at(-1)[2], share: loud.map(c => c[3] / Math.hypot(c[3], c[4], c[5])), mine: Math.max(0, ...all.filter(c => c[1] === 0).map(c => c[2])), fine: all.every(c => c.slice(1).every(Number.isFinite)) };
+      }, g.id), most = l => Math.max(...l.map(Math.abs)); const say = l => `${Math.min(...l).toFixed(0)} to ${Math.max(...l).toFixed(0)} ms after it`;
+      ok(r.n >= 11 && most(r.from) < 60, 'they open with the sound', `${r.n} words, ${say(r.from)}`); ok(most(r.to) < 80 && r.end === 0, 'and close with it', say(r.to)); ok(Math.max(...r.share) - Math.min(...r.share) > .1 && r.fine, 'one vowel is not like the other', `below 500 Hz ${(Math.min(...r.share) * 100).toFixed(0)} to ${(Math.max(...r.share) * 100).toFixed(0)} %`); ok(r.mine > .3, "and one's own lips move");
+    } finally { await server.stop(); server.clean(); }
+  },
   // ---- a bad line, and a bad neighbour
   async line() {
     const server = await serve({}); try {
@@ -106,6 +122,10 @@ const PARTS = {
         ok(q.apart === apart && db(h.loud) > -35 && q.dry <= most && q.delay <= 350, `${name}: heard at ten pictures a second`, `${q.dry} times dry, ${h.gap.toFixed(0)} ms of silence at the longest, ${q.delay.toFixed(0)} ms behind`); ok(g.voice.length - at > 60, 'and can speak', `${g.voice.length - at} messages`); await g.close(); await me.context().close();
       }
       const me = await visitor(server, 'Lost', null, { init: () => { const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); (window.workers ||= []).push(this); } }; } }), g = await ghost(server, 'Speaker', [100, 3]); await me.stand(100, 0); await me.voice('open'); const s = g.say(6000); await until(() => me.speaks(g.id), 'heard'); await me.evaluate(() => { const w = workers.at(-1); w.onerror(new Event('error')); }); await sleep(800); const n = g.voice.length; await until(() => me.speaks(g.id), 'the Worker dies: heard again'); await until(() => g.voice.length > n + 5, 'and can still speak'); ok(!(await me.evaluate(() => morningside.mic.voice.apart)), 'without it'); await s;
+      for (const late of [5, 10, 0]) {      // the first word of the Worker takes so many seconds, as on a page busy with its first pictures; 0: it never comes
+        const init = new Function(`const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); if (!/voice-codec/.test(a[0])) return; let f, open = false; const held = [], born = performance.now(); super.onmessage = e => { if (open) return f?.(e); held.push(e); if (${late} && held.length === 1) setTimeout(() => { open = true; for (const q of held) f?.(q); }, Math.max(0, ${late * 1000} - (performance.now() - born))); }; Object.defineProperty(this, 'onmessage', { set(v) { f = v; } }); } };`), name = late ? `a Worker that answers after ${late} s` : 'a Worker that never answers';
+        const me = await visitor(server, 'Late', null, { init }), t = g.say((late + 8) * 1000); await me.stand(100, 0); await me.voice('open'); ok(!(await me.evaluate(() => morningside.mic.voice.apart)), `${name}: the page begins by itself`); await until(() => me.speaks(g.id), 'and hears'); if (late) await until(() => me.evaluate(() => morningside.mic.voice.apart), 'then the Worker takes over', late * 1000 + 2000); await sleep(500); const m = g.voice.length; await until(() => me.speaks(g.id), 'heard'); await until(() => g.voice.length > m + 5, 'and can still speak'); await t; await me.context().close();
+      }
     } finally { await server.stop(); server.clean(); }
   },
   // ---- what six speakers cost the page
