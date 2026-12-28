@@ -26,6 +26,7 @@ struct Slabs {
     struct Slab { GLuint vao = 0, vb = 0, ib = 0, table = 0, side = 0; int shelf = 0; bool wide = false /* indices of four bytes */; uint32_t nv = 0, ni = 0, rows = 0, used = 0; Gaps v, i, t, s; };
 
     Slabs(Kind kind, uint32_t corners, uint32_t indices, uint32_t rows, bool wide = false) : kind(kind), corners(corners), indices(indices), rows(rows), wide(wide) {}
+    static bool turned();      // put() turns every triangle, its last corner to the front, and while they are drawn the first one counts (shares.cpp); with small programs whoever calls put() has done so
     bool put(Spot& s, Mesh& m, const uint32_t* i, uint32_t ni, int shelf = 0);      // false: the card has no more room. shelf: only meshes of one shelf share a slab, for they are drawn together
     void drop(Spot& s); void clear();
     int sparse(const std::function<bool(int)>& leave = nullptr) const; bool thin(size_t slab) const;      // a slab that holds so little that the others could take it in, but none that is to be let be; -1: none
