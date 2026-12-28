@@ -43,8 +43,14 @@ float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); 
 #endif
 // is the map read there? Over the last of it every pixel ends at another place, so that no line shows where the next one takes over; m: what is wanted beside
 // How many metres along the light the depths 0 to 1 of a map span: the near ones have a shorter ruler than the far ones (sunmaps.cpp), so that 16 bits are enough for all
+#ifdef HALFMAPS
 float rangeOf(int c) { return 2. / length(vec3(uShadow[c][0][2], uShadow[c][1][2], uShadow[c][2][2])); }
-bool mapEnds(vec3 u, int c, float m, float rnd) { float len = rangeOf(c); vec4 h = uHeld[c]; h += vec4(1., 1., -1., -1.) * (h.z - h.x) * uCascade.x * fract(rnd * 7.13); return any(lessThan(u.xy, max(h.xy, vec2(m)))) || any(greaterThan(u.xy, min(h.zw, vec2(1. - m)))) || u.z > 1. || (len < 2000. && u.z * len < 200.); }      // the last: too near the end on the side of the sun, where a map no longer knows how far off a thing is that shades the place
+#define NEAREND(u, c) (rangeOf(c) < 2000. && u.z * rangeOf(c) < 200.)      // too near the end on the side of the sun, where a map no longer knows how far off a thing is that shades the place
+#else
+#define rangeOf(c) abs(uMisc2.z)
+#define NEAREND(u, c) false
+#endif
+bool mapEnds(vec3 u, int c, float m, float rnd) { vec4 h = uHeld[c]; h += vec4(1., 1., -1., -1.) * (h.z - h.x) * uCascade.x * fract(rnd * 7.13); return any(lessThan(u.xy, max(h.xy, vec2(m)))) || any(greaterThan(u.xy, min(h.zw, vec2(1. - m)))) || u.z > 1. || NEAREND(u, c); }
 // What hides a part of the sun's disc lies within a cone round the ray to its middle: a leaf 100 m off half a metre aside, the arm of a lamp overhead two centimetres. So the looks reach out as far as the farthest things can count, and
 // each thing counts only within its own cone. What is near and what is far away are kept apart, each with the edge that belongs to its distance, and the two shares multiply: a bench under a tree throws a sharp shadow into soft spots.
 #if LOOK_SHADE > 0
