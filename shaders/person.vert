@@ -34,6 +34,10 @@ void main() {
                 open = life.z; deep = aB.w / 255. * min(1., life.z * 4.); p.x -= .014 * step(250., aB.w) * min(1., life.z * 2.5); a = -aB.z / 255. * life.z * .16; l = cos(a); m = sin(a); vec2 h = c.xz + vec2(-.078, -.040); v = p.xz - h; p.xz = h + vec2(v.x * l - v.y * m, v.x * m + v.y * l); nrm.xz = vec2(nrm.x * l - nrm.z * m, nrm.x * m + nrm.z * l);
             }
         }
+        float brow = texelFetch(uBones, ivec2(277, row), 0).w; if (brow > 0. && aX.y != 3.) {      // who speaks or greets lifts the brows and a little the cheeks; 0 for all others, and nothing of them moves
+            vec4 mid = texelFetch(uBones, ivec2(276, row), 0); vec3 d = vec3(P.x - mid.x, abs(P.y) - mid.y, P.z - mid.z); float ahead = smoothstep(-.005, .012, d.x);
+            p.z += brow * ahead * (.0027 * (aX.y == 2. ? step(abs(aB.y - 128.), 1.5) * step(0., d.z) : smoothstep(.0035, .0095, d.z)) * smoothstep(.060, .034, d.z) * smoothstep(.040, .022, d.y) + .0020 * exp(-dot(d.yz - vec2(.010, -.030), d.yz - vec2(.010, -.030)) / .00022)); p.x += brow * ahead * .0010 * exp(-dot(d.yz - vec2(.010, -.030), d.yz - vec2(.010, -.030)) / .00022);
+        }
         tint -= 16.; face = texelFetch(uBones, ivec2(266, row), 0).w;
         if (face > .5 && aX.y > 8.5) { vec2 q = (aUV - FACE_AT.xy) / FACE_AT.z; p.xyz += textureLod(uShape, vec3(q, face * 2. - 2.), 0.).xyz * .03; lean = textureLod(uShape, vec3(q, face * 2. - 1.), 0.).xyz * 2.; }
     }
