@@ -4,7 +4,9 @@
 namespace {
 const float ZD = 46.735f, X0 = 97.60f, X1 = 99.80f, Y0 = 29.0f, Y1 = 32.20f, XR = 98.20f, XRW = 99.25f, YR = 23.15f, NOSE = 96.62f;      // deck, its west edge and the wall, the ramp's two sides and its foot, the lowest step
 const Tint BLACKP{30, 30, 32};
-Tint grey(float k) { const float v = 150 + 34 * hashf(int(k * 97) + 13, 5), g = 5 * hashf(int(k * 53), 9); return {uint8_t(v), uint8_t(v - 1 + g * .4f), uint8_t(v - 9)}; }
+// boards gone silver grey: a tint a little greener than red tells oak() in detail.glsl; the treads pale, the rails dark (feb21 852, 856)
+Tint grey(float k, float to = 222) { const float v = to - 14 + 24 * hashf(int(k * 97) + 13, 5), g = 4 * hashf(int(k * 53), 9); return {uint8_t(v), uint8_t(std::min(v * 1.075f + 1 + g, 255.f)), uint8_t(std::min(v * 1.06f + g, 255.f))}; }
+Tint rail(float k) { return grey(k, 166); }
 // a sawn plank from a to b (the middles of its ends), t thick along s and h high
 void plank(MeshBuilder& b, vec3 p, vec3 q, vec3 s, float t, float h, Mat m) {
     const vec3 u{0, 0, h / 2}; vec3 w = normalize(s) * (t / 2); if (cross(q - p, w).z > 0) w = w * -1.f; const vec3 A[4] = {p - w - u, p + w - u, p + w + u, p - w + u}, B[4] = {q - w - u, q + w - u, q + w + u, q - w + u};
@@ -16,7 +18,7 @@ void build(World& w) {
     auto post = [&](float x, float y, float z0, float top) { const float a = .046f, c = .018f, dx = .007f * (hashf(int(x * 91), int(y * 77)) - .5f), dy = .007f * (hashf(int(y * 63), int(x * 31)) - .5f); b.tint = BLACKP; const vec3 o{x, y, 0}, l{dx, dy, 0}; auto ring = [&](float r, float z) { const vec3 m = o + l * ((z - z0) / 1.f); return std::array<vec3, 4>{m + vec3{-r, -r, z}, m + vec3{r, -r, z}, m + vec3{r, r, z}, m + vec3{-r, r, z}}; };
         const auto A = ring(a, z0), B = ring(a, top - c), C = ring(a - c, top); for (int k = 0; k < 4; k++) { const int n = (k + 1) & 3; b.quad(A[k], A[n], B[n], B[k], P); b.quad(B[k], B[n], C[n], C[k], P); } b.quad(C[0], C[1], C[2], C[3], P); };
     // two rails on the outer face of the posts, with the heads of the bolts; e: which side of the posts
-    auto rails = [&](vec3 p, vec3 q, vec3 s, float seed) { b.tint = grey(seed); plank(b, p + vec3{0, 0, -.07f}, q + vec3{0, 0, -.07f}, s, .038f, .135f, W); b.tint = grey(seed + 3.7f); plank(b, p + vec3{0, 0, -.335f}, q + vec3{0, 0, -.335f}, s, .038f, .088f, W); };
+    auto rails = [&](vec3 p, vec3 q, vec3 s, float seed) { b.tint = rail(seed); plank(b, p + vec3{0, 0, -.07f}, q + vec3{0, 0, -.07f}, s, .038f, .135f, W); b.tint = rail(seed + 3.7f); plank(b, p + vec3{0, 0, -.335f}, q + vec3{0, 0, -.335f}, s, .038f, .088f, W); };
     auto bolts = [&](vec3 p, vec3 n) { b.tint = {92, 88, 84}; for (float z : {-.035f, -.105f, -.335f}) b.cyl(p + vec3{0, 0, z}, p + vec3{0, 0, z} + n * .007f, .0085f, .007f, 6, M_IRON); };
     const float RT = .905f;      // the upper edge of the upper rail over the deck
     // boards of the deck, north to south, hollow and worn; the last ones run in between the jambs
@@ -29,7 +31,7 @@ void build(World& w) {
     const float NY = Y1 - .03f, xs = 96.92f; auto foot = [&](float x) { return clampf((X0 - x) / (X0 - NOSE), 0, 1.35f) * (ZD - G(NOSE, 30.6f)) * .93f; };
     for (float x : {X0 + .02f, 98.56f, 99.56f}) post(x, NY, x < 98 ? G(x, NY) : ZD - .30f, ZD + RT + .012f); rails({X0 - .03f, NY + .066f, ZD + RT}, {99.62f, NY + .066f, ZD + RT}, {0, 1, 0}, 1); for (float x : {X0 + .02f, 98.56f, 99.56f}) bolts({x, NY + .085f, ZD + RT}, {0, 1, 0});
     for (int e = 0; e < 2; e++) { const float y = e ? Y0 + .03f : NY, o = e ? -1.f : 1.f, xe = 96.36f; const vec3 q{0, o, 0}; if (e) post(X0 + .02f, y, G(X0, y), ZD + RT + .012f); post(xs, y, G(xs, y), ZD + RT - foot(xs) + .012f);
-        const vec3 a{X0 + .02f, y + o * .066f, ZD + RT}, c{xe, y + o * .066f, ZD + RT - foot(xe)}; rails(a, c, q, 5 + e); b.tint = grey(9.f + e); b.box({xe, y + o * .066f - .019f, c.z - .335f}, {xe + .088f, y + o * .066f + .019f, c.z - .13f}, W); bolts({xs, y + o * .085f, ZD + RT - foot(xs)}, q);
+        const vec3 a{X0 + .02f, y + o * .066f, ZD + RT}, c{xe, y + o * .066f, ZD + RT - foot(xe)}; rails(a, c, q, 5 + e); b.tint = rail(9.f + e); b.box({xe, y + o * .066f - .019f, c.z - .335f}, {xe + .088f, y + o * .066f + .019f, c.z - .13f}, W); bolts({xs, y + o * .085f, ZD + RT - foot(xs)}, q);
         // the string, a black board that follows the steps
         const float g = G(NOSE, y); b.tint = BLACKP; const float ys = y + o * .02f; std::vector<vec3> f{{X0 + .02f, ys, ZD - .30f}, {NOSE + .35f, ys, g + .002f}, {NOSE - .06f, ys, g + .002f}, {NOSE - .06f, ys, g + .10f}, {X0 - .10f, ys, ZD - .02f}, {X0 + .02f, ys, ZD - .02f}}; for (int k = 0; k < 2; k++) { std::vector<vec3> t = f; for (auto& p : t) p.y += (k ? .019f : -.019f); if (!k) std::reverse(t.begin(), t.end()); b.poly(t, P); }
         for (size_t k = 0; k < f.size(); k++) { vec3 p = f[k], r = f[(k + 1) % f.size()]; const vec3 h{0, .019f, 0}; b.quad(p - h, r - h, r + h, p + h, P); } }
