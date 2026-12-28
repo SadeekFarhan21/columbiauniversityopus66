@@ -10,3 +10,12 @@
 - **Sameness (SFace, 16 people, lab):** piece B .528 to .526 in the photograph's view, .511 to .505 from the front. The ground was about .56 before 7e6ae4c2 and 8eef3db6; probably because the lab does not draw the new strands, not checked.
 - **Tried and not taken:** bending the shape freely, ready hair for poor webcam pictures (2 of 4 worse), learned equations for the outline.
 - Who t01 to t58 are: tools/person/own/numbers.txt. Tools for measuring: tools/person/own/lab.
+
+## 28 December: why heads looked broader than their photographs, time, memory, a second picture
+
+- **Broader: mended** (1a6d3a077, `tools/ownhead/src/far.cpp`). Pictures were taken for about .8 m; seen from 3 m every head then grew 6 to 12 % broader than its photograph. Now the finished places are brought to the proportions of some metres. From 3 m, median by the edge of the skin: nose foot +7.4 to +4.0 %, mouth +6.1 to +3.0, under the lip +9.9 to +5.1; 24 of 24 blind judgements for it. `BACK` = half of a selfie's narrowing is kept where the file tells its distance: a choice between two measured ends (beside the selfie the true head came last 24 of 24; beside a second picture from 1.5 m it came first 15 of 24).
+- **Measure breadth by the edge of the skin, not by MediaPipe's points:** they report only two thirds of a difference. Judge shapes in the middle of the picture: 20 degrees off the middle of a 55 degree view adds 6 %.
+- **Tried and not taken:** the distance out of the points (a slim face is taken for a near one: width kept .47 instead of .64); a learned table against the pull to the average (heads with hair, other skins than learnt on: whole face 2.42 to 2.29 mm from the front, 2.77 to 2.37 turned, breadth no better, slim faces worse).
+- **Left:** slim faces about 3 % too broad; bare temples (+11 % at eye height, hair).
+- **Time** of the making on a machine of 4 cores, about 11 s: loading 1.1, points and masks 1.4, shape .4, skin 4.3 to 5.4, hair 2 to 2.6. A change by hand keeps the skin (byte for byte the same head). The skin's time is spread over many small steps, no single one to cut.
+- **A second picture, not built.** 240 known heads, bald, even light, distance told: whole face, one picture today 2.11 mm; front and one at 45 degrees 1.57; a turn with five looks 1.52. Nose 2.18, 1.63, 1.58; chin in depth 3.90, 2.17, 2.07; breadth 3.2 %, 2.3, 2.4. A part of it comes from another way of reckoning (one picture alone: 1.86), and with hair the gain will be smaller. Viewers, both sides balanced: two pictures chosen 37 of 48, 7.5 against 6.75 of 10.
