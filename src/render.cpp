@@ -243,6 +243,12 @@ static void dress(std::vector<uint8_t>& im, int w, int h, const std::vector<uint
 static void lean(std::vector<uint8_t>& im, int kind) { if (kind == 1) for (size_t i = 0; i < im.size(); i += 4) { uint8_t nx = im[i], ny = im[i + 1], r = im[i + 2]; im[i] = r; im[i + 1] = ny; im[i + 2] = r; im[i + 3] = nx; } }
 static void blockRow(const std::vector<uint8_t>& im, int s, int by, uint8_t* o, int kind) { uint8_t blk[64]; for (int bx = 0; bx < std::max(1, s / 4); bx++) { for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) memcpy(&blk[(y * 4 + x) * 4], &im[size_t(std::min(s - 1, by * 4 + y) * s + std::min(s - 1, bx * 4 + x)) * 4], 4); packBlock(&o[size_t(bx) * 16], blk, true, STB_DXT_NORMAL, kind == 1); } }
 static void meanOf(const uint8_t* q, int n, int k, bool bc) { gMean.resize(n); float c[3]; if (bc && gEtc) { for (int j = 0; j < 3; j++) c[j] = q[8 + j] / 255.f; } else if (bc) { int v = q[8] | q[9] << 8; c[0] = (v >> 11) / 31.f; c[1] = (v >> 5 & 63) / 63.f; c[2] = (v & 31) / 31.f; } else for (int j = 0; j < 3; j++) c[j] = q[j] / 255.f; gMean[k] = {std::pow(c[0], 2.2f), std::pow(c[1], 2.2f), std::pow(c[2], 2.2f)}; }
+// One reckoning of a grain sheet gives its colours and its slopes, but they are asked for in two rounds: the slopes wait here until somebody takes them. Each sheet has a place of its own, so several can be made at once.
+static struct { int size = 0; std::vector<uint8_t> px; } gSlopes[N_DETAIL];
+static void grain(int which, int size, bool slopes, std::vector<uint8_t>& im) {
+    auto& L = gSlopes[which]; if (slopes && L.size == size) im.swap(L.px); else { L.px.clear(); detailSheet(which, size, slopes ? L.px : im, slopes ? im : L.px); }
+    if (slopes) L = {}; else L.size = size;      // colours are asked for first, always
+}
 void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind /*0 albedo 1 normal 2 leaf*/, int first, int last) {
     // A dozen layers are held at a time: read, sent, and let go of.
     int n = int(files.size()), levels = 1; while ((size >> levels) > 0) levels++; GLenum fmt = bc ? packedForm(kind == 0, true) : kind == 0 ? 0x8C43 /* sRGB8_A8 */ : GL_RGBA8; std::vector<std::vector<uint8_t>> out(n) /* all levels of a layer, one after the other */; const int bs0 = 16; GLuint pbo;
@@ -251,8 +257,8 @@ void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bo
     const int BATCH = 12; for (int from = first; from < last; from += BATCH) { const int many = std::min(BATCH, last - from); load::away([&] { parallelFor(many, [&](int q) {
         const int k = from + q; int w = 0, h = 0, c = 0; std::vector<uint8_t> file; const int gen = files[k].compare(0, 4, "gen:") ? -1 : atoi(files[k].c_str() + 4); if (gen >= 0) { const std::string id = "detail 4 " + std::to_string(gen); file.assign(id.begin(), id.end()); } else readFile(files[k], file); std::vector<uint8_t> hd; if (kind == 0 && gen < 0) maskOf(files[k], hd);
         std::string cache; if (!cacheDir().empty() && !file.empty()) { char nm[64]; snprintf(nm, sizeof nm, "/%016llx_%d%d%d.tex", (unsigned long long)hashBytes(hashBytes(14695981039346656037ull, file), hd), size, keepGloss(kind, k) ? 3 : kind, int(bc)); cache = cacheDir() + nm;
-            if (getFile(cache, out[k], at[levels]) && out[k].size() == at[levels]) return; }
-        std::vector<uint8_t> im; uint8_t* px = nullptr; if (gen >= 0) { std::vector<uint8_t> other; detailSheet(gen, w = h = size, kind ? other : im, kind ? im : other); } else if (!file.empty()) px = stbi_load_from_memory(file.data(), int(file.size()), &w, &h, &c, 4); if (gen >= 0) {} else if (!px) { fprintf(stderr, "texture missing: %s\n", files[k].c_str()); im.assign(size_t(size) * size * 4, 200); w = h = size; } else { im.assign(px, px + size_t(w) * h * 4); stbi_image_free(px); }
+            if (getFile(cache, out[k], at[levels]) && out[k].size() == at[levels]) { if (gen >= 0 && kind) gSlopes[gen] = {}; return; } }
+        std::vector<uint8_t> im; uint8_t* px = nullptr; if (gen >= 0) grain(gen, w = h = size, kind != 0, im); else if (!file.empty()) px = stbi_load_from_memory(file.data(), int(file.size()), &w, &h, &c, 4); if (gen >= 0) {} else if (!px) { fprintf(stderr, "texture missing: %s\n", files[k].c_str()); im.assign(size_t(size) * size * 4, 200); w = h = size; } else { im.assign(px, px + size_t(w) * h * 4); stbi_image_free(px); }
         if (gen < 0) dress(im, w, h, hd, kind);
         while (w > size) { im = halve(im, w); w /= 2; } lean(im, kind);
         out[k].assign(at[levels], 0); int s = w; std::vector<float> var; std::vector<uint8_t> mean; if (keepGloss(kind, k)) { var.resize(size_t(w) * w); for (size_t i = 0; i < var.size(); i++) { float x = im[i * 4 + 3] / 127.5f - 1, y = im[i * 4 + 1] / 127.5f - 1; var[i] = x * x + y * y; } }
@@ -268,7 +274,7 @@ void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bo
         glGenBuffers(1, &pbo); glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo); glBufferData(GL_PIXEL_UNPACK_BUFFER, GLsizeiptr(at[levels]), out[k].data(), GL_STREAM_DRAW);      // by way of a buffer: a driver may keep a second copy of what it takes from ordinary memory
         for (int l = 0; l < levels; l++) { const int s = std::max(1, size >> l); if (bc) glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, k, s, s, 1, fmt, GLsizei(at[l + 1] - at[l]), (void*)at[l]); else glTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, k, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, (void*)at[l]); }
         glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0); glDeleteBuffers(1, &pbo);
-        if (kind == 0) meanOf(&out[k][at[levels - 1]], n, k, bc);
+        if (kind == 0) meanOf(&out[k][at[levels - 1]], n, k, bc); if (getenv("LAYERHASH")) fprintf(stderr, "layer %d %d %d %d %016llx\n", n, k, kind, size, (unsigned long long)hashBytes(14695981039346656037ull, out[k]));      // LAYERHASH=1: to compare what is sent to the card before and after a change
         std::vector<uint8_t>().swap(out[k]); load::pump(); } }
     if (last < n) return; glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); 
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, levels - 1); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(gQ.aniso, gCan.aniso)); glWell("programs and textures");
