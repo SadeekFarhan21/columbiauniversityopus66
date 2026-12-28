@@ -8,3 +8,5 @@ struct Look { float shut = 0 /* both lids */; vec2 gaze{0, 0} /* against the hea
 Look lifeAt(int who, double t, bool meets = false, vec2 them = {0, 0} /* somebody stands before them, there against the head */, bool speaks = false);      // the same for everybody who asks at the same time: from the number of the person and the clock alone
 struct Lips { float jaw = 0, round = 0; void step(float loud, float low, float mid, float high, float dt); };      // from how loud the voice is (0 to 1) and how it is shared out: below 500 Hz, to 2 kHz, above
 struct PersonDraw; void lifeOn(PersonDraw& d, int who, double t, vec3 you /* the eyes they may find */, const Lips& lips);      // sets mien and gaze for this picture; after the pose, for it needs to know where the head looks. Nothing beyond 9 m: nobody could see it
+Lips prattle(int who, double t);      // of somebody who seems to speak and has no voice: syllables of uneven size, four or five a second, with a pause after some
+void lifeFolk(std::vector<PersonDraw>& people, double t, vec3 you);      // the passers-by among them (people.h); who stands there talking moves the lips

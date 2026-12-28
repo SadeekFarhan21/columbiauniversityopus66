@@ -1,5 +1,6 @@
 // See life.h. Tried out first in tools/person/life/proto.py, with pictures in docs/life.
 #include "life.h"
+#include "people.h"
 #include "person.h"
 #include <algorithm>
 #include <map>
@@ -59,4 +60,11 @@ void lifeOn(PersonDraw& d, int who, double t, vec3 you, const Lips& lips) {
     for (int k : {int(MIEN_SHUT_L), int(MIEN_SHUT_R), int(MIEN_JAW), int(MIEN_ROUND)}) d.mien[k] = 0; d.gaze = {0, 0}; const vec3 to = you - (d.at + vec3{0, 0, 1.63f * d.height}); const float far = length(to); if (far > 9) return;
     const float c = std::cos(d.yaw), s = std::sin(d.yaw), *m = d.now.m[PB_HEAD]; const vec3 b{c * to.x + s * to.y, -s * to.x + c * to.y, to.z}, q{m[0] * b.x + m[4] * b.y + m[8] * b.z, m[1] * b.x + m[5] * b.y + m[9] * b.z, m[2] * b.x + m[6] * b.y + m[10] * b.z}; const vec2 them{std::atan2(q.y, q.x), std::atan2(q.z, std::hypot(q.x, q.y))};      // against the head as it is turned now
     const Look l = lifeAt(who, std::fmod(t, 1e6), far > .3f && far < 5 && std::fabs(them.x) < .5f && std::fabs(them.y) < .32f, them, lips.jaw > 0); d.mien[MIEN_SHUT_L] = d.mien[MIEN_SHUT_R] = l.shut; d.gaze = l.gaze; d.mien[MIEN_JAW] = lips.jaw; d.mien[MIEN_ROUND] = lips.round;
+}
+Lips prattle(int who, double t) {
+    Lips o; const double B = 2.6; const int b = int(std::floor(t / B)); const float u = float(t - b * B), ends = 1.3f + 1.2f * hashf(who * 17 + b, 21); if (u > ends) return o; const double s = t * (4.2 + .8 * hashf(who, 22)); const int k = int(std::floor(s)); const float w = std::sin(PI * float(s - k)), size = hashf(who * 53 + k, 23);
+    const float in = w * w * smoothstep(0, .12f, u) * smoothstep(0, .12f, ends - u); o.jaw = in * (.08f + .34f * size); o.round = hashf(who * 53 + k, 24) < .2f ? .7f * in : 0; return o;
+}
+void lifeFolk(std::vector<PersonDraw>& people, double t, vec3 you) {
+    for (auto& d : people) if (d.folk >= 0 && d.folk < int(gPeople.all.size())) { const Folk& f = gPeople.all[size_t(d.folk)]; const bool says = f.act == Folk::TALK && (f.pose == Folk::SPEAK || f.pose == Folk::SPEAK2) && f.fade > .5f; lifeOn(d, int(f.id & 0xffffff) + 5000, t, you, says ? prattle(int(f.id & 0xffff), t) : Lips()); }
 }
