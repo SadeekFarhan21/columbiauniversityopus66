@@ -37,7 +37,13 @@ struct { bool tried = false, ok = false; head::Mean m; Place place[own::PLACES];
 struct Worker { std::mutex m; std::condition_variable come, gone; std::deque<Job> job; std::deque<Done> done; int busy = 0; bool stop = false; std::thread th; ~Worker() { { std::lock_guard<std::mutex> l(m); stop = true; } come.notify_all(); if (th.joinable()) th.join(); } } gWork;
 #endif
 }
-static bool readMean() { if (O.tried) return !O.m.v.empty(); O.tried = true; std::vector<uint8_t> f; if (!readFile(assetPath("assets/ownhead/shared/face.bin"), f) || !O.m.read(f.data(), f.size())) { fprintf(stderr, "no head\n"); O.m = head::Mean(); return false; } return true; }
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+static bool come() { return EM_ASM_INT({ return Module.has("assets/ownhead/shared/*") ? 1 : 0; }) != 0; }      // in a browser it is not there from the start (tools/web_bundle.py: heads)
+#else
+static bool come() { return true; }
+#endif
+static bool readMean() { if (O.tried) return !O.m.v.empty(); if (!come()) return false; O.tried = true; std::vector<uint8_t> f; if (!readFile(assetPath("assets/ownhead/shared/face.bin"), f) || !O.m.read(f.data(), f.size())) { fprintf(stderr, "no head\n"); O.m = head::Mean(); return false; } return true; }
 int headShape(const char* n) { return readMean() ? O.m.shape(n) : -1; }
 static const char* const WHY[] = {"", "not a head", "cut short", "no corners", "no colour", "a picture cannot be read", "too much in it"};
 static void make(const Job& j, Done& d) { d.place = j.place; d.turn = j.turn; d.near = j.near; head::Head h; const head::Err e = head::read(O.m, j.file->data(), j.file->size(), h); if (e) { fprintf(stderr, "head %d: %s\n", j.place, WHY[e]); d.good = false; return; } head::cook(O.m, h, j.near, O.bc, O.most, d.c); d.at = std::move(h.at); }

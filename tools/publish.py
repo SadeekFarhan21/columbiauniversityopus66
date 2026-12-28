@@ -76,7 +76,7 @@ shutil.copyfile(f'{R}/server/headers.txt', f'{DATA}/_headers')
 # ---- the page
 page = {f: read(f'{WEB}/{f}') for f in tree(WEB) if f.split('/')[0] not in ('dev', 'test', 'bodies', 'vision') and '/test/' not in f and f not in parcels}; index = page.pop('index.html').decode()
 if OVER: page = {f: b.replace(b'vision_bundle.mjs', b'vision_bundle.js') if f.endswith('.js') else b for f, b in page.items()}  # the host of the page, not our store, hands it out now, and not every host knows what .mjs is
-for f in (engine['js'], engine['wasm']): page[f] = read(f'{BUILT}/{f}')
+for f in (engine['js'], engine['wasm'], *(engine['press'][:1] if 'press' in engine else [])): page[f] = read(f'{BUILT}/{f}')
 for f in ('face.bin', 'skin_n.jpg', 'fine_0eye_n.jpg', 'fine_1hair_n.jpg'):  # what all own heads share, made by tools/web_build.sh
     if os.path.exists(f'{BUILT}/ownhead/{f}'): page[f'ownhead/{f}'] = read(f'{BUILT}/ownhead/{f}')
 line = re.compile(r'^const BUILT = .*$', re.M); config = page['config.js'].decode(); assert len(line.findall(config)) == 1, 'web/config.js has no line to fill in'
