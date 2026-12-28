@@ -208,7 +208,7 @@ struct Sound {
          Ears e = hear(p, level(S, c), S.occ.o, cut, false); e.rate = rate * doppler(S); S.v = mixer().play(c, e, std::max(in, .002f), k.loop ? g.f() * 5 : -double(wait)); if (S.v < 0) return -1; clipOf[size_t(Mixer::voice(S.v))] = {c, rate}; shots.push_back(S); note(fam.c_str(), l - 8 * S.occ.o, p); return S.v;
     }
     void once(const char* fam, vec3 p, float spl) {      // near by and short: it does not move, and what is close is heard in its room as well as one's own steps are
-        auto& f = mixer().bank.of(fam); if (f.empty()) return; const int c = pick(fam); if (!mixer().bank.ready(c)) return; const float r = length(p - ear), l = spl - 20 * std::log10(std::max(r, .6f)); if (l < 12 || l < amb - 21) return; Ears e = hear(p, amp(c, l) * vol(SND_THINGS), blocked(p), 20000, false); e.send *= 1 + 3 * (1 - smoothstep(2, 14, r)); e.rate = g.range(.97f, 1.03f); mixer().play(c, e, .002f, 0); note(fam, l, p);
+        auto& f = mixer().bank.of(fam); if (f.empty()) return; const int c = pick(fam); if (!mixer().bank.ready(c)) return; const float r = length(p - ear), l = spl - 20 * std::log10(std::max(r, .6f)); if (l < 12 || l < amb - 21) return; within = nave > .01f && inside::within(p); /* a clap or a door in the same house does not come from outside */ Ears e = hear(p, amp(c, l) * vol(SND_THINGS), blocked(p), 20000, false); within = false; e.send *= 1 + 3 * (1 - smoothstep(2, 14, r)); e.rate = g.range(.97f, 1.03f); mixer().play(c, e, .002f, 0); note(fam, l, p);
     }
     std::pair<int, float> clipOf[Mixer::NV];
     float level(const Shot& S, int c) const { return amp(c, S.spl - 20 * std::log10(std::max(length(S.p - ear), 1.f)) - (cover > 0 && S.p.z > ear.z + 60 ? 6 * cover : 0)) * vol(group[size_t(c)]); }
