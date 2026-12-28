@@ -71,7 +71,7 @@ void main() {
         float s = -vE.x / vM.x; vec2 q = vE.yz + vM.yz * s; s = -(vE.x + 14. * q.x * q.x) / vM.x; q = vE.yz + vM.yz * s;
         if ((s < 1. || !gl_FrontFacing && flesh /* a web of skin between the lips, from behind */) && abs(q.x) < .032 && abs(q.y) < .030) { float side = 1. - .8 * smoothstep(.006, .022, abs(q.x)), teeth = smoothstep(.0060, .0044, -q.y + 6. * q.x * q.x) * smoothstep(.10, .17, vE.w), tongue = smoothstep(.0052, .0080, -q.y);
             alb = mix(mix(vec3(.010, .005, .004), vec3(.42, .095, .075), tongue), vec3(.40, .315, .215), teeth); alb = mix(alb, vec3(.150, .100, .070), smoothstep(.0017, .0026, wide * length(vM) * s)) * side; N = normalize(uCam.xyz - vP); rough = .55; dent = 1.; seen = .75; tooth = true; } }
-    bool wet = kind == 3 && dot(vM, vM) > .1; if (wet) N = normalize(vM), rough = .09, c.a = mix(.10, .74, smoothstep(.10, .85, c.a));      // as face.frag has the eyes of the single heads: light.frag mirrors sky and sun in them by the same rules, shade of the lids, porches and nights included
-    o0 = vec4(sqrt(sat3(alb)), kind == 3 ? c.a : seen * dent * (kind == 2 || flesh ? 1. : c.a)); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = tooth ? 105. : flesh && own > .5 ? 102. : flesh ? 100.5625 + .875 * (1. - c.a) : kind == 1 ? 100.6875 : kind == 2 ? 102. : wet ? 107. : kind == 3 ? 106. : 105.;
+    if (kind == 3 && dot(vM, vM) > .1) N = normalize(vM), rough = min(rough, .10);      // an eye mirrors sky and sun with its round clear front, not with the hollow iris behind it. It stays 106: 107 are the eyes of single heads, which other programs light in ways of their own
+    o0 = vec4(sqrt(sat3(alb)), kind == 3 ? c.a : seen * dent * (kind == 2 || flesh ? 1. : c.a)); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = tooth ? 105. : flesh && own > .5 ? 102. : flesh ? 100.5625 + .875 * (1. - c.a) : kind == 1 ? 100.6875 : kind == 2 ? 102. : kind == 3 ? 106. : 105.;
 }
 #endif
