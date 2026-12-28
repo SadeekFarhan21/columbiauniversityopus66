@@ -62,7 +62,7 @@ export class Rows {
   static kind(n) { return /\/square(far|fine)/.test(n) ? 'far' : /\/square\d/.test(n) ? 'square' : /\/pack\d/.test(n) ? 'pack' : 'other'; }
   ask(n, then) {      // the first question after a pause begins a new pass, and what a row held before is forgotten: the engine knows better now what it wants
     if (!this.open) { this.open = true; this.pass++; queueMicrotask(() => { this.open = false; then(); }); }
-    const k = Rows.kind(n); let r = this.rows.get(k); if (!r) this.rows.set(k, r = {pass: 0, names: new Set(), at: 0}); if (r.pass !== this.pass) r.pass = this.pass, r.names.clear(); r.at = performance.now(); r.names.add(n);
+    const k = Rows.kind(n); let r = this.rows.get(k); if (!r) this.rows.set(k, r = {pass: 0, names: new Set(), at: 0}); if (r.pass !== this.pass && k !== 'far') r.names.clear(); /* a square farther off is not asked for again in the next steps (distant.cpp) */ r.pass = this.pass; r.at = performance.now(); r.names.add(n);
   }
   fill(has, room) {
     const all = [...this.rows.values()]; for (let idle = 0; idle < all.length && room();) {
