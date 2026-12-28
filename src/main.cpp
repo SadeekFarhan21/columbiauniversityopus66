@@ -571,6 +571,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (getenv("ONLINETEST")) return onlineTest();      // needs no world
     if (getenv("GESTURETEST")) return gesture::test(); if (getenv("USETEST")) return use::test(); if (getenv("PLACETEST")) { static World none; inside::open(none); return placeTest(); }      // neither do these
     if (getenv("PLANTBEDS")) { buildAll(a.w, city); plantsToEarth(a.w, true); return 0; }
+    if (getenv("SHRUBWALLS")) { buildAll(a.w, city); shrubsInWalls(a.w); return 0; }
     if (getenv("TREEBEDS")) { buildAll(a.w, city); checkTreeBeds(a.w); return 0; }
     if (!walkFile.empty() && !insideOf.empty()) { gHeadless = true; a.me.build(a.w); std::istringstream f(readText(walkFile)); int bad = 0, n = 0; for (std::string l; std::getline(f, l);) if (l.rfind("route ", 0) == 0) bad += route(a, l), n++; printf("%d of %d ways\n", n - bad, n); return bad; }      // --insidewalk NAME FILE: only the interior, without the campus
     if (!walkFile.empty() && cooked.empty()) { fetch(); if (load::table) load::done(); return walkFile == "doors" ? doorTest(a) : walkTest(a, walkFile); }
