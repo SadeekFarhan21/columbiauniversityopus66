@@ -26,7 +26,6 @@ CREATE INDEX IF NOT EXISTS people_online ON people(id) WHERE online = 1;
 CREATE INDEX IF NOT EXISTS people_since ON people(since);
 CREATE INDEX IF NOT EXISTS people_never ON people(since) WHERE x IS NULL;
 CREATE TABLE IF NOT EXISTS faces(person INTEGER PRIMARY KEY, hash TEXT NOT NULL, data BLOB NOT NULL);
-CREATE TABLE IF NOT EXISTS lites(person INTEGER PRIMARY KEY, hash TEXT NOT NULL, data BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, person INTEGER NOT NULL, made REAL NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS tokens_person ON tokens(person);
 CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY, person INTEGER NOT NULL, until REAL NOT NULL) WITHOUT ROWID;
@@ -73,7 +72,7 @@ export class Campus extends DurableObject {
         this.complete = false;         // whether the others are in there
         this.moved = new Set(); this.outs = new Set(); this.timer = null; this.sent = 0; this.quicks = new Map(); this.pressed = new Map();      // pressed: what has been pressed and runs out by itself, by kind and place -> {kind, state, a, b, c, who, since}
         this.handed = new Set(); this.hander = null;
-        this.sql.exec(SCHEMA); this.chat = new Chat(this); this.voice = new Voice(this); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
+        this.sql.exec(SCHEMA); this.widen(); this.chat = new Chat(this); this.voice = new Voice(this); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
         for (const ws of ctx.getWebSockets()) { const s = this.follow(ws, ws.deserializeAttachment()); if (s.id) this.here.set(s.id, s); }
         // Whoever is written down as online but has no socket was cut off when the object stopped: they are logged out now.
         for (const p of this.load("WHERE online = 1")) { const s = this.here.get(p.id); if (!s) this.leave(p.id); else { if (s.place) [p.x, p.y, p.z, p.h] = s.place; if (s.find) p.find = true; } }
@@ -111,13 +110,14 @@ export class Campus extends DurableObject {
         this.sql.exec("DELETE FROM tokens WHERE person = ?1 AND hash NOT IN (SELECT hash FROM tokens WHERE person = ?1 ORDER BY made DESC LIMIT 10)", id);      // ten devices are enough
         return token;
     }
-    keepFace(id, face, lite) {      // the light copy (table lites) comes and goes with the face, never without it
-        if (face && lite) this.sql.exec("INSERT OR REPLACE INTO lites(person, hash, data) VALUES(?, ?, ?)", id, lite.hash, lite.data); else this.sql.exec("DELETE FROM lites WHERE person = ?", id);
-        if (face) this.sql.exec("INSERT OR REPLACE INTO faces(person, hash, data) VALUES(?, ?, ?)", id, face.hash, face.data); else this.sql.exec("DELETE FROM faces WHERE person = ?", id);
+    // The light copy lies in the same row as its head: there is no way to change or delete the one without the other, not even for a server from before that knows nothing of it. A table from before gets the two columns, and nothing in it changes
+    widen() { if (!this.sql.exec("SELECT 1 FROM pragma_table_info('faces') WHERE name = 'lite'").toArray().length) this.ctx.storage.transactionSync(() => { this.sql.exec("ALTER TABLE faces ADD COLUMN liteHash TEXT"); this.sql.exec("ALTER TABLE faces ADD COLUMN lite BLOB"); }); }
+    keepFace(id, face, lite) {
+        if (face) this.sql.exec("INSERT OR REPLACE INTO faces(person, hash, data, liteHash, lite) VALUES(?, ?, ?, ?, ?)", id, face.hash, face.data, lite?.hash ?? null, lite?.data ?? null); else this.sql.exec("DELETE FROM faces WHERE person = ?", id);
     }
     remove(id) {
         this.ctx.storage.transactionSync(() => {
-            for (const t of ["tokens", "codes", "faces", "lites", "joins"]) this.sql.exec(`DELETE FROM ${t} WHERE person = ?`, id);
+            for (const t of ["tokens", "codes", "faces", "joins"]) this.sql.exec(`DELETE FROM ${t} WHERE person = ?`, id);
             if (this.sql.exec("DELETE FROM people WHERE id = ? RETURNING id", id).toArray().length) this.count(-1); this.sql.exec("DELETE FROM gates WHERE k IN (?, ?, ?)", "me:" + id, "pair:" + id, "report:" + id); this.chat.remove(id);
         });
         const s = this.here.get(id); this.here.delete(id); this.people.delete(id); this.moved.delete(id);
@@ -183,7 +183,7 @@ export class Campus extends DurableObject {
             case "GET /api/people": this.admin(request); return json(200, { online: this.here.size, people: this.everybody() });
         }
         if (request.method === "GET" && (m = /^\/api\/(face|lite)\/(\d{1,12})\/([0-9a-f]{16})$/.exec(path))) {
-            const [row] = this.sql.exec(`SELECT data FROM ${m[1]}s WHERE person = ? AND hash = ?`, +m[2], m[3]).toArray();
+            const [row] = this.sql.exec(m[1] === "lite" ? "SELECT lite AS data FROM faces WHERE person = ? AND liteHash = ?" : "SELECT data FROM faces WHERE person = ? AND hash = ?", +m[2], m[3]).toArray();
             if (!row) throw new Refusal(404, "There is no such picture.");
             return new Response(row.data, { headers: { "Content-Type": "application/octet-stream" } });
         }
