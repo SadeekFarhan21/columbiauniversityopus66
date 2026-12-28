@@ -7,6 +7,9 @@
 #include "render.h"
 #include "sight.h"
 #include "switches.h"
+#include "moment.h"
+#include <set>
+#include <map>
 #include <algorithm>
 #include <unordered_map>
 #ifdef __EMSCRIPTEN__
@@ -77,13 +80,17 @@ static bool here([[maybe_unused]] const std::string& f) {      // in a browser t
 }
 // NEARLIST=FILE: which files the first picture waits for, one name a line, in the order in which they are read. tools/web_build.sh asks at the gate and lays the list beside the world, and web/loader.js fetches them right after what
 // everybody needs, instead of a few at a time as the engine comes to ask for them
-static void needed(int s, size_t k) { static const char* to = getenv("NEARLIST"); static FILE* f = to ? fopen(to, "w") : nullptr; if (f) fprintf(f, "%s\n", Near::name(s, k).c_str()), fflush(f); }
+static std::map<std::string, float> gLarge;      // of each file on that list: how large the largest is that it shows, breadth over distance
+static std::map<std::pair<int, int>, std::pair<std::string, float>> gThings;      // the versions of things that it needs: model and version; on which dates, and how large the largest of them is (breadth over distance)
+static size_t gDate = 0, gDates = 0; static std::vector<std::string>* gDry = nullptr;      // only what would be waited for is asked, and nothing brought (gateLists)
+static void needed(int s, size_t k) { if (gDry) { gDry->push_back(Near::name(s, k)); return; } static const char* to = getenv("NEARLIST"); static FILE* f = to ? fopen(to, "w") : nullptr; if (f) fprintf(f, "%s\n", Near::name(s, k).c_str()), fflush(f); }
 // A version has come or gone: its model shows another one, and so does the one that this stands in for
 void Renderer::shown(size_t k) { showThing(nearby, pg, thingAt, seats, k); for (int q : {nearby.leads[k], nearby.treeOf[k]}) if (q >= 0) showThing(nearby, pg, thingAt, seats, size_t(q)); }
 void Renderer::letGo(int s, size_t k) {
     auto& N = nearby; if (!N.have[s][k]) return; N.have[s][k] = 0; if (s) stock->drop(thingAt[k]); else { for (auto& q : squareAt[k]) squares->drop(q); squareAt[k].clear(); } if (!s) showCell(N, cells, size_t(N.square[k].cell)); else shown(size_t(N.thing[k].k)); }
 // The first picture waits for what stands before the eye, and for what is so near that its shadow falls there; the rest comes in the seconds after it, before anybody has turned round
-static vec2 gAhead{1, 0}; static bool faced(vec3 eye, vec3 lo, vec3 hi, float d) { if (d < 60) return true; const vec2 q{(lo.x + hi.x) * .5f - eye.x, (lo.y + hi.y) * .5f - eye.y}, half{(hi.x - lo.x) * .5f, (hi.y - lo.y) * .5f}; const float l = length(q), wide = std::min(1.f, length(half) / std::max(1.f, l)); return dot(q, gAhead) > l * std::cos(std::min(PI, 1.31f + std::asin(wide))); }
+static float gAside = 1.31f;      // so far to either side of straight ahead, as an angle. A telephone held upright sees 16 degrees to each side, and somebody who turns round there has the rest by then
+static vec2 gAhead{1, 0}; static bool faced(vec3 eye, vec3 lo, vec3 hi, float d) { if (d < 60) return true; const vec2 q{(lo.x + hi.x) * .5f - eye.x, (lo.y + hi.y) * .5f - eye.y}, half{(hi.x - lo.x) * .5f, (hi.y - lo.y) * .5f}; const float l = length(q), wide = std::min(1.f, length(half) / std::max(1.f, l)); return dot(q, gAhead) > l * std::cos(std::min(PI, gAside + std::asin(wide))); }
 // Brings at most so many files; true: all that is needed at once is there
 // By the tier: metres before a version of a thing is needed that it is asked for, metres after which one goes that nobody needs, the same of a square. They are what a card holds in vain, 15 to 25 megabytes on a telephone with the numbers of a strong computer; along a walk through the whole campus no more is late with these
 static const struct { float ask, keep, square; } MARGIN[3] = {{6, 14, 40}, {9, 18, 50}, {9, 24, 60}};
@@ -93,7 +100,7 @@ static void tellPiece(uint32_t corners) { const double t = nowSeconds(); if (gPi
 static bool tooLong(double until, uint32_t corners) { return nowSeconds() + double(corners) * gPerCorner > until; }
 bool Renderer::stepNearby(const Camera& c, int most) {
     const double begun = nowSeconds(); until = lacks && most == 1 && spare > 0 ? begun + spare * .001 : 0; tellPiece(0); struct Took { Renderer& r; double t; ~Took() { tellPiece(0); r.tookPieces = float((nowSeconds() - t) * 1000); } } took{*this, begun};      // while something that shows is missing, more than one as long as the page has time to spare (hold.cpp)
-    const vec3 eye = c.p; { const vec3 f = c.dir(); if (const float l = std::hypot(f.x, f.y); l > .05f) gAhead = {f.x / l, f.y / l}; } static float fovWas = 0; static vec3 dirWas{0, 0, 0}; const bool turned = std::fabs(c.fov - fovWas) > 2 || (c.fov < 46 && dot(dirWas, c.dir()) < .9986f);
+    const vec3 eye = c.p; { const vec3 f = c.dir(); if (const float l = std::hypot(f.x, f.y); l > .05f) gAhead = {f.x / l, f.y / l}; gAside = std::min(1.31f, std::atan(std::tan(c.fov * PI / 360) * float(W) / float(std::max(1, H))) + .35f); } static float fovWas = 0; static vec3 dirWas{0, 0, 0}; const bool turned = std::fabs(c.fov - fovWas) > 2 || (c.fov < 46 && dot(dirWas, c.dir()) < .9986f);
     auto& N = nearby; if (N.none() || !stock) return true; if (N.have[1].size() != N.thing.size()) arrive();
     static vec3 was{1e9f, 0, 0}; static bool lit = false; static long groupsWere = -1; static float dayWas = -9, rangeWas = 0; static vec3 sunWas{0, 0, 0}; const vec3 sun = sunDirOf(look); static int turn = 0; if (!(turned || length(eye - was) > 12 || groupsWere != grouped || dayWas != dayShown || lit != festoon() || rangeWas != gQ.detail || dot(sun, sunWas) < .9996f)) { turn = (turn + 1) % 16; if (!turn) was = eye, sunWas = sun; /* a sun that runs is followed by turns, all at once only after a leap */ askNearby(c, turn); } else { was = eye; fovWas = c.fov; dirWas = c.dir(); lit = festoon(); groupsWere = grouped; dayWas = dayShown; rangeWas = gQ.detail; sunWas = sun; askNearby(c); }
     bool all = true; const std::string dir = N.dir.empty() ? std::string("cooked/") : N.dir; static std::vector<std::pair<float, int>> want; Slabs::Mesh mesh; std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i;
@@ -115,6 +122,8 @@ bool Renderer::stepNearby(const Camera& c, int most) {
             if (!well) { fprintf(stderr, "no room for a square\n"); for (auto& x : at) squares->drop(x); at.clear(); return true; } N.have[0][k] = 1; showCell(N, cells, size_t(q.cell)); auto& C = cells[size_t(q.cell)]; spoil(C.lo, C.hi); lampsAnew(C.lo, C.hi); /* its shadows were those of the light version, or of the far one */ } }
     return bringThings(eye, std::max(0, most)) && all;
 }
+// In a browser the door opens when what is wider than 25 pixels of 1080 lines is there (DOOR: half of its breadth to a metre of distance); the smaller things follow at once
+static constexpr float DOOR = .0139f;
 // Things: a pack is opened once for all of it that is wanted now or in a while
 bool Renderer::bringThings(vec3 eye, int most) {
     {
@@ -124,7 +133,8 @@ bool Renderer::bringThings(vec3 eye, int most) {
         static std::vector<float> rank, first; static std::vector<uint8_t> must; first.assign(N.pack.size(), 1e9f); must.assign(N.pack.size(), 0); rank.assign(D.begin(), D.end()); static std::vector<uint8_t> asked; asked.assign(pg.size(), 0); for (size_t t = 0; t < D.size(); t++) if (const auto& T = N.thing[t]; D[t] <= 0 && !N.have[1][t] && T.ni) asked[size_t(T.k)] = 1;
         for (size_t k = 0; k < asked.size(); k++) if (const PG& G = pg[k]; asked[k] && !(G.count[0] | G.count[1] | G.count[2])) {
             int best = -1, light = -1; for (int l = 0; l < 3; l++) if (const int t = N.serves[k * 3 + size_t(l)]; t >= 0 && N.thing[size_t(t)].ni) { if (best < 0 || D[size_t(t)] < D[size_t(best)]) best = t; light = t; } if (best < 0) continue; const int t = N.thing[size_t(light)].ni * 2 < N.thing[size_t(best)].ni ? light : best; const Proto& P = world->protos[k]; if (k < live.size() && !live[k]) continue; const bool lent = !N.lent.empty() && D[size_t(best)] == -1.f && N.lent[size_t(best)] > 0;      // only what a glass front mirrors asks for it (lend), from another place: nobody misses it here
-            bool shows = false; if (!lent) { const float last = P.dist[std::max(0, P.nlod - 1)] * instRange * gQ.detail; for (size_t j = 0; j < G.r.size() && !shows; j++) { const auto& r = G.r[j]; const float d1 = boxDist(eye, r.lo, r.hi); shows = r.on && d1 < last && reach(uint32_t(k), world->inst[k][r.first]) > .004f * d1 /* a few pixels and more, as the cook has it that lays these together */ && faced(eye, r.lo, r.hi, d1) && Sight::group(uint32_t(k), uint32_t(j)) && !(occOn && occ.hidden(r.lo, r.hi)); } } rank[size_t(t)] = shows ? -1e6f : std::min(rank[size_t(t)], -1.f); if (shows) must[size_t(N.thing[size_t(t)].pack)] = 1; }
+            bool shows = false, large = false; float wide = 0; if (!lent) { const float last = P.dist[std::max(0, P.nlod - 1)] * instRange * gQ.detail; for (size_t j = 0; j < G.r.size() && (gDry || !large); j++) { const auto& r = G.r[j]; const float d1 = boxDist(eye, r.lo, r.hi), w1 = r.on ? reach(uint32_t(k), world->inst[k][r.first]) / std::max(d1, 1.f) : 0; if (!(r.on && d1 < last && w1 > .004f /* a few pixels and more, as the cook has it that lays these together */ && faced(eye, r.lo, r.hi, d1) && Sight::group(uint32_t(k), uint32_t(j)) && !(occOn && occ.hidden(r.lo, r.hi)))) continue; shows = true; wide = std::max(wide, w1); large |= w1 > (web ? DOOR : .004f); } } rank[size_t(t)] = shows ? -1e6f : std::min(rank[size_t(t)], -1.f); if (gDry ? shows : large) must[size_t(N.thing[size_t(t)].pack)] = 1; if (gDry && shows) { float& q = gLarge[Near::name(1, size_t(N.thing[size_t(t)].pack))]; q = std::max(q, wide); const auto& T = N.thing[size_t(t)]; auto& g = gThings[{T.k, T.l}]; g.first.resize(gDates, '0'); g.first[gDate] = '1'; g.second = std::max(g.second, wide); } }
+        if (gDry) { for (size_t p = 0; p < must.size(); p++) if (must[p]) needed(1, p); return true; }
         for (size_t t = 0; t < rank.size(); t++) if (!N.have[1][t] && N.thing[t].ni) { float& x = first[size_t(N.thing[t].pack)]; x = std::min(x, rank[t]); }
         want.clear(); for (size_t p = 0; p < first.size(); p++) if (first[p] < MARGIN[tierNow()].ask) want.push_back({first[p], int(p)}); std::sort(want.begin(), want.end());
         for (auto& w : want) {
@@ -143,4 +153,15 @@ bool Renderer::bringThings(vec3 eye, int most) {
                     const auto& T = N.thing[size_t(q)]; auto& was = thingAt[size_t(q)]; if (!N.have[1][size_t(q)] || int(Slabs::slabOf(was.at)) != slab || size_t(T.at) + T.size > file.size()) continue; Ark a; a.out = false; a.d.assign(file.begin() + std::ptrdiff_t(T.at), file.begin() + std::ptrdiff_t(T.at + T.size)); v.clear(); e.clear(); i.clear(); pieceArk(a, 1, v, e, i); if (!a.good || v.size() != T.nv || i.size() != T.ni) continue;
                     if (gCan.shares) turnTriangles(i.data(), i.size()); Slabs::things(v.data(), v.size(), mesh); Slabs::Spot now; if (!stock->put(now, mesh, i.data(), uint32_t(i.size()), shelfOf(kindP[size_t(T.k)]))) continue; stock->drop(was); was = now; seats[size_t(q)] = mesh.seat; shown(size_t(T.k)); moved++; } stock->avoid = -1; } }
         return all; }
+}
+// Which files the first picture waits for on each date of the year: one line "days 1 16 ...", then for each file its name, for each of these dates 1 or 0, and how many pixels of 1080 lines the largest is that it shows, the largest first. By day and in the evening, for some things stand there or burn only then. What a day
+// between two dates needs is what either of them needs. web/loader.js fetches them right after what everybody needs, instead of a few at a time as the engine comes to ask for them. In a list of --shots: "gates FILE", after a view from where one comes in
+bool Renderer::gateLists(const Camera& c, const std::string& file) {
+    auto& N = nearby; if (N.none() || !stock) return false; if (N.have[1].size() != N.thing.size()) arrive(); std::vector<int> days; for (int d = 1; d < 366; d += 14) days.push_back(d); std::map<std::string, std::string> on; std::vector<std::string> first, now; size_t n = 0; gLarge.clear(); gThings.clear(); gDates = days.size();
+    for (int d : days) { for (float hour : {12.f, 21.f}) { Moment m; m.day = float(d); m.hour = hour; m.weather = W_CLEAR; setMoment(m, true); dayForced = float(d); setDay(float(d)); for (size_t t = 0; t < N.thing.size(); t++) letGo(1, t); if (n == 0 && hour < 13) for (size_t k = 0; k < N.square.size(); k++) if (N.square[k].light && N.square[k].gate) first.push_back(Near::name(0, k)); occ.look(c.p); Sight::look(c.p);
+            { const vec3 f = c.dir(); gAhead = {f.x, f.y}; gAside = std::min(1.31f, std::atan(std::tan(c.fov * PI / 360) * float(W) / float(std::max(1, H))) + .35f); } askNearby(c); now.clear(); gDry = &now; gDate = n; bringThings(c.p, 0); gDry = nullptr; for (auto& f : now) { auto& q = on[f]; q.resize(days.size(), '0'); q[n] = '1'; } } n++; }
+    { std::string& q = on["crowns.blk"]; for (int d : days) q += canopy.wanted(float(d)) ? '1' : '0'; }      // the light under leaves, as long as there are any (Cook::wished)
+    FILE* o = fopen(file.c_str(), "w"); if (!o) return false; fprintf(o, "days"); for (int d : days) fprintf(o, " %d", d); fprintf(o, "\n"); for (auto& f : first) fprintf(o, "%s %s 999\n", f.c_str(), std::string(days.size(), '1').c_str()); std::vector<std::pair<int, std::string>> all; for (auto& q : on) all.push_back({q.first == "crowns.blk" ? 999 : int(gLarge[q.first] * 1080 / std::tan(31 * PI / 180)), q.first}); std::stable_sort(all.begin(), all.end(), [](auto& a, auto& b) { return a.first > b.first; }); for (auto& q : all) fprintf(o, "%s %s %d\n", q.second.c_str(), on[q.second].c_str(), q.first); if (fclose(o)) return false;
+    // The same thing by thing, FILE.things: name, version, dates, pixels. Kept as assets/world/gate0.txt to gate2.txt it tells the next cook what to lay into packs of their own (cook.cpp). A list that is a little old does no harm: what it lacks lies in the other packs as before
+    if (!(o = fopen((file + ".things").c_str(), "w"))) return false; std::set<std::string> lines; for (auto& [k, q] : gThings) { uint32_t m = 0; for (size_t j = 0; j < q.first.size(); j++) m |= uint32_t(q.first[j] == '1') << j; char b[200]; snprintf(b, sizeof b, "%s %d %x %d", world->protos[size_t(k.first)].name.c_str(), k.second, m, int(q.second * 1080 / std::tan(31 * PI / 180))); lines.insert(b); } for (auto& l : lines) fprintf(o, "%s\n", l.c_str()); return !fclose(o);
 }

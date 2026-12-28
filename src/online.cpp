@@ -1,4 +1,5 @@
 // See online.h.
+#include "cook.h"
 #include "online.h"
 #include "emotes.h"
 #include "ring.h"
@@ -63,7 +64,7 @@ void Others::giveFace(int id, const uint8_t* rgba, const int8_t* form) {
 }
 // ---- where everybody is ---------------------------------------------------------------------------------------------------
 bool Others::open() {
-    if (stroll.ready()) return true; if (navFile.empty()) return false; 
+    if (stroll.ready()) return true; if (navFile.empty() || !cameHere(navFile)) return false;
 #ifdef __EMSCRIPTEN__
     if (gPeople.chart(navFile)) nav = &gPeople.map();      // one map for them and the passers-by: 20 MB
 #else
