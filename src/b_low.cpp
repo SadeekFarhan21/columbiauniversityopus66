@@ -1,5 +1,8 @@
 // Low Memorial Library (BIN 1084472). Plan and storeys follow the published first floor plan and the 1901-1910 glass negatives (Library of Congress),
 // heights are tied to the lidar survey, colours and present condition to the December 2021 walk-through.
+#include "signkit.h"
+#include "metaldoor.h"
+#include "wallfit.h"
 #include "doorware.h"
 #include "campus.h"
 #include "railkit.h"
@@ -7,7 +10,7 @@
 #include "weather.h"
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top); void plainStep(MeshBuilder& b, size_t v0);      // stonework.cpp
 namespace {
-using namespace low; using low::L; const Tint TW{230, 227, 218}, TG{232, 222, 209}, TC{186, 193, 215}, TD{172, 170, 164}, CARVE{138, 133, 128}, GROUND{92, 88, 86}, SOF{112, 114, 124}, DOME{185, 185, 185};       // TC: the cheek walls
+using namespace low; using low::L; const Tint TW{230, 227, 218}, TG{232, 222, 209}, TC{215, 224, 242}, TD{172, 170, 164}, CARVE{138, 133, 128}, GROUND{92, 88, 86}, SOF{112, 114, 124}, DOME{185, 185, 185};       // TC: the cheek walls
 // walls: arms 16.75 half wide, south pier front, north wall, wings to 29.35; the re-entrant corners are cut at 45 degrees
 const float XA = 16.75f, YS = -29.45f, YN = 29.55f, YW = 16.75f, XE = 29.35f, DG = 21.05f, XC = -.15f, YC = -30.8f, YF = YC - .52f, YB = -27.5f, XP = 14.48f, XI = 13.3f, ZG = 45.2f, ZF = 50.35f, ZA = 61.12f;
 const float ZQ = 63.42f, ZR = 67.42f;            // foot of the low attic storey, roof
@@ -156,6 +159,31 @@ void vases(World& w) {
         // only what is used
         Mesh o; std::vector<uint32_t> to(V.size(), ~0u); for (uint32_t c : I) { if (to[c] == ~0u) { to[c] = uint32_t(o.v.size()); o.v.push_back(V[c]); } o.i.push_back(to[c]); } q = std::move(o); }
 }
+// The lowest course round the building: blocks of the plinth's granite, two to three metres long, their top edge rolled out by a finger, the face set back under it (tour 334). It stands wherever the lawn or a bed lies lower than the ground plan's slab
+void lowCourse(World& w) {
+    static const vec2 P[] = {{19.0f, -29.7f}, {19.0f, -18.9f}, {31.4f, -18.9f}, {31.4f, 18.9f}, {22.25f, 18.9f}, {19.0f, 22.2f}, {19.0f, 32.4f}, {-19.2f, 32.4f}, {-19.2f, 22.2f}, {-22.45f, 18.9f}, {-31.7f, 18.9f}, {-31.7f, -18.9f}, {-19.2f, -18.9f}, {-19.2f, -29.7f}}; const int N = int(std::size(P));
+    static const float Y[] = {.10f, .004f, -.016f, -.027f, -.030f, -.024f, -.010f, -.004f}, Z[] = {0, 0, -.006f, -.018f, -.038f, -.056f, -.065f, -.072f}; const int K = int(std::size(Y)); MeshBuilder& m = w.st; Rng g(1084472); int blocks = 0;
+    for (int s = 0; s + 1 < N; s++) {
+        const vec2 a = P[s], b = P[s + 1]; const float L = length(b - a); const vec2 d = (b - a) * (1 / L), o{d.y, -d.x}; if (L < 1) continue; auto turn = [&](vec2 u, vec2 v) { return u.x * v.y - u.y * v.x; };
+        auto half = [&](vec2 u, vec2 v) { return std::tan(std::atan2(turn(u, v), u.x * v.x + u.y * v.y) / 2); }; const float m0 = s ? half(normalize(a - P[s - 1]), d) : 0, m1 = s + 2 < N ? half(d, normalize(P[s + 2] - b)) : 0;      /* corners are cut on the mitre, outward and inward ones */ const float zt = w.groundZ(a.x + d.x * L / 2 - o.x * .3f, a.y + d.y * L / 2 - o.y * .3f);
+        auto below = [&](float t) { const vec2 q = a + d * t + o * .07f; return zt - w.groundZ(q.x, q.y); }; m.frame({a.x, a.y, 0}, std::atan2(d.y, d.x));
+        for (float t = 0; t < L - .05f;) {      // stretches that stand free
+            const float h = below(std::min(t + .1f, L - .05f)); if (h < .05f || h > .8f) { t += .2f; continue; } float e = t; while (e < L && below(std::min(e + .1f, L - .05f)) >= .05f && below(std::min(e + .1f, L - .05f)) <= .8f) e += .2f; e = std::min(e, L); if (e - t < .5f) { t = e + .2f; continue; }
+            const int n = std::max(1, int((e - t) / 2.55f + .5f)); std::vector<float> x{t}; for (int k = 1; k < n; k++) x.push_back(t + (e - t) * (k + g.range(-.09f, .09f)) / n); x.push_back(e);
+            for (int k = 0; k < n; k++, blocks++) {
+                const bool first = k == 0 && t < .01f, last = k + 1 == n && e > L - .01f; const float j = .003f, x0 = x[size_t(k)] + (first ? 0 : j), x1 = x[size_t(k) + 1] - (last ? 0 : j), up = .004f + g.range(0, .0025f), c = g.range(.95f, 1.03f);
+                auto T = [&](float q) { return Tint{uint8_t(clampf(203 * c * q, 0, 255)), uint8_t(clampf(202 * c * q, 0, 255)), uint8_t(clampf(198 * c * q, 0, 255))}; }; auto lower = [&](float u) { return zt - below(clampf(u, .05f, L - .05f)) - .07f; };
+                auto X0 = [&](float y) { return x0 + (first ? y * m0 : 0); }; auto X1 = [&](float y) { return x1 - (last ? y * m1 : 0); };
+                m.tint = T(1); m.quad({X0(Y[0]), Y[0], zt + up}, {X1(Y[0]), Y[0], zt + up}, {X1(.95f), .95f, zt + up}, {X0(.95f), .95f, zt + up}, M_STEP); for (int i = 0; i + 1 < K; i++) m.quad({X0(Y[i + 1]), Y[i + 1], zt + up + Z[i + 1]}, {X1(Y[i + 1]), Y[i + 1], zt + up + Z[i + 1]}, {X1(Y[i]), Y[i], zt + up + Z[i]}, {X0(Y[i]), Y[i], zt + up + Z[i]}, M_STEP);
+                m.quad({X0(Y[K - 1]), Y[K - 1], lower(x0)}, {X1(Y[K - 1]), Y[K - 1], lower(x1)}, {X1(Y[K - 1]), Y[K - 1], zt + up + Z[K - 1]}, {X0(Y[K - 1]), Y[K - 1], zt + up + Z[K - 1]}, M_STEP);
+                if (!last) { m.tint = T(.42f); m.quad({x1 - .002f, .003f, lower(x1)}, {x1 + 2 * j + .002f, .003f, lower(x1)}, {x1 + 2 * j + .002f, .003f, zt - .002f}, {x1 - .002f, .003f, zt - .002f}, M_STEP); m.quad({x1 - .002f, .003f, zt - .002f}, {x1 + 2 * j + .002f, .003f, zt - .002f}, {x1 + 2 * j + .002f, .95f, zt + .002f}, {x1 - .002f, .95f, zt + .002f}, M_STEP); }      // the joint: dark, a few millimetres deep
+                for (int q = 0; q < 2; q++) { if (q ? last || k + 1 != n : first || k != 0) continue; const float xe = q ? x1 : x0, sg = q ? 1.f : -1.f; m.tint = T(.9f); for (int i = 0; i + 1 < K; i++) { const vec3 A{xe, Y[i], zt + up + Z[i]}, B{xe, Y[i + 1], zt + up + Z[i + 1]}, C{xe, .06f, zt + up + Z[i + 1]}, D{xe, .06f, zt + up + Z[i]}; if (sg > 0) m.quad(B, C, D, A, M_STEP); else m.quad(C, B, A, D, M_STEP); } }      // ends of the rolled edge
+            }
+            t = e + .2f;
+        }
+    }
+    m.frame({0, 0, 0}); m.tint = {}; fprintf(stderr, "low course: %d blocks\n", blocks);
+}
 void build(World& w) {
     Building* b = hero(w, 1084472); if (b) b->hero = true; MeshBuilder& m = w.st; const size_t i0 = m.i.size(), v00 = m.v.size(); pieces(w); windows(w); bays(w);
     const Path C{{{-XA, YS}, {XA, YS}, {XA, -DG}, {DG, -YW}, {XE, -YW}, {XE, YW}, {DG, YW}, {XA, DG}, {XA, YN}, {-XA, YN}, {-XA, DG}, {-DG, YW}, {-XE, YW}, {-XE, -YW}, {-DG, -YW}, {-XA, -DG}}, true}; const int n = int(C.p.size());
@@ -196,8 +224,9 @@ void build(World& w) {
     }
     for (int k : {2, 6, 10}) {      // three of the cut corners hold a deep doorway to the basement: a dark steel door far inside, one broad stone in front, the reader for the cards on a post
         vec2 a = B.p[k], c = B.p[k + 1], d = normalize(c - a); Face f{{a.x, a.y, 0}, std::atan2(d.y, d.x), length(c - a)}; float x = f.len / 2, z = 46.93f; vec3 s = fp(f, x, -2.2f, 0); float gz = w.groundZ(s.x, s.y); m.frame({a.x, a.y, 0}, f.yaw); m.tint = TB; m.box({x - .66f, -.96f, gz - .5f}, {x + .66f, 1.0f, z}, G, 8 | 16); m.box({x - 1.6f, -2.5f, gz - .5f}, {x + 1.6f, -.94f, z}, G, 8 | 16);
-        m.tint = {44, 46, 50}; m.box({x - .66f, .93f, z}, {x + .66f, .99f, 49.52f}, M_PAINT, 8); m.tint = {70, 72, 76}; for (float e : {-.66f, .60f}) m.box({x + e, .86f, z}, {x + e + .06f, .94f, 49.50f}, M_PAINT, 8); m.box({x - .66f, .86f, 49.14f}, {x + .66f, .94f, 49.20f}, M_PAINT, 8); m.box({x + .40f, .88f, z + .95f}, {x + .54f, .93f, z + 1.08f}, M_ALU, 8); if (k == 2) { m.tint = {214, 176, 60}; m.box({x - .22f, .915f, z + 1.35f}, {x + .02f, .93f, z + 1.68f}, M_PAINT, 8); }
-        m.tint = {40, 40, 42}; m.box({x + 1.05f, -1.35f, z - .3f}, {x + 1.13f, -1.27f, z + 1.02f}, M_PAINT); m.box({x + 1.01f, -1.39f, z + .92f}, {x + 1.17f, -1.24f, z + 1.14f}, M_PAINT); m.tint = {}; m.frame({0, 0, 0});
+        m.tint = {40, 42, 45}; m.box({x - .66f, .96f, z}, {x + .66f, .99f, 49.52f}, M_PAINT, 8); m.box({x - .66f, .90f, 49.17f}, {x + .66f, .97f, 49.52f}, M_PAINT, 8); m.tint = {52, 54, 58}; m.box({x - .57f, .892f, 49.25f}, {x + .57f, .901f, 49.44f}, M_PAINT, 8); md::steel(w, fp(f, x, .915f, z), f.yaw, 1.32f, 49.17f - z, 1, {44, 46, 50}, -1);
+        if (k == 2) { signProto(w, "lo_alarm", {6, 20, 80}, [](MeshBuilder& q, int l) { q.tint = {214, 176, 60}; rplate(q, -.12f, .12f, -.165f, .165f, -.004f, .001f, .006f, M_PAINT, l); if (l < 2) { Type t; t.face = T_HELV; t.m = M_PAINT; t.lod = l; t.ink = {30, 28, 26}; const char* const L[4] = {"THIS DOOR", "IS ALARMED", "PLEASE USE THE", "SOUTH ENTRANCE"}; const float Z[4] = {.078f, .035f, -.050f, -.078f}, C[4] = {.027f, .027f, .015f, .015f}; for (int e = 0; e < 4; e++) { t.cap = C[e]; type(q, ahead(0, -.0042f, Z[e]), L[e], t); } } if (!l) for (float x : {-1.f, 1.f}) for (float z : {-1.f, 1.f}) screw(q, x * .106f, -.004f, z * .150f, .0035f, {150, 150, 148}); q.tint = {}; }); w.put("lo_alarm", fp(f, x - .10f, .913f, z + 1.52f), f.yaw); }
+        wf::post(w, fp(f, x + 1.09f, -1.31f, z), f.yaw, false); m.tint = {}; m.frame({0, 0, 0});
     }
     // the battered footing round the wings and the arms; it stops at the three doorways and at the stoop of the north door
     { auto cutAt = [&](int k, float t0, float t1) { vec2 a = B.p[k], d = normalize(B.p[k + 1] - a); float c = length(B.p[k + 1] - a) / 2; return std::pair<vec2, vec2>{a + d * (c + t0), a + d * (c + t1)}; }; auto run = [&](vec2 s, int a, int c, vec2 e) { Path q; q.closed = false; q.p.push_back(s); for (int k = a; k <= c; k++) q.p.push_back(B.p[k % n]); q.p.push_back(e); footing(w, q, marks); }; auto d2 = cutAt(2, -.66f, .66f), d6 = cutAt(6, -.66f, .66f), d10 = cutAt(10, -.66f, .66f);
@@ -267,14 +296,17 @@ void build(World& w) {
     { const std::vector<vec2> p0{{15.20f, 0}, {15.20f, 1.55f}, {15.26f, 1.57f}, {15.28f, 1.72f}, {15.42f, 1.92f}, {15.62f, 1.96f}, {15.62f, 2.16f}, {15.66f, 2.20f}}, p1{{15.66f, 2.20f}, {15.66f, 2.40f}, {15.40f, 2.44f}, {14.47f, 2.46f}, {14.47f, 3.10f}, {14.51f, 3.12f}, {14.51f, 3.18f}, {13.80f, 3.20f}, {13.80f, 3.76f}, {13.84f, 3.78f}, {13.84f, 3.84f}, {13.09f, 3.86f}, {13.09f, 4.38f}, {13.13f, 4.40f}, {13.13f, 4.46f}, {12.47f, 4.48f}, {12.47f, 4.87f}, {12.51f, 4.89f}, {12.51f, 4.95f}, {11.80f, 5.02f}}; m.frame({0, 0, 0}); m.tint = T; m.lathe(p0, 96, {0, 0, 77.05f}, L, 0, 2 * PI, false); m.tint = {154, 157, 163}; m.lathe(p1, 96, {0, 0, 77.05f}, L, 0, 2 * PI, false); m.tint = {74, 74, 76}; m.lathe({{15.50f, 2.42f}, {15.50f, 2.60f}, {15.40f, 2.62f}, {15.30f, 2.44f}}, 96, {0, 0, 77.05f}, M_PAINT, 0, 2 * PI, false); m.tint = {};
       grime(w, Path{[] { std::vector<vec2> q; for (int k = 0; k < 96; k++) { float a = 2 * PI * k / 96; q.push_back({15.205f * std::cos(a), 15.205f * std::sin(a)}); } return q; }(), true}, 77.25f, 78.58f, 3, .34f, T, L, [](float x, float v) { return 1 - .45f * smoothstep(.55f, .85f, noise2(x * .9f, 3) * .6f + noise2(x * 3.7f, 5) * .4f) * v - .18f * v * v; });
       w.put("low_tiles", {0, 0, 82.02f}, 0, 0, 0, DOME);
-      { m.tint = {60, 58, 58}; std::vector<vec3> c; const float r0 = 11.95f, h = 5.62f, R = (r0 * r0 + h * h) / (2 * h); for (int k = 0; k <= 20; k++) { float r = r0 * k / 20, a = -.92f - .10f * std::sin(k * .16f); c.push_back({r * std::cos(a), r * std::sin(a), 82.02f + std::sqrt((R + .10f) * (R + .10f) - r * r) - R + h}); } m.tube(c, .06f, 5, M_DARK); m.tint = {}; }      // a cable laid over the tiles
+      { m.tint = {76, 74, 71}; std::vector<vec3> c; const float r0 = 11.95f, h = 5.62f, R = (r0 * r0 + h * h) / (2 * h); auto ang = [](float r) { return -.92f - .055f * std::sin(r * .27f) - .007f * std::sin(r * 1.9f + 1); };      // the lightning conductor: a thin line from the crown down over the tiles and the steps of the drum to the gutter (drone2, 42 s)
+        for (int k = 1; k <= 44; k++) { const float r = r0 * k / 44, a = ang(r), z = 82.02f + std::sqrt((R + .060f) * (R + .060f) - r * r) - R + h; c.push_back({r * std::cos(a), r * std::sin(a), z}); if (k % 4 == 2) m.sphere({r * std::cos(a), r * std::sin(a), z - .008f}, {.030f, .030f, .018f}, 6, M_PAINT); }
+        const float Q[][2] = {{12.53f, 82.025f}, {12.57f, 81.70f}, {12.74f, 81.535f}, {13.15f, 81.530f}, {13.19f, 81.20f}, {13.42f, 80.915f}, {13.86f, 80.905f}, {13.90f, 80.60f}, {14.08f, 80.255f}, {14.53f, 80.245f}, {14.57f, 79.90f}, {14.84f, 79.525f}, {15.36f, 79.510f}}; for (auto& q : Q) { const float a = ang(q[0]) + .0022f * std::sin(q[1] * 9); c.push_back({q[0] * std::cos(a), q[0] * std::sin(a), q[1]}); }
+        m.tube(c, .014f, 5, M_PAINT); m.tint = {}; }
       m.tint = {150, 148, 140}; const int N = 84; for (int k = 0; k < N; k++) { float a = 2 * PI * k / N, c = 2 * PI * (k + 1) / N; vec3 P{15.3f * std::cos(a), 15.3f * std::sin(a), 79.50f}, Q{15.3f * std::cos(c), 15.3f * std::sin(c), 79.50f}; m.cyl(P, P + vec3{0, 0, .74f}, .016f, .016f, 4, M_IRON, false); for (float z : {.42f, .74f}) m.cyl(P + vec3{0, 0, z}, Q + vec3{0, 0, z}, .009f, .009f, 3, M_IRON, false); } m.tint = {}; }
     // ---- cheek walls of the steps, their candelabra, and the two urns at the head of the lower flight ------------------------------------------------
     float sx0 = -15.1f, sx1 = 15.1f; for (auto& s : w.stairR) if (std::fabs(s.r[3] + 32.6f) < 1.5f && s.r[0] < -10 && s.r[2] > 10) { sx0 = std::min(sx0, s.r[0] - .02f); sx1 = std::max(sx1, s.r[2] + .02f); }
     for (int s = -1; s <= 1; s += 2) {      // long pale stones in four courses under a thin moulded cap, a quoined pier at the front (oct23:1548)
         const float a = s < 0 ? sx0 : 12.65f, c = s < 0 ? -12.95f : sx1, y0 = -43.3f, y1 = -31.4f, zt = 50.10f, z4 = 49.72f, z3 = 49.23f, z2 = 47.80f, z1 = 46.83f; const vec2 q[4] = {{a, y0}, {c, y0}, {c, y1}, {a, y1}};
-        for (int k = 0; k < 4; k++) { if (k == 2) continue; vec2 u = q[k], v = q[(k + 1) & 3]; bool fr = k == 0; const float e = k == 3 ? length(v - u) : 0; auto off = [&](float o, float len) { return k == 3 ? std::fmod(e - o, len) : o; }; granite(w, u, v, {{ZG, z1, 2.2f, 1.6f}, {z1, z2, 2.1f, fr ? 9.f : off(1.05f, 2.1f)}, {z2, z3, 2.3f, fr ? 9.f : off(.50f, 2.3f)}, {z3, z4, 2.2f, fr ? 9.f : off(1.1f, 2.2f)}}, TC); }
-        Path P = rectPath(a, y0, c, y1); ring(w, P, {{.07f, -1.6f}, {.07f, .0f}, {.06f, .015f}, {0, .02f}}, z1 - .02f, GS, TC); ring(w, P, {{0, 0}, {.02f, .005f}, {.03f, .03f}, {.05f, .07f}, {.085f, .10f}, {.095f, .115f}, {.14f, .12f}, {.14f, .27f}, {.15f, .275f}, {.165f, .30f}, {.165f, .335f}, {.15f, .345f}, {.10f, .38f}, {-.3f, .385f}}, z4, GS, inkOf(TC, .62f)); m.frame({0, 0, 0}); m.tint = TC; m.quad({a, y0, zt}, {c, y0, zt}, {c, y1, zt}, {a, y1, zt}, GS); m.tint = {};
+        for (int k = 0; k < 4; k++) { if (k == 2) continue; vec2 u = q[k], v = q[(k + 1) & 3]; bool fr = k == 0; const float e = k == 3 ? length(v - u) : 0; auto off = [&](float o, float len) { return k == 3 ? std::fmod(e - o, len) : o; }; granite(w, u, v, {{ZG, z1, 2.2f, 1.6f}, {z1, z2, 2.1f, fr ? 9.f : off(1.05f, 2.1f)}, {z2, z3, 2.3f, fr ? 9.f : off(.50f, 2.3f)}, {z3, z4, 2.2f, fr ? 9.f : off(1.1f, 2.2f)}}, TC, .010f, .13f); }
+        Path P = rectPath(a, y0, c, y1); ring(w, P, {{.07f, -1.6f}, {.07f, .0f}, {.06f, .015f}, {0, .02f}}, z1 - .02f, GS, TC); ring(w, P, {{0, 0}, {.02f, .005f}, {.03f, .03f}, {.05f, .07f}, {.085f, .10f}, {.095f, .115f}, {.14f, .12f}, {.14f, .27f}, {.15f, .275f}, {.165f, .30f}, {.165f, .335f}, {.15f, .345f}, {.10f, .38f}, {-.3f, .385f}}, z4, GS, inkOf(TC, .90f)); m.frame({0, 0, 0}); m.tint = TC; m.quad({a, y0, zt}, {c, y0, zt}, {c, y1, zt}, {a, y1, zt}, GS); m.tint = {};
         for (int k = 0; k < 4; k += 1) { if (k == 2) continue; vec2 u = q[k], v = q[(k + 1) & 3], d = normalize(v - u); float len = length(v - u); m.frame({u.x, u.y, 0}, std::atan2(d.y, d.x)); for (float x = k ? 1.9f : 9.f; x < len; x += 2.f) { m.tint = {140, 142, 150}; rect(m, x - .003f, x + .003f, z4 + .12f, z4 + .27f, -.1415f, GS); m.quad({x - .004f, -.1665f, z4 + .335f}, {x + .004f, -.1665f, z4 + .335f}, {x + .004f, .3f, zt + .002f}, {x - .004f, .3f, zt + .002f}, GS); } m.tint = {}; m.frame({0, 0, 0}); grime(w, {{u, v}, false}, z4 - .30f, z4, 2, .10f, TC, GS, [&](float x, float h) { return 1 - .22f * h * h - .50f * smoothstep(.40f, .75f, noise2(x * .9f + 3 * k, 8) * .7f + .35f * runs(x, h, .6f)) * h * h; }); }
         vec3 p{s * 13.9f, -42.2f, zt}; w.put("low_candelabrum", p, 0, 0, 0, {136, 196, 216}, 1, -1, s < 0 ? 0 : 10); if (s < 0) light(w, {p.x, p.y, p.z + 4.0f}, WARM, 5000, 22);      // December 2021: the western one burns, the eastern one is dark
     }
@@ -285,13 +317,13 @@ void build(World& w) {
         for (int e = 0; e < 4; e++) { w.st.frame({x, y, 0}, e * PI / 2); w.st.tint = PG; const float a = .74f, d = .016f; for (float s : {-1.f, 1.f}) w.st.box({s * .655f - .085f, -a - d, 47.10f}, {s * .655f + .085f, -a + .01f, zt - .24f}, M_GRANITE_PALE, 8 | 32); w.st.box({-.57f, -a - d, 47.10f}, {.57f, -a + .01f, 47.17f}, M_GRANITE_PALE, 8); w.st.box({-.57f, -a - d, zt - .33f}, {.57f, -a + .01f, zt - .24f}, M_GRANITE_PALE, 8); } w.st.frame({0, 0, 0}); w.st.tint = {};
         ring(w, P, {{0, 0}, {.03f, .01f}, {.04f, .035f}, {.05f, .05f}, {.09f, .085f}, {.115f, .10f}, {.125f, .11f}, {.125f, .205f}, {.115f, .215f}, {-.2f, .222f}}, zt - .222f, M_GRANITE_PALE, PG); B(.69f, zt - .01f, zt + .265f, PK, 32); B(.67f, zt + .265f, zt + .475f, PL, 32); paleStone(w.st, v0, zt + .47f); w.put("low_urn", {x, y, zt + .472f}, 0, 0, 0, {250, 229, 210}); } }
     // ---- the pair of brass handrails up the middle of the steps: one post at the foot, then posts in twos (264 s); posts gone green, the rail brown and rubbed paler on top (feb21 300) -------------------------------------
-    for (float x : {-2.0f, -.2f}) { m.frame({0, 0, 0}); auto at = [&](float y) { return vec3{x, y, 46.52f + (y + 43) * .3683f}; }; rk::Rail r; r.m = M_VERDIGRIS; r.t = {150, 166, 158}; r.mTop = M_BRONZE; r.tTop = dw::tone(.34f); r.tLow = dw::tone(.08f); r.h = .90f; r.top = rk::bar(.046f, .034f, .012f, 3); r.post = rk::tube(.0155f, 9); r.foot = 1; r.footR = .034f; r.ext = .085f; r.bend = .05f; r.ground = true; r.pitch = 9; r.collide = false;
+    for (float x : {-2.0f, -.2f}) { m.frame({0, 0, 0}); auto at = [&](float y) { return vec3{x, y, 46.378f + (y + 43) * .3819f}; }; rk::Rail r; r.m = M_VERDIGRIS; r.t = {150, 166, 158}; r.mTop = M_BRONZE; r.tTop = dw::tone(.34f); r.tLow = dw::tone(.08f); r.h = .90f; r.top = rk::bar(.046f, .034f, .012f, 3); r.post = rk::tube(.0155f, 9); r.foot = 1; r.footR = .034f; r.ext = .085f; r.bend = .05f; r.ground = true; r.pitch = 9; r.collide = false;
         float y0 = -42.58f; for (int k = 0; k < 7; k++) { const float y1 = k < 6 ? -41.19f + 1.48f * k : -33.30f; if (y1 - y0 < .4f) break; r.e0 = k ? rk::LEVEL : rk::VOLUTE; r.e1 = rk::LEVEL; rk::rail(w, {at(y0), at(y1)}, r); y0 = y1 + .28f; if (k == 5) break; } rk::strip(w, {at(-42.6f), at(-33.5f)}, .9f); }      // six lengths, each from the upper post of one pair to the lower post of the next, with level ends
     m.tint = {};
     // ---- Alma Mater on her pedestal, half way up the lower flight ------------------------------------------
     almaPedestal(w);
-    if (int k = w.proto("alma_mater"); k >= 0) { w.protos[k].collide = true; w.put(k, {XC, -52.645f, 45.249f}, 0); }
-    soil(w, i0); plainStep(m, v00);
+    if (int k = w.proto("alma_mater"); k >= 0) { w.protos[k].collide = true; w.put(k, {XC, -52.645f, 45.089f}, 0);      /* the top of her granite block is flush with the paving behind her (sept 1758 and 1786, tour 244) */ }
+    soil(w, i0); plainStep(m, v00); lowCourse(w);
 }
 static Own reg({1084472}, build);
 }  // namespace

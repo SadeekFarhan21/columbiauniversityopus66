@@ -10,6 +10,7 @@ struct Cook {
     int blocks() const;                          // how many there are; 1 until the first has been read, which knows
     std::string name(int k) const;
     bool late(int k) const; std::vector<int> lates() const;      // those that nobody has to wait for at the gate, in the order in which they are wanted
+    bool bits(Ark& a, int k, int& at); int bit = -1; bool going = false;      // the same block bit by bit, for one that comes late
     void block(Ark& a, int k);                   // writes or reads one of them, in their order
     int rest(int k, std::string* needs = nullptr, const char** words = nullptr);      // and what each device does for itself: programs, pictures, people
     int several(const std::string& dir, const std::string& tiers); void near(const std::string& dir); void arrays(); bool thing(int k) const; void prepare(); void readable(std::vector<Ink>& ink, std::vector<Renderer::PrintGroup>& g);                              // before writing: makes the meshes as light as the tier wants them

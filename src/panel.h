@@ -1,4 +1,4 @@
-// The pause menu (Esc: the world stands still) with its pages of settings, and the page "Day and weather" as a sheet beside the running picture (key M). Every switch of the program is a row here, made in one line, from
+// The pause menu (Esc: the world stands still) with its pages of settings, and the page "Day and weather" as a sheet beside the running picture (key T). Every switch of the program is a row here, made in one line, from
 // anywhere, before or after the start:
 //     panel::toggle("Graphics", "HDR", [] { return hdrOn(); }, [](bool on) { setHdr(on); }, "K");
 //     panel::slider("Sound", "Volume", [] { return volume(); }, [](float v) { setVolume(v); }, 0, 1, .05f, panel::percent);
@@ -23,6 +23,7 @@ bool paused();                                                        // the wor
 enum Look { PLAIN, HOURS, MONTHS, SKIES }; void style(const char* name, Look look);      // how the row of that name is drawn: a track with the light of the day, with the months; options with small pictures of the weather
 void title(std::function<std::string()> big, std::function<std::string()> small);        // what stands over the page of the weather
 void dontKeep(const char* name); void load(); void save();                               // load: from now on settings are kept; call it when the window is there
+float recall(const char* what); void remember(const char* what, float v);      // a number that is kept with the settings and is no row of the menu; 0: never kept
 void onQuit(std::function<void()> f);                                                    // without it there is no "Quit"
 bool open(); void show(bool on); void pause(bool on, const char* page = nullptr); void settle();      // the sheet or the menu is there; settle: for stills, no fading in
 void poll(GLFWwindow* w, float dt, int fbw, int fbh, bool free);      // reads mouse, keys and gamepad; free: the mouse is not looking round

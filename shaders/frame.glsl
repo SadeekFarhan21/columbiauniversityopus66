@@ -1,15 +1,19 @@
 // TIER: the kind of device (src/quality.h), 0 a telephone, 1 an ordinary computer, 2 a strong one; SMN: texels along each side of a shadow map.
 layout(std140) uniform Frame {
     mat4 uVP, uInvVP, uPrevVP, uCurVP, uView, uProj;
-    mat4 uShadow[4];
+    mat4 uShadow[15];      // 0 to 4 the five maps round the eye; 5 to 8 the nearest four once more for another place of the sun, 9 to 13 what moves in each and 14 the crowns in the wind of the second, for the sun as it stands (only while the clock runs: uCascade.y)
     vec4 uCam, uRes, uSunDir, uSunCol;
     vec4 uSkySH[9];
     vec4 uV0a, uV0b, uV1a, uV1b;
     vec4 uFog, uFogCol, uMisc, uMisc2, uCascade, uJit, uGrid, uYear;
     vec4 uMoon, uDisc, uBounceK, uHour;      // moon: direction, brightness; the sun's disc as it is seen, w: how far earth stands in for the sky below the horizon; what the baked bounce light is multiplied by; hour: level the lamps are switched by, light of lit rooms, LODB, 1 = any hour (daylight.cpp)
-    vec4 uWrap[4];      // xy: where the corner of each shadow map's square lies in its texture
+    vec4 uSunWay;      // a sun under way (sunmaps.cpp): share of the pixels that read map 5, 6, 7, 8 instead of 0, 1, 2, 3
+    vec4 uWrap[9], uHeld[9], uMove[5];      // of each shadow map: where the corner of its square lies in its texture, metres a texel, a layer with crowns in the wind (0: none); from where to where in the square it may be read; where what moves lies (corner, share of the side, layer; 0: nothing there). uCascade.x: the share of the square over which a map passes into the next (sunmaps.cpp)
     vec4 uFall, uWind;      // fall.cpp: rain and snowfall in mm of water an hour, lying snow 0..1 and its depth in m; velocity of the wind in m/s, how far it bends things (1: a light breeze), seconds it has blown (runs faster in a storm)
     vec4 uSkyP[5];      // the sky of any hour as light (daylight.cpp): brightness by height a + b z + c z z (w: in use), the bright part round the sun (light on a surface facing it), its direction and how far shadows tell where it is hidden
+    vec4 uIn0, uIn1;      // the building the eye is in (inside.cpp), its corners; w of the first: over 0 if it is in one, 1 by day and at night the strength of its lamps in the units of the picture, by which limits against sparks have to grow. Its panes are left out, so that one sees out through them
+    vec4 uRoom[6];      // the largest of its rooms in sight, two corners each; w of the first: how many. No bough of a street tree reaches into them
+    vec4 uWinLo, uWinHi, uWin[64];      // windows of buildings nearby behind which the true room is drawn (inside.cpp): box round all, w of the first: how many vectors; two each: place and half breadth, direction (longer than 1 by how far its panes reach past it) and height, depth. Their dark panes are left out, clear ones are drawn over the lit picture
 };
 // A picture may be drawn with fewer pixels than it is shown with; taa.frag then puts it together from the pixels of many frames (render.cpp, resize). Surfaces are given the detail of the picture that is shown:
 #define PIXH uJit.z      // its height in pixels
@@ -40,6 +44,8 @@ layout(std140) uniform Frame {
 #ifndef DMIN
 #define DMIN 0
 #endif
+// Through a long lens (zoom) things are treated as if one stood nearer by as much, so that fine wear shows; 1.664: the 62 degrees one walks with. src/render.cpp chooses the programs by the same measure.
+#define NEARER min(1., 1.664 / uProj[1][1])
 #if TIER < 1
 #define UPTO(d) (dist < d)      // a telephone draws near and far with one program, the one of the farthest band (stillProg in render.cpp): there DMIN only says that there is no relief
 #else
@@ -69,6 +75,7 @@ vec3 sat3(vec3 x) { return clamp(x, 0., 1.); }
 float hash11(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec2 hash22(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+vec3 hash33(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 // hash12 of the four corners at once: they share their sums, which is half the arithmetic
 #ifdef NO_NOISE

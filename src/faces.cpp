@@ -51,10 +51,10 @@ bool faceLine(const std::string& l, Renderer& r) {
         const int N = Renderer::SHAPE; std::vector<int8_t> m(size_t(N) * N * 3, 0); const std::vector<uint8_t> none(size_t(Renderer::FACE) * Renderer::FACE * 4, 0);
         for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { const float u = FACE_U + FACE_S * (i + .5f) / N, v = FACE_V + FACE_S * (j + .5f) / N - .498f, a = std::fabs(v), side = v < 0 ? 1.f : -1.f; const auto at = [&](float u0, float a0, float ru, float ra) { const float x = (u - u0) / ru, y = (a - a0) / ra; return std::exp(-x * x - y * y); };
             const float c = at(.712f, .047f, .030f, .026f), q = at(.640f, .078f, .036f, .036f), lid = at(.538f, .068f, .014f, .032f), lip = at(.712f, 0, .022f, .028f); const float mm[3] = {-2.6f * c + 2.2f * q - 1.0f * lip, side * (3.0f * c + .8f * q), 3.8f * c + 2.6f * q + .9f * lid - .3f * lip}; for (int e = 0; e < 3; e++) m[(size_t(j) * N + size_t(i)) * 3 + size_t(e)] = int8_t(std::lround(clampf(mm[e] * k * 127 / 30, -127, 127))); }
-        r.setFace(slot, none.data(), m.data()); r.people.back().face = slot; slot = (slot + 1) % r.faceSlots; return true; }
+        r.setFace(slot, none.data(), m.data()); r.people.back().photo = slot; slot = (slot + 1) % r.faceSlots; return true; }
     const bool look = l.rfind("look ", 0) == 0; if (!look && l.rfind("face ", 0)) return false; if (r.people.empty()) { fprintf(stderr, "%s: nobody is there\n", l.substr(0, 4).c_str()); return true; } PersonDraw& d = r.people.back(); const std::string what = l.substr(5);
     if (look) { if (!lookDraw(what, d)) fprintf(stderr, "not a look: %s\n", what.c_str()); return true; }
-    if (what == "off") { d.face = -1; return true; }
+    if (what == "off") { d.photo = -1; return true; }
     std::vector<uint8_t> f; uint32_t n = 0; if (readFile(what, f) && f.size() > 12 && !memcmp(f.data(), "FACE", 4)) memcpy(&n, &f[8], 4); const size_t S = size_t(Renderer::SHAPE) * Renderer::SHAPE * 3; if (!n || n > f.size() || f.size() < 12 + size_t(n) + S) { fprintf(stderr, "not a face: %s\n", what.c_str()); return true; }
-    int w = 0, h = 0, c = 0; uint8_t* px = stbi_load_from_memory(&f[12], int(n), &w, &h, &c, 4); if (px && w == Renderer::FACE && h == w) { r.setFace(slot, px, (const int8_t*)&f[12 + n]); d.face = slot; slot = (slot + 1) % r.faceSlots; } else fprintf(stderr, "no picture in %s\n", what.c_str()); stbi_image_free(px); return true;
+    int w = 0, h = 0, c = 0; uint8_t* px = stbi_load_from_memory(&f[12], int(n), &w, &h, &c, 4); if (px && w == Renderer::FACE && h == w) { r.setFace(slot, px, (const int8_t*)&f[12 + n]); d.photo = slot; slot = (slot + 1) % r.faceSlots; } else fprintf(stderr, "no picture in %s\n", what.c_str()); stbi_image_free(px); return true;
 }
