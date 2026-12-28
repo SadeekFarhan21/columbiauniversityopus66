@@ -26,7 +26,7 @@ index cd5148b6b..3b6e4e836 100644
              N = twigRound(N, V, dx * slope.x + dy * slope.y, q); t.rgb = twigTone(q.y);
              o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.45)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, .35); return;      // round shoots: most of what the eye sees of each lies in its own shade
 diff --git a/shaders/gbuffer.vert b/shaders/gbuffer.vert
-index 93cfa8326..e68069b67 100644
+index 93cfa8326..f0832b9d3 100644
 --- a/shaders/gbuffer.vert
 +++ b/shaders/gbuffer.vert
 @@ -1,3 +1,4 @@
@@ -34,22 +34,26 @@ index 93cfa8326..e68069b67 100644
  // The corners of a cooked world lie packed on the card (src/slabs.h); corner() takes them apart, and from there on they are the same numbers as in the full world
  #if defined(GROUND) || defined(CLOSE)
  vec4 slopeOf(uint q) { ivec4 n = ivec4(int(q) << 22, int(q) << 12, int(q) << 2, int(q)) >> ivec4(22, 22, 22, 30); return vec4(max(vec3(n.xyz) / 511., -1.), max(float(n.w), -1.)); }
-@@ -266,6 +267,13 @@ void main() {
+@@ -266,6 +267,17 @@ void main() {
      gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
    #ifdef INST
      vL = L; vI = I; vIC = IC;
 +  #if KIND == 2 && !defined(SPRIG)
 +    #ifdef VEIL
 +    vIC = iE;
-+    #else
-+    if (uVeilV > 0. && (mat == 8 || mat == 9) && (length(uCam.xyz - iP.xyz) - 10. * iS.z) * 2. / (uProj[1][1] * uRes.y) > (mat == 8 ? .0084 : .0204) * iS.z) gl_Position = vec4(2., 2., 2., 1.);      // so far off that veil.frag draws all twigs of this tree: twigVeil() is 1 on the largest of its cards
++    #endif
++    if (uVeilV != 0. && (mat == 8 || mat == 9)) { float wide = (length(uCam.xyz - iP.xyz) - 10. * iS.z) * 2. / (uProj[1][1] * uRes.y * iS.z); bool all = wide > .0153, far = wide > .12;      // all: so far off that veil.frag draws all twigs of this tree: twigVeil() is 1 on the largest of its cards. far: a pixel there is wider than a hand, half the lines do
++        if (uVeilV > 0. ? all : far == (uVeilV > -1.5)) gl_Position = vec4(2., 2., 2., 1.); }      // 1: the surfaces, -1: the haze but for the far trees, -2: the far ones
++    #ifdef VEIL
++    { int kind = int(iE.x * 255. + .5); vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7), c = mix(tint * (kind == 1 || kind == 2 ? vec3(.275, .243, .222) /* warm grey brown, no darker than the boughs they grow on */ : vec3(.158, .119, .100)), vec3(.72), .05 * uFall.z) /* a little snow on them: most falls through, the boughs carry it */ * vE.z * (uSkySH[0].rgb * .8 + uSunCol.rgb * (uSunCol.w * .32));      // light from all sides; of the sun a good part, its neighbours stand before it
++        float dist = length(uCam.xyz - vP), dh = (vP.z - uCam.z) * uFog.y, f = 1. - exp(-uFog.x * dist * exp(-max(uCam.z - uFog.z, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.)); vC.rgb = c * (1. - f); vN = uFogCol.rgb * f; }      // worked out for the corners: a haze changes slowly
 +    #endif
 +  #endif
    #ifdef SPRIG
      vI.rgb = pow(aC.rgb, vec3(2.2)); vE = vec4(aE.x, cE.y, cE.z, aE.w);
    #endif
 diff --git a/shaders/twig.glsl b/shaders/twig.glsl
-index ee3d16420..6e8812e02 100644
+index ee3d16420..d2deff766 100644
 --- a/shaders/twig.glsl
 +++ b/shaders/twig.glsl
 @@ -26,6 +26,8 @@ vec4 twigLook(vec3 uv, float px, float n, out vec4 t) { bool far = twigFar(uv.z,
@@ -57,20 +61,21 @@ index ee3d16420..6e8812e02 100644
  // Pale lines are dots that come together over the frames. Where the picture runs past (speed: pixels a frame) they have no time to, and more cards make room for firm lines.
  float twigCards(float layer, float px, float id, float speed) { float p = pow(min(1., twigWide(layer) / (.22 * .62 * px)), mix(.25, .85, smoothstep(.2, 1.4, speed))); return (1. - smoothstep(p - .06, p + .06, id * .88 + .06)) / p; }
 +// The share of a twig that veil.frag draws: none while it is as wide as a pixel, all of it once it is thinner than half of one
-+float twigVeil(float layer, float px) { return smoothstep(.8, 1.6, px / (2. * twigWide(layer))); }
++float twigVeil(float layer, float px) { return smoothstep(.7, 1.2, px / (2. * twigWide(layer))); }
  bool twigStands(vec4 q, float open, float n) { return q.x * open > n; }      // open: share of the card that is there at all
  vec3 twigRound(vec3 N, vec3 V, vec3 side, vec4 q) { float l = dot(side, side), s = min(q.z, .95); return l < 1e-12 ? N : normalize(mix(N, normalize(side * inversesqrt(l) * s + V * sqrt(1. - s * s)), smoothstep(.3, .9, q.w))); }      // near by a twig is round; side: the way in which q.z grows
  vec3 twigTone(float rank) { return .35 * (.78 + .44 * fract(rank * 37.3)) * vec3(1., .909, .872); }
 diff --git a/shaders/veil.frag b/shaders/veil.frag
 new file mode 100644
-index 000000000..fb7863f6d
+index 000000000..18e83d5b6
 --- /dev/null
 +++ b/shaders/veil.frag
 @@ -0,0 +1,17 @@
 +// The haze of a bare crown: twigs thinner than a pixel. The surface buffers can only say yes or no to a pixel, so such twigs fell apart into black dots and gaps; here they are laid over the lit picture, each pixel covered by the share
 +// of it that the twig takes. gbuffer.frag leaves out as much as this adds (twigVeil in twig.glsl). In the film a crown hides .53 to .61 of the sky from 10 to 100 m, an even grey veil that follows the boughs.
 +in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vC; flat in int vMat; in vec4 vE; in vec3 vL; flat in vec4 vI; flat in vec4 vIC;
-+layout(location = 0) out vec4 o; uniform sampler2DArray uLeaf; uniform float uVeil; uniform vec2 uSoft;
++layout(location = 0) out vec4 o; uniform sampler2DArray uLeaf; uniform float uVeil; uniform vec2 uSoft; uniform float uFine;      // uFine: .5 where this is drawn with half the lines
++
 +#include "twig.glsl"
 +// The sheet holds the shoots down to some two millimetres; the last ones between them are missing, on some kinds of tree more than on others (row in seasons.cpp): planes, elms and oaks most, none on hornbeams, which are dense as they are
 +float MORE(int k) { return k == 1 || k == 2 ? 1.2 : k == 3 || k == 4 || k == 12 ? 1. : k == 6 || k == 7 || k == 11 ? 1. : k == 25 || k == 26 || k > 31 ? 0. : k == 18 ? .8 : .7; }
@@ -79,31 +84,80 @@ index 000000000..fb7863f6d
 +void main() {
 +    vec2 ts = vUV * 1024., du = dFdx(vUV), dv = dFdy(vUV); float px = twigStep(dFdx(ts), dFdy(ts)), layer = float(vMat); vec3 dx = dFdx(vP), dy = dFdy(vP), way = uCam.xyz - vP; if (vMat != 8 && vMat != 9) discard; float share = twigVeil(layer, px); if (share < .01) discard;
 +    bool few = twigFar(layer, px, .5); if (few) layer = 9.; vec4 t = textureLod(uLeaf, vec3(vUV, layer), max(0., log2(px) - 2.)); float d = twigDist(t, layer, few); vec4 q = twigOf(t, layer, few, d, px, px);
-+    int kind = int(vIC.x * 255. + .5); float dist = length(way), near = sat(few || layer > 8.5 ? t.b : t.a), soft = uSoft.x * MORE(kind) * mix(.55, 1.45, smoothstep(.72, .98, vE.z)) /* the last twigs close to one outline round the crown */ * pow(near, uSoft.y) * mix(.45, 1., smoothstep(.05, .45, t.r)) /* thinner towards the tip */; if (soft > .012 && px < 6.) soft *= mix(grain(px), .95, smoothstep(3.5, 6., px)); /* finer than a pixel then */ else if (q.x < .01) discard;
-+    float a = (1. - pow(1. - min(.98, q.x), uVeil) * (1. - soft)) * share * vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), way / dist))); if (a < .004) discard;
-+    vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7), alb = pow(twigTone(few ? .5 : q.y), vec3(2.2)) * tint * 1.45 * (kind == 1 || kind == 2 ? vec3(2.1, 2.05, 1.9) /* warm grey brown, no darker than the boughs they grow on */ : vec3(1.10, 1.02, .94)), c = alb * vE.z * (uSkySH[0].rgb * .8 + uSunCol.rgb * (uSunCol.w * .32));      // light from all sides; of the sun two thirds, its neighbours stand before it
-+    float dh = (vP.z - uCam.z) * uFog.y, f = 1. - exp(-uFog.x * dist * exp(-max(uCam.z - uFog.z, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.)); o = vec4(mix(c, uFogCol.rgb, f) * a, a);
++    int kind = int(vIC.x * 255. + .5); float dist = length(way), near = sat(few || layer > 8.5 ? t.b : t.a), soft = uSoft.x * MORE(kind) * mix(.55, 1.45, smoothstep(.72, .98, vE.z)) /* the last twigs close to one outline round the crown */ * pow(near, uSoft.y) * mix(.45, 1., smoothstep(.05, .45, t.r)) /* thinner towards the tip */; if (soft > .03 && px * uFine < 6.) soft *= mix(grain(px), .95, smoothstep(3.5, 6., px * uFine)); /* finer than a pixel then */ else if (q.x < .02 && soft < .02) discard;
++    float a = (1. - pow(1. - min(.98, q.x), uVeil) * (1. - soft)) * share * vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), way / dist))); if (a < .012) discard; a = min(a, .97);
++    float tone = few ? 1.07 : .78 + .44 * fract(q.y * 37.3); o = vec4((vC.rgb * tone * tone + vN) * a, a);
 +}
+diff --git a/shaders/veilup.frag b/shaders/veilup.frag
+new file mode 100644
+index 000000000..d3e9164e1
+--- /dev/null
++++ b/shaders/veilup.frag
+@@ -0,0 +1,3 @@
++in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uTex;
++// the haze of the far crowns, drawn with half the lines, over the picture (Renderer::drawVeil)
++void main() { o = textureLod(uTex, vUV, 0.); if (o.a < .003) discard; }
 diff --git a/src/lists.cpp b/src/lists.cpp
-index 06bf2e907..5b7deeabe 100644
+index 06bf2e907..66a405d00 100644
 --- a/src/lists.cpp
 +++ b/src/lists.cpp
-@@ -202,6 +202,13 @@ struct Asked { Asked(int proto, int lod, int tris) { if (on) { GLuint q = 0; glG
+@@ -11,6 +11,7 @@
+ #include "distant.h"
+ #include "plants.h"
+ #include <algorithm>
++#include <unordered_map>
+ #include <cstring>
+ #include <string>
+ #ifdef __EMSCRIPTEN__
+@@ -202,6 +203,28 @@ struct Asked { Asked(int proto, int lod, int tris) { if (on) { GLuint q = 0; glG
  void tell(const World& w) { for (auto& a : told) { GLint n = 0; glGetQueryObjectiv(a.q, GL_QUERY_RESULT, &n); printf("SEEN %d %s %d %d\n", n, w.protos[size_t(a.proto)].name.c_str(), a.lod, a.tris); } printf("SEENEND\n"); fflush(stdout); told.clear(); }
  #endif
  }
++void Renderer::Half::drop() { if (f) { glDeleteFramebuffers(1, &f); glDeleteTextures(2, t); f = 0; } w = h = 0; }
++// which draws have a tree in which pass of the twigs: distances as in gbuffer.vert
++void Renderer::sortTwigs(List& list, const Camera& c) {
++    static std::unordered_map<uint64_t, uint8_t> in; in.clear(); const float wide = 2 * std::tan(c.fov * PI / 360) / float(rh);
++    for (auto& q : list.pick) if (hasTwigs[q.proto]) { uint8_t& b = in[uint64_t(q.as()) << 8 | uint64_t(q.lod)]; if (hasTwigs[q.proto] == 1) b |= 1; for (uint32_t j = q.first; j < q.first + q.n && b != 7; j++) { const Inst& i = world->inst[q.proto][j]; const float e = (length(i.p - c.p) - 10 * i.scale) * wide / i.scale; b |= uint8_t((e > .0152f ? 0 : 1) | (e > .121f ? 0 : 2) | (e > .119f ? 4 : 0)); } }
++    for (auto& d : list.draws) if (hasTwigs[size_t(d.proto)]) { auto it = in.find(uint64_t(d.proto) << 8 | uint64_t(d.lod)); d.twigs = it == in.end() ? 7 : it->second; }
++}
 +// the finest twigs over the lit picture (veil.frag); of the list only what has any
 +void Renderer::drawVeil(List& list, const Camera& c) {
 +    if (!veiled || idPass || list.draws.empty()) return; bool any = false; for (auto& d : list.draws) any |= hasTwigs[size_t(d.proto)] && live[size_t(d.proto)]; if (!any) return;
-+    glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); Prog kinds[9]; kinds[2] = pVeil; List part; part.buf = list.buf;
-+    for (size_t a = 0, b; a < list.draws.size(); a = b) { for (b = a; b < list.draws.size() && hasTwigs[size_t(list.draws[b].proto)]; b++) {} if (b == a) { b++; continue; } part.draws.assign(list.draws.begin() + long(a), list.draws.begin() + long(b)); part.table = list.table + uint32_t(a); drawInst(part, kinds, [&](Prog& p) { surface(p, c); static const char* e = getenv("VEILH"); float h[2] = {.36f, 2.4f}; if (e) sscanf(e, "%f,%f", h, h + 1); glUniform2f(p.u("uSoft"), h[0], h[1]); }); }
-+    glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); pVeil = kinds[2];
++    static const bool whole = getenv("VEILWHOLE"); Prog kinds[9]; kinds[2] = pVeil; List part; part.buf = list.buf; glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
++    auto all = [&](float which, float fine) { twigPass = which < -1.5f ? 4 : 2; for (size_t a = 0, b; a < list.draws.size(); a = b) { for (b = a; b < list.draws.size() && hasTwigs[size_t(list.draws[b].proto)]; b++) {} if (b == a) { b++; continue; } part.draws.assign(list.draws.begin() + long(a), list.draws.begin() + long(b)); part.table = list.table + uint32_t(a);
++        drawInst(part, kinds, [&](Prog& p) { surface(p, c); glUniform1f(p.u("uVeilV"), which); glUniform1f(p.u("uFine"), fine); static const char* e = getenv("VEILH"); float h[2] = {.36f, 2.4f}; if (e) sscanf(e, "%f,%f", h, h + 1); glUniform2f(p.u("uSoft"), h[0], h[1]); }); } };
++    bool away = false; for (auto& d : list.draws) away |= hasTwigs[size_t(d.proto)] && (d.twigs & 4);
++    if (!whole && away) {      // far crowns with half the lines: a haze has no edges. Nearer than that one saw the loss
++        const int w = (rw + 1) / 2, h = (rh + 1) / 2; auto& T = half; if (T.w != w || T.h != h) { T.drop(); T.w = w; T.h = h; glGenTextures(2, T.t); for (int k = 0; k < 2; k++) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, T.t[k]); k ? glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F, w, h, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr) : glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_HALF_FLOAT, nullptr); for (GLenum f : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, f, k ? GL_NEAREST : GL_LINEAR); for (GLenum f : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, f, GL_CLAMP_TO_EDGE); }
++            glGenFramebuffers(1, &T.f); glBindFramebuffer(GL_FRAMEBUFFER, T.f); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, T.t[0], 0); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, T.t[1], 0); }
++        glBindFramebuffer(GL_READ_FRAMEBUFFER, fGlass); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, T.f); glDepthMask(GL_TRUE); glBlitFramebuffer(0, 0, rw, rh, 0, 0, w, h, GL_DEPTH_BUFFER_BIT, GL_NEAREST); glDepthMask(GL_FALSE); glBindFramebuffer(GL_FRAMEBUFFER, T.f); glViewport(0, 0, w, h); glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT);
++        all(-2, .5f); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glUseProgram(pVeilUp.id); bind(0, GL_TEXTURE_2D, T.t[0], pVeilUp, "uTex"); pass(pVeilUp, fGlass, rw, rh, false); glEnable(GL_DEPTH_TEST); }
++    glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); all(-1, 1); if (whole) all(-2, 1);
++    glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); pVeil = kinds[2]; twigPass = 0;
 +}
  void Renderer::drawInst(List& list, Prog* kinds, const std::function<void(Prog&)>& ready) {      // kinds: a program for each kind of thing
      auto& draws = list.draws; int now = -1;
      static bool dbg = getenv("DRAWSTATS"); static const bool all = dbg && !strcmp(getenv("DRAWSTATS"), "all"); if (dbg) { std::vector<std::pair<size_t, std::string>> q; for (auto& d : draws) q.push_back({size_t(pg[d.proto].count[d.lod] / 3) * d.count, world->protos[d.proto].name + " lod " + std::to_string(d.lod) + "/" + std::to_string(world->protos[d.proto].nlod) + " x " + std::to_string(d.count)}); std::sort(q.rbegin(), q.rend()); if (all) fprintf(stderr, "list: %s\n", kinds == pShI ? "shadow" : "view"); for (size_t k = 0; k < q.size() && (all || k < 14); k++) fprintf(stderr, "%9zu %s\n", q[k].first, q[k].second.c_str()); dbg = all; }      // DRAWSTATS=all: every list of every picture
+@@ -212,14 +235,14 @@ void Renderer::drawInst(List& list, Prog* kinds, const std::function<void(Prog&)
+             const int kind = sortOf(kinds, size_t(draws[a].proto)), share = draws[a].share; Prog& p = share < 0 ? kinds[kind] : pShare[1][share]; if (kind + 8 * (share + 1) != now) { now = kind + 8 * (share + 1); glUseProgram(p.id); ready(p); bind(11, GL_TEXTURE_2D, list.buf, p, "uInst"); uf = p.u("uFirst"); us = meshes ? p.u("uSeat") : -1; if (kind == 2) { auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); glUniform4uiv(p.u("uSpray"), 14, kSprayQuads[0]); } }
+             const size_t s = slab(draws[a]); if (meshes && s != in) { in = s; meshes->bind(s); type = meshes->type(s); }
+             const bool tree = world->protos[size_t(draws[a].proto)].tree; tree ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE); cnt.clear(); many.clear(); from.clear();
+-            for (b = a; b < draws.size() && sortOf(kinds, size_t(draws[b].proto)) == kind && draws[b].share == share && world->protos[size_t(draws[b].proto)].tree == tree && slab(draws[b]) == s; b++) { auto& d = draws[b]; const GLsizei c = GLsizei(pg[d.proto].count[d.lod]); cnt.push_back(c); many.push_back(GLsizei(d.count)); from.push_back(meshes ? (const void*)(size_t(Slabs::placeOf(pg[d.proto].first[d.lod])) * meshes->size(s)) : (const void*)((size_t(pg[d.proto].first[d.lod]) + (sw(SW_ORDER) ? ordered : 0)) * 4)); stats[1]++; stats[2] += c / 3 * int(d.count); gMeter.draws++; gMeter.tris += long(c / 3) * d.count; }
++            for (b = a; b < draws.size() && sortOf(kinds, size_t(draws[b].proto)) == kind && draws[b].share == share && world->protos[size_t(draws[b].proto)].tree == tree && slab(draws[b]) == s; b++) { auto& d = draws[b]; const GLsizei c = GLsizei(pg[d.proto].count[d.lod]); cnt.push_back(c); many.push_back(GLsizei(twigPass && !(d.twigs & twigPass) ? 0 : d.count)); from.push_back(meshes ? (const void*)(size_t(Slabs::placeOf(pg[d.proto].first[d.lod])) * meshes->size(s)) : (const void*)((size_t(pg[d.proto].first[d.lod]) + (sw(SW_ORDER) ? ordered : 0)) * 4)); stats[1]++; stats[2] += c / 3 * int(d.count); gMeter.draws++; gMeter.tris += long(c / 3) * d.count; }
+ #ifdef __EMSCRIPTEN__
+             if (gCan.multi && kind != 3) { glUniform1i(uf, int(table + a)); glMultiDrawElementsInstancedWEBGL(GL_TRIANGLES, cnt.data(), type, from.data(), many.data(), GLsizei(cnt.size())); continue; }
+ #endif
+-            const GLint uc = kind == 3 ? p.u("uCar") : -1; for (size_t k = 0; k < cnt.size(); k++) { auto& d = draws[a + k]; if (uc >= 0) glUniform1i(uc, world->protos[size_t(d.proto)].vehicle); if (us >= 0) { const auto& S = pg[size_t(d.proto)].seat[d.lod]; glUniform4i(us, int(S.s << 28), S.o[0], S.o[1], S.o[2]); } glUniform1i(uf, int(d.first)); const Unseen::Asked ask(d.proto, d.lod, cnt[k] / 3 * many[k]); glDrawElementsInstanced(GL_TRIANGLES, cnt[k], type, from[k], many[k]); } }
++            const GLint uc = kind == 3 ? p.u("uCar") : -1; for (size_t k = 0; k < cnt.size(); k++) { auto& d = draws[a + k]; if (!many[k]) continue; if (uc >= 0) glUniform1i(uc, world->protos[size_t(d.proto)].vehicle); if (us >= 0) { const auto& S = pg[size_t(d.proto)].seat[d.lod]; glUniform4i(us, int(S.s << 28), S.o[0], S.o[1], S.o[2]); } glUniform1i(uf, int(d.first)); const Unseen::Asked ask(d.proto, d.lod, cnt[k] / 3 * many[k]); glDrawElementsInstanced(GL_TRIANGLES, cnt[k], type, from[k], many[k]); } }
+         if (gCan.shares) firstCorner(false); glEnable(GL_CULL_FACE); (void)table; return;
+     }
+     if (draws.empty()) return; glBindVertexArray(kinds == pShI && vaoQ && sw(SW_SLIM) ? vaoQ : vaoP); glBindBuffer(GL_ARRAY_BUFFER, list.buf); GLint uc = -1; int cull = 1; glEnable(GL_CULL_FACE);
+-    for (auto& d : draws) { size_t o = size_t(d.first) * 40; auto& P = world->protos[d.proto]; const int kind = sortOf(kinds, size_t(d.proto)); if (kind != now) { now = kind; load::pump(); Prog& p = kinds[kind]; glUseProgram(p.id); ready(p); uc = kind == 3 ? p.u("uCar") : -1; if (kind == 2) { auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); glUniform4uiv(p.u("uSpray"), 14, kSprayQuads[0]); } } if (uc >= 0) glUniform1i(uc, P.vehicle); int wc = P.tree; if (wc != cull) { wc ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE); cull = wc; } glVertexAttribPointer(5, 4, GL_FLOAT, 0, 40, (void*)o); glVertexAttribPointer(6, 4, GL_FLOAT, 0, 40, (void*)(o + 16)); glVertexAttribPointer(7, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 32)); glVertexAttribPointer(8, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 36)); const Unseen::Asked ask(d.proto, d.lod, int(pg[d.proto].count[d.lod] / 3 * d.count)); glDrawElementsInstanced(GL_TRIANGLES, int(pg[d.proto].count[d.lod]), GL_UNSIGNED_INT, (void*)((size_t(pg[d.proto].first[d.lod]) + (sw(SW_ORDER) ? ordered : 0)) * 4), int(d.count)); stats[1]++; stats[2] += int(pg[d.proto].count[d.lod] / 3 * d.count); gMeter.draws++; gMeter.tris += long(pg[d.proto].count[d.lod] / 3) * d.count; }
++    for (auto& d : draws) { if (twigPass && !(d.twigs & twigPass)) continue; size_t o = size_t(d.first) * 40; auto& P = world->protos[d.proto]; const int kind = sortOf(kinds, size_t(d.proto)); if (kind != now) { now = kind; load::pump(); Prog& p = kinds[kind]; glUseProgram(p.id); ready(p); uc = kind == 3 ? p.u("uCar") : -1; if (kind == 2) { auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); glUniform4uiv(p.u("uSpray"), 14, kSprayQuads[0]); } } if (uc >= 0) glUniform1i(uc, P.vehicle); int wc = P.tree; if (wc != cull) { wc ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE); cull = wc; } glVertexAttribPointer(5, 4, GL_FLOAT, 0, 40, (void*)o); glVertexAttribPointer(6, 4, GL_FLOAT, 0, 40, (void*)(o + 16)); glVertexAttribPointer(7, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 32)); glVertexAttribPointer(8, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 36)); const Unseen::Asked ask(d.proto, d.lod, int(pg[d.proto].count[d.lod] / 3 * d.count)); glDrawElementsInstanced(GL_TRIANGLES, int(pg[d.proto].count[d.lod]), GL_UNSIGNED_INT, (void*)((size_t(pg[d.proto].first[d.lod]) + (sw(SW_ORDER) ? ordered : 0)) * 4), int(d.count)); stats[1]++; stats[2] += int(pg[d.proto].count[d.lod] / 3 * d.count); gMeter.draws++; gMeter.tris += long(pg[d.proto].count[d.lod] / 3) * d.count; }
+     if (!cull) glEnable(GL_CULL_FACE);
+ }
 diff --git a/src/plants.cpp b/src/plants.cpp
-index 74286b1c3..3a5705161 100644
+index 74286b1c3..4962e4e02 100644
 --- a/src/plants.cpp
 +++ b/src/plants.cpp
 @@ -41,6 +41,8 @@ void Plants::look(Renderer& r, const Camera& c) {      // how wide a pixel is a
@@ -111,7 +165,7 @@ index 74286b1c3..3a5705161 100644
  }
  float Plants::from(uint32_t k) { return on() && k < L.of.size() && L.of[k] >= 0 ? L.from[L.model[size_t(L.of[k])].from] * L.bias : 1e9f; }
 +// their finest twigs over the lit picture, from the list that draw() has made for this picture
-+void Plants::veil(Renderer& r, const Camera& c) { if (!on() || L.from[0] > 1e8f || L.list.pick.empty()) return; r.pg.swap(L.pg); Slabs* const was = r.meshes; r.meshes = L.slabs.get(); r.drawVeil(L.list, c); r.meshes = was; r.pg.swap(L.pg); }
++void Plants::veil(Renderer& r, const Camera& c) { if (!on() || L.from[0] > 1e8f || L.list.pick.empty()) return; r.pg.swap(L.pg); Slabs* const was = r.meshes; r.meshes = L.slabs.get(); r.sortTwigs(L.list, c); r.drawVeil(L.list, c); r.meshes = was; r.pg.swap(L.pg); }
  void Plants::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
      if (!on() || L.from[0] > 1e8f) return; const bool ask = Sight::known(); auto& W = *r.world; auto& out = L.list.pick; out.clear();
      for (uint32_t k : L.mine) {
@@ -129,7 +183,7 @@ index 6c9e33f77..cdd6e16bc 100644
  };
  int plantsMake(int argc, char** argv);                           // --plants DIR3 OUT: writes OUT/plants.blk, the same for all tiers
 diff --git a/src/render.cpp b/src/render.cpp
-index 8045a17fa..f16f775c8 100644
+index 8045a17fa..50cc474dd 100644
 --- a/src/render.cpp
 +++ b/src/render.cpp
 @@ -8,6 +8,7 @@
@@ -140,16 +194,25 @@ index 8045a17fa..f16f775c8 100644
  namespace Unseen { extern bool on; void tell(const World&); }      // lists.cpp
  #include "coarse.h"
  #include "birds.h"
-@@ -450,6 +451,8 @@ void Renderer::sendModels(World& w) { fprintf(stderr, "models: %d are drawn as a
+@@ -445,11 +446,16 @@ void giveBack() {
+ #endif
+ }
+ // The meshes of all models go up one by one before anything else is loaded, and each is freed at once: textures and maps then fill the room that they leave. Only the coarsest version of a thing stays until the mirror map is made.
+-void Renderer::sendModels(World& w) { fprintf(stderr, "models: %d are drawn as another one from afar\n", shareFar(w));
++void Renderer::sendModels(World& w) {
++    // The wire of the tree lamps in its finest form belongs to the tree one stands beside, not to each whose crown reaches over one: told by the trunk, no longer by the box round the crown. One sixth of all triangles of College Walk in winter were wire
++    for (auto& P : w.protos) if (P.name.rfind("wire_", 0) == 0 && P.nlod == 2 && !getenv("WIREBOX")) P.body = 1, P.dist[0] = 6, P.dist[1] = 26;
++    fprintf(stderr, "models: %d are drawn as another one from afar\n", shareFar(w));
+     if (getenv("MODELSTATS")) {      // which models need the most memory
          std::vector<std::pair<double, size_t>> q; for (size_t k = 0; k < w.protos.size(); k++) { double b = 0; for (auto& m : w.protos[k].lod) b += double(m.v.size()) * 32e-6 + double(m.i.size()) * 4e-6; q.push_back({b, k}); } std::sort(q.rbegin(), q.rend()); double all = 0; for (auto& e : q) all += e.first;
          fprintf(stderr, "models: %zu, together %.0f MB\n", q.size(), all); for (size_t k = 0; k < q.size(); k++) fprintf(stderr, "  %6.1f MB %5zu placed  %s\n", q[k].first, w.inst[q[k].second].size(), w.protos[q[k].second].name.c_str());
      }
-+    hasTwigs.assign(w.protos.size(), 0); for (size_t k = 0; k < w.protos.size(); k++) if (w.protos[k].foliage) for (auto& l : w.protos[k].lod) for (auto& v : l.v) if (v.mat == 8 || v.mat == 9) { hasTwigs[k] = 1; break; }
++hasTwigs.assign(w.protos.size(), 0); for (size_t k = 0; k < w.protos.size(); k++) if (w.protos[k].foliage) { bool any = false, all = true; for (auto& l : w.protos[k].lod) for (auto& v : l.v) (v.mat == 8 || v.mat == 9 ? any : all) = v.mat == 8 || v.mat == 9; hasTwigs[k] = any ? all ? 2 : 1 : 0; }
 +    veiled = !getenv("NOVEIL");
      pg.assign(w.protos.size(), {}); kindP.clear(); for (auto& P : w.protos) kindP.push_back(P.foliage ? 2 : P.tree ? 1 : P.vehicle || P.veil ? 3 : 0);
      for (size_t k = 0; k < w.protos.size(); k++) if (!kindP[k]) { std::bitset<128> m; for (auto& l : w.protos[k].lod) for (size_t t = 2; t < l.i.size(); t += 3) m.set(l.v[l.i[t]].mat & 127); kindP[k] |= uint8_t(m.any() ? stuffOf(m) << 2 : 0); }
      for (int k = 0; k < 5; k++) if (const std::string l = kindLacks(w, {kindP.begin(), kindP.end()}, k); !l.empty()) { fprintf(stderr, "%s %d are made of %s too, which src/kind_materials.inc does not know: the program is made anew with every material\n", k == 4 ? "the still world, list" : "placed things of kind", k, l.c_str()); known[k] = false; if (k == 4) { for (auto& p : pStill[NCLASS - 1]) dropProg(p.id), p = {}; continue; } dropProg(pInst[0][k].id); pInst[0][k] = compileInst(false, k); }
-@@ -633,7 +636,7 @@ static void glareWeights(int rh, float w[6]) {
+@@ -633,7 +639,7 @@ static void glareWeights(int rh, float w[6]) {
      for (int j = 0; j < 3; j++) { float t = std::log2(S[j] * rh) - 1; int k = int(std::floor(t)); float f = t - k; if (k < 0) { k = 0; f = 0; } if (k > 4) { k = 4; f = 1; } w[k] += A[j] * (1 - f); w[k + 1] += A[j] * f; }
  }
  void Renderer::surface(Prog& p, const Camera& cam) {      // what every program of the surface shader reads
@@ -158,25 +221,43 @@ index 8045a17fa..f16f775c8 100644
  }
  void cardStats();      // cardstats.cpp
  void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
-@@ -688,7 +691,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
+@@ -661,7 +667,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
+         static std::vector<int> show; show.clear();      // 0 off, 1 what is near, 2 all
+         if (!(skip & SKIP_STATIC)) for (auto& v : vis) { if (Distant::takes(v.second)) continue; const float upTo = Distant::upTo(v.second); const bool sure = Sight::known(), ask = (sw(SW_RUNS) || sure) && occOn; const vec2 band = ask ? occ.band(cells[v.second].lo, cells[v.second].hi) : vec2{}; for (int q = cells[v.second].first; q < cells[v.second].last; q++) if ((upTo > 1e8f || boxDist(cam.p, chunks[q].lo, chunks[q].hi) < upTo) && Sight::still(uint32_t(q)) && seen(pl, chunks[q].lo, chunks[q].hi) && !front.hidden(chunks[q].lo, chunks[q].hi) && !(ask && (sure || boxDist(cam.p, chunks[q].lo, chunks[q].hi) > 200) && occ.hidden(chunks[q].lo, chunks[q].hi, band))) { if (sure && !show.empty() && show.back() >= cells[v.second].first && q > show.back() + 1 && q <= show.back() + 3) { uint32_t n = 0; for (int g = show.back() + 1; g < q; g++) n += chunks[size_t(g)].count; if (n < 900) for (int g = show.back() + 1; g < q; g++) show.push_back(g); } show.push_back(q); } }      // runs: one tower above the roofs no longer brings all that stands in its cell, down to the ground. Nearer than 200 m a piece may show through an arcade or a crack of what hides it: only where such places are known (sight.cpp) it is asked there too. One or two small pieces between two that are drawn go along: one draw instead of two
+         if (early) { glColorMask(0, 0, 0, 0); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1, 8); glUseProgram(pEarly.id); if (squares) glUniform1i(pEarly.u("uTable"), Slabs::TABLE), glUniform1i(pEarly.u("uSides"), Slabs::TABLE + 1); for (int q : show) if (early > 1 || boxDist(cam.p, chunks[q].lo, chunks[q].hi) < 45) runs.add(chunks[q]); drawRuns(runs, squares.get()); glDisable(GL_POLYGON_OFFSET_FILL); glColorMask(1, 1, 1, 1); }
+-        drawStill(show, [&](const Chunk& c) { return boxDist(cam.p, c.lo, c.hi); }, cam); front.on = false; tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); if (static const bool ask = getenv("SEENQ"); ask && !idPass) { Unseen::on = true; glDepthFunc(GL_LEQUAL); glDepthMask(GL_FALSE); glColorMask(0, 0, 0, 0); drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); Unseen::on = false; Unseen::tell(*world); } if (gQ.sprigs) drawSprigs(cam, pl); } if (!idPass) { seePeople(cam, plAll); if (gQ.animals) birdsSee(*this, cam, pl), dogsSee(*this, cam, pl); if (gQ.animals > 1) gear::see(*this, cam, pl), aloftSee(*this, cam, pl); } }
++        drawStill(show, [&](const Chunk& c) { return boxDist(cam.p, c.lo, c.hi); }, cam); front.on = false; tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { if (veiled && !idPass) sortTwigs(seenList, cam), twigPass = 1; drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); twigPass = 0; if (static const bool ask = getenv("SEENQ"); ask && !idPass) { Unseen::on = true; glDepthFunc(GL_LEQUAL); glDepthMask(GL_FALSE); glColorMask(0, 0, 0, 0); drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); Unseen::on = false; Unseen::tell(*world); } if (gQ.sprigs) drawSprigs(cam, pl); } if (!idPass) { seePeople(cam, plAll); if (gQ.animals) birdsSee(*this, cam, pl), dogsSee(*this, cam, pl); if (gQ.animals > 1) gear::see(*this, cam, pl), aloftSee(*this, cam, pl); } }
+     if (!(skip & SKIP_STATIC)) Distant::draw(*this, pl, cam);      // before the crowns of the skyline and what is seen through panes
+     if (!(skip & SKIP_INST)) Plants::draw(*this, pl, cam);
+     if (!(skip & SKIP_STATIC)) { chapel::draw(*this, plAll, cam); inside::draw(*this, cam); Skyline::draw(*this, pl, cam); Cores::draw(*this, pl); } if (packed) unpackSurfaces(gP.id, fG, rw, rh);
+@@ -688,7 +694,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
          Prog& p = pMirror; glUseProgram(p.id); int u = 0; bind(u++, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(u++, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(u++, GL_TEXTURE_2D, g1.id, p, "uG1"); bind(u++, GL_TEXTURE_2D, back, p, "uSSR"); mirrorMaps(p, u); u += 5; const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(u++, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(u++, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE); pass(p, fLit, rw, rh); glDisable(GL_BLEND);
      }
      tick("mirror");
 -    drawStrings(pl, cam); inside::glass(*this);
-+    if (veiled && !idPass && !pVeil.id) pVeil = build("gbuffer.vert", "veil.frag", surfaceDefs(false) + "#define INST\n#define KIND 2\n#define VEIL\n"); drawVeil(seenList, cam); Plants::veil(*this, cam); tick("veil"); drawStrings(pl, cam); inside::glass(*this);
++    if (veiled && !idPass && !pVeil.id) pVeil = build("gbuffer.vert", "veil.frag", surfaceDefs(false) + "#define INST\n#define KIND 2\n#define VEIL\n"), pVeilUp = build("fs.vert", "veilup.frag"); drawVeil(seenList, cam); Plants::veil(*this, cam); tick("veil"); drawStrings(pl, cam); inside::glass(*this);
      if (nGlass && !(skip & SKIP_GLASS)) {   // clear glass: darken what is behind it, then add what it reflects
          for (int q = 0; q < (gCan.shares ? 5 : 1); q++) { Prog& p = gCan.shares ? pPane[q] : pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); mirrorMaps(p, 7); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x);
          glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = gCan.shares && q ? 1 : 0; k < (gCan.shares && !q ? 1 : 2); k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glBindVertexArray(vaoG); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); inside::windows(); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST); }
 diff --git a/src/render.h b/src/render.h
-index a886cee1d..22191151e 100644
+index a886cee1d..07aa69f29 100644
 --- a/src/render.h
 +++ b/src/render.h
+@@ -83,7 +83,7 @@ private:
+     GLuint black = 0 /* one pixel of it */, texNoise = 0 /* chance numbers, for tiers 0 and 1 (frame.glsl) */, texAlb = 0, texNrm = 0, texLeaf = 0, texMat = 0, texGz = 0, texEdge = 0, texSky = 0, texLights = 0, texLG = 0, shadowTex = 0, shadowFbo[9] = {0}, vol[6] = {0}, texFont = 0; bool volOn[2] = {false, false}; SkyMap sky; int volN[2][3] = {}; vec3 volOrg[2], volInv[2];
+     struct Part { uint32_t first, count, cls; }; std::vector<Part> parts; struct Chunk { uint32_t first, count; vec3 lo, hi; int cell; uint32_t part = 0, parts = 0; /* the same, class by class; none: they are not sorted */ uint32_t far[COARSE][2] = {}; /* its coarser versions, first and count (coarse.cpp) */ }; std::vector<Chunk> chunks; struct Cell { vec3 lo, hi; int first, last; /* its pieces */ }; std::vector<Cell> cells; Near nearby; std::vector<std::vector<Slabs::Spot>> squareAt; std::vector<Slabs::Spot> thingAt; std::vector<Slabs::Seat> seats; /* what comes and goes (nearby.h), and where it lies on the card */ GLuint vboE = 0; struct Range { uint32_t first, count; vec3 lo, hi; uint32_t on = 0; /* so many of them are drawn today */ float under = -1e9f; /* an eye lower than this cannot see any of them */ }; struct PG { uint32_t first[3], count[3]; vec3 lo, hi; std::vector<Range> r; struct Row { uint32_t end; vec3 lo, hi; }; std::vector<Row> rows; /* sixteen ranges that follow each other lie side by side: most are left out by one question; none for vehicles, which move */ Slabs::Seat seat[3]; /* where the packed corners of each version begin */ float R = 0, A = 1, W = 0, Z0 = 0, Z1 = -1 /* trees and plants: how far from their axis, how low and how high they reach; Z1 < Z0: not known */; /* farthest point as modelled; and how often a side part goes along with a stretched width */ }; struct Runs { std::vector<GLsizei> n; std::vector<uint32_t> at; void clear() { n.clear(); at.clear(); } /* gap: so many corners of what lies between are drawn with it, if that spares a draw; gives their number */ template <class T> uint32_t add(const T& c, uint32_t gap = 0) { const uint32_t o = c.first, e = n.empty() ? ~0u : at.back() + uint32_t(n.back()); if (e <= o && o - e <= gap) { n.back() += GLsizei(c.count + (o - e)); return o - e; } { at.push_back(o); n.push_back(GLsizei(c.count)); return 0; } } } runs; void drawRuns(Runs& r, Slabs* of = nullptr /* the slabs they lie in; null: the buffer that is bound */); std::unique_ptr<Slabs> squares, stock; Slabs* meshes = nullptr; /* of a cooked world: the still world near by, the things, and what drawInst draws from */ std::vector<PG> pg; World* world = nullptr;
+     // What a pass draws of the placed things. The lists of all passes of a frame are made together, on all threads, and their copies go to the graphics card in one piece (lists.cpp).
+-    struct Pick { uint32_t proto; int lod; const Range* r; uint32_t first, n; /* copies */ uint32_t mesh = ~0u /* drawn as this thing; else as itself */; uint32_t as() const { return mesh == ~0u ? proto : mesh; } }; struct Draw { int proto, lod; uint32_t first, count; int share = -1; /* kind 0 in small programs: which of them (shares.cpp) */ };
++    struct Pick { uint32_t proto; int lod; const Range* r; uint32_t first, n; /* copies */ uint32_t mesh = ~0u /* drawn as this thing; else as itself */; uint32_t as() const { return mesh == ~0u ? proto : mesh; } }; struct Draw { int proto, lod; uint32_t first, count; int share = -1; /* kind 0 in small programs: which of them (shares.cpp) */ uint8_t twigs = 7; /* in which passes of the twigs it has a tree: surfaces, haze, haze of the far ones (sortTwigs) */ };
+     struct List { std::vector<Pick> pick; std::vector<Draw> draws; Runs runs; uint32_t n = 0, at = 0 /* its first copy among those of all lists */, table = 0 /* browsers: where its draws are listed in the picture with the copies (send) */; GLuint buf = 0; } seenList, picList, panes /* what of seenList has glass one sees through: autos.cpp */; struct Copies { GLuint buf[8] = {}; size_t room[8] = {}; int now = 0; } dyn, dynPic; /* the copies of a frame, for the card: eight buffers by turns, so that none is written while it is drawn from */ std::vector<Inst> stream; std::vector<uint8_t> kindP /* of each prototype: 0 kit part, 1 tree, 2 foliage, 3 vehicle; four times the sort of a kit part added (matclass.cpp, stuffOf) */; int kindOf(size_t proto) const { return kindP[proto] & 3; }
+     struct Cast { int map; int lamp = -1 /* of the night (lampshade.cpp) */; mat4 part; int vx, vy, x, y, w, h; List list; int layer = 0 /* of the picture */; bool ready = false /* its list is made */, moves = false /* cars, people, animals */, people = true /* and they too, not only cars and crowns */, squares = false /* the still world as far squares (distant.h) */; vec4 eye /* sunmaps.cpp: where that stands in the square, how much round it is wanted and how much of the middle is not */; }; std::vector<Cast> casts; size_t nCast = 0; std::vector<vec4> wedge; /* the nearest map is drawn whole in every frame, but only for this view: the planes round its shadows */ struct Wide { std::vector<Pick> pick; std::vector<int> chunk; } wide[4];      // the pieces of the shadow maps that are drawn in this frame; for each map what its whole square holds
+     // What stands near enough to be drawn at all from a place near the eye: of 190,000 squares of things some quarter. Picked out anew when the eye has gone some metres; in between choose() asks only these, and gives the same as if it asked all.
 @@ -99,7 +99,7 @@ private:
      // leaves of the ground cover (cover.cpp): half-metre patches of each plant
      struct CoverPatch { float x, y, z; int8_t dz[4]; uint8_t d[4]; uint8_t seed, tone /* yellower than usual */, leafy /* how many fallen leaves are caught in it */, kind; };
      struct { Prog p, pm; GLuint vao = 0, vbo = 0, ibo = 0, dyn = 0, tex = 0; uint32_t first[4][8], count[4][8]; std::vector<CoverPatch> patch; std::vector<TurfBlock> block; } cover; void loadCover(World& w); void drawCover(const vec4 pl[6], const Camera& c);
 -    GLuint vaoSp = 0, vboSp = 0; uint32_t spFirst[12][2] = {}, spCount[12][2] = {}; Prog pSprig[2]; void loadSprigs(); void drawSprigs(const Camera& cam, const vec4 pl[6]);      // leaves near the eye (sprigs.cpp)
-+    GLuint vaoSp = 0, vboSp = 0; uint32_t spFirst[12][2] = {}, spCount[12][2] = {}; Prog pSprig[2], pVeil; bool veiled = false; std::vector<uint8_t> hasTwigs; void drawVeil(List& list, const Camera& c); void loadSprigs(); void drawSprigs(const Camera& cam, const vec4 pl[6]);      // leaves near the eye (sprigs.cpp)
++    GLuint vaoSp = 0, vboSp = 0; uint32_t spFirst[12][2] = {}, spCount[12][2] = {}; Prog pSprig[2], pVeil, pVeilUp; struct Half { int w = 0, h = 0; GLuint t[2] = {}, f = 0; void drop(); } half; bool veiled = false; int twigPass = 0; std::vector<uint8_t> hasTwigs /* 2: nothing but twigs */; void sortTwigs(List& list, const Camera& c); void drawVeil(List& list, const Camera& c); void loadSprigs(); void drawSprigs(const Camera& cam, const vec4 pl[6]);      // leaves near the eye (sprigs.cpp)
      GLuint texLitter = 0; vec4 litterR{0, 0, 0, 0};      // fallen leaves (seasons.cpp, litter.glsl)
      GLuint texEd[3] = {0, 0, 0}; vec4 brR; void loadEdges(World& w); void edgeUniforms(Prog& p, int unit);      // where materials meet (borders.cpp)
      struct { GLuint col = 0, dist = 0, fb = 0; Prog prog; int next = 0; bool ready = false; vec4 season; } pic; int crowns = 1;      /* 1 trees and all else, 0 no plants, 2 only trees, 3 all but trees */  void pictures(); void mirrorMaps(Prog& p, int unit);      // what the glass fronts mirror (pictures.cpp)
