@@ -628,7 +628,7 @@ static int moreBit(Cook& c, bool only, bool programs) {      // only: is there a
 }
 // May blocks from afar go in between these two pictures? Not while earlier work is still being paid off (Renderer::frame), a dozen times running at most
 EMSCRIPTEN_KEEPALIVE int web_room() { static int out = 0; if (A && A->r.owed > 0 && out < 12) { out++; return 0; } out = 0; return 1; }
-EMSCRIPTEN_KEEPALIVE int web_more() { if (!gMore) return 1000; const double t = nowSeconds(); const int m = moreBit(*gMore); if (m >= 0) A->r.owed = std::min(40.f, A->r.owed + float((nowSeconds() - t) * 1000)); if (m == 1000) gMore = nullptr, hold::anew(); return m; }
+EMSCRIPTEN_KEEPALIVE int web_more() { if (!gMore) return 1000; const double t = nowSeconds(); const int m = moreBit(*gMore); if (m >= 0) A->r.owed = std::min(40.f, A->r.owed + float((nowSeconds() - t) * 1000)); A->r.purse = gLate == Cook::HORIZON || (gLate >= Cook::COPIES && gLate < Cook::OWN) ? 8.f : 4.f; if (m == 1000) gMore = nullptr, hold::anew(); return m; }
 // The rows of the menu for a page with controls of its own (web/day.js): panel.h says what is in them. No page and no name: what was changed is kept for the next visit.
 EMSCRIPTEN_KEEPALIVE const char* web_panel() { static std::string s; s = panel::rows(); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, float v) { if (*page) panel::press(page, name, v); else panel::save(); }

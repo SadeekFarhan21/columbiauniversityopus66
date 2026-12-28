@@ -654,8 +654,8 @@ void Renderer::surface(Prog& p, const Camera& cam) {      // what every program 
 }
 void cardStats();      // cardstats.cpp
 void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
-    // In a browser there is one purse for all that is put in while somebody walks: 4 ms a picture, 2 where the last one took long. What takes more is paid off by the next pictures, in which nothing is put in (web_room for the blocks from afar), but for things that are missing in sight
-    if (web) owed = std::max(0.f, owed - (dt > .025f ? 2.f : 4.f)); const bool later = web && owed > 0 && !lacks && accum < 0; if (nearby.reach > 0) lacks = !stepNearby(cam, accum >= 0 ? 1000 : later ? 0 : 1); if (web) owed = std::min(40.f, owed + tookPieces);
+    // In a browser there is one purse for all that is put in while somebody walks: 4 ms a picture, 8 while copies and skyline come, which show from the gate, and half of it where the last one took long. What takes more is paid off by the next pictures, in which nothing is put in (web_room for the blocks from afar), but for things that are missing in sight
+    if (web) owed = std::max(0.f, owed - (dt > .025f ? purse / 2 : purse)); const bool later = web && owed > 0 && !lacks && accum < 0; if (nearby.reach > 0) lacks = !stepNearby(cam, accum >= 0 ? 1000 : later ? 0 : 1); if (web) owed = std::min(40.f, owed + tookPieces);
     tick(nullptr);
     fallStep(*this, dt); day.step(*this, dt); tick("sky"); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); canopy.show(*this, dayShown); stats[0] = stats[1] = stats[2] = 0; if (!paused) clock += dt; auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
     if (sw(SW_TWIN)) swapTargets();
