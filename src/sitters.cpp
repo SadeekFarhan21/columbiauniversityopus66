@@ -1,0 +1,59 @@
+// See sitters.h. What is there already does the rest: chairs that draw back and books that lie open (inside.cpp), arms on the table (gesture.cpp), clothes and manners (wardrobe.cpp), lids and eyes (life.cpp).
+#include "sitters.h"
+#include "gesture.h"
+#include "inside.h"
+#include "life.h"
+#include "person.h"
+#include "quality.h"
+#include "render.h"
+#include <algorithm>
+#include <map>
+namespace sitters {
+int most = getenv("SITTERS") ? atoi(getenv("SITTERS")) : -1;
+namespace {
+struct Spot { inside::Place p; uint32_t own = 0; float rank = 0; uint32_t who = 0; /* who sits there on this device; 0: nobody */ gesture::Arms arms; PersonDraw d; Bones was; bool dressed = false, drawn = false; vec3 head() const { return p.chair.seat() + vec3{0, 0, .72f}; } };
+struct House { int next = 0, all = 0; std::vector<Spot> spot; std::vector<int> order; bool whole() const { return all > 0 && next >= all; } };
+std::map<int, House> houses; int site = -1, room = -1; bool any = false; double was = 0, cost = 0, longest = 0; long times = 0; int shown = 0, wanted = 0; std::string plan, name; float hourNow = 12;
+constexpr double STAY = 1500;      // seconds: between half of it and one and a half somebody stays
+uint32_t whoAt(const Spot& s, double utc, float full) { const double span = STAY * (.5 + hashf(int(s.own), 61)), q = utc / span + hashf(int(s.own), 62); const int64_t n = int64_t(std::floor(q)); const uint32_t h = hash2(int(s.own), int(uint32_t(n) * 7919u + uint32_t(n >> 32))); return (h & 0xffff) < uint32_t(full * 65536) ? (h | 1) : 0; }      // who sits there by the clock
+bool hidden(const Bvh& col, const Camera& c, const Spot& s) { const vec3 d = s.head() - c.p; const float l = length(d); if (l > 2.5f && dot(d, c.dir()) < std::cos(std::min(1.5f, c.fov * PI / 180 * .95f) + .2f) * l) return true; if (l < 1) return false; for (float h : {0.f, -.35f}) { const vec3 e = d + vec3{0, 0, h}; const float m = length(e); if (!col.occluded(c.p, e * (1 / m), m - .35f)) return false; } return true; }
+}
+// Estimates, nobody has counted: dining halls at noon and in the evening, reading rooms towards the night
+float fill(const std::string& house, const std::string& r, float h) {
+    static const float READ[9][2] = {{0, .45f}, {2, .12f}, {7, .04f}, {9, .16f}, {12, .38f}, {17, .45f}, {20, .65f}, {23, .60f}, {24, .45f}}; if (house != "butler" || r != "Room 209") return 0;
+    for (int k = 1; k < 9; k++) if (h <= READ[k][0]) return mixf(READ[k - 1][1], READ[k][1], (h - READ[k - 1][0]) / (READ[k][0] - READ[k - 1][0])); return READ[8][1];
+}
+static int bound() { return most >= 0 ? most : tierNow() == 0 ? 6 : tierNow() == 1 ? 14 : 20; }
+void step(double utc, float hour, const Camera& cam, const std::function<bool(vec3)>& kept, bool on, bool now) {
+    const double t0 = nowSeconds(); int r = -1; const int k = on ? inside::siteAt(cam.p, r) : -1; if (k < 0) { if (!on) houses.clear(); site = room = -1; shown = wanted = 0; for (auto it = houses.begin(); it != houses.end();) it = inside::laid(it->first) ? std::next(it) : houses.erase(it); if (k < 0) return; }
+    const Bvh* walls = inside::wallsOf(k); if (!walls) { site = room = -1; return; } const Bvh& col = *walls;
+    if (k != site) { site = k; plan = inside::plans()[size_t(k)].name; } room = r; hourNow = hour; House& H = houses[k]; const int n = inside::laid(k); if (n != H.all) H = House(), H.all = n; bool fresh = false;
+    for (int e = 0; H.next < H.all && (now || (e < 400 && nowSeconds() - t0 < .0004)); e++, H.next++) if (Spot s; inside::placeAt(col, k, H.next, s.p)) { const vec3 a = s.p.chair.at; s.own = hash2(int(std::floor(a.x * 4 + .5f)) * 8191 + int(std::floor(a.y * 4 + .5f)), int(std::floor(a.z * 2 + .5f))); s.rank = hashf(int(s.own), 63) + (s.p.lies ? 0.f : 1.f); H.spot.push_back(s); fresh = H.next + 1 >= H.all; }
+    if (H.next < H.all) return; if (H.order.size() != H.spot.size()) { H.order.resize(H.spot.size()); for (size_t e = 0; e < H.order.size(); e++) H.order[e] = int(e); std::sort(H.order.begin(), H.order.end(), [&](int a, int b) { return H.spot[size_t(a)].rank < H.spot[size_t(b)].rank; }); fresh = true; }
+    // the same ones for everybody: those whose places look lived in first, and of these always the same ones first
+    shown = wanted = 0; const auto& P = inside::plans()[size_t(k)]; std::map<int, int> per; static int turn = 0; turn++; for (int o : H.order) {
+        Spot& s = H.spot[size_t(o)]; const float full = fill(plan, P.room[size_t(s.p.room)].name, hour); uint32_t w = full > 0 ? whoAt(s, utc, full) : 0; const vec3 seat = s.p.chair.seat(); if (w && kept(seat)) w = 0; if (w) wanted++; if (w && per[s.p.room]++ >= bound()) w = 0;
+        if (w != s.who && (fresh || now || (turn + o) % 8 == 0) && (fresh || now || !any || hidden(col, cam, s) || (s.who && kept(seat)))) { if (w) s = Spot{s.p, s.own, s.rank, w}; else s.who = 0; } shown += s.who != 0; }
+    any = true; was = utc; const double ms = (nowSeconds() - t0) * 1e3; cost += ms; times++; longest = std::max(longest, ms);
+}
+void draw(double t, float dt, std::vector<PersonDraw>& to) {
+    if (site < 0) return; auto it = houses.find(site); if (it == houses.end()) return; const double t0 = nowSeconds(); static const int SIT[3] = {personClip("sit_bench_b"), personClip("sit_bench_a"), personClip("sit_bench_c")};
+    for (Spot& s : it->second.spot) { if (!s.who || to.size() >= 126) continue; const inside::Chair& c = s.p.chair; const uint32_t id = s.who; if (!s.dressed) { s.dressed = true; dress(s.d, id, 14, false); s.d.coat = s.d.scarf = s.d.tote = s.d.sling = false; if (s.d.capOn == 1 || s.d.capOn == 3) s.d.capOn = 0; }
+        const bool fresh = !s.drawn; s.drawn = true; PersonDraw& d = s.d; if (!fresh) d.now = s.was; const Bones before = fresh ? Bones() : d.now; PersonIn in; in.build = d.build; in.time = float(std::fmod(t, 3600.)) * (.92f + .16f * hashf(int(id), 6)) + id % 977 * 1.7f; in.clip = SIT[0]; in.clipW = 1; in.phase = in.time / personClipTime(in.clip);
+        // over what lies before them; now and then they look up, and about
+        const float every = 17 + 21 * hashf(int(id), 64), q = std::fmod(float(std::fmod(t, 86400.)) + 100 * hashf(int(id), 65), every), up = smoothstep(0, .7f, q) * (1 - smoothstep(2.6f, 3.6f, q)); const bool reads = s.p.lies != inside::LAPTOP; const float turn = std::floor((float(std::fmod(t, 86400.)) + 100 * hashf(int(id), 65)) / every); in.lookPitch = mixf(s.p.lies == inside::LAPTOP ? -.30f : -.28f, .04f, up); in.lookYaw = up * (hashf(int(id), int(turn) + 70) - .5f) * 1.7f; in.stoop = .10f + .10f * hashf(int(id), 66); { const float st = in.stoop; personManner(in, d, id); in.stoop += st; }
+        personPose(in, d.now); d.at = c.seat(); d.yaw = c.yaw; d.at0 = d.at; d.yaw0 = d.yaw; d.before = fresh ? d.now : before;
+        inside::chairTo(c, inside::Chair::IN - c.edge, true); if (s.p.lies == inside::NOTHING && inside::books(c)) inside::bookTo(c, id);
+        gesture::Reach none; gesture::In g; g.view = in.lookYaw; g.sit = 1; g.reach = &none; g.desk = true; g.reads = reads && up < .3f && (s.p.lies != inside::NOTHING || inside::books(c)); g.edge = c.at + c.fwd() * c.edge + vec3{0, 0, c.top}; g.time = float(std::fmod(t, 3600.)); g.who = id; if (fresh) for (int k = 0; k < 20; k++) { g.dt = .1f; gesture::apply(s.arms, d, g); personPose(in, d.now); } g.dt = dt; gesture::apply(s.arms, d, g); if (fresh) d.before = d.now; s.was = d.now;
+        if (d.bag) { d.bagDown = true; personBagDown(d.now, d.build, -1, id); personBagDown(d.before, d.build, -1, id); }
+        lifeOn(d, int(id & 0xffffff) + 5000, t, {0, 0, -999}, Lips()); to.push_back(d); }
+    cost += (nowSeconds() - t0) * 1e3;
+}
+bool due(vec3 q) { for (auto& h : houses) for (auto& s : h.second.spot) { const vec3 a = s.p.chair.seat(); if (std::fabs(a.x - q.x) > .5f || std::fabs(a.y - q.y) > .5f || std::fabs(a.z - q.z) > .5f) continue; if (s.who) return true; const float full = fill(plan, inside::plans()[size_t(h.first)].room[size_t(s.p.room)].name, hourNow); if (full > 0 && h.first == site && whoAt(s, was, full)) return true; } return false; }
+std::string who() { std::string o; char b[200]; for (auto& h : houses) for (auto& s : h.second.spot) if (s.who) { const vec3 a = s.p.chair.seat(); snprintf(b, sizeof b, "sits %.2f %.2f %.2f yaw %.0f, before them %d, body %d, edge %.2f top %.2f\n", a.x, a.y, a.z, s.p.chair.yaw * 180 / PI, s.p.lies, s.d.build, s.p.chair.edge, s.p.chair.top); o += b; } return o; }      // for tests
+std::string said() { char b[200]; int all = 0, there = 0; if (auto it = houses.find(site); it != houses.end()) for (auto& s : it->second.spot) all += s.p.room == room, there += s.p.room == room && s.who; snprintf(b, sizeof b, "house %d, room %d: %d chairs at tables, %d sit there; in the house %d by the clock, %d shown; %.3f ms a picture, choosing %.2f at most", site, room, all, there, wanted, shown, cost / double(std::max(1L, times)), longest); return b; }
+}
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+extern "C" { EMSCRIPTEN_KEEPALIVE const char* web_sitters(int most) { static std::string s; if (most != -2) sitters::most = most; s = sitters::said(); return s.c_str(); } }
+#endif
