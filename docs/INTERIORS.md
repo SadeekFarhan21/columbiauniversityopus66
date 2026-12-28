@@ -305,6 +305,8 @@ The build of 28 December, walks of 6 m at 480 by 270 with passers-by, four house
 | Lerner, night | 1 / 7.4 | 2 -> 8 | 12 / 31.2 | 6 -> 6 |
 | Chapel, night | 9 / 27.4 | 4 -> 6 | 8 / 74.1 | 8 -> 7 |
 
+Butler filmed over 8 m at 640 by 360 with the same build (`docs/img/threshold/*.mp4`, old left, new right): sun 2 / 10.1 in and 2 / 5.8 out, night 3 / 14.6 in and 4 / 10.6 out.
+
 So the ways in are far better at every house, and the ways out are as good as they were, not better.
 
 **Not proven:** the cost of a picture and its smoothness on a graphics card or in a real browser (the shaders do compile in Chromium's WebGL2, both tiers); how early a pack is there at a run (only calculated); sound by ear; lightning, wet prints and E at a door that opens outwards, none of them seen on the campus. **Still to be seen:** the first steps out at night are still very dark (Lerner most of all, in the old version too); a white glare in the gap as the chapel's doors open at night, and by day a burnt-out campus in it, with white strips of lit brick beside the leaves; speckle and dotted streaks on swinging leaves; ragged patches on Lerner's door posts; the panes over and beside Lerner's doors still show the painted lobby; notices on Butler's doors are blank from behind; a broken white line at Butler's sill (the carpet of the vestibule and the stone of the reveal lie at one height, `src/in_butler.cpp`). The soft dark bands in the corners of Butler's passage are gone (`shaders/gtao.frag`).
