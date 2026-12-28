@@ -2,7 +2,7 @@
 # A crumb is a small spot where the normal leans much further than all around it: left where cloth lay in folds upon itself while the picture was made.
 # Seams and hems lean less than that and stay.
 import sys, os, struct, zlib, cv2, numpy as np
-D = os.path.join(os.path.dirname(__file__), '../../assets/person/cast/'); LEAN = float(os.environ.get('LEAN', 30))
+D = os.path.join(os.path.dirname(__file__), '../../assets/person/cast/'); LEAN = float(os.environ.get('LEAN', 24)); RIBS = os.environ.get('RIBS')      # RIBS=1 for knitted cuffs
 def write(path, a):      # a new file, not into the old one: trees may share it
     ok, d = cv2.imencode('.jpg', a, [cv2.IMWRITE_JPEG_QUALITY, 95]); assert ok; open(path + '.new', 'wb').write(d.tobytes()); os.replace(path + '.new', path)
 def cloth():      # assets/person/cast.bin: the parts of every body, by the picture they wear
@@ -20,7 +20,7 @@ def cloth():      # assets/person/cast.bin: the parts of every body, by the pict
 PARTS = cloth()
 def cut(name, N):
     m = np.zeros((N, N), np.uint8)
-    for part in PARTS.get(name, []) or PARTS.get(name[:-1] + '0', []):
+    for part in PARTS.get(name, []) or PARTS.get(name[:-1] + '0', []):      # one cut, several prints
         for t in part: cv2.fillConvexPoly(m, (t * N).round().astype(np.int32), 255)
     return m
 for name in sys.argv[1:]:
@@ -30,7 +30,7 @@ for name in sys.argv[1:]:
     some, mark, box, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(((off > LEAN) & inside).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3 * k, 3 * k))), connectivity=8); hot = np.zeros(mark.shape, np.uint8)
     for q in range(1, some):
         x, y, a, b, area = box[q]; long = np.hypot(a, b)
-        if (long > 40 * k and area < long * 7 * k) or (long > 9 * k and area < long * 2.6 * k): continue      # a seam or a hem; the ribs of a cuff
+        if (long > 40 * k and area < long * 7 * k) or (RIBS and long > 9 * k and area < long * 2.6 * k): continue      # a seam or a hem; the ribs of a cuff
         hot[y:y + b, x:x + a] |= (mark[y:y + b, x:x + a] == q).astype(np.uint8)
     hot = cv2.dilate(hot, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9 * k, 9 * k)))
     w = cv2.GaussianBlur(hot.astype(np.float32), (0, 0), 1.6 * k)[..., None]; w = np.clip(w * 1.6, 0, 1)
