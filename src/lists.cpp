@@ -66,12 +66,12 @@ void Renderer::lookHood(vec3 eye, float bias) {      // bias: the least that wil
         for (size_t i = 0; i < m; i++) { const size_t k = t[i]; B.far[o + i] = A.far[k] * N.range; B.cell[o + i] = std::max(std::fabs((A.box[0][k] + A.box[3][k]) / 2 - eye.x), std::fabs((A.box[1][k] + A.box[4][k]) / 2 - eye.y)) < 280 ? A.cell[k] : N.wide[k]; } });
     N.ok = true;
 }
-static const float SPENT = 1.5f;      // Sight::reach() at the most
+static const float SPENT = Sight::MOST;
 bool Renderer::sightServes(vec3 eye, float bias) const { auto& N = inSight; return N.ok && sw(SW_NEARBY) && N.grouped == grouped && N.turn == Sight::turn() && bias >= N.bias && N.range == farthest(instRange) * SPENT && length(eye - N.eye) <= ROAM; }
 void Renderer::lookSight(vec3 eye, float bias) {
     if (!sw(SW_NEARBY) || !Sight::known() || (sightServes(eye, bias) && inSight.bias > bias * .6f)) return;
     auto& N = inSight; auto& Q = N.of; N.eye = eye; N.bias = bias * .9f; N.range = farthest(instRange) * SPENT; N.turn = Sight::turn(); N.grouped = grouped; N.first.assign(pg.size() + 1, 0); Q.at.clear(); Q.thing.clear(); Q.far.clear(); for (auto& b : Q.box) b.clear();
-    for (size_t k = 0; k < pg.size(); k++) { N.first[k] = uint32_t(Q.at.size()); auto& P = world->protos[k]; auto& R = pg[k].r; size_t many = R.size(); const uint32_t* some = Sight::groups(uint32_t(k), many); if (!some) many = R.size(); if (!many) continue; float far = 0; for (int l = 0; l < P.nlod; l++) far = std::max(far, P.dist[l]); far *= N.range; const float reach = far / N.bias + ROAM + .5f;
+    for (size_t k = 0; k < pg.size(); k++) { N.first[k] = uint32_t(Q.at.size()); auto& P = world->protos[k]; auto& R = pg[k].r; size_t many = R.size(); const uint32_t* some = Sight::groups(uint32_t(k), many); if (!some || R.empty()) many = R.size(); /* none: set aside */ if (!many) continue; float far = 0; for (int l = 0; l < P.nlod; l++) far = std::max(far, P.dist[l]); far *= N.range; const float reach = far / N.bias + ROAM + .5f;
         for (size_t nth = 0; nth < many; nth++) { const uint32_t at = some ? some[nth] : uint32_t(nth); const Range& r = R[at]; const bool drives = P.vehicle && (world->inst[k][r.first].ex[0] & 16); if (!drives && boxDist(eye, r.lo, r.hi) > reach) continue; Q.at.push_back(at); Q.thing.push_back(uint32_t(k)); Q.far.push_back(far); for (int c = 0; c < 3; c++) Q.box[c].push_back(drives ? -1e6f : (&r.lo.x)[c]), Q.box[c + 3].push_back(drives ? 1e6f : (&r.hi.x)[c]); } }
     N.first[pg.size()] = uint32_t(Q.at.size()); N.ok = true;
 }
@@ -122,7 +122,7 @@ void Renderer::choose(std::vector<Pick>& out, const vec4 pl[6], vec3 eye, float 
         auto& Q = inSight.of; between(Q.box, Q.far, eye, bias, until, inSight.first[share(pg.size(), part)], inSight.first[share(pg.size(), part + 1)], pl, skip, more, in);
         for (size_t i = 0, e; i < in.size(); i = e) { const uint32_t k = Q.thing[in[i]]; for (e = i + 1; e < in.size() && Q.thing[in[e]] == k; e++) {} auto& R = pg[k].r; thing(k, true, [&](float, auto&& one) { for (size_t j = i; j < e; j++) one(R[Q.at[in[j]]], ~0u); }); } }
     else for (size_t k = share(pg.size(), part); k < share(pg.size(), part + 1); k++) thing(k, true, [&](float most, auto&& one) {      // rows: sixteen squares that follow each other are left out by one question
-        const auto& G = pg[k]; size_t many = G.r.size(); const uint32_t* some = asks ? Sight::groups(uint32_t(k), many) : nullptr; if (!some) many = G.r.size();
+        const auto& G = pg[k]; size_t many = G.r.size(); const uint32_t* some = asks ? Sight::groups(uint32_t(k), many) : nullptr; if (!some || G.r.empty()) many = G.r.size(); /* none: set aside */
         for (size_t nth = 0; nth < many; nth++) { const size_t at = some ? some[nth] : nth; if (!some && !(at & 15) && at / 16 < G.rows.size()) { auto& q = G.rows[at / 16]; if (boxDist(eye, q.lo, q.hi) * bias > most || !seen(pl, q.lo, q.hi, skip) || !across(more, q.lo, q.hi) || (!sh && occOn && occ.hidden(q.lo, q.hi))) { nth = q.end - 1; continue; } } one(G.r[at], ~0u); } });
 }
 // Those of them that one part shows (pl: its planes), ordered for drawing: by kind of thing, thing and version.

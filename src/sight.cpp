@@ -113,7 +113,7 @@ void Sight::tight(uint32_t p, const Inst& i, vec3& lo, vec3& hi) { if (T.ok && T
 void Sight::tight(uint32_t p, uint32_t q, vec3& lo, vec3& hi) { if (T.ok && !T.loose[p]) lo = T.box[p][q].lo, hi = T.box[p][q].hi; }
 float Sight::reach() { return gPlain || !sw(SW_SEEN) ? 1.f : T.far; }
 // As far as something is saved, and no version changes at once: a hundredth more with every picture, or less where nothing is known. Tier 2 draws as many triangles with it as it did before, but none of them behind a wall; what telephones and laptops save goes into pixels first (quality.cpp)
-static void farther(vec3 eye) { static const float FAR[3] = {1, 1, 1.5f}; static vec3 was{1e9f, 0, 0}; const float to = T.ok ? FAR[tierNow()] : 1.f; T.far = length(eye - was) > 20 || !sw(SW_SEEN) ? to : clampf(to, T.far - .01f, T.far + .01f); was = eye; }
+static void farther(vec3 eye) { static const float FAR[3] = {1, 1, Sight::MOST}; static vec3 was{1e9f, 0, 0}; const float to = T.ok ? FAR[tierNow()] : 1.f; T.far = length(eye - was) > 20 || !sw(SW_SEEN) ? to : clampf(to, T.far - .01f, T.far + .01f); was = eye; }
 void Sight::look(vec3 eye) { ask(eye); if (T.r) mended(), farther(eye); }
 uint32_t Sight::turn() { return T.turn; }
 #ifndef __EMSCRIPTEN__
