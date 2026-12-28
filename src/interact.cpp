@@ -49,7 +49,7 @@ void pose(Peer& p, uint8_t to, double from, float lasts) { p.pose = to; p.since 
 void tellHands() { const uint8_t b = hands(); if (b == told && !((b & 15) && !gesture::seated(b & 15) && now - toldAt > 9)) return; told = b; toldAt = now; send({3, b}); }
 // characters whose players are away lift a hand to somebody who waves close by, one after the other, without stopping
 void answers(vec3 at) { for (auto& q : gOthers.all) { Others::Guest& g = q.second; if (!g.away || g.d2 > 60 * 60 || length(g.p - at) > 8 || length(g.p - at) < .3f) continue; Peer& p = peers[q.first]; if (p.pose || p.reply > now) continue; p.reply = now + .55 + .9 * hashf(q.first, 51); } }
-void clapped(vec3 at, bool two) { soundAt(two ? "five" : "clap", at, two ? 80.f : 76.f); birdsStartle(at, two ? 7.f : 11.f); }
+void clapped(vec3 at, bool two) { soundAt(two ? "five" : "clap", at, two ? 72.f : 76.f); birdsStartle(at, two ? 7.f : 11.f); }
 vec3 palms(vec3 a, float ha, vec3 b, float hb) { return {(a.x + b.x) * .5f, (a.y + b.y) * .5f, std::min((a.z + 1.387f * ha + b.z + 1.387f * hb) * .5f + .24f, std::min(a.z + 1.387f * ha, b.z + 1.387f * hb) + .36f)}; }
 vec3 opens(const Walker& w) { vec3 way; float step; return inside::asking(w.feet, way, step) ? way * 1.2f : w.vel; }      // who has just opened a door has his hand on it, also standing
 // ---- the umbrella (docs/INTERACT.md, 22): no key. Some seconds after one has come into the rain it goes up, and under a roof it is shut again

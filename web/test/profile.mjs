@@ -7,7 +7,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 await p.addInitScript({ path: new URL('calm-mouse.js', import.meta.url).pathname });
 await p.addInitScript(() => { const P = WebGL2RenderingContext.prototype; for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) P[n] = function () {}; const ge = P.getExtension; P.getExtension = function (n) { const e = ge.call(this, n); if (n !== 'WEBGL_multi_draw' || !e) return e; const x = {}; for (const k of ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL', 'multiDrawElementsInstancedWEBGL', 'multiDrawArraysInstancedWEBGL']) x[k] = () => {}; return x; }; });
 await p.goto(`${URL0}?at=${value('at', '1792170000')}&tier=${value('tier', '1')}${value('more', '&day=24')}`); await p.waitForSelector('#form:not([hidden])'); await p.fill('#name', 'Ada'); await p.selectOption('#school', 'cc'); await p.check('input[name=who][value=woman]', { force: true }); await p.click('#enter'); await p.waitForFunction(() => window.morningside?.engine && morningside.stage === 'campus'); await p.waitForFunction(() => morningside.engine.whole, null).catch(() => {});
-const cdp = await p.context().newCDPSession(p); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await p.evaluate(q => morningside.engine._on_place?.(...q), place); await sleep(20000);
+const cdp = await p.context().newCDPSession(p); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await p.evaluate(q => morningside.engine._web_pose(...q), place); await sleep(20000);
 const short = n => n.replace(/\(.*$/, '').replace(/^std::__2::/, 'std::').slice(0, 70);
 async function run() {
   const pics = p.evaluate(s => new Promise(done => { let n = 0; const t0 = performance.now(), f = () => { n++; performance.now() - t0 > s * 1000 ? done(n) : requestAnimationFrame(f); }; requestAnimationFrame(f); }), SECONDS); await cdp.send('Profiler.start'); const n = await pics, { profile } = await cdp.send('Profiler.stop');
@@ -16,6 +16,6 @@ async function run() {
   return { n, busy: busy / n, self, all };
 }
 const table = (r, m, title) => { console.log(`${title}, ms a picture:`); for (const [f, ms] of [...r[m]].sort((a, b) => b[1] - a[1]).slice(0, TOP)) console.log(`  ${(ms / r.n).toFixed(3)}  ${short(f)}`); };
-const set = on => p.evaluate(on => { const e = morningside.engine, m = JSON.parse(e.UTF8ToString(e._web_menu?.() || 0) || '[]'); return typeof e._web_people === 'function' ? e._web_people(on ? 1 : 0) : m.length; }, on);
+const set = on => p.evaluate(on => morningside.engine.ccall('web_panel_set', null, ['string', 'string', 'number'], ['Graphics', 'Passers-by', on ? 1 : 0]), on);
 const w = await run(); console.log(`with people: ${w.n} pictures, the thread works ${w.busy.toFixed(2)} ms a picture`); table(w, 'all', 'with all that they call'); table(w, 'self', 'by themselves');
-await browser.close();
+await set(false); await sleep(4000); const o = await run(); console.log(`without: ${o.n} pictures, ${o.busy.toFixed(2)} ms a picture`); if (args.includes('--both')) table(o, 'all', 'with all that they call'); await browser.close();

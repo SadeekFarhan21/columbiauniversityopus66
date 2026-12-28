@@ -19,6 +19,7 @@
 #endif
 Others gOthers;
 static float turned(float a) { return std::remainder(a, 2 * PI); }
+static void speakOn(Lips& l, const float* b, bool on, float dt) { static const float none[4] = {0}; if (!on) b = none; l.step(b[0], b[1], b[2], b[3], dt); }
 static float flat(vec3 a) { return std::sqrt(a.x * a.x + a.y * a.y); }
 static bool fine(vec3 p) { return std::fabs(p.x) < 5000 && std::fabs(p.y) < 5000 && std::fabs(p.z) < 2000; }      // no other number, "not a number" included, may come near the walls
 // ---- what the server tells ------------------------------------------------------------------------------------------------
@@ -137,7 +138,7 @@ void Others::draw(const Camera& eye, float dt, std::vector<PersonDraw>& to, bool
         g.w.sit = sits ? 1 : 0; g.w.seat = g.p; use::other(g.id, d, g.w, still ? 0 : dt);      // waves, points, leans back (interact.h)
         // from the one kind of movement into the other within a quarter of a second
         if (S.how && S.how != how) { S.from = S.bones; S.mix = 1; S.dz = clampf(S.at.z - d.at.z, -.4f, .4f); } S.how = how; if (S.mix > 0) { S.mix = std::max(0.f, S.mix - dt / .28f); const float k = smoothstep(0, 1, S.mix); for (int b = 0; b < PB_BONES; b++) for (int e = 0; e < 12; e++) d.now.m[b][e] += (S.from.m[b][e] - d.now.m[b][e]) * k; d.at.z += S.dz * k; }
-        const bool jump = first || still || length(S.at - d.at) > 2.5f; d.before = jump ? d.now : S.bones; d.at0 = jump ? d.at : S.at; d.yaw0 = jump ? d.yaw : S.yaw; d.folk = -1; S.bones = d.now; S.at = d.at; S.yaw = d.yaw; S.age = turn; g.drawn = true; g.top = personTop(d); drawnAs.push_back(g.id); to.push_back(d); }
+        const bool jump = first || still || length(S.at - d.at) > 2.5f; d.before = jump ? d.now : S.bones; d.at0 = jump ? d.at : S.at; d.yaw0 = jump ? d.yaw : S.yaw; d.folk = -1; S.bones = d.now; S.at = d.at; S.yaw = d.yaw; S.age = turn; g.drawn = true; g.top = personTop(d); if (!still && q.first < 70) speakOn(g.lips, g.bands, !g.away && nowSeconds() - g.bandsAt < .2, dt), lifeOn(d, g.id, now, mine.z > -90 ? mine : eye.p, g.lips); drawnAs.push_back(g.id); to.push_back(d); }
 }
 // The pictures of faces: written against Renderer::setFace(slot, rgba, shape), Renderer::faceSlots and PersonDraw::face, and doing nothing where a build has none of them.
 template <class R> static auto slotsOf(R& r, int) -> decltype(int(r.faceSlots)) { return r.faceSlots; } template <class R> static int slotsOf(R&, long) { return 0; }
@@ -169,6 +170,7 @@ const std::vector<float>& Others::tags(const Camera& c, float aspect, float high
 // ---- voices: the page plays them (web/voice.js), here is only where they come from and what stands in between ------------------
 vec3 Others::mouth(const Guest& g) const { return g.p + vec3{0, 0, (g.is.state & SITS ? .72f : g.is.state & DUCK ? 1.1f : 1.55f) * std::max(.6f, g.look.height)}; }
 float Others::speaks(int id, double here) const { if (id == 0) return here - ownAt < .25 ? own : 0; const auto it = all.find(id); return it != all.end() && !it->second.away && here - it->second.voiceAt < .25 ? it->second.voice : 0; }
+void Others::sound(int id, const float* b, double here) { const auto it = all.find(id); if (id && (it == all.end() || it->second.away)) return; float* to = id ? it->second.bands : ownBands; for (int k = 0; k < 4; k++) to[k] = clampf(b[k], 0, 1); (id ? it->second.bandsAt : ownBandsAt) = here; }
 float Others::hear(int id, float loud, vec3 ear, double here) {
     loud = clampf(loud, 0, 1); if (id == 0) { own = loud; ownAt = here; return 0; } const auto it = all.find(id); if (it == all.end() || it->second.away || it->second.way.empty()) return -1; Guest& g = it->second; g.voice = loud; g.voiceAt = here;
     static double last = -9; if (g.wall >= 0 && (here - g.wallAt < .22 || here - last < .004)) return g.wall; last = g.wallAt = here;      // some rays for each speaker four times a second, never those of two in one picture
@@ -210,7 +212,7 @@ void input(Intent& in, Camera& aim, bool flip) {
 }
 static std::vector<float> told(1, 0.f); static int mineAt = -1;
 void frame(double here, float dt, bool still) {
-    auto& P = G.r->people; mineAt = P.empty() ? -1 : 0; if (!still) gOthers.step(here, dt, &G.me->s, *G.shown); if (gOthers.all.empty() && gOthers.face.empty()) { own::wear(P, mineAt, {}, G.shown->p); return; } gOthers.draw(*G.shown, still ? 0 : dt, P, still); gOthers.faces(*G.r, P, mineAt); own::wear(P, mineAt, gOthers.drawn(), G.shown->p);
+    auto& P = G.r->people; mineAt = P.empty() ? -1 : 0; const Walker& me_ = G.me->s; gOthers.mine = me_.flying ? vec3{0, 0, -99} : me_.sit > .5f ? me_.seat + vec3{0, 0, .75f} : me_.feet + vec3{0, 0, me_.eye}; if (!still && !P.empty() && !me_.first) speakOn(gOthers.ownLips, gOthers.ownBands, nowSeconds() - gOthers.ownBandsAt < .2, dt), lifeOn(P[0], 1 << 20, gOthers.clocked() ? gOthers.now : here, G.shown->p, gOthers.ownLips); if (!still) gOthers.step(here, dt, &G.me->s, *G.shown); if (gOthers.all.empty() && gOthers.face.empty()) { own::wear(P, mineAt, {}, G.shown->p); return; } gOthers.draw(*G.shown, still ? 0 : dt, P, still); gOthers.faces(*G.r, P, mineAt); own::wear(P, mineAt, gOthers.drawn(), G.shown->p);
 }
 }
 extern "C" {
@@ -241,6 +243,7 @@ EMSCRIPTEN_KEEPALIVE const float* on_voice(int id, float loud) {      // asked s
     const SoundRoom q = soundRoom(); s[5] = q.tail; s[6] = q.wet; s[7] = q.damp; s[8] = q.roof; if (id == 0 || wall < 0) return s; const vec3 d = gOthers.mouth(gOthers.all[id]) - ear; const float c = std::cos(G.aim->yaw), n = std::sin(G.aim->yaw); s[0] = d.x * n - d.y * c; s[1] = d.z; s[2] = d.x * c + d.y * n; s[3] = length(d);
     soundVoice(smoothstep(.05f, .3f, loud) * (1 - smoothstep(4, 16, s[3])) * (1 - .8f * wall)); return s;
 }
+EMSCRIPTEN_KEEPALIVE void on_lips(int id, float loud, float low, float mid, float high) { const float b[4] = {loud, low, mid, high}; for (float v : b) if (!(std::fabs(v) < 100)) return; gOthers.sound(id, b, nowSeconds()); }      // every 21 ms while somebody is heard; id 0: the player
 EMSCRIPTEN_KEEPALIVE void on_thumbs(int yes) { byThumb = yes != 0; }
 EMSCRIPTEN_KEEPALIVE void on_zoom(float clicks) { if (begun && !flags::writing() && std::fabs(clicks) < 100) G.me->zoom(clicks); }
 EMSCRIPTEN_KEEPALIVE void on_camera() { if (begun && !flags::writing()) G.me->nearer(); }

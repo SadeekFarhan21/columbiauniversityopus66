@@ -98,7 +98,7 @@ for f in sorted(glob.glob(SRC + '/*.cpp')):
     for m in re.finditer(r'\bbuild\("([^"]+)", *"([^"]+)"(?:, *("(?:[^"\\]|\\.)*") *\))?', open(f).read()): progs.setdefault((m[1], m[2]), set()).add((m[3] or '""')[1:-1].replace('\\n', '\n'))
 S = '#define SURFACE\n'; I = '#define INST\n'; K = '#define KIND %d\n'
 progs[('gbuffer.vert', 'gbuffer.frag')] = {S + I + '#define DMIN 0\n' + K % k for k in range(4)} | {S + K % 0 + '#define DMIN %d\n' % d for d in (0, 45, 90)}; progs[('gbuffer.vert', 'sprig.frag')] = {S + I + '#define SPRIG\n' + K % 2}
-progs[('gbuffer.vert', 'shadow.frag')] = {'#define SHADOW\n' + K % 0} | {'#define SHADOW\n' + I + K % k for k in range(4)}; progs[('chapel.vert', 'chapel.frag')] = {S, S + '#define SEAT\n', S + '#define DOORS\n'}
+progs[('gbuffer.vert', 'shadow.frag')] = {'#define SHADOW\n' + K % 0} | {'#define SHADOW\n' + I + K % k for k in range(4)}; progs[('gbuffer.vert', 'shadow.frag')] |= {'#define PRESS\n' + d for d in progs[('gbuffer.vert', 'shadow.frag')]}; progs[('chapel.vert', 'chapel.frag')] = {S, S + '#define SEAT\n', S + '#define DOORS\n'}
 cpp = next(([c] + a for c, a in (('cc', []), ('clang', []), ('gcc', []), ('emcc', [])) if shutil.which(c)), None); SIZE = {'mat4': 4, 'mat3': 3}
 def full(f, depth=0): return re.sub(r'^\s*#\s*include\s+"([^"]+)"[^\n]*', lambda m: full(m[1], depth + 1), src[os.path.join(R, f)], flags=re.M) if depth < 5 else ''
 def plain(t):      # after the preprocessor
