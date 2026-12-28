@@ -149,7 +149,7 @@ class Files {
     this.row = names.map((n, k) => [at(n), k, n]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); this.most = most; this.lie = new Map(); this.held = 0; this.ahead();
   }
   ahead() {
-    if (!this.row || !this.recipes) return; for (let k = 0; k < this.row.length && this.held < this.most && !this.waiting.some(j => !j.late) && this.workers.some(w => !w.load);) {
+    if (!this.row || !this.recipes) return; this.hand(); /* what has been asked for, and the sheets, go before: they are sure to be wanted, and left to the end everything waited for them */ for (let k = 0; k < this.row.length && this.held < this.most && !this.waiting.some(j => !j.late) && this.workers.some(w => !w.load);) {
       const n = this.row[k]; if (this.open.has(n) || this.asked.has(n) || !this.raw.has(n) && !this.coming.has(n)) { this.row.splice(k, 1); continue; } if (!this.raw.has(n) || this.raw.get(n).more === undefined) { k++; continue; }
       if (!this.prepare(n) && !this.asked.has(n)) { k++; continue; } this.row.splice(k, 1); this.lie.set(n, 4e6); this.held += 4e6; }      // so much until it is known
   }
@@ -158,10 +158,10 @@ class Files {
   pressing(text, module) {
     const [head, ...lines] = text.trim().split('\n'), [size, bc, etc, grains] = head.split(' ').map(Number), all = new Map(), some = []; for (const l of lines) { const [kind, gloss, size, name] = l.split(' '), how = [+kind, +gloss, +size, bc, etc]; if (name.includes('*')) some.push([...name.split('*'), how]); else all.set(name, how); }
     this.recipes = n => all.get(n) || some.find(([a, b]) => n.startsWith(a) && n.endsWith(b))?.[2] || null; this.module = module; for (const w of this.workers) w.postMessage({press: module});
-    for (let k = 0; k < grains; k++) { this.coming.add(`gen/${k}_c`).add(`gen/${k}_n`); const id = ++this.ids; this.jobs.set(id, 'gen/' + k); this.waiting.push({late: true, m: {id, kind: 9, bytes: new Uint8Array([k]), how: [0, 0, size, bc, etc]}, give: []}); } this.hand();
+    for (const k of [2, 6, 4, ...Array(grains).keys()].filter((k, i, a) => k < grains && a.indexOf(k) === i)) { /* the longest first */ this.coming.add(`gen/${k}_c`).add(`gen/${k}_n`); const id = ++this.ids; this.jobs.set(id, 'gen/' + k); this.waiting.push({late: true, m: {id, kind: 9, bytes: new Uint8Array([k]), how: [0, 0, size, bc, etc]}, give: []}); } this.hand();
   }
   hand() {      // two things for each helper, for a picture is unpacked beside it as well, or one sheet
-    for (;;) { let k = this.waiting.findIndex(j => !j.late); const sheet = k < 0; if (sheet) k = 0; const w = this.workers.reduce((a, b) => !a || b.load < a.load ? b : a, null); if (!this.waiting.length || !w || w.load > (sheet ? 0 : 1) || sheet && this.workers.length > 1 && this.workers.filter(w => w.grain).length > this.workers.length - 2) return; /* sheets never on all of them: they take seconds, and the first block of the world stood behind them */ const [j] = this.waiting.splice(k, 1); w.load += sheet ? 2 : 1; if (sheet) w.grain = j.m.id; w.postMessage(j.m, j.give); }
+    for (;;) { let k = this.waiting.findIndex(j => !j.late); const sheet = k < 0; if (sheet) k = 0; const w = this.workers.reduce((a, b) => !a || b.load < a.load ? b : a, null); if (!this.waiting.length || !w || w.load > (sheet ? 0 : 1) || sheet && this.workers.length > 1 && this.row?.length && this.workers.filter(w => w.grain).length > this.workers.length - 2) return; /* sheets take seconds: one helper stays free of them for the blocks of the world and for pictures, as long as there are any to unpack */ const [j] = this.waiting.splice(k, 1); w.load += sheet ? 2 : 1; if (sheet) w.grain = j.m.id; w.postMessage(j.m, j.give); }
   }
   sheet(path, out, slopes) { for (const [n, b] of [['_c', out], ['_n', slopes]]) { this.coming.delete(path + n); if (b) this.open.set(path + n, b); } this.ring(); if (this.quiet && !this.jobs.size) this.rest(); }      // without one the engine makes it itself
   stop(text) { this.fault = starved({message: text.replace(/^.*?: /, '')}) ? trouble('memory', text) : Object.assign(Error('The campus could not be unpacked. Please load the page again.'), {raw: text}); this.ring(); }
