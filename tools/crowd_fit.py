@@ -6,8 +6,8 @@ import numpy as np
 
 # How far the lids of somebody hang down who stares: a share of the blink
 LIDS = {'hugo': .20}
-# Whose bob hangs lower in front than at the sides, so that cards alone end there in points on the shoulder: cut level
-LEVEL = {'jiwon'}
+# Whose hair hangs lower in front or behind than at the sides, so that cards alone end there in points on the shoulder: cut level
+LEVEL = {'jiwon', 'nadia'}
 
 def tone(c):  # linear light. The fairest skin throws back some .45 to .50 of the red light and not more: above .34 it comes in gently, or cheeks in full sun lie so high on the curve that nothing of their shape is left
     r = c[..., :1]; return c * np.where(r > .34, (.34 + .14 * (1 - np.exp(-(np.maximum(r, .34) - .34) / .14))) / np.maximum(r, 1e-6), 1)
