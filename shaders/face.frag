@@ -49,7 +49,7 @@ void main() {
     N = normalize(T * g.x + B * g.y + N * sqrt(max(.04, 1. - dot(g, g)))); rough = clamp(rough, .12, .9); rough = sqrt(sqrt(rough * rough * rough * rough + .006 * vX.w * vX.w * far));
     if (vUV.y > .60 && vUV.y < .72 && abs(vUV.x - .5) > .035 && abs(vUV.x - .5) < .20) rough = mix(rough, max(rough, .50), smoothstep(.48, .36, rough) * smoothstep(1.38, 1.05, sin(vUV.x * 190. + float(uTone) * 2.1) + .6 * sin(vUV.x * 307. + 1.)));      // round the eyes only: the wet edge of the lower lid gleams in one or two short places, not as a thread
     float mm = vX.z * 25., thin = exp(-mm / 3.5) * c.a; thin = floor(clamp(thin, 0., 1.) * 14. + ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)) * .999) / 14.;
-    if (uScalp > 0.) { float s = smoothstep(.25, .85, vT.w + .5 * (vnoise(vUV * vec2(520., 260.)) - .5)); c.rgb = mix(c.rgb, min(c.rgb, uRoot * 1.15), .78 * s); rough = mix(rough, .62, s); }      // between cards of hair: short hair and the roots, not bare skin
+    if (uScalp > 0.) { float q = vnoise(vUV * vec2(520., 260.)), s = smoothstep(.25, .85, vT.w + .5 * (q - .5)); c.rgb = mix(c.rgb, min(c.rgb, uRoot * mix(1.05, .34 + .34 * vnoise(vUV * vec2(1100., 240.)), smoothstep(.55, 1., vT.w))), .86 * s); rough = mix(rough, .75, s); }      // between cards of hair: short hair and the roots, not bare skin
     put(c.rgb, vX.y, N, rough, 100.5625 + .875 * min(thin, 1.));
 }
 #endif
