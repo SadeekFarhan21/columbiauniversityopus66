@@ -112,6 +112,7 @@ export class Campus extends DurableObject {
     }
     // The light copy lies in the same row as its head: there is no way to change or delete the one without the other, not even for a server from before that knows nothing of it. A table from before gets the two columns, and nothing in it changes
     widen() { if (!this.sql.exec("SELECT 1 FROM pragma_table_info('faces') WHERE name = 'lite'").toArray().length) this.ctx.storage.transactionSync(() => { this.sql.exec("ALTER TABLE faces ADD COLUMN liteHash TEXT"); this.sql.exec("ALTER TABLE faces ADD COLUMN lite BLOB"); }); }
+    liteHash(id) { return this.sql.exec("SELECT liteHash FROM faces WHERE person = ?", id).toArray()[0]?.liteHash ?? null; }      // what the row says and not what the look says: a server from before may have written the one without the other
     keepFace(id, face, lite) {
         if (face) this.sql.exec("INSERT OR REPLACE INTO faces(person, hash, data, liteHash, lite) VALUES(?, ?, ?, ?, ?)", id, face.hash, face.data, lite?.hash ?? null, lite?.data ?? null); else this.sql.exec("DELETE FROM faces WHERE person = ?", id);
     }
@@ -182,7 +183,7 @@ export class Campus extends DurableObject {
             case "GET /api/lines": this.admin(request); return json(200, { lines: this.chat.kept() });
             case "GET /api/people": this.admin(request); return json(200, { online: this.here.size, people: this.everybody() });
         }
-        if (request.method === "GET" && (m = /^\/api\/(face|lite)\/(\d{1,12})\/([0-9a-f]{16})$/.exec(path))) {
+        if (request.method === "GET" && (m = /^\/api\/(face|lite)\/([1-9]\d{0,11})\/([0-9a-f]{16})$/.exec(path))) {      /* one spelling for each: with noughts in front it would lie in the caches a second time, where nobody clears it */
             const [row] = this.sql.exec(m[1] === "lite" ? "SELECT lite AS data FROM faces WHERE person = ? AND liteHash = ?" : "SELECT data FROM faces WHERE person = ? AND hash = ?", +m[2], m[3]).toArray();
             if (!row) throw new Refusal(404, "There is no such picture.");
             return new Response(row.data, { headers: { "Content-Type": "application/octet-stream" } });
@@ -196,7 +197,7 @@ export class Campus extends DurableObject {
         }
         throw new Refusal(404, "There is nothing here.");
     }
-    delete({ id, look }) { this.remove(id); return json(200, { gone: id }, oldFace(id, look)); }
+    delete({ id, look }) { const lite = this.liteHash(id); this.remove(id); return json(200, { gone: id }, oldFace(id, { face: look.face, lite })); }
     admin(request) { const key = this.env.ADMIN_KEY || ""; if (key.length < 16 || !same(bearer(request), key)) throw new Refusal(403, "That is not allowed."); }
     // How it ran on somebody's device, or what went wrong there: only what checkResult and checkFault let through, and the day. Nothing says who sent it. Each has a table of its own, so that many of the one never push out the other.
     received(table) { return this.sql.exec(`SELECT id, day, data FROM ${table} ORDER BY id DESC`).toArray().map(r => ({ id: r.id, day: new Date(r.day * 86400000).toISOString().slice(0, 10), ...JSON.parse(r.data) })); }
@@ -239,7 +240,7 @@ export class Campus extends DurableObject {
         const face = b.face == null ? null : this.lookThrough(b.face, look.body, this.from(request)), lite = liteOf(b.lite, face);
         // An old face fits one body only: with another body and no new face it goes. A whole head sits on all of them.
         const keep = !("face" in b) && (look.body === p.look.body || !!p.look.face && this.sql.exec("SELECT substr(data, 1, 5) AS kind FROM faces WHERE person = ?", id).toArray().some(r => isHead(r.kind)));
-        const old = p.look; look.face = face ? face.hash : keep ? old.face : null; delete look.lite; const has = face ? lite?.hash : keep ? old.lite : null; if (has) look.lite = has;
+        const old = { face: p.look.face, lite: this.liteHash(id) }; look.face = face ? face.hash : keep ? old.face : null; delete look.lite; const has = face ? lite?.hash : keep ? old.lite : null; if (has) look.lite = has;
         this.ctx.storage.transactionSync(() => {
             if (!keep) this.keepFace(id, face, lite);
             this.sql.exec("UPDATE people SET name = ?, school = ?, look = ? WHERE id = ?", name, school, JSON.stringify(look), id);

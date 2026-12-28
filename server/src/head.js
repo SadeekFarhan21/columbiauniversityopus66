@@ -77,7 +77,8 @@ const LITE = {
 };
 const looked = (parts, of) => { const list = []; for (const [name, p] of parts) { const look = name in TRIANGLES ? of.form : Object.hasOwn(of, name) && name !== "form" ? of[name] : null; if (look) look(p, name), list.push([name, PICTURES.has(name) ? bare(p) : p]); } return list; };
 export function checkLite(b) {
-    if (b.length > LITE_MOST) no("too large"); const { body, parts } = partsOf(b); if (["MOV1", "COLR", "TONE"].some(k => !parts.has(k))) no("something is missing"); if (body > 7) no("body"); return Buffer.from(assemble(body, looked(parts, LITE)).buffer);
+    if (b.length > LITE_MOST) no("too large"); const { body, parts } = partsOf(b); if (["MOV1", "COLR", "TONE"].some(k => !parts.has(k))) no("something is missing"); if (body > 7) no("body");
+    const whole = Buffer.from(assemble(body, looked(parts, LITE)).buffer); if (whole.length > LITE_MOST) no("too large"); /* it grows a little when its parts are put at even places */ return whole;
 }
 // Throws when anything is wrong with it -> the file as it may go on to others. Its body says only whose neck it was made for: the engine sets it on any
 export function checkHead(b) {
