@@ -297,3 +297,11 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - **Tried and dropped:** simpler wood for far trees from 110 m instead of 170 (2 per cent; limbs in the winter picture grew thicker), shrubs and shoots simpler sooner (all of it together 4 per cent before Earl Hall, 2 or less elsewhere; there the difference rose above chance), wires of the lamps simpler above 8 m (2 per cent of one winter view, needs a new cook).
 - The wires are 1.18 of 6.4 million triangles on College Walk in winter. A tree is one piece: whoever stands under its crown gets the finest wire up to its top.
 
+## Trial: the haze of bare crowns (28 December, not in the program)
+
+`docs/trees/haze_trial.jpg` (High, before and after), `docs/trees/haze_trial.patch` (fits this branch at 79ce79f81). Twigs thinner than a pixel fell apart into black dots, because the surface buffers can only say yes or no. In the trial `veil.frag` lays them over the lit picture, each pixel covered by the twig's share of it; `gbuffer.frag` leaves out as much as that adds. Softening alone was not enough: a stronger line changed the share of sky covered by .02 only. The finest twigs are not in the sheet at all, so the sheet is drawn once more, three times as fine, close round each shoot, by kind of tree (`MORE`). A plain soft tone instead looked like smoke.
+
+- Share of sky covered in fixed boxes that also hold open sky, so not the film's measure: plane near .27 -> .33, near row of College Walk .33 -> .42, overhead .58 -> .66 (film overhead .61).
+- **Cost, still to be cut:** software renderer at High, new pass 65 to 330 ms beside 520 to 860 for "things", which does not shrink. Next: leave the cards out of the first pass that the second draws whole.
+- Open: the lighter plants of the browser (`Plants::draw`) do not take part; WebGL and Microsoft's compiler; flicker while walking; dusk with lamps in the trees; snow; the low settings; bark darker and browner.
+
