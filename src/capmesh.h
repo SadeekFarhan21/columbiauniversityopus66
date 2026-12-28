@@ -57,6 +57,31 @@ template <class C> void pictureEven(C* v, size_t n, const uint32_t* t, size_t co
     for (size_t k = 0; k < n; k++) for (size_t e = 0; e < 2; e++) v[k].uv[e] = uint16_t(std::lround(std::clamp(uv[at[k]][e], 0.f, 65535.f)));
 }
 
+// The laid-over collars of shirts stood 3 cm off the neck, rose to a horn over each shoulder and ended square in front. Now they are highest at the nape, lie closer at the sides, less so on women, whose tops are cut narrower, and have a point on each side.
+// The fold, as distance from the middle of the neck and as height by the angle, is read off the finest mesh; the coarser ones go by the same
+struct CollarFold { float mid = 0, far[4] = {}, high[4] = {}; };
+template <class C> CollarFold collarFold(const C* v, size_t n) {
+    CollarFold f; float back = 1e9f; for (size_t k = 0; k < n; k++) back = std::min(back, v[k].p[0]); f.mid = back + .092f; double A[4][6] = {};
+    for (int s = 0; s < 72; s++) {
+        const float t = (float(s) + .5f) * 2 * PI / 72 - PI; if (std::fabs(t) < .25f) continue; const C* top = nullptr; for (size_t k = 0; k < n; k++) if (std::fabs(std::remainder(std::atan2(v[k].p[1], v[k].p[0] - f.mid) - t, 2 * PI)) < .16f && (!top || v[k].p[2] > top->p[2])) top = &v[k];
+        if (!top) continue; const float x = top->p[0] - f.mid, y = top->p[1], a = std::atan2(y, x); const double w[6] = {1, std::cos(a), std::cos(2 * a), std::cos(3 * a), std::hypot(x, y), top->p[2]}; for (int i = 0; i < 4; i++) for (int j = 0; j < 6; j++) A[i][j] += w[i] * w[j];
+    }
+    for (int i = 0; i < 4; i++) { if (std::fabs(A[i][i]) < 1e-6) return {}; for (int r = 0; r < 4; r++) if (r != i) { const double q = A[r][i] / A[i][i]; for (int j = i; j < 6; j++) A[r][j] -= q * A[i][j]; } } for (int i = 0; i < 4; i++) f.far[i] = float(A[i][4] / A[i][i]), f.high[i] = float(A[i][5] / A[i][i]);
+    return f;
+}
+template <class C> void collarLaid(C* v, size_t n, const uint32_t* t, size_t count, size_t base, const CollarFold& f, bool woman) {
+    if (f.far[0] <= 0) return; std::vector<vec3> P(n), Q(n), N(n, vec3{0, 0, 0}); const auto unit = [](vec3 a) { return a * (1 / std::max(length(a), 1e-9f)); }; const auto dir = [](uint32_t c) { const auto e = [&](int k) { const int q = int(c >> k & 1023); return float(q > 511 ? q - 1024 : q) / 511; }; return vec3{e(0), e(10), e(20)}; }; const float much = woman ? .66f : 1.f;
+    for (size_t k = 0; k < n; k++) {
+        const vec3 p = P[k] = {v[k].p[0], v[k].p[1], v[k].p[2]}; const float a = std::atan2(p.y, p.x - f.mid), r = std::hypot(p.x - f.mid, p.y), c = std::cos(a), c2 = std::cos(2 * a), c3 = std::cos(3 * a), far = f.far[0] + f.far[1] * c + f.far[2] * c2 + f.far[3] * c3, high = f.high[0] + f.high[1] * c + f.high[2] * c2 + f.high[3] * c3;
+        const float in = much * (.027f + ((c > 0 ? .006f : .014f) - .027f) * c * c), leaf = std::clamp((r - far) / .006f, 0.f, 1.f), low = std::clamp((high - p.z - .004f) / .045f, 0.f, 1.f), up = 1 - low, e = std::max(std::fabs(a) - .10f, 0.f) / .32f, point = std::exp(-e * e) * leaf * low, side = (1 - c * c) * (1 - c * c), q = r - in * std::pow(up, .8f) - leaf * low * in * .12f;
+        Q[k] = {f.mid + q * c + .006f * point, q * std::sin(a) + std::copysign(.016f, p.y) * point, p.z + up * ((c < 0 ? .016f * c * c * c * c : .002f * c * c) - .013f * side) - .020f * point};
+    }
+    std::vector<uint32_t> by(n), one(n); for (size_t k = 0; k < n; k++) by[k] = uint32_t(k); const auto less = [&](uint32_t a, uint32_t b) { return std::lexicographical_compare(v[a].p, v[a].p + 3, v[b].p, v[b].p + 3); }; std::sort(by.begin(), by.end(), less); for (size_t k = 0; k < n; k++) one[by[k]] = k && !less(by[k - 1], by[k]) ? one[by[k - 1]] : by[k];
+    for (size_t j = 0; j + 2 < count; j += 3) { const uint32_t q[3] = {uint32_t(t[j] - base), uint32_t(t[j + 1] - base), uint32_t(t[j + 2] - base)}; vec3 g = cross(Q[q[1]] - Q[q[0]], Q[q[2]] - Q[q[0]]); if (dot(cross(P[q[1]] - P[q[0]], P[q[2]] - P[q[0]]), dir(v[q[0]].n) + dir(v[q[1]].n) + dir(v[q[2]].n)) < 0) g = g * -1.f; for (uint32_t e : q) N[one[e]] = N[one[e]] + g; }
+    for (size_t k = 0; k < n; k++) { const vec3 g = unit(N[one[k]]); const auto c = [](float x) { return uint32_t(int(std::lround(x * 511)) & 1023); }; if (length(N[one[k]]) > 1e-9f) v[k].n = (v[k].n & 0xc0000000u) | c(g.x) | c(g.y) << 10 | c(g.z) << 20; }
+    for (size_t k = 0; k < n; k++) v[k].p[0] = Q[k].x, v[k].p[1] = Q[k].y, v[k].p[2] = Q[k].z;
+}
+
 // The tops were thinned to long narrow triangles, and the light broke at their edges: hard wedges on a chest in the sun. The cloth of chest and back is evened a little (nowhere by more than 4 mm, rims stay) and its normals are taken anew from it; sleeves keep most of their folds, collars all
 template <class C> void clothEven(C* v, size_t n, const uint32_t* t, size_t count, size_t base) {
     const auto ease = [](float a, float b, float x) { x = std::clamp((x - a) / (b - a), 0.f, 1.f); return x * x * (3 - 2 * x); };
