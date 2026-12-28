@@ -174,6 +174,18 @@ Whoever stands near is heard. Off until a player turns it on, at every visit, he
 
 **How it sounds.** 48 kHz, 24 kbit/s, 60 ms in a packet. Between the arrival of a piece and the ear lie 80 to 200 ms, more where pieces come late, less again when they do not (`Ear`). The page hears the net between its pictures, so where it makes fewer than some 14 a second the pieces come in lots, and it may wait up to 350 ms there, until it is quicker again. Encoder and decoder run in a Worker with ways of their own to the worklets (`web/voice-codec.js`), for in the page their answers come only between two pictures, about one for each, and the decoder falls seconds behind. Holes in nine seconds of speech at 60, 100 and 200 ms of work a picture: 0, 0 and 2, and 2, 12 and 20 without the Worker, which is how it goes on where a Worker has no Opus or dies. From the direction of the speaker's head (HRTF), clear up to 4 m, nothing at 25 (`level`). The engine says where that is and what stands between, some rays four times a second for each speaker:
 
+**A page that stands still.** Microphone and coder run on, but what they make goes out through the page, in lots; of a lot the server takes 40 pieces at once, and the ear plays the newest half second. So it is the page of who *speaks* that has to keep going. Measured with the real server and real Opus, loudness that was told to the lips, a minute each:
+
+| The page of who speaks stands still for | told to its own engine | told to who listens |
+|---|---|---|
+| never | 2319 | 2315 |
+| .3 s at a time | 2329 | 2351 |
+| 1 s | 2353 | 974 |
+| 3 s | 2349 | 555 |
+| 10 s | 2330 | 364, at the end 2 of a hundred |
+
+Three pictures a second lose nothing; below one a second the voice goes to pieces, and the lips with it, for they show what is heard. Nobody is cut off for it.
+
     const float* on_voice(int id, float loud)      metres to the right, up and ahead of the player's own head as the camera looks, distance, what stands between (0 nothing, .4 round a corner, .7 a wall or a shut door, 1 more than that, -1 nobody of that number is here); then the answer of the room: seconds until it is gone, strength, Hz, how much roof (0 to 1). id 0: the player's own voice
 
 `loud`, 0 to 1, is how loud they speak at that moment. **For lips:** `gOthers.speaks(id, nowSeconds())` in `src/online.h` gives it back, 0 while they are silent and always 0 for who has logged out; id 0 is the player. What the faces use is told more often, some 45 times a second for each who speaks, straight from the worklet that plays it:
