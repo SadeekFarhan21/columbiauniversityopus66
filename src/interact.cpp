@@ -59,7 +59,7 @@ void rains(Player& me, float dt) {
     const bool falls = weatherNow().rain > .9f && weatherNow().snow < .1f, wants = brolly && falls && !roof && !me.s.flying && !me.seated(); Peer& I = self(); in = wants ? in + dt : 0; out = wants ? 0 : out + dt;
     if (!I.holds && in > 2.2f) I.holds = UMBRELLA; else if (I.holds == UMBRELLA && (out > (falls && brolly && !me.seated() && !me.s.flying ? .7f : 1.6f))) I.holds = 0;
 }
-void dress(int id, PersonDraw& d, const Walker& w, float dt) {
+void dress(int id, PersonDraw& d, const Walker& w, float dt, const stances::Stance* sits = nullptr) {
     auto it = peers.find(id); if (it == peers.end()) { if (length(w.feet - eyeAt) > 25) return; it = peers.emplace(id, Peer{}).first; } Peer& p = it->second; p.at = w.feet; p.height = d.height; p.seen = true; p.way = w.heading;
     if (p.arms.met >= 0 && now - p.met > 1.4) p.arms.met = -1; if (p.reply > 0 && now > p.reply + 2) p.reply = 0; /* nobody saw it: it is over */ if (p.reply > 0 && now > p.reply) { p.reply = 0; pose(p, gesture::WAVE, now, 1.7f); } if (p.pose && now > p.till) p.pose = 0, p.till = 1e18;
     if (p.mate >= 0) { if (now - p.met > 1.2) p.mate = -1; else if (const auto o = peers.find(p.mate); o != peers.end() && o->second.seen) p.arms.mate = palms(p.at, p.height, o->second.at, o->second.height); }
@@ -67,7 +67,7 @@ void dress(int id, PersonDraw& d, const Walker& w, float dt) {
     gesture::Reach r; if (p.plate >= 0 && now - p.press < .75) { const Thing& t = all[size_t(p.plate)]; r.on = true; r.at = t.at; r.palm = {-std::cos(t.yaw), -std::sin(t.yaw), 0}; r.way = normalize(vec3{r.palm.x * .3f, r.palm.y * .3f, 1}); r.grip = .10f; if (t.kind == COFFEE || t.kind == BIN) r.way = normalize(vec3{r.palm.x, r.palm.y, .15f}), r.palm = {r.palm.y, -r.palm.x, 0}, r.palm = r.palm * -1.f, r.grip = .4f, r.keeps = t.kind == BIN; if (t.kind == BIN) { const vec3 e = t.at - w.feet; r.way = normalize(vec3{e.x, e.y, 0}); r.palm = {-r.way.y, r.way.x, 0}; r.at = t.at + vec3{0, 0, .12f}; } }
     else if (p.plate = -1; w.sit <= 0 && !p.pose && w.onGround() && (!id || length(w.feet - eyeAt) < 25)) if (inside::Grip g; inside::grip(w.feet, !id && gMe ? opens(w) : w.vel, w.heading, g)) { r.on = true; r.at = g.at; r.palm = g.into; r.way = g.pull ? normalize(vec3{g.into.y, -g.into.x, .5f}) : vec3{0, 0, 1}; r.grip = g.pull ? .55f : .08f; }
     if (!p.pose && p.holds != UMBRELLA && p.holds != CUP && (!p.seat || w.sit <= 0) && !r.on && !gesture::busy(p.arms) && p.arms.met < 0) return;
-    gesture::In in; in.carry = p.holds == UMBRELLA && w.sit <= 0 ? gesture::BROLLY : p.holds == CUP ? gesture::CUP : gesture::EMPTY; in.sip = now - p.sip < gesture::SIPS ? float(now - p.sip) : -1; in.pose = p.pose; const float rel = turned(w.view - w.heading), heed = heeds(rel); in.view = p.pose == gesture::POINT ? rel : rel * heed; in.pitch = p.pose == gesture::POINT ? w.pitch : w.pitch * heed; in.sit = w.sit; in.seat = w.sit > 0 ? p.seat : uint8_t(0); in.first = w.first; in.on = p.on; in.reach = &r; in.time = float(std::fmod(now, 3600.)); in.dt = dt; in.who = uint32_t(id);
+    gesture::In in; in.carry = p.holds == UMBRELLA && w.sit <= 0 ? gesture::BROLLY : p.holds == CUP ? gesture::CUP : gesture::EMPTY; in.sip = now - p.sip < gesture::SIPS ? float(now - p.sip) : -1; in.pose = p.pose; const float rel = turned(w.view - w.heading), heed = heeds(rel); in.view = p.pose == gesture::POINT ? rel : rel * heed; in.pitch = p.pose == gesture::POINT ? w.pitch : w.pitch * heed; in.sit = w.sit; in.seat = w.sit > 0 ? p.seat : uint8_t(0); in.first = w.first; in.on = p.on; in.reach = &r; in.time = float(std::fmod(now, 3600.)); in.dt = dt; in.who = uint32_t(id); in.way = sits;
     if (gesture::apply(p.arms, d, in)) clapped(gesture::hand(d, 1), p.arms.met >= 0);
     { const bool up = p.pose == gesture::PHOTO || p.pose == gesture::SELFIE; p.phone = up || (p.phone && p.arms.up[1] > .25f && !p.pose && (!p.arms.doing[1] || p.arms.turns[1] > .45f)); if (p.phone && p.arms.up[1] > .25f) d.thing = 1; const uint8_t has = p.phone ? uint8_t(gesture::EMPTY) : gesture::shows(p.arms); const bool open = has == gesture::BROLLY; if (has == gesture::CUP) d.thing = 2; p.drawn = now; if (open) d.thing = 3; if (open != p.dry && length(w.feet - eyeAt) < 12) soundAt("cloth", w.feet + vec3{0, 0, 1.9f}, open ? 58.f : 50.f); p.dry = open; }      // out of the pocket on the way up, and back into it
 }
@@ -191,14 +191,18 @@ void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vec
     { const float b = gesture::leaning(I.arms); me.recline(b * std::min(1.f, .35f + I.on.back)); } rains(me, dt); tellHands();
     const bool talk = found.kind != NOTHING && offered < 0 && goal < 0; said = talk ? ROW[found.kind].words : ""; there = talk && me.s.speed < 2.2f ? there + dt : 0;
 }
-void mine(PersonDraw& d, const Walker& w, float dt) { dress(0, d, w, dt); }
+void mine(PersonDraw& d, const Walker& w, float dt) {
+    if (stances::Stance& s = stances::mine; w.sit <= 0) s = {}; else { const Peer& p = self(); stances::sit(s, myId, gOthers.now > 0 ? gOthers.now : now, dt, w.sit > .99f && !p.holds && !p.pose && p.seat != gesture::BACK, onStep(0), false, d, [&] { uint32_t b = 0; for (auto& o : gOthers.all) if (const Others::Guest& g = o.second; g.show && !g.away && g.is.state & Others::SITS && length(g.p - w.seat) < 1.3f) b |= 1u << g.show->sat.way; return b; }); }
+    dress(0, d, w, dt, &stances::mine);
+}
 // Whoever stands beside somebody who holds the telephone at arm's length looks into it, and so does whoever is photographed from near by. 0..1 how much
 float lens(int id, vec3 feet, vec3& at, float dt) {
     const auto me = peers.find(id); if (me == peers.end()) return 0; bool is = false; for (auto& q : peers) { const Peer& p = q.second; if (q.first == id || !p.phone || !p.pose || p.arms.up[1] < .6f) continue; const vec3 e = feet - p.at; const float d = flat(e), off = std::fabs(turned(std::atan2(e.y, e.x) - p.way)); const bool back = p.pose == gesture::SELFIE; if (std::fabs(e.z) > 1 || (back ? d > 1.8f : d > 6 || off > .42f)) continue; const vec3 f{std::cos(p.way), std::sin(p.way), 0}; me->second.lens = p.at + f * (back ? .62f : .40f) + vec3{f.y, -f.x, 0} * (back ? .10f : 0) + vec3{0, 0, 1.62f * p.height}; is = true; }
     float& m = me->second.minds; m = clampf(m + (is ? dt : -dt) * 2.2f, 0, 1); at = me->second.lens; return smoothstep(0, 1, m);
 }
 bool waves(int id) { const auto it = peers.find(id); return it != peers.end() && it->second.pose == gesture::WAVE; }
-void other(int id, PersonDraw& d, const Walker& w, float dt) { dress(id, d, w, dt); }
+void other(int id, PersonDraw& d, const Walker& w, float dt, const stances::Stance* sits) { dress(id, d, w, dt, sits); }
+bool onStep(int id) { const auto it = peers.find(id); return it != peers.end() && gesture::seated(it->second.seat); } bool leans(int id) { const auto it = peers.find(id); return it != peers.end() && it->second.seat == gesture::BACK; }
 int can() { return gMe && gMe->seated() && self().holds == CUP ? CAN_USE : gMe && gMe->seated() ? onSteps ? CAN_LEAN : CAN_RISE : *said ? CAN_USE : CAN_NOT; }
 const char* words() { return gMe && gMe->seated() && self().holds == CUP ? ROW[DRINK].words : gMe && gMe->seated() ? onSteps ? self().seat == gesture::BACK ? "sit up" : "lean back" : "get up" : said; }
 float shown(float dt) { const bool on = !self().phone && there > .25f && found.kind && (hintSet == 1 || (hintSet == 0 && (found.kind == DOOR || found.kind == COFFEE || found.kind == BIN || known(found.kind) < KNOWN || (found.kind == PERSON && holdsUp(found.which))))); line_ = clampf(line_ + (on ? dt : -dt) * 5, 0, 1); return line_; }

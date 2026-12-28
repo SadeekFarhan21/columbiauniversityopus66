@@ -1,5 +1,6 @@
 // See gesture.h.
 #include "gesture.h"
+#include "stand.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -75,10 +76,21 @@ static void legTo(Bones& B, int build, int side, vec3 by) {
     const int T = side ? 34 : 30; const Bone t = bone(B, build, T), c = bone(B, build, T + 1), f = bone(B, build, T + 2), b = bone(B, build, T + 3); const float l1 = length(c.p - t.p), l2 = length(f.p - c.p); const vec3 way = f.p + by - t.p; const float far = length(way), D = std::min(far, (l1 + l2) * .995f); const vec3 u = way * (1 / std::max(far, 1e-4f)), e = square(c.p - t.p, u); const float a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = std::sqrt(std::max(0.f, l1 * l1 - a * a)); const vec3 knee = t.p + u * a + e * h, ankle = t.p + u * D;
     const auto swung = [&](quat q, vec3 was, vec3 now) { was = normalize(was); now = normalize(now); const vec3 x = cross(was, now); return norm(norm({x.x, x.y, x.z, 1 + dot(was, now)}) * q); }; put(B, build, T, {swung(t.q, c.p - t.p, knee - t.p), t.p}); put(B, build, T + 1, {swung(c.q, f.p - c.p, ankle - knee), knee}); put(B, build, T + 2, {f.q, ankle}); put(B, build, T + 3, {b.q, ankle + (b.p - f.p)});
 }
+// The wrist goes elsewhere by so much, the hand turned as it is, the elbow in the plane in which it was.
+static void armBy(Bones& B, int build, int side, vec3 by) {
+    const int A = FIRST[side]; const vec3 S = bone(B, build, A + UPPER).p, E = bone(B, build, A + LOWER).p, H = bone(B, build, A + HAND).p; const float l1 = length(E - S), l2 = length(H - E); const vec3 way = H + by - S; const float far = length(way), D = std::min(far, (l1 + l2) * .995f); const vec3 u = way * (1 / std::max(far, 1e-4f)), e = square(E - S, u); const float a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = std::sqrt(std::max(0.f, l1 * l1 - a * a)); const vec3 elbow = S + u * a + e * h, wrist = S + u * D;
+    const auto between = [](vec3 a, vec3 b) { a = normalize(a); b = normalize(b); const vec3 x = cross(a, b); return norm({x.x, x.y, x.z, 1 + dot(a, b)}); }; swing(B, S, between(E - S, elbow - S), {{A + UPPER, A + UPTWIST}}); const vec3 to = elbow - E; const auto shift = [&](int from, int last, vec3 v) { for (int k = from; k <= last; k++) for (int i = 0; i < 3; i++) B.m[k][i * 4 + 3] += i ? i > 1 ? v.z : v.y : v.x; };
+    shift(A + LOWER, A + LOTWIST, to); swing(B, elbow, between(H - E, wrist - elbow), {{A + LOWER, A + LOTWIST}}); shift(A + HAND, A + FINGER2, wrist - H);
+}
+// Steps differ, and with them the knees: a hand that would go into a thigh is lifted until it lies on it. both: 0 to 1, the hands hold one another and go up together
+static void offThighs(Bones& B, int build, float both, float much) {
+    static const float ROUND[8] = {.145f, .155f, .160f, .165f, .165f, .140f, .150f, .165f}; vec3 up[2]; for (int s = 0; s < 2; s++) for (int leg = 30; leg <= 34; leg += 4) { const vec3 a = bone(B, build, leg).p, u = bone(B, build, leg + 1).p - a, n = normalize(u), z = normalize(vec3{0, 0, 1} - n * n.z); for (int k : {int(HAND), int(FINGER1)}) { const vec3 p = bone(B, build, FIRST[s] + k).p - a; const float t = dot(p, n) / length(u), R = ROUND[build & 7] * (t > .5f ? 1 - .5f * (std::min(t, 1.1f) - .5f) : 1) * (k == HAND ? 1 : .92f); const float ends = smoothstep(-.1f, .1f, t) * (1 - smoothstep(1.1f, 1.25f, t)); if (ends <= 0) continue; const vec3 q = p - n * dot(p, n); const float h = dot(q, z), aside = length(q - z * h); if (aside < R) if (const float w = (std::sqrt(R * R - aside * aside) - h) * ends; w > length(up[s])) up[s] = z * std::min(w, .09f); } }
+    const vec3 most = length(up[0]) > length(up[1]) ? up[0] : up[1]; for (int s = 0; s < 2; s++) if (const vec3 v = (up[s] + (most - up[s]) * both) * much; length(v) > .001f) armBy(B, build, s, v);
+}
 // On a step one sits lower than on a bench, the feet two or three steps down: a clip of its own (the passers-by have it). Leaning back the trunk goes over behind the hips, the head stays up, and the elbows find the next step.
 static void onStep(Arms& a, PersonDraw& d, const In& in, int build, float dt) {
-    static const int CLIP = personClip("sit_step_b"); if (CLIP < 0 || in.sit <= 0) return; a.back = clampf(a.back + (in.seat == BACK ? dt / 1.1f : -dt / .9f), 0, 1); const float lean = ease(a.back);
-    PersonIn p; p.build = build; p.time = in.time; p.clip = CLIP; p.clipW = in.sit; p.phase = in.time / personClipTime(CLIP); p.stoop = .55f * std::sin(PI * std::min(1.f, in.sit)); p.lookYaw = clampf(in.view, -1.25f, 1.25f); p.lookPitch = clampf(in.pitch, -.9f, .7f) * (in.first ? .4f : .8f); if (build) { const float s = p.stoop; personManner(p, d, in.who); p.stoop += s; } personPose(p, d.now); if (d.bag && d.bagDown) personBagDown(d.now, build, -1, 7);
+    if (in.sit <= 0) return; a.back = clampf(a.back + (in.seat == BACK ? dt / 1.1f : -dt / .9f), 0, 1); const float lean = ease(a.back);
+    PersonIn p; p.build = build; p.time = in.time; p.clipW = in.sit; p.stoop = .55f * std::sin(PI * std::min(1.f, in.sit)); p.lookYaw = clampf(in.view, -1.25f, 1.25f); p.lookPitch = clampf(in.pitch, -.9f, .7f) * (in.first ? .4f : .8f); if (build) { const float s = p.stoop; personManner(p, d, in.who); p.stoop += s; } stances::seated(p, in.way ? *in.way : stances::Stance(), true, d.now); if (d.bag && d.bagDown) personBagDown(d.now, build, -1, 7);
     const float K = d.height * d.wide, foot = in.on.foot / K, drop = in.on.drop / d.height, behind = in.on.back / K, rise = in.on.rise / d.height; const bool elbows = rise > 0 && behind < .52f; const float LEAN = elbows ? clampf(std::asin(clampf((behind - .06f) / .43f, .3f, .88f)), .50f, 1.08f) : .42f;
     if (lean > 0) {
         const Bone hip = bone(d.now, build, PB_PELVIS); const vec3 seat = hip.p + rot(hip.q, vec3{0, 0, -.09f}); swing(d.now, seat, about({0, 1, 0}, -LEAN * .34f * lean), {{PB_PELVIS, 29}, {38, 43}}); for (int k = 0; k < 3; k++) { const Bone b = bone(d.now, build, PB_SPINE1 + k); swing(d.now, b.p, about({0, 1, 0}, -LEAN * .22f * lean), {{PB_SPINE1 + k, 29}, {38, 41}}); } const Bone n = bone(d.now, build, PB_NECK); swing(d.now, n.p, about({0, 1, 0}, LEAN * .62f * lean), {{PB_NECK, PB_HEAD}, {38, 39}, {41, 41}});
@@ -86,10 +98,12 @@ static void onStep(Arms& a, PersonDraw& d, const In& in, int build, float dt) {
             if (elbows) { const vec3 elbow{std::min(S.x - .015f, -behind - .045f), sg * .270f, rise + .048f}; const float out = d.sling && !s ? .85f : .10f; /* round the bag at the left hip, not into it */ t.wrist = elbow + normalize(vec3{1, sg * out, -.04f}) * .25f; t.dir = {.86f, sg * (out - .22f), -.50f}; t.palm = {-.35f, -sg * .75f, -.55f}; t.pole = elbow - S; }
             else { t.wrist = {std::max(S.x - .13f, -behind + .10f), sg * .31f, .055f}; t.dir = {-.75f, sg * .65f, 0}; t.palm = {0, 0, -1}; t.pole = {-.5f, sg * .8f, .1f}; t.grip = .05f; t.index = .05f; } arm(d.now, build, s, t, lean); } }
     for (int s = 0; s < 2; s++) legTo(d.now, build, s, vec3{foot - .640f, 0, .31f - drop} * in.sit);      // the clip is made for soles .31 lower, some .64 ahead
+    if (lean < .3f) offThighs(d.now, build, in.way && in.way->way == stances::CROSSED ? in.way->on : 0, (1 - lean / .3f) * in.sit);
 }
 float lasts(uint8_t p) { static const float T[POSES] = {0, 2.0f, 1.9f, 1.8f, 2.1f, 5.f, 0, 0, 2.0f, 1.75f, 2.7f, 1.9f, 20.f, 20.f}; return p < POSES ? T[p] : 0; }
 void start(Arms& a, uint8_t pose) { if (pose >= POSES) pose = NONE; if (pose != a.pose || pose == WAVE || pose == CLAP) { a.t = pose == a.pose ? std::min(a.t, .45f) : 0; a.pose = pose; a.claps = 0; a.any = a.any || pose; } }
 void meet(Arms& a, vec3 palms) { a.met = 0; a.mate = palms; a.any = true; }
+void blend(Bones& b, const Bones& to, int build, float k) { for (int j = 0; j < PB_BONES; j++) { const Bone x = bone(b, build, j), y = bone(to, build, j); put(b, build, j, {mixq(x.q, y.q, k), x.p + (y.p - x.p) * k}); } }
 float leaning(const Arms& a) { return ease(a.back); }
 bool busy(const Arms& a) { return a.any; }
 vec3 hand(const PersonDraw& d, int right) { const int b = bodyOf(d), A = FIRST[right]; const Bone h = bone(d.now, b, A + HAND); return toWorld(d, h.p + rot(h.q, normalize(rest(b, A + FINGER1) - rest(b, A + HAND)) * PALM)); }
