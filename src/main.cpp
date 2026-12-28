@@ -566,7 +566,7 @@ static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropP
     panel::dontKeep("Render scale");      // hold.cpp finds it anew at each visit: a size set once, or by a slip, on a screen that was perhaps another one, was kept for ever
 #endif
     panel::load();
-    online::begin({&a.me, &a.cam, &a.shown, &a.r, &a.body, [](float x, float y, float yaw) { teleport(*A, x, y, yaw); }, [](int& w, int& h) {
+    Nav::world = &a.w; online::begin({&a.me, &a.cam, &a.shown, &a.r, &a.body, [](float x, float y, float yaw) { teleport(*A, x, y, yaw); }, [](int& w, int& h) {
 #ifdef __EMSCRIPTEN__
         double x = 0, y = 0; emscripten_get_element_css_size("#canvas", &x, &y); w = int(x); h = int(y);
 #else
