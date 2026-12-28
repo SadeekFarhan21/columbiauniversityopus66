@@ -40,7 +40,7 @@ int personBuilds();                                     // how many bodies there
 int personClip(const char* name); float personClipTime(int clip);      // -1: none; seconds of one round
 constexpr float FACE_U = .29f, FACE_V = .18f, FACE_S = .64f; std::string faceWindow();      // the window of a head's picture that the picture of a face fills: its corner and size; the same for the shaders
 bool faceLine(const std::string& line, struct Renderer& r);      // "face FILE" and "look JSON" for the last person of such a list, see faces.cpp
-bool personLine(const std::string& line, std::vector<PersonDraw>& people, World& w);      // "person ..." in lists of --shots, see person.cpp
+bool personLine(const std::string& line, std::vector<PersonDraw>& people, World& w); bool personAgain(PersonDraw& d); /* the last of them with the body and coat it has now */      // "person ..." in lists of --shots, see person.cpp
 struct PeopleCost { bool on = false; int draws = 0, tris = 0, casts = 0; double see = 0, shade = 0; };      // what drawing people costs, in milliseconds of the card; only while a test asks ("cost" in a list of --shots)
 extern PeopleCost gPeopleCost;
 // The player's own body: reads the Walker once a frame and keeps what it needs from frame to frame.
