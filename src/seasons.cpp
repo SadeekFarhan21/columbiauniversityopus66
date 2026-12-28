@@ -134,9 +134,9 @@ void Renderer::layLitter(float day) {
     }
     // curled leaves to be seen from the side: handfuls of them on the ground near the eye, as thick as the map says
     int id[3]; for (int k = 0; k < 3; k++) { id[k] = W.proto("fall_leaves" + std::to_string(k)); if (id[k] < 0) return; W.inst[size_t(id[k])].clear(); pg[size_t(id[k])].r.clear(); }
-    if (!D.empty()) for (auto& [name, tris] : W.ground) {
+    if (!D.empty()) for (const std::string& name : World::leafy()) {
         const bool soft = name == "lawn" || name == "ivy" || name == "mulch" || name == "leafbed" || name == "litter"; if (!soft && name != "brick" && name != "hex" && name != "courtbrick" && name != "plazabrick" && name != "paver") continue; double carry = 0;
-        for (auto& t : tris) {
+        for (auto& t : W.laid(name)) {
             carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * (name == "lawn" ? 5.f : soft ? 3.f : .10f);
             for (; carry >= 1; carry--) {
                 float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; const int i = int((p.x - x0) / s), j = int((p.y - y0) / s); if (i < 0 || j < 0 || i >= NX || j >= NY) continue; const size_t q = size_t(j) * NX + i; const float keep = g.f(); if (px[q * 4 + 3] < 255 * .8f * keep + 2) continue;

@@ -1,6 +1,7 @@
 // The passers-by of the online game: everybody finds the same ones, at the same time in the same place (timetable.h), and nothing is sent for it. The timetable says who sets out where and when; here those who are near enough to be seen are
 // put on their way, kept to their time by walking a little faster or slower, and taken away again, both only where the camera does not see it. All that they do on the way (making room, waiting at a kerb, talking, sitting down) is
 // people.cpp, as natively. What may differ from one player to another: a step to the side, a wait at a kerb, what somebody does whose door is being looked at.
+#include "cook.h"
 #include "people.h"
 #include "person.h"
 #include "quality.h"
@@ -112,7 +113,7 @@ void People::clockTable() {
     std::vector<Timetable::Goal> g; for (auto& q : goals) g.push_back({q.p, q.w, q.node, q.kind}); std::vector<Timetable::Seat> s; for (auto& q : seats) s.push_back({q.p, q.kind, q.w, q.node}); for (size_t k = 0; k < s.size(); k++) if (s[k].first < 0) { s[k].first = int(k); std::vector<size_t> row{k}; for (size_t i = 0; i < row.size() && row.size() < 3; i++) for (size_t j = 0; j < s.size() && row.size() < 3; j++) if (s[j].first < 0 && nextTo(seats[row[i]], seats[j])) s[j].first = int(k), s[j].place = int(row.size()), row.push_back(j); } c.table.set(nav, std::move(g), std::move(s));
 }
 // The map, the seats and the list in one piece, a tenth of a second and more: behind the loading screen, also where nobody wants them yet, so that the switch in the menu holds nothing up
-void People::readNow() { if (!clk) return; if (!built && world) { const World* w = world; world = nullptr; build(*w, *col); } if (built && !goals.empty() && !clk->table.ready()) clockTable(); }
+void People::readNow() { if (!clk) return; if (!built && world && cameHere(assetPath("assets/world/nav.bin"))) { const World* w = world; world = nullptr; build(*w, *col); } if (built && !goals.empty() && !clk->table.ready()) clockTable(); }
 // The picture stood still for a moment (something was loaded): a step is a tenth of a second at most, the clock of all went on. They walk on from where they would have come to, or whoever has just come in has everybody metres behind
 void People::clockCatch(float gap) {
     for (size_t k = 0; k < all.size(); k++) { Folk& f = all[k]; if (!f.on || !f.trip || f.lead >= 0 || f.act != Folk::WALK || f.astray || f.leg == 1 || f.leg > 2) continue; auto it = clk->rounds.find(f.trip); if (it == clk->rounds.end() || it->second.who != int(k)) continue; const auto& r = it->second; const auto& w = f.leg ? r.b : r.a; if (f.at < 1 || f.at >= int(w.on.size()) || w.on.size() != f.way.size()) continue;

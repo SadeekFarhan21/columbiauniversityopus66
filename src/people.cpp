@@ -1,5 +1,6 @@
 // See people.h. Everybody has somewhere to go: a door, a shop, the subway, the edge of the map, a place to stand and talk. The way comes from the net of nav.cpp and is pulled straight as one walks along it;
 // round it one keeps to the right, makes room for whoever comes the other way, waits at a kerb for the light. Who is far from the camera is moved seldom and looks at nobody.
+#include "cook.h"
 #include "prints.h"
 #include "people.h"
 #include "world.h"
@@ -42,7 +43,7 @@ int People::inPark(Rng& r, vec3 from) const { for (int n = 0; n < 60 && !park.em
 // ---- the places ---------------------------------------------------------------------------------------------------------
 void People::build(const World& w, const Bvh& c) {
     const double began = nowSeconds();
-    col = &c; Nav::world = &w; if (!chart(assetPath("assets/world/nav.bin"))) { fprintf(stderr, "no map for people: assets/world/nav.bin\n"); return; } if (auto b = w.ground.find("bedsoil"); !nav.barred && b != w.ground.end()) nav.bar(b->second);
+    col = &c; Nav::world = &w; if (!chart(assetPath("assets/world/nav.bin"))) { fprintf(stderr, "no map for people: assets/world/nav.bin\n"); return; } if (!nav.barred) if (const auto b = w.laid("bedsoil"); !b.empty()) nav.bar(b);
     { const std::string s = readText(assetPath("assets/world/doors.txt")); size_t p = 0; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); float x, y, v; char k[16]; if (sscanf(s.substr(p, e - p).c_str(), "%f %f %f %15s", &x, &y, &v, k) == 4) { int best = -1; float d = 9; for (int dz = -1; dz <= 1; dz++) { const int n = nav.nearest({x, y, w.groundZ(x, y) + dz * 2.f}, 9); if (n < 0) continue; const vec3 q = nav.nodes[size_t(n)].p; const float f = length(vec2{q.x - x, q.y - y}); if (f < d) { d = f; best = n; } } if (best >= 0) { vec3 at{x, y, nav.nodes[size_t(best)].p.z}; const vec3 q = nav.nodes[size_t(best)].p; for (int i = 0; i < 24 && !nav.under(at, .8f); i++) at = mix(vec3{x, y, q.z}, q, i / 23.f); if (auto* u = nav.under(at, .8f)) at.z = u->h(); goals.push_back({at, v, best, 0}); } } p = e + 1; } }
     for (size_t k = 0; k < nav.nodes.size(); k++) { auto& n = nav.nodes[k]; if (n.kind == Nav::NONE) continue; const vec3 p = n.p; const bool rim = p.x < -478 || p.x > 474 || p.y < -552 || p.y > 492, street = std::fabs(p.x + 141) < 26 || std::fabs(p.x - 133) < 20 || std::fabs(p.x + 236) < 16; if (rim && n.kind == Nav::PAVED && n.room > 1.2f && (street || p.x < -478 || p.x > 474)) goals.push_back({p, street ? 2.6f : .5f, int(k), 1});
         if (n.kind == Nav::PAVED && n.room > .9f && inTheParks(p) && hashf(int(k), 6) < .5f) park.push_back(int(k));
@@ -266,7 +267,7 @@ void People::stage(const Moment& m, vec3 e) { if (!built || want == OFF) return;
     g = Rng{77}; made = 0; clock = 0; turn = 0; for (int k = 0; k < 400 && !full; k++) step(m, e, {0, 0, -99}, {0, 0}, 1 / 30.f); }
 void People::step(const Moment& m, vec3 e, vec3 ft, vec2 vel, float dt) {
     if (!ready()) {      // wanted for the first time: the map and the places are read beside the game, a moment later they are there
-        if (want == OFF || !world || builder.joinable()) return; const World* w = world; world = nullptr;
+        if (want == OFF || !world || builder.joinable() || !cameHere(assetPath("assets/world/nav.bin"))) return; const World* w = world; world = nullptr;
 #ifndef __EMSCRIPTEN__
         builder = std::thread([this, w] { build(*w, *col); }); return;
 #else

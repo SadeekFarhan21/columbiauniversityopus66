@@ -19,6 +19,9 @@ onmessage = async e => {
   const {id, kind, bytes, more} = e.data; let out, error;
   try {
     if (kind === 1) out = await inflate(bytes);
+    else if (kind === 5) {      // in several parts, each packed for itself
+      const all = []; for (const b of bytes) { all.push(await inflate(b)); done(b); } out = new Uint8Array(all.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of all) { out.set(a, at); at += a.length; done(a); }
+    }
     else if (kind === 2) out = pack(await pixels(bytes));
     else if (kind === 4) {      // colours in one picture, how opaque they are in a second: a canvas would spoil the colours of clear pixels
       const [a, b] = await Promise.all([pixels(bytes), pixels(more)]);
@@ -27,6 +30,7 @@ onmessage = async e => {
       out = pack(a);
     } else out = bytes;
   } catch (x) { error = String(x && x.message || x); }
+  if (kind === 5) return postMessage({id, out, error}, out ? [out.buffer] : []);
   if (out !== bytes) try { bytes.buffer.transfer?.(0); more?.buffer.transfer?.(0); } catch { /* an older browser gives it back later */ }
   postMessage({id, out, error}, out ? [out.buffer] : []); if (out !== bytes) done(bytes); if (more) done(more);
 };
