@@ -290,7 +290,7 @@ void vaultBay(Kit& k, vec2 lo, vec2 hi, float z, float rise, const Look& field, 
 // the painting over the landing: a composition of our own in the manner of the thirties, put together and painted by tools/cook_figures.cpp. A woman on the steps hands on a light and a book; a teacher, a fiddler and a mason to one side,
 // one who measures the sky, a gardener and a chemist to the other, people who read before them, a river, a bridge and a made-up city behind. The mural that hangs there is not copied, and nobody is portrayed
 void mural(Kit& k, vec3 c, float w, float h) {
-    k.soft(true); const float y = c.y; const Look F{fin(F_ORNAMENT), {150, 146, 120}, 0, 0}; const int id = k.model("butler_painting", "butler_painting", [&](Vtx& v) { v.mat = uint8_t(F.m); v.ex[0] = 0; v.ex[1] = 77; v.p.x *= w / 3.9f; v.p.z *= h / 4.7f; return true; }); k.put(id, c);
+    const float y = c.y; { const Mat m = k.use(Look{fin(F_PICTURE), {158, 146, 120}, 0, 0}); const uint32_t v = uint32_t(k.v.size()); for (int e = 0; e < 4; e++) { const float s = e == 0 || e == 3 ? -.5f : .5f, t = e > 1 ? .5f : -.5f; k.vert({c.x - s * w, y, c.z + t * h}, {0, 1, 0}, 20 * (s + .5f), 20 * (.5f - t), m); } k.i.insert(k.i.end(), {v, v + 1, v + 2, v, v + 2, v + 3}); } k.soft(true);
     { const Aim a = facing(PI); rim(k, {c.x, y, c.z}, a.X, a.Z, w, h, {{-.02f, .0f}, {-.02f, .05f}, {.02f, .06f}, {.05f, .04f}, {.10f, .06f}, {.14f, .09f}, {.18f, .08f}, {.22f, .0f}}, WARMP); rim(k, {c.x, y + .001f, c.z}, a.X, a.Z, w - .02f, h - .02f, {{-.05f, .0f}, {-.04f, .035f}, {.0f, .045f}, {.02f, .03f}}, look::GILT.tint({196, 160, 100})); } k.soft(false);
 }
 void barGoods(Kit& k, float bx, float by0, float by1);
