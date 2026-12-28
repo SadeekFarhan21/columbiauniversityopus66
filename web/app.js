@@ -28,7 +28,7 @@ function fetchWorld() {
   world = start({ canvas, onProgress: say, go, onLost: afresh, onNews: (words, kind) => { news = words; old ||= kind === 'old'; day.hold(kind === 'light'); notes(); } }); choose().then(() => { $('lighter').textContent = again.came?.enter ? '' : plan.words; $('lighter').hidden = !$('lighter').textContent; });
   world.catch(e => { console.warn(e); world = null; if (less(e)) broken = e; if (stage !== 'door') return void ($('fetching').textContent = ''); const again1 = less(e) && again.may(); reportable(!again1); $('fetching').textContent = again1 ? 'The campus comes with a little less detail.' : e.message; if (less(e) && !typed()) afresh(e); });
 }
-const possible = async () => { if (!world && !spent()) { fetchWorld(); await Promise.race([world, wait(1200)]); } };      // a device that cannot draw it says so at once: nobody is registered in vain
+const possible = async () => { if (!world && !spent()) { fetchWorld(); await Promise.race([world.catch(e => { if (!less(e)) throw e; }), wait(1200)]); } };      // a device that cannot draw it says so at once: nobody is registered in vain. But where memory gave out, enter() begins again by itself, and those words do not belong on the form
 const typed = () => $('ask1').open || !(menu.mode === 'back' || menu.mode === 'new' && menu.empty);      // does the door hold something that would be lost with the page?
 
 // ---- the graphics card has let go, or memory has run out (start.js has written it down, and the next start asks for less): the page begins again by itself and goes on where it was, at most twice in half an hour (again.js), then it says what helps
