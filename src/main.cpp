@@ -626,9 +626,9 @@ static int moreBit(Cook& c, bool only, bool programs) {      // only: is there a
     if (!open) { const bool ready = webHere("cooked/" + c.name(k) + ".blk") && (k != Cook::LETTERS || webHere("assets/type/*")) && (k != Cook::BIRDS || webHere("assets/birds/*,assets/dogs/*")); if (only) return ready; if (!ready) return -1; b = Ark(); b.out = false; bit = 0; open = readFile("cooked/" + c.name(k) + ".blk", b.d); if (!open) return -5; } if (only) return 1;
     if (c.bits(b, k, bit)) return int(999 * at / want.size()); open = false; const bool good = b.good; b = Ark(); if (!good) { fprintf(stderr, "%s is damaged\n", c.name(k).c_str()); return -5; } if (k == Cook::WALKFAR) a.me.whole = true; at++; gLate = at < want.size() ? want[at] : -1; return int(999 * at / want.size());
 }
-// Things near by and what comes from afar share the time between two pictures: where the first took some of the last one, the second stays out of it, three times running at most. 1: there is room
-EMSCRIPTEN_KEEPALIVE int web_room() { static int out = 0; if (A && A->r.tookPieces > 3 && out < 3) { out++; return 0; } out = 0; return 1; }
-EMSCRIPTEN_KEEPALIVE int web_more() { if (!gMore) return 1000; const int m = moreBit(*gMore); if (m == 1000) gMore = nullptr, hold::anew(); return m; }
+// May blocks from afar go in between these two pictures? Not while earlier work is still being paid off (Renderer::frame), a dozen times running at most
+EMSCRIPTEN_KEEPALIVE int web_room() { static int out = 0; if (A && A->r.owed > 0 && out < 12) { out++; return 0; } out = 0; return 1; }
+EMSCRIPTEN_KEEPALIVE int web_more() { if (!gMore) return 1000; const double t = nowSeconds(); const int m = moreBit(*gMore); if (m >= 0) A->r.owed = std::min(40.f, A->r.owed + float((nowSeconds() - t) * 1000)); if (m == 1000) gMore = nullptr, hold::anew(); return m; }
 // The rows of the menu for a page with controls of its own (web/day.js): panel.h says what is in them. No page and no name: what was changed is kept for the next visit.
 EMSCRIPTEN_KEEPALIVE const char* web_panel() { static std::string s; s = panel::rows(); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, float v) { if (*page) panel::press(page, name, v); else panel::save(); }
