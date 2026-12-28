@@ -106,3 +106,12 @@ The 13 places of [HOLES.md](../HOLES.md), each from the same spot before and aft
 | 8 | a wall of East Campus hung a hand over the pavement | goes down into it |
 | 10 | no earth between the park steps and their wall | laid |
 | 12, 13 | the sheets behind the foot of the wall at 108th Street did not meet | they lap (`area_patches.cpp`) |
+
+Two more, left of the list ([join/holes_mended2.jpg](join/holes_mended2.jpg), before on the left):
+
+| | Cause | Mend |
+|---|---|---|
+| (149.0, 24 to 47) | the pavers of the plaza by the Law School began a third of a metre behind the coping: a slit along the whole railing | a margin of the coping's concrete, a hand lower (`b_sipa.cpp`; a guess) |
+| (171.1, -416.9) | the plates of `floors.txt` left out the corner by the lowest steps before the cathedral | laid (`area_northgaps.cpp`) |
+
+(-50.2, 412.3) lies inside a furnished room; from the place that `--holes` names, the floor is whole, so nothing was changed there.
