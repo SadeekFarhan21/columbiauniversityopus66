@@ -173,7 +173,7 @@ export function checkResult(b) {
         ...most ? {
             start: b.start === null ? null : Object.fromEntries(Object.entries(START).map(([k, places]) => [k, b.start[k] === null ? null : num(b.start[k], 0, k === "long" ? 600000 : k === "cores" ? 1024 : 7200, places)])),
             cost: b.cost === null ? null : Object.fromEntries(PLACES.slice(1).map(p => [p, row(b.cost[p], WAYS, maybe)])), memory: Object.fromEntries(MEMORY.map(k => [k, b.memory[k] === null ? null : num(b.memory[k], 0, 65536, 0)])),
-            can: { ...Object.fromEntries(CAN.map(k => [k, typeof b.can[k] === "boolean" ? b.can[k] : no()])), corner: whole(b.can.corner, 0, 2), size: whole(b.can.size, 1024, 65536), layers: whole(b.can.layers, 256, 65536) }, beat: whole(b.beat, 1, 1000), phone: whole(b.phone, 0, 3), even: num(b.even, 0, 1, 2), hour: b.hour === null ? null : row(b.hour, 2, (v, k) => k ? num(v, 0, 60000, 1) : whole(v, 0, 3)), loops: b.loops === null ? null : whole(b.loops, 0, 1),
+            can: { ...Object.fromEntries(CAN.map(k => [k, typeof b.can[k] === "boolean" ? b.can[k] : no()])), corner: whole(b.can.corner, 0, 2), size: whole(b.can.size, 1024, 65536), layers: whole(b.can.layers, 256, 65536) }, beat: whole(b.beat, 1, 1000), phone: b.phone === null ? null : whole(b.phone, 0, 3), even: num(b.even, 0, 1, 2), hour: b.hour === null ? null : row(b.hour, 2, (v, k) => k ? num(v, 0, 60000, 1) : whole(v, 0, 3)), loops: b.loops === null ? null : whole(b.loops, 0, 1),
         } : {},
     };
 }
