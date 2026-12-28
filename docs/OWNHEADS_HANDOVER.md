@@ -25,7 +25,7 @@
 
 ## 28 December, for version two: the colour of the skin
 
-- **How many were off** (59 test people, three viewers each, mark against the photograph): nine by more than a step (seven too dark, two too light), now none (worst: two at -1). 36 people never used for learning: nine or more too dark by more than a step, now two (a very fair woman under white hair -2, a man in lamp light -1.2). The learning set was the 59 and 11 of the 36; the other 25 are clean of it.
+- **How many were off** (59 test people, three viewers each, mark against the photograph): nine by more than a step (seven too dark, two too light), now none (worst: two at -1). 11 further people whose marks were used in the fit: eight before, now one (a very fair woman under white hair, -2). 25 people that nothing was fitted on: three before (one viewer), now one (a man in lamp light, -1.2).
 - **Why too dark:** the photograph's own lightness was believed unless the whites of the eyes proved a dim picture. Fair people lit from one side, mostly blond, are shown dark and their eyes are not dim. `weigh()` in light_tone.cpp now lets our reckoned tone speak, and a bright cheek, and pale hair *together with* pale eyes (white hair over dark eyes says nothing). On dark skin only the way down counts in full.
 - **Too red or too grey:** the hue was that of six places on cheeks, brow and chin. Rosy cheeks made a whole face red, gleaming ones a brown face grey, and with half of them in shade a single middle leapt from one to the other between two runs. Now a wider middle, drawn towards the hue of the whole face (colour.cpp, `hue: whole face off by`).
 - **Paint under the hair:** where hair stands it is the hair's colour alone, no mean with skin.
