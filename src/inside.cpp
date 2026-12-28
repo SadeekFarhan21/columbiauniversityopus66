@@ -430,8 +430,9 @@ struct InsideArt {      // what may look into the renderer
     static void ask(Renderer& r) { std::error_code ec; if (getenv("NOINSIDE") || !std::filesystem::exists(assetPath("assets/inside"), ec)) return; if (gCan.shares) for (int g = 0; g < SHARES; g++) r.build("inside.vert", "inside.frag", defs() + shareDefs(g)); else for (const char* d : {"", "#define THING\n"}) r.build("inside.vert", "inside.frag", defs() + d); for (const char* d : {"", "#define THING\n"}) r.build("inside.vert", "shadow.frag", std::string("#define SHADOW\n#define KIND 0\n") + d); r.build("inside.vert", "clear.frag", ""); r.build("fs.vert", "gleam.frag", ""); }      // the same words as in use, share, shade and clear
     // The depth of the rooms, laid down before their surfaces: these are dear, and behind the desks of a hall stand other desks, shelves, books and a wall. Then each pixel is reckoned once
     static Renderer::Prog& bare(Renderer& r, int k) { static Renderer::Prog p[2]; if (!p[k].id) p[k] = r.build("inside.vert", "deep.frag", defs() + "#define DEEP\n" + (k ? "#define THING\n" : "")); glUseProgram(p[k].id); return p[k]; }
+    static int& first() { static int k = getenv("ROOMZ") ? atoi(getenv("ROOMZ")) : 1; return k; }      // 0: without it, the picture stays the same to the bit; in the browser ?roomz=0 (web/loader.js), to time both on a telephone, whose card may sort by itself
     static void depths(Renderer& r, const inside::Show& sh, const Site& s, const std::vector<vec4>& pl, vec3 eye) {
-        static const int how = getenv("ROOMZ") ? atoi(getenv("ROOMZ")) : 1; if (!how || r.idPass) return; glColorMask(0, 0, 0, 0); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1, 8); glScissor(0, 0, r.rw, r.rh); auto& p = bare(r, 0);
+        const int how = first(); if (!how || r.idPass) return; glColorMask(0, 0, 0, 0); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1, 8); glScissor(0, 0, r.rw, r.rh); auto& p = bare(r, 0);
         for (auto& d : s.part) { if (!sh.room[size_t(d.room)].any() || !d.n || !::seen(&pl[size_t(d.room) * 6], d.lo, d.hi)) continue; box(r, sh.room[size_t(d.room)]); glUniform3f(p.u("uAt"), d.at.x, d.at.y, d.at.z); glUniform1f(p.u("uUnit"), d.unit); glBindVertexArray(d.vao); walls(d, &pl[size_t(d.room) * 6], 6, true, 255, nullptr, d.more > 0); }
         if (!s.pk.put.empty()) { auto& t = bare(r, 1); glScissor(0, 0, r.rw, r.rh); for (size_t q = 0; q < sh.room.size(); q++) if (sh.room[q].any()) { gather(s, int(q), &pl[q * 6], eye, false, inside::gCur == sh.site ? 1.f : inside::afford().reach, how > 1 ? 0.f : .35f); things(r, s, t, false); } }
         glDisable(GL_POLYGON_OFFSET_FILL); glColorMask(1, 1, 1, 1);
@@ -726,3 +727,6 @@ float lit() { return gLit; } float bright() { return InsideArt::bright; } vec2 h
 void adopt(const Plan& p, Pack&& k) { gPlans.assign(1, p); gSites.clear(); gSites.push_back(std::make_unique<Site>()); auto& s = *gSites[0]; s.door.assign(p.gate.size(), 0); s.pk = std::move(k); solidOf(s.pk, s.col); s.st = Site::HERE; }
 }
 void insidePrograms(Renderer& r) { InsideArt::ask(r); }      // for warm.cpp: they are made beside the start, like all that the first picture needs
+#ifdef __EMSCRIPTEN__
+extern "C" EMSCRIPTEN_KEEPALIVE void web_rooms_first(int k) { InsideArt::first() = k; }      // ?roomz= in the address
+#endif
