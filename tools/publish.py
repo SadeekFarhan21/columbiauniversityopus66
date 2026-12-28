@@ -2,8 +2,8 @@
 import argparse, hashlib, json, os, re, shutil, sys, zlib
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); BUILT = os.path.join(R, 'build-web', 'site'); WEB = os.path.join(R, 'web')
 MOST, FILES, STORE, PACK = 25 << 20, 20000, 1e9, 4 << 20  # Cloudflare: bytes of an asset, how many of them (free plan), bytes of a key-value store (free plan); bytes of what we put together for the store
-p = argparse.ArgumentParser(); p.add_argument('--server', default='https://campus.morningside.workers.dev/'); p.add_argument('--data', default=''); p.add_argument('--page', default='https://anish.bio/columbia/'); p.add_argument('--out', default=os.path.join(R, 'build-web', 'publish')); p.add_argument('--tiers', default='012'); p.add_argument('--keep', type=int, default=2); p.add_argument('--list-beside', action='store_true'); p.add_argument('--kv', action='store_true'); p.add_argument('--phones-later', action='store_true'); p.add_argument('--no-heads', action='store_true'); p.add_argument('--over', default=''); p.add_argument('--live', action='store_true'); p.add_argument('--itself', type=int, default=2)
-a = p.parse_args(); a.live and not a.over and p.error('--live goes with --over LIST'); slash = lambda s: s if s.endswith('/') else s + '/'; a.server, a.page = slash(a.server), slash(a.page); a.data = slash(a.data or a.server); SITE, DATA = os.path.join(a.out, 'site'), os.path.join(a.out, 'data'); os.makedirs(SITE, exist_ok=True); os.makedirs(DATA, exist_ok=True)
+p = argparse.ArgumentParser(); p.add_argument('--server', default='https://campus.morningside.workers.dev/'); p.add_argument('--data', default=''); p.add_argument('--page', default='https://anish.bio/columbia/'); p.add_argument('--out', default=os.path.join(R, 'build-web', 'publish')); p.add_argument('--tiers', default='012'); p.add_argument('--keep', type=int, default=2); p.add_argument('--list-beside', action='store_true'); p.add_argument('--kv', action='store_true'); p.add_argument('--phones-later', action='store_true'); p.add_argument('--no-heads', action='store_true'); p.add_argument('--over', default=''); p.add_argument('--live', action='store_true'); p.add_argument('--code-only', action='store_true'); p.add_argument('--itself', type=int, default=2)
+a = p.parse_args(); (a.live or a.code_only) and not a.over and p.error('--live and --code-only go with --over LIST'); slash = lambda s: s if s.endswith('/') else s + '/'; a.server, a.page = slash(a.server), slash(a.page); a.data = slash(a.data or a.server); SITE, DATA = os.path.join(a.out, 'site'), os.path.join(a.out, 'data'); os.makedirs(SITE, exist_ok=True); os.makedirs(DATA, exist_ok=True)
 sha = lambda d: hashlib.sha1(d).hexdigest()
 def read(f):
     with open(f, 'rb') as h: return h.read()
@@ -23,20 +23,28 @@ world = json.loads(read(f'{BUILT}/world.json')); OVER = ''
 if a.over:  # the world stays the one of a version that is online (its list): only what the program needs anew lies beside the page, and nothing is brought to the store
     if not a.data: sys.exit('--over needs --data: where the big files of that version are')
     ours, world = world, json.loads(read(a.over)); OVER = 'beside:d/'; put = lambda d: (lay(f'{SITE}/d/w-{sha(d)[:12]}.bin', d), [f'{OVER}w-{sha(d)[:12]}.bin', len(d)])[1]; whole = lambda s, q: b''.join(read(f'{BUILT}/{c[0]}') for c in (q[2] if len(q) > 2 else [q]))
-    if set(ours['sets']) != set(world['sets']): sys.exit('that version has other sets of files: its world does not fit')
-    small = [s for s in ours['sets'] if s.startswith('base-')]; new = {}
-    for s in ours['sets']:  # what is there under one name only on one side
-        o, w = ({f[0]: f for f in v['sets'][s]['files']} for v in (ours, world)); gone = set(w) - set(o); fresh = set(o) - set(w)
+    extra = [s for s in ours['sets'] if s not in world['sets']]; moved = {f[0] for s in extra for f in ours['sets'][s]['files']}  # sets that the program has since then: shaders and letters, never a piece of the world
+    if set(world['sets']) - set(ours['sets']) or any(f.startswith('cooked/') for f in moved): sys.exit('that version has other sets of files: its world does not fit')
+    small = [s for s in ours['sets'] if s.startswith('base-')] + extra; new = {}
+    def packed(them):  # some files of ours as one pack: files and part, as tools/web_bundle.py writes them
+        d, files = bytearray(b'MORNINGSIDE PACK'), []
+        for f, (s, e) in them.items():
+            b = whole(s, ours['sets'][s]['parts'][e[1]]); q = [e[0], 0, len(d), *e[3:7]]; d += b[e[2]:e[2] + e[3]]
+            if len(e) > 7: q.append([len(d), e[7][1]]); d += b[e[7][0]:sum(e[7])]
+            files.append(q)
+        return files, put(bytes(d))
+    for s in world['sets']:  # what is there under one name only on one side
+        o, w = ({f[0]: f for f in v['sets'][s]['files'] if not a.code_only or not f[0].startswith('cooked/')} for v in (ours, world)); gone = set(w) - set(o) - (moved if s in small else set()); fresh = set(o) - set(w)
         if gone or (fresh and s not in small and not all(f.startswith('assets/ownhead/') for f in fresh)): sys.exit(f'{s}: {sorted(gone | fresh)[:5]} differ from that version: its world does not fit')
-        if s not in small: new |= {f: (s, o[f]) for f in sorted(fresh)}
+        if s in small or not fresh: continue
+        them = {f: (s, o[f]) for f in sorted(fresh)}
+        if s.startswith('more'):  # the first thing behind the door
+            files, part = packed(them); w = world['sets'][s]; w['files'] = files + [[f[0], f[1] + 1, *f[2:]] for f in w['files']]; w['parts'] = [part] + w['parts']
+        else: new |= them
     for s in small: world['sets'][s] = {'files': ours['sets'][s]['files'], 'parts': [put(whole(s, q)) for q in ours['sets'][s]['parts']]}  # shaders, letters, plans
-    d, files = bytearray(b'MORNINGSIDE PACK'), []
-    for f, (s, e) in new.items():
-        b = whole(s, ours['sets'][s]['parts'][e[1]]); q = [e[0], 0, len(d), *e[3:7]]; d += b[e[2]:e[2] + e[3]]
-        if len(e) > 7: q.append([len(d), e[7][1]]); d += b[e[7][0]:sum(e[7])]
-        files.append(q)
-    world['sets']['heads'] = {'files': files, 'parts': [put(bytes(d))]}; world['engine'] = ours['engine']
-    for t in world['tiers']: world['tiers'][t].append('heads')
+    world['engine'] = ours['engine']
+    if new: files, part = packed(new); world['sets']['heads'] = {'files': files, 'parts': [part]}
+    for t in world['tiers']: world['tiers'][t] = [s for s in ours['tiers'].get(t, []) if s in extra] + world['tiers'][t]; new and world['tiers'][t].insert(-1, 'heads')  # the last is the light of the sky, which web/loader.js lets go once it is read
 tiers = [t for t in world['tiers'] if t in a.tiers]
 if not tiers: sys.exit(f'build-web/site has no world for tier {a.tiers}')
 world['tiers'] = {t: world['tiers'][t] for t in tiers}; world['later'] = {t: world['later'][t] for t in tiers}; world['hour'] = {t: world['hour'][t] for t in tiers}; far = [k for t in tiers for k in (f'more{t}', f'near{t}')]
