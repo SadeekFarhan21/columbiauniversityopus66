@@ -35,7 +35,7 @@ void broadway(World& w, Rng& g) {
 // glazed openings between brick piers in the tower, an arcade in the arm, a ramp of aluminium grating, a stone slab with the name
 const float PT = 42.40f, ARC = 47.55f; const Tint PALE{206, 206, 200};
 void slabs(World& w, float x0, float x1, float y0, float y1, float zt, float zb) {      // stone treads laid end to end, each a little off in tone and height
-    auto& m = w.st; m.frame({0, 0, 0}); const int n = std::max(1, int((x1 - x0) / 1.85f + .5f)); for (int k = 0; k < n; k++) { const uint32_t h = hash2(int(x0 * 31) + k * 7, int(y0 * 57 + zt * 91)); const float a = x0 + (x1 - x0) * k / n, b = x0 + (x1 - x0) * (k + 1) / n, v = .93f + .09f * float(h % 100) / 100, dz = .004f * float(h / 100 % 100) / 100; m.tint = mul(PALE, v); m.box({a + .003f, y0, zb}, {b - .003f, y1, zt - dz}, M_GRANITE_PALE, 32); } m.tint = {};
+    auto& m = w.st; m.frame({0, 0, 0}); const int n = std::max(1, int((x1 - x0) / 1.85f + .5f)); for (int k = 0; k < n; k++) { const uint32_t h = hash2(int(x0 * 31) + k * 7, int(y0 * 57 + zt * 91)); const float a = x0 + (x1 - x0) * k / n, b = x0 + (x1 - x0) * (k + 1) / n, v = .93f + .09f * float(h % 100) / 100, dz = .004f * float(h / 100 % 100) / 100; m.tint = mul(PALE, v); m.box({a + .003f, y0, zb}, {b - .003f, y1, zt - dz}, M_GRANITE_PALE, 16); } m.tint = {};
 }
 void glazing(Wall& f, float x0, float x1, float z0, float z1, float y, float lit, Rng& g, bool door = false) {      // dark metal frame, a transom, two lights below it and two above
     f.quad(x0, x1, z0, z1, y + .03f, M_SASH, {30, 32, 32}); const float zm = z0 + (door ? 2.25f : (z1 - z0) * .60f), xm = (x0 + x1) / 2; for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) light(f, i ? xm + .035f : x0 + .06f, i ? x1 - .06f : xm - .035f, j ? zm + .04f : z0 + (door ? .22f : .06f), j ? z1 - .06f : zm - .04f, y, 0, lit, g);
@@ -53,7 +53,7 @@ void towerFoot(World& w, Wall& N, float L, Rng& g) {      // N: north wall of th
       m.tint = {168, 174, 180}; for (float s = .05f; s < len - .05f; s += .11f) bar(s, s + .035f, -.46f, .46f, .0f, .014f); m.tint = {150, 156, 162}; for (float t : {-.52f, .48f}) bar(0, len, t, t + .04f, -.09f, .06f); m.tint = {160, 166, 172}; for (float s : {.02f, len - .24f}) bar(s, s + .22f, -.5f, .5f, .0f, .006f);
       for (float t : {-.50f, .50f}) { for (int k = 0; k <= 5; k++) { const float s = .10f + (len - .20f) * k / 5; m.tube({at(s, t, -.06f), at(s, t, 1.0f)}, .020f, 8, M_PAINT); } m.tube({at(.10f, t, .52f), at(len - .10f, t, .52f)}, .016f, 6, M_PAINT); m.tube({at(.10f, t, 1.0f), at(len - .10f, t, 1.0f), at(len + .12f, t, .94f), at(len + .12f, t, .58f), at(len - .10f, t, .52f)}, .021f, 8, M_PAINT); } m.tint = {}; }
     // the slab with the name stands before the corner, a line of shade behind it
-    { Wall q = uris::Wall(w, -169.20f, -27.02f, PI); q.box(0, 2.30f, 0, .16f, 41.6f, 44.90f, M_LIMESTONE, {224, 224, 218}, 32); if (w.proto("sz_name") >= 0) text3d(w, "sz_name", q.at(1.05f, -.002f, 44.0f), q.yaw, {}); }
+    { Wall q = uris::Wall(w, -169.20f, -27.02f, PI); q.box(0, 2.30f, 0, .16f, 41.6f, 44.90f, M_LIMESTONE, {224, 224, 218}, 16); if (w.proto("sz_name") >= 0) text3d(w, "sz_name", q.at(1.05f, -.002f, 44.0f), q.yaw, {}); }
 }
 void armNorth(World& w, Rng& g) {
     float L; Wall f = between(w, {-181.8f, -28.85f}, {-212.f, -28.95f}, &L); const Tint keep = BT; BT = {222, 200, 188}; const float D = 3.3f, E = 24.5f, P = 2.93f, S0 = 50.35f, h = .64f; const std::vector<float> cx{6.55f, 13.9f, 21.25f, 28.2f};
@@ -67,7 +67,7 @@ void armNorth(World& w, Rng& g) {
     // floor, ceiling, piers, the glass at the back; the last bay is walled up
     slabs(w, -181.8f - E, -186.40f, -28.85f - D, -28.19f, PT, 41.5f); slabs(w, -186.40f, -181.80f, -28.85f - D, -28.90f, PT, 41.5f); slabs(w, -197.30f, -186.40f, -28.19f, -27.77f, PT - .15f, 41.5f); slabs(w, -197.30f, -186.40f, -27.77f, -27.35f, PT - .30f, 41.5f); slabs(w, -181.8f - E, -197.30f, -28.19f, -27.35f, PT, 41.5f);
     f.flat(0, E, 0, D + .1f, ARC, M_PAINT, {150, 146, 140}, false); f.on(BT); f.m.wall(E, L, 40.f, ARC, {}, 0, BR); f.off(); f.side(E, 0, D, 41.f, ARC, false, BR, BT);
-    const float px[4][2] = {{4.8f, 7.2f}, {10.75f, 11.6f}, {15.3f, 16.3f}, {19.9f, 20.8f}}; for (auto& p : px) { f.box(p[0], p[1], .03f, .60f, 41.6f, ARC, BR, BT, 48); f.box(p[0] - .02f, p[1] + .02f, .01f, .62f, PT, PT + .16f, M_GRANITE_PALE, mul(PALE, .7f), 32); }
+    const float px[4][2] = {{4.8f, 7.2f}, {10.75f, 11.6f}, {15.3f, 16.3f}, {19.9f, 20.8f}}; for (auto& p : px) { f.box(p[0], p[1], .03f, .60f, 41.6f, ARC, BR, BT, 48); f.box(p[0] - .02f, p[1] + .02f, .01f, .62f, PT, PT + .16f, M_GRANITE_PALE, mul(PALE, .7f), 16); }
     f.quad(0, E, 41.f, ARC, D, M_SASH, {30, 32, 32}); for (int k = 0; k < 11; k++) glazing(f, .15f + 2.2f * k, 2.15f + 2.2f * k, PT + .04f, 46.7f, D - .06f, .22f, g, k == 1 || k == 5); f.box(0, E, D - .25f, D, 46.7f, ARC, BR, mul(BT, .8f), 8);
     // amber lamps on the piers
     for (float x : {6.80f, 11.17f, 15.8f, 20.35f}) { const Tint BR_{96, 76, 44}; f.box(x - .10f, x + .10f, -.03f, .03f, 44.62f, 45.10f, M_BRONZE, BR_, 8); f.on(); wallPack(f.m, x, .01f, 44.86f, .20f, .36f, .15f, {118, 92, 48}, 1); f.off(); w.lights.push_back({f.at(x, -.35f, 44.86f), 6, {1.f, .72f, .36f}, 260}); }
