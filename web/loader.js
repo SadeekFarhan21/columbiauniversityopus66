@@ -30,13 +30,13 @@ let brought = 0;      // bytes that came over the net
 let store;      // what was downloaded before; names say what is in a file, so an entry never goes stale
 async function cache() { if (store === undefined) { try { store = await caches.open(CACHE); } catch { store = null; } } return store; }
 const GONE = 'The campus has been renewed since this page was opened. Please load the page again.';
-async function piece(url, size, tick) {      // one file, or a stretch of one
+async function piece(url, size, tick, held) {      // one file, or a stretch of one; held: a promise while something else goes before: nothing is read then, so the server stops sending, and what has come stays
   const c = await cache(), kept = c && await c.match(url).catch(() => null);
   if (kept) try { const b = new Uint8Array(await kept.arrayBuffer()); if (b.length === size) { tick(size); return b; } } catch (e) { if (starved(e)) throw told(e); console.warn(url, e.message); }      // what the disk cannot give back is fetched again
   for (let n = 1; ; n++) {
     let got = 0; const stop = new AbortController(); let bell = 0; const awake = () => { clearTimeout(bell); bell = setTimeout(() => stop.abort(), STALL); }; try {      // a line that went dead without a word is given up after a while
       awake(); const r = await fetch(url, {cache: c ? 'no-store' : 'default', signal: stop.signal, priority: 'low'}); if (r.status === 404) throw Object.assign(Error(GONE), {gone: true}); if (!r.ok) throw Error('answer ' + r.status);
-      const b = new Uint8Array(size), rd = r.body.getReader(); for (;;) { const {done, value} = await rd.read(); awake(); if (done) break; if (got + value.length > size) throw Error('too long'); b.set(value, got); got += value.length; tick(value.length); }
+      const b = new Uint8Array(size), rd = r.body.getReader(); for (;;) { for (let h; h = held?.();) { clearTimeout(bell); await h; awake(); } const {done, value} = await rd.read(); awake(); if (done) break; if (got + value.length > size) throw Error('too long'); b.set(value, got); got += value.length; tick(value.length); }
       if (got !== size) throw Error('incomplete'); brought += size; if (c) c.put(url, new Response(b, {headers: {'content-type': 'application/octet-stream'}})).catch(() => {}); return b;
     } catch (e) { tick(-got); if (e.gone) throw e; if (starved(e)) throw told(e); if (n === TRIES) { console.warn(url, e.message); throw Error('The download was interrupted. Please check the connection and try again.'); } } finally { clearTimeout(bell); }
     await wait(400 * 2 ** (n - 1));
@@ -46,23 +46,27 @@ const lies = ([name, size, how], at = big) => Array.isArray(how) ? how.map(([n, 
 // What is wanted before one enters stands in one line, each part with its turn (the lower the sooner), so that nothing halts between two sets. Most of its files are small, and one that has to wait for an answer keeps no other waiting:
 // so many as MANY are asked for at a time while fewer than UNDERWAY bytes of them are still to come, but always FEW, or large files would leave a quick line idle
 const tag = p => p[2] >= 0 ? p[0] + '@' + p[2] : p[0];      // several parts may lie in one file
-class Line {
-  constructor() { this.q = []; this.n = 0; this.bytes = 0; this.few = FEW; this.asked = new Map(); }
+export class Line {
+  constructor() { this.q = []; this.n = 0; this.bytes = 0; this.few = FEW; this.asked = new Map(); this.live = new Set(); this.gate = null; }
   take(size, turn, name, job) { return new Promise((yes, no) => { this.q.push({size, turn, name, job, yes, no}); this.go(); }); }
   go() {
-    while (this.q.length && (this.n < this.few || this.n < MANY && this.bytes < UNDERWAY)) {
-      let k = 0; for (let i = 1; i < this.q.length; i++) if (this.q[i].turn < this.q[k].turn) k = i; const [e] = this.q.splice(k, 1); let left = e.size; this.n++; this.bytes += left;
-      e.job(n => { left -= n; this.bytes -= n; }).then(e.yes, e.no).finally(() => { this.n--; this.bytes -= left; this.go(); });
+    while (this.q.length && (this.gate && this.q.some(e => e.turn < 0) || this.n < this.few || this.n < MANY && this.bytes < UNDERWAY)) {
+      let k = 0; for (let i = 1; i < this.q.length; i++) if (this.q[i].turn < this.q[k].turn) k = i; const [e] = this.q.splice(k, 1); let left = e.size; this.n++; this.bytes += left; this.live.add(e);
+      e.job(n => { left -= n; this.bytes -= n; }, () => e.turn < 0 ? null : this.gate).then(e.yes, e.no).finally(() => { this.n--; this.bytes -= left; this.live.delete(e); this.clear(); this.go(); });
     }
   }
   sooner(name, turn) { for (const e of this.q) if (e.name === name) e.turn = turn; }
+  now(name) {      // somebody waits for this: it goes at once, and what is under way stands still until it is there
+    const all = [...this.q, ...this.live].filter(e => e.name === name); if (!all.length) return; for (const e of all) e.turn = -1; if (!this.gate) { let open; this.gate = new Promise(r => open = r); this.gate.open = open; } this.go();
+  }
+  clear() { if (this.gate && ![...this.q, ...this.live].some(e => e.turn < 0)) { const g = this.gate; this.gate = null; g.open(); } }
   part(p, tick, turn, at) {      // what has been asked for already (ahead) is not asked for again, but gets the turn that it is wanted in
     const was = this.asked.get(tag(p)); if (was) { this.asked.delete(tag(p)); this.sooner(tag(p), turn); tick(was.got); was.tick = tick; return was.all; }
-    return part(p, tick, at, (url, size, count) => this.take(size, turn, tag(p), moved => piece(url, size, n => { moved(n); count(n); })));
+    return part(p, tick, at, (url, size, count) => this.take(size, turn, tag(p), (moved, held) => piece(url, size, n => { moved(n); count(n); }, held)));
   }
   before(p, turn, at) { const e = {got: 0, tick: null}; e.all = this.part(p, n => { e.got += n; e.tick?.(n); }, turn, at); e.all.catch(() => {}); this.asked.set(tag(p), e); }
   settle() { this.q = this.q.filter(e => !this.asked.has(e.name)); this.asked.clear(); }      // what was asked for ahead and is not wanted after all
-  stop() { this.q = []; }
+  stop() { this.q = []; this.clear(); }
 }
 async function part(p, tick, at, fetched = piece) {
   const got = await Promise.all(lies(p, at).map(([url, size]) => fetched(url, size, tick))); if (got.length === 1) return got[0];
@@ -184,7 +188,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
     let b = null; const f = rooms.get(n); if (f) try { b = (await part(index.sets.inside.parts[f[1]], () => {})).subarray(f[2], f[2] + f[3]); } catch (e) { if (e.gone) onNews(GONE, 'old'); console.warn(e.message); }
     const p = b ? Module._malloc(b.length) >>> 0 : 0; if (p) Module.HEAPU8.set(b, p); Module.ccall('on_inside', null, ['string', 'number', 'number'], [n, p, p ? b.length : 0]); if (p) Module._free(p); if (b) spent(b); short(true);
   };
-  let light = null, want = null, loud = false, lit = false; const sky = index.tiers[tier].at(-1), taken = () => { if (!lit) lit = true, setTimeout(() => { if (lit && have.delete(sky)) files.forget(index.sets[sky].files); }); }, Module = await create({at, day: SHORT_DAY ? 30 : 24, program: index.engine.js, pace, needInside, soon: n => { const s = index.sets['more' + tier], f = s.files.find(f => f[0] === n); if (f) line.sooner(tag(s.parts[f[1]]), 0); }, canvas, wasmBinary: wasm, print: t => console.log(t), printErr(t) { console.warn(t); if (/OUT OF GRAPHICS MEMORY/.test(t)) over(trouble('card', t)); }, onAbort(t) { over(trouble('memory', 'Aborted(' + (t ?? '') + ')')); }, has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => { files.taken(n); if (n === 'cooked/grass.blk') reached('grass'); else if (n === 'cooked/horizon.blk') reached('skyline'); },
+  let light = null, want = null, loud = false, lit = false; const sky = index.tiers[tier].at(-1), taken = () => { if (!lit) lit = true, setTimeout(() => { if (lit && have.delete(sky)) files.forget(index.sets[sky].files); }); }, Module = await create({at, day: SHORT_DAY ? 30 : 24, program: index.engine.js, pace, needInside, soon: n => { const s = index.sets['more' + tier], f = s.files.find(f => f[0] === n); if (f) line.now(tag(s.parts[f[1]])); }, canvas, wasmBinary: wasm, print: t => console.log(t), printErr(t) { console.warn(t); if (/OUT OF GRAPHICS MEMORY/.test(t)) over(trouble('card', t)); }, onAbort(t) { over(trouble('memory', 'Aborted(' + (t ?? '') + ')')); }, has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => { files.taken(n); if (n === 'cooked/grass.blk') reached('grass'); else if (n === 'cooked/horizon.blk') reached('skyline'); },
     light: n => files.open.has(n) ? 2 : files.raw.has(n) ? files.prepare(n) ? 2 : 1 : 0,
     // the light of the grey looks, and that of another hour, is brought when it is first asked for: true means that the engine has to wait (web_light). quiet: the hour went on by itself, nobody is waiting
     // What the bounce of the sky is read from is let go of once the engine has made its volumes of it, some seven or thirteen megabytes: it reads that again only when somebody has chosen a grey look in between, and then it comes back out of the browser's store
