@@ -2,6 +2,7 @@
 // round it one keeps to the right, makes room for whoever comes the other way, waits at a kerb for the light. Who is far from the camera is moved seldom and looks at nobody.
 #include "prints.h"
 #include "people.h"
+#include "timetable.h"
 #include "world.h"
 #include "person.h"
 #include "render.h"
@@ -186,7 +187,7 @@ void People::walk(Folk& f, float dt, bool close) {
     if (f.rest > 0) { const Nav::Cell* c = nav.under(f.p, .6f); if (c && c->kind == Nav::CROSS) f.rest = 0; else { f.rest -= dt; if (aside(f, dt)) return; f.v = std::max(0.f, f.v - 1.8f * dt); if (f.v > .05f) step(f, {std::cos(f.yaw), std::sin(f.yaw)}, f.v * dt); f.act = Folk::WALK; return; } }      // the dog sniffs at something
     // pull the way straight
     f.think -= dt; if (f.think < 0) { f.think = .35f + .1f * hashf(int(f.id), turn); const int last = std::min(int(f.way.size()) - 1, f.at + 9); if (f.plain <= 0) for (int k = last; k > f.at; k--) if (length(f.way[size_t(k)] - f.p) < 26 && nav.clear(f.p, f.way[size_t(k)], .5f, false)) { f.at = k; break; }
-        const vec3 t = f.way[size_t(f.at)]; f.aim = t; if (f.plain <= 0 && f.at + 1 < int(f.way.size())) { const vec3 d = t - f.p; const float L = std::sqrt(d.x * d.x + d.y * d.y); const Nav::Cell* c = nav.under(t, 1); const float r = c ? clampf(c->room / 8.f - .6f, 0, 2.2f) * f.keep : 0; if (L > 2 && r > .05f) { const vec3 q = t + vec3{d.y / L, -d.x / L, 0} * r; if (nav.clear(f.p, q, .4f, false)) f.aim = q; } } }
+        const vec3 t = f.way[size_t(f.at)]; f.aim = t; if (f.plain <= 0 && f.at + 1 < int(f.way.size())) { const vec3 d = t - f.p; const float L = std::sqrt(d.x * d.x + d.y * d.y); const Nav::Cell* c = nav.under(t, 1); const float r = c ? Timetable::lane(f.trip, f.keep, c->room / 8.f) : 0; if (L > 2 && std::fabs(r) > .05f) { const vec3 q = t + vec3{d.y / L, -d.x / L, 0} * r; if (nav.clear(f.p, q, .4f, false)) f.aim = q; } } }
     vec2 d{f.aim.x - f.p.x, f.aim.y - f.p.y}; float L = length(d); const bool more = f.at + 1 < int(f.way.size()); bool round = L < (more ? .3f : .45f); if (more && !round && L < (length(vec2{f.aim.x - feet.x, f.aim.y - feet.y}) < 2 ? 2.6f : 1.f)) round = nav.clear(f.p, f.way[size_t(f.at + 1)], .5f, true);
     if (round && more && L < .3f && !nav.clear(f.p, f.way[size_t(f.at + 1)], .5f, true)) { const vec3 c = f.way[size_t(f.at)]; if (length(vec2{c.x - f.p.x, c.y - f.p.y}) > .3f) { f.aim = c; f.plain = std::max(f.plain, 1.5f); round = false; d = {c.x - f.p.x, c.y - f.p.y}; L = length(d); } }      // something stands between here and the next corner: first to this corner itself
     if (!more && !round && L < 4 && f.goal >= 0 && goals[size_t(f.goal)].kind == 2 && turn % 8 == int(f.id & 7) && taken(f, f.aim, f.trip ? 1.3f /* the timetable gives friends a place of their own; who else stands near it differs from player to player, and must not send them elsewhere */ : 3)) { next(f); return; }
