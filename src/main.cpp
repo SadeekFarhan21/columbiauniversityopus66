@@ -620,6 +620,9 @@ EMSCRIPTEN_KEEPALIVE int web_more() { if (!gMore) return 1000; const int m = mor
 // The rows of the menu for a page with controls of its own (web/day.js): panel.h says what is in them. No page and no name: what was changed is kept for the next visit.
 EMSCRIPTEN_KEEPALIVE const char* web_panel() { static std::string s; s = panel::rows(); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, float v) { if (*page) panel::press(page, name, v); else panel::save(); }
+extern bool oneHour; EMSCRIPTEN_KEEPALIVE void web_onehour(int on) { oneHour = on != 0; }      // for comparing: the one light program that knows every hour, always
+EMSCRIPTEN_KEEPALIVE void web_hourask(int which) { A->r.hourOther = -1; A->r.hourAsk = which; } EMSCRIPTEN_KEEPALIVE int web_hourother() { return A->r.hourOther; }      // for tests: render.h
+EMSCRIPTEN_KEEPALIVE int web_hour() { return A ? A->r.hourNow() : -1; }      // which light program draws now: 0 the whole one
 EMSCRIPTEN_KEEPALIVE int web_lacks() { return A && A->r.lacks; }      // something that shows from here is still on its way, for tests
 EMSCRIPTEN_KEEPALIVE double web_heap() { return double(size_t(mallinfo().uordblks)); }      // bytes of the page's memory that the engine uses of those it has taken, for tests
 EMSCRIPTEN_KEEPALIVE int web_sound() { return soundReady(); }      // the recordings have come; 1: call it again after the next picture
