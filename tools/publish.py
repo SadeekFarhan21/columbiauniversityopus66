@@ -23,14 +23,14 @@ world = json.loads(read(f'{BUILT}/world.json')); tiers = [t for t in world['tier
 if not tiers: sys.exit(f'build-web/site has no world for tier {a.tiers}')
 world['tiers'] = {t: world['tiers'][t] for t in tiers}; world['later'] = {t: world['later'][t] for t in tiers}; world['hour'] = {t: world['hour'][t] for t in tiers}; far = [k for t in tiers for k in (f'more{t}', f'near{t}')]
 used = {s for t in tiers for s in world['tiers'][t] + world['later'][t] + [world['hour'][t]['suns']] + world['hour'][t]['lamps']} | set(far) | {s for s in ('sound', 'inside') if s in world['sets']}; world['sets'] = {k: v for k, v in world['sets'].items() if k in used}
-if a.kv:  # small files put together, neighbours beside each other: [name, bytes, where it begins]
+if a.kv:  # small files put together, neighbours beside each other: [name, bytes, where it begins, the name of its own content]
     for s in world['sets'].values():
         run, size = [], 0
         def close():
             global run, size
             if len(run) > 1:
                 d = b''.join(read(f'{BUILT}/{q[0]}') for q in run); n = f'p-{sha(d)[:12]}.bin'; lay(f'{DATA}/{n}', d); at = 0
-                for q in run: q[0] = n; q.append(at); at += q[1]
+                for q in run: own = q[0]; q[0] = n; q += [at, own]; at += q[1]      # own: under that name the browser keeps it, for the name of the whole changes with each of them
             run, size = [], 0
         for q in s['parts']:
             if len(q) > 2 or q[1] > PACK // 2: continue
@@ -51,7 +51,7 @@ shutil.copyfile(f'{R}/server/headers.txt', f'{DATA}/_headers')
 
 # ---- the page
 page = {f: read(f'{WEB}/{f}') for f in tree(WEB) if f.split('/')[0] not in ('dev', 'test', 'bodies', 'vision')}; index = page.pop('index.html').decode()
-for f in (engine['js'], engine['wasm']): page[f] = read(f'{BUILT}/{f}')
+for f in (engine['js'], engine['wasm'], *(engine['press'][:1] if 'press' in engine else [])): page[f] = read(f'{BUILT}/{f}')
 line = re.compile(r'^const BUILT = .*$', re.M); config = page['config.js'].decode(); assert len(line.findall(config)) == 1, 'web/config.js has no line to fill in'
 page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': a.page * a.list_beside + names['world'], 'vision': names['vision'], 'bodies': names['bodies'], 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later}) + ';', config).encode()
 here, _ = folder('v/', page)
