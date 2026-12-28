@@ -24,6 +24,8 @@ void main() {
         P.x -= off * (1. - smoothstep(-.10, -.05, P.x));
     }
 #endif
+    if (aX.y == 6. && aX.w == 5. && aX.x > 10.5 && aX.x < 17.5 && P.x > -.13) {      // the straps of a backpack were laid on the pullover: over a jacket or a coat they lie as much farther out
+        int over = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); vec3 out_ = P - vec3(-.012, P.y * .75, min(P.z, 1.36)); P += normalize(out_) * smoothstep(-.13, -.06, P.x) * ((over >> 14 & 3) != 0 ? .010 : (over & 4096) != 0 ? .012 : 0.); }
     if (aX.w > 5.5 && aX.w < 6.5 && P.z < 1.40 && (int(texelFetch(uBones, ivec2(265, row), 0).w + .5) >> 14 & 3) != 0) P.x += .014 * smoothstep(1.40, 1.25, P.z);      // the end of a scarf over a long coat, which moves a little otherwise than the pullover it was laid on
     if (aX.w > 5.5 && aX.w < 6.5) { float ahead = texelFetch(uBones, ivec2(272, row), 0).w; if (ahead != 0.) {      // cap or scarf over a head of face.cpp: skull and neck of those lie elsewhere than the body's own, round which both were made (hatsOf() in person.cpp)
         if (P.z > 1.625) P.x = .012 + (P.x + ahead - .012) * 1.05;
