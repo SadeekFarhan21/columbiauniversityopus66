@@ -355,9 +355,12 @@ All is there about a second later for that. A trace of the browser (Playwright's
     const float* check_more()       0 not begun, 1 under way, 2 done; seconds gone; seconds in all; the place now; how many places; values in a row; then on the way, for the whole of it and each place:
                                     pictures, ms the page worked, ms the card worked (-1: this browser has no clock for it), share of the lines on the average, the most work left out (0 to 3), the lowest goal (pictures a second), draws, triangles;
                                     then a row for the few pixels and one for each place with everything: pictures, ms a picture, 95 of 100 sooner, ms the page worked, the card worked, draws, triangles, which place
+    void check_cost()               the third round, when the second is done: at each place the picture whole, then without one pass after the other; after each the page waits until the card has finished
+    const float* check_costs()      0 not begun, 1 under way, 2 done; how far, in places; how many places; how many ways; whether the near depth is usually laid down first; then for each place the ms of each way in the middle, -1: not measured
+    const char* check_way(int)      all, shadows, still, things, grass, shade, reflections, light, panes, glass, smoothing, camera, depth (the near depth first, or not: the other way than usual), quarter (of the pixels)
     const char* check_place(int)    0 the whole way, then the places
     void check_head(file, bytes)    before check_start, a file of an own head (web/check.head): behind the way the camera then stands before twenty people for 30 seconds, of whom none, eight and all wear it; three more places, which are shown and neither sent nor counted for the verdict
-    const float* web_numbers()      pictures so far, tier, width and height shown, drawn, share of the lines, work left out, pictures a second it tries to hold, triangles and draws of the last picture with all its shadows, ms the page itself worked
+    const float* web_numbers()      pictures so far, tier, width and height shown, drawn, share of the lines, work left out, pictures a second it tries to hold, triangles and draws of the last picture with all its shadows, ms the page itself worked, 1 when it holds fewer pictures a second than it began with, beats a second of the screen
     void web_share(float)           start with this share of the lines; right after web_start
 
 What is sent, and it must be exactly this (`v` 1 is what pages before 27 December send; the server takes both):
@@ -369,7 +372,15 @@ What is sent, and it must be exactly this (`v` 1 is what pages before 27 Decembe
      "full":{"avery":[average, 95 %, ms the page worked, ms the card worked or null, draws, thousand triangles], "low":[...], "lawn":[...], "broadway":[...]}, "few":["low", average] (the slowest place with a quarter of the pixels) or null}
     "places" may have three more, all or none: "heads0", "heads8", "heads20":[average, middle, 95 %, 99 %], twenty people of whom so many wear heads of their own. A server that does not know v 2 yet refuses it (400); the page then sends the same as v 1.
 
-At most 2 KB; from one address 20 at once, then one a minute. The server adds the day, keeps the newest 5000 and nothing about who sent it. To read them: `curl -H "Authorization: Bearer $ADMIN_KEY" https://.../api/checks`.
+    {"v":3, all of v 2, and what is not known is null:
+     "start":{"index", "net" (the last byte needed before one enters), "programs" (done, or their time is up), "world" (all blocks and pictures put together), "enter" (pressed), "seen" (first picture), "grass", "skyline", "all" (everything there): seconds since the page asked for the campus; "long": ms of the longest step of the engine until "seen" (not the browser's
+              long tasks, which Safari and Firefox do not tell); "fetched", "kept": MB from the net and out of the browser's store; "cores"} or null, from engine.stages of web/loader.js,
+     "cost":{"avery":[ms of the whole picture, without shadows, still world, things, grass, shade, reflections, light, panes, glass, smoothing, camera, with the near depth the other way, with a quarter of the pixels], "low":[...], "lawn":[...], "broadway":[...]} or null: page and card one after the other, no pictures a second,
+     "memory":{"heap", "used", "buffers", "textures", "most" in MB, "grows": how many times the engine's own memory grew}: the engine's own, then what was asked of the card (web/weigh.js counts it, only on this page; browser and driver take more), "can":{"half" (draws to 16-bit numbers only), "etc", "astc", "bc", "multi", "clock", "corner":0 no first corner, 1 there, 2 used, "size": largest texture, "layers": most layers of an array of them}, "beat": beats a second of the screen,
+     "phone": 0 a computer, 1 a telephone or tablet, 2 a quick telephone, 3 a quick tablet, "even": share of the pictures of the whole way that came within 40 ms,
+     "hour": which of the light programs draws at the end (0 the whole one, 1 without lamps, 2 without lamps and sun, 3 without a sun) and how many ms the longest picture took in which a shorter one came in, 0 while none has; on Windows the first is asked for only 120 seconds after the first picture, so a test says 0 there; null: an engine that does not tell}
+
+A server that does not know v 3 is sent v 2, then v 1. At most 4 KB; from one address 20 at once, then one a minute. The server adds the day, keeps the newest 5000 and nothing about who sent it. To read them: `curl -H "Authorization: Bearer $ADMIN_KEY" https://.../api/checks`.
 
 `node web/test/check.mjs` tries all of this in Chromium without the engine, by killing pages too.
 
