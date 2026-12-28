@@ -95,7 +95,7 @@ def quarter(p):  # how open the sky is over the ground, 32 cm instead of 16
         d = open(p, 'rb').read(); n, st = struct.unpack('<II', d[:8]); raw = np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, n // st), axis=1, dtype=np.uint8).T.reshape(-1); w, h = struct.unpack('<ii', raw[:8].tobytes()); v = raw[24:24 + w * h].reshape(h, w).astype(np.uint16); v = np.pad(v, ((0, h & 1), (0, w & 1)), 'edge'); v = ((v[::2, ::2] + v[1::2, ::2] + v[::2, 1::2] + v[1::2, 1::2] + 2) // 4).astype(np.uint8)
         o = np.concatenate([np.frombuffer(struct.pack('<ii', v.shape[1], v.shape[0]) + raw[8:24].tobytes(), np.uint8), v.reshape(-1)]); return struct.pack('<II', o.size, 1) + zlib.compress(np.diff(o, prepend=np.uint8(0)).astype(np.uint8).tobytes(), 9)
     return PLAIN, cached(('quarter', stamp(p)), make), None, OPEN
-SOON = ['grass', 'copies0', 'copies1', 'copies2', 'copies3', 'horizon', 'walkfar']  # in the order in which the engine takes them (Cook::lates), whichever program has cooked the world
+SOON = ['walkring', 'grass', 'copies0', 'copies1', 'copies2', 'copies3', 'horizon', 'walkfar']  # in the order in which the engine takes them (Cook::lates), whichever program has cooked the world
 def cooked(tier):  # names of the blocks: those one waits for, those that follow, pieces that come when somebody gets near
     d = os.path.join(W, f'cooked{tier}'); late = open(f'{d}/late.txt').read().split(); late.sort(key=lambda n: SOON.index(n) if n in SOON else len(SOON)); order = {'world.blk': 0, 'walk.blk': 1, 'life.blk': 2, 'maps.blk': 3, 'people.blk': 4, 'turf.blk': 5}; all = sorted((f for f in os.listdir(d) if f.endswith('.blk')), key=lambda f: (order.get(f, 9), f)); near = [f for f in all if f.startswith(('square', 'pack', 'crowns.', 'rainmap.', 'snowmap.', 'seenrest.'))]
     return [f for f in all if f[:-4] not in late and f not in near], [f'{n}.blk' for n in late], near
@@ -117,7 +117,7 @@ def inside(what):  # houses one can enter (docs/INTERIORS.md): the plans come wi
     for f in sorted(os.listdir(f'{R}/{d}')) if os.path.isdir(f'{R}/{d}') else []:
         if f.endswith(what): yield f'{d}/{f}', lambda f=f: deflate(f'{R}/{d}/{f}', OPEN) if what == '.plan' else (PLAIN, open(f'{R}/{d}/{f}', 'rb').read(), None, ONCE)
 def gates(k):      # the files that the first picture of a tier waits for, and for which dates (Renderer::gateLists)
-    L = open(f'{W}/cooked{k}/gate.txt').read().split('\n'); return [int(d) for d in L[0].split()[1:]], [('cooked/' + q[0], q[1]) for q in (l.split() for l in L[1:]) if q]
+    L = open(f'{W}/cooked{k}/gate.txt').read().split('\n'); return [int(d) for d in L[0].split()[1:]], [('cooked/' + q[0], q[1], int(q[2])) for q in (l.split() for l in L[1:]) if q]
 def write(items, alone=False):  # alone: a part for each file
     items = list(items); names, makes = zip(*items) if items else ((), ()); parts, files, cur = [], [], bytearray(HEAD)
     with concurrent.futures.ThreadPoolExecutor(int(os.environ.get('JOBS', os.cpu_count() or 4))) as pool: made = list(pool.map(lambda f: f(), makes))
@@ -170,5 +170,5 @@ mb = lambda s: sum(p[1] for p in sets[s]['parts']) / 1e6
 print(', '.join(f'{s} {mb(s):.1f}' for s in sets), f'MB; engine {packed / 1e6:.1f} MB')
 sun1 = max(p[1] for p in sets['suns']['parts']) / 1e6
 for k in tiers:
-    near = sets[f'near{k}']; at = {f[0]: f for f in near['files']}; size = lambda n: sum(near['parts'][q[0]][1] for q in at[n][8]) if len(at[n]) > 8 else near['parts'][at[n][1]][1]; base = sum(mb(s) for s in index['tiers'][k]) + packed / 1e6; g = [sum(size(n) for n, on in index['gate'][k] if '1' in on[j:j + 2]) / 1e6 for j in range(len(index['days']))]; now = {d: g[max(j for j, q in enumerate(index['days']) if q <= d)] for d in (15, 121, 196, 307, 361)}
+    near = sets[f'near{k}']; at = {f[0]: f for f in near['files']}; size = lambda n: sum(near['parts'][q[0]][1] for q in at[n][8]) if len(at[n]) > 8 else near['parts'][at[n][1]][1]; base = sum(mb(s) for s in index['tiers'][k]) + packed / 1e6; g = [sum(size(n) for n, on, _ in index['gate'][k] if '1' in on[j:j + 2]) / 1e6 for j in range(len(index['days']))]; now = {d: g[max(j for j, q in enumerate(index['days']) if q <= d)] for d in (15, 121, 196, 307, 361)}
     print(f'tier {k}: {base:.1f} MB before one enters, what the first picture shows {", ".join(f"{v:.1f} on day {d}" for d, v in now.items())}, and of the light {2 * sun1:.1f} to {4 * sun1:.1f} by day, {mb("lamps-half"):.1f} by night; {mb(f"more{k}"):.1f} MB after it, {mb(f"near{k}"):.1f} MB in {len(near["files"])} pieces for those who walk everywhere')
