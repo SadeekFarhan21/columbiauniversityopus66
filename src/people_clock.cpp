@@ -187,6 +187,9 @@ EMSCRIPTEN_KEEPALIVE const float* web_others() { static std::vector<float> o; o.
 static float number(uint32_t id) { return float(int(id) - 16000000); }
 EMSCRIPTEN_KEEPALIVE const float* web_drawn() { static std::vector<float> o; o.assign(1, float(gPeople.last.size())); for (uint32_t k : gPeople.last) o.push_back(number(k)); return o.data(); }      // who was drawn in the last picture: n, then the numbers
 EMSCRIPTEN_KEEPALIVE int web_due(int id) { return gPeople.due(uint32_t(id + 16000000)); }      // does this device show that passer-by? -1: it does not know them
+EMSCRIPTEN_KEEPALIVE const float* web_looks() {      // everybody there: number, and a number made of the face, the body and all that they wear, to compare two pages
+    static std::vector<float> o; o.assign(1, 0.f); for (auto& f : gPeople.all) if (f.on && f.trip) { PersonDraw d; dress(d, f.id, f.warm, f.wet); int h = 0; const auto add = [&](int v) { h = int(hash2(h, v)); }; for (int v : {int(d.build), int(d.face), int(d.hair), int(d.outfit), int(d.low), int(d.coat), int(d.jacket), int(d.gilet), int(d.scarf), int(d.bag), int(d.tote), int(d.sling), int(d.capOn), int(d.muffs)}) add(v); for (float v : {d.height, d.wide}) add(int(std::lround(v * 200))); for (vec3 c : {d.skin, d.hairC, d.top, d.legs, d.skirt, d.shoes, d.bagC, d.cap}) for (float v : {c.x, c.y, c.z}) add(int(std::lround(v * 60))); o[0] += 1; o.push_back(number(f.id)); o.push_back(float(uint32_t(h) & 0xffffff)); o.push_back(float(f.lead < 0)); } return o.data();
+}
 EMSCRIPTEN_KEEPALIVE void web_earned(float x) { earned = x; }
 EMSCRIPTEN_KEEPALIVE float web_rush() { return gPeople.rush(); }      // how much of a change of lectures it is just now, 0 to 1
 EMSCRIPTEN_KEEPALIVE const float* web_folk() { static std::vector<float> o; o.assign(1, 0.f); for (auto& f : gPeople.all) if (f.on) { o[0] += 1; o.insert(o.end(), {number(f.id), f.p.x, f.p.y, f.p.z, float(f.act)}); } return o.data(); }
