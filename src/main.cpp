@@ -162,7 +162,7 @@ static bool giveMoment(App& a, const Moment& m, bool slowly = false) {
 #endif
     a.r.setMoment(m, false, slowly); a.lookNo = -1; return true;
 }
-static void setMoment(App& a, const Moment& m) { a.shared = false; if (giveMoment(a, m)) a.clock = panel::open() ? 0 : 3.5f; }
+static void setMoment(App& a, Moment m) { a.shared = false; m.was = -1; m.way = 1; m.run = -1; /* what is chosen by hand is there as a whole: taken in the middle of a change of the shared weather it stayed a mixture of three */ if (giveMoment(a, m)) a.clock = panel::open() ? 0 : 3.5f; }
 static double campusClock() {
 #ifdef __EMSCRIPTEN__
     static const double at = EM_ASM_DOUBLE({ return Module.at || 0; }), pace = EM_ASM_DOUBLE({ return Module.pace || 0; }); gAt = at; gPace = pace;
