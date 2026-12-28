@@ -26,4 +26,9 @@ for d in build-web/cooked[012]; do if [ -d $d ] && [ -f assets/world/seen.blk ];
 echo "gate golden 0 -98 1.7 90 2 62" > build-web/gate_view.txt; for t in 0 1 2; do d=build-web/cooked$t; if [ -d $d ] && { [ ! -f $d/gate.txt ] || [ $d/world.blk -nt $d/gate.txt ]; }; then NEARLIST=$d/gate.txt build/morningside --tier $t --cooked $d --tex 128 --size 320 180 --frames 2 --shots build-web/gate_view.txt build-web/gate_view > /dev/null; fi; done      # which pieces the first picture shows
 python3 tools/web_bundle.py
 tools/fetch_vision.sh web/vision; [ web/bodies/7.bin -nt assets/person/cast.bin ] && [ web/bodies/7.bin -nt tools/person/web_bodies.py ] || python3 tools/person/web_bodies.py web/bodies      # what avatar.js finds a face with, and the bodies for its portraits: both belong to web/ and are copied with it
-(cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page
+tools/ownhead/build.sh page build-web/ownhead; cp build-web/ownhead/own.js build-web/ownhead/own.wasm web/ownhead/      # the sums of the maker of heads
+tools/licences.sh; (cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page
+# players' own heads (web/ownhead/README.md): what all of them share (assets/ownhead/shared/README.md)
+FACE=assets/ownhead/shared; mkdir -p build-web/site/ownhead; cp $FACE/face.bin build-web/site/ownhead/; python3 -c "
+import sys; from PIL import Image
+for n, s in (('skin_n', 2048), ('fine_0eye_n', 1024), ('fine_1hair_n', 1024)): Image.open(f'{sys.argv[1]}/{n}.jpg').convert('RGB').resize((s, s), Image.LANCZOS).save(f'build-web/site/ownhead/{n}.jpg', quality=88)" $FACE

@@ -41,7 +41,7 @@ def exact(p, most):  # numbers in a picture (distances): nothing may be smoothed
     def make():
         im = Image.open(p).convert('RGB'); k = max(1, im.size[0] // most); im = im.resize((im.size[0] // k, im.size[1] // k), Image.NEAREST); b = io.BytesIO(); im.save(b, 'WEBP', lossless=True, quality=100, method=6); return b.getvalue()
     return PICTURE, cached(('exact', stamp(p), most), make), None, ONCE
-def under(d, skip=()): return [os.path.relpath(os.path.join(a, f), R) for a, _, b in sorted(os.walk(os.path.join(R, d))) for f in sorted(b) if not f.endswith(skip)]
+def under(d, skip=()): return [os.path.relpath(os.path.join(a, f), R) for a, _, b in sorted(os.walk(os.path.join(R, d), followlinks=True)) for f in sorted(b) if not f.endswith(skip)]
 def base(low):
     yield from inside('.plan')
     for f in under('shaders') + ['assets/ui/font.json', 'assets/world/sprigs.bin', 'assets/textures/rooms/rooms.txt']: yield f, lambda f=f: deflate(f'{R}/{f}', OPEN if f.startswith('shaders') or f.startswith('assets/ui') else ONCE)
@@ -62,6 +62,8 @@ def pictures(size):
         half = min(512, size); p = f'{R}/{d}/rooms/{f}'
         if f.endswith('.txt'): continue
         yield f'{d}/rooms/{f}', lambda f=f, p=p: (exact(p, half if Image.open(p).size[0] > 512 else half // 2) if f.endswith('.png') else picture(p, half if Image.open(p).size[0] > 512 else half // 2, 72))
+    HEADS = {'face.bin': 0, 'skin_n.jpg': min(4096, size * 2), 'fine_0eye_n.jpg': 1024, 'fine_1hair_n.jpg': 1024}      # what players' own heads share (src/ownhead.cpp)
+    for n, most in HEADS.items(): f = f'assets/ownhead/shared/{n}'; yield f, lambda f=f, most=most: picture(f'{R}/{f}', most, 82) if most else deflate(f'{R}/{f}', ONCE)
     for f in under('assets/person'):
         if '/first/' in f or '/face/' in f: continue      # for the desktop alone (src/looks.h); the heads of passers-by (src/face.cpp), whom the browser does not have yet: some thirty megabytes that would come before one enters
         if f.endswith(('.jpg', '.png')): yield f, lambda f=f: picture(f'{R}/{f}', min(1024, size), 74)

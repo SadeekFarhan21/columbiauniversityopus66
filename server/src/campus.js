@@ -3,7 +3,8 @@
 // about a socket is also written on the socket itself (its attachment), and the constructor puts the rest together again.
 import { DurableObject } from "cloudflare:workers";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, readMove, withoutMove, writeMoves } from "./check.js";
+import { fits, locked } from "./key.js";
+import { HEAD_MOST, Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, isHead, readMove, withoutMove, writeMoves } from "./check.js";
 import { readOut, writeOuts } from "./out.js";
 import { PERSON, placeOf, PLATE, readHands, readUse, SEAT, writeHands, writeUses } from "./use.js";
 import { PLATES } from "./things.js";
@@ -13,7 +14,7 @@ import { KIND as VOICE } from "../../web/packet.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
 const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
-const BODY_MOST = 300 * 1024, TEXT_MOST = 2048, ANY_MOST = 65536;
+const BODY_MOST = HEAD_MOST * 4 / 3 + 8192 /* a whole head in base64 */, TEXT_MOST = 2048, ANY_MOST = 65536;
 const START = [0, -98, 41.6, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
 const ROOM = 4.5e9;                   // bytes; the free plan has 5 GB in all
 const REACH = 4, APART = .5, OPENS = 10000, WAITS = 5000, FROM_ME = 300, SEEN = 250;      // metres: from how far a thing may be used, and how near to each other two may sit; ms: how long a door button holds its door, and a raised hand waits for the other one
@@ -196,6 +197,7 @@ export class Campus extends DurableObject {
     }
     async join(request) {
         const from = this.from(request), b = await readJson(request);
+        if (b.face != null && this.quick("face:" + from, 300, 1)) throw new Refusal(429, "Many people have just joined from where you are. Please try again in a minute.", { "Retry-After": "5" });      // to look through a head takes this one object some milliseconds
         const name = checkName(b.name), school = checkSchool(b.school), look = checkLook(b.look), face = b.face == null ? null : checkFace(b.face, look.body);
         // The page asks again when an answer got lost on the way: the same `once` is the same character.
         const once = typeof b.once === "string" && /^[0-9a-f]{16,64}$/.test(b.once) ? sha(b.once) : null, [had] = once ? this.sql.exec("SELECT person FROM joins WHERE once = ?", once).toArray() : [];
@@ -219,8 +221,8 @@ export class Campus extends DurableObject {
         const face = b.face == null ? null : checkFace(b.face, look.body);
         this.gate("me:" + id, 30, 20, "That was a lot of changes. Please wait a moment.");
         if (face && this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new pictures at the moment.");
-        // A face fits one body only: with another body and no new face the old one goes.
-        const keep = !("face" in b) && look.body === p.look.body;
+        // An old face fits one body only: with another body and no new face it goes. A whole head sits on all of them.
+        const keep = !("face" in b) && (look.body === p.look.body || !!p.look.face && this.sql.exec("SELECT substr(data, 1, 5) AS kind FROM faces WHERE person = ?", id).toArray().some(r => isHead(r.kind)));
         const old = p.look.face; look.face = face ? face.hash : keep ? old : null;
         this.ctx.storage.transactionSync(() => {
             if (!keep) this.keepFace(id, face);
@@ -282,7 +284,7 @@ export class Campus extends DurableObject {
         }
         let m; if (data.length <= TEXT_MOST) try { m = JSON.parse(data); } catch { }
         if (m?.t === "hello" && !s.id) await this.hello(s, m);
-        else if (m?.t === "ping") {
+        else if (m?.t === "ping" && (s.id || !locked(this.env))) {
             if (s.id) { s.heard = now; this.note(s); }      // who has not said who they are does not stay by it
             this.say(s, { t: "pong", c: Number.isFinite(m.c) ? m.c : 0, now: now / 1000 });
         } else if (m?.t === "find" && s.id && s.use) this.find(s, m.on === true); else if (s.id && (m?.t === "say" || m?.t === "dm") && s.chat) this.chat.say(s, m, now); else if (s.id && m?.t === "chat") this.chat.turn(s, m.on === true); else if (s.id && m?.t === "voice") this.voice.turn(s, m, now); else this.bad(s);
@@ -293,7 +295,8 @@ export class Campus extends DurableObject {
     webSocketError(ws) { this.closed(ws); }
     closed(ws) { const s = this.sockets.get(ws); this.sockets.delete(ws); if (s?.id && this.here.get(s.id) === s) this.leave(s.id, s); }
 
-    async hello(s, { token, seat, again, use, find, out, chat }) {
+    async hello(s, { token, seat, again, use, find, out, chat, key }) {
+        if (!fits(this.env, key)) return this.end(s, 4003);
         const p = this.whose(token), old = p && this.here.get(p.id);
         if (!p) return this.end(s, 4003, { t: "no", why: "account", error: "We do not know this account any more. Please make a new one." });
         if (this.quick("hello:" + p.id, 20, 3)) return this.end(s, 4004, { t: "bye", why: "flood" });      // each time costs a list of everybody

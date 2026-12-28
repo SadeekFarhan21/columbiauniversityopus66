@@ -1,4 +1,7 @@
-in vec2 vUV; layout(location = 0) out vec4 o;
+in vec2 vUV;
+#ifndef SKIN
+layout(location = 0) out vec4 o;
+#endif
 #ifdef FACE_LIGHT_OUT      /* two pictures: render.cpp asks for it, not in browsers */
 layout(location = 1) out vec4 oSkin;
 #endif
@@ -11,7 +14,11 @@ layout(location = 1) out vec4 oSkin;
 #else
 #define WHO(k) (PART != 1 && who == k)
 #endif
-uniform float uSkin, uShine; uniform vec4 uSkinBox;      /* how far skin is treated by scatter.frag, metres (0: not at all), and in which part of the picture, pixels; oSkin: its diffuse light by the root of its colour, and the distance; uShine: 1 for a trial that shows only what the surface of skin throws back, -1 only what comes from below it */
+uniform float uShine;
+#ifndef SKIN
+uniform float uSkin;
+#endif
+ uniform vec4 uSkinBox;      /* how far skin is treated by scatter.frag, metres (0: not at all), and in which part of the picture, pixels; oSkin: its diffuse light by the root of its colour, and the distance; uShine: 1 for a trial that shows only what the surface of skin throws back, -1 only what comes from below it */
 uniform sampler2D uG0, uG1, uG2, uDepth, uAO, uSSR, uLights; uniform highp sampler2DArray uSM; uniform highp usampler2D uLG;
 #include "gi.glsl"
 // how many looks into the shadow maps: for what stands close before the sun and for what stands far away, for the edge of its shadow (and as many as that again on people), within crowns; steps of the short ray for near shadows. taa.frag evens out what fewer leave rough
@@ -166,6 +173,9 @@ vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy
 #define TIRED_DEEP .30
 #define TIRED_EDGE 1.35
 #define FAR_LIT .60
+#ifdef SKIN
+#include "skinlight.glsl"
+#else
 // what comes through a thin place, by the way in millimetres
 // Light on a hair, T from root to tip. Marschner, Jensen, Cammarano, Worley and Hanrahan, "Light Scattering from Human Hair Fibers" (2003): what the surface throws back, white and moved towards the tip; what goes through, bright against the light; what is thrown back inside, in the colour of the hair, wider and moved
 // towards the root (5 to 10 degrees wide the first, half that and twice that the others). Their sums in the short form of Karis, "Physically Based Hair Shading in Unreal" (2016). c: colour, b: how wide, back: how much hair light gets through behind this one
@@ -338,3 +348,4 @@ void main() {
 #endif
     o = vec4(min(col, vec3(4000.)), 1.);
 }
+#endif
