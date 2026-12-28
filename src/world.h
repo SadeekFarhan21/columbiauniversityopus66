@@ -111,6 +111,7 @@ struct World {
     static const std::vector<std::string>& leafy();                // kinds of ground on which leaves come to lie, and the beds, by name
     std::vector<SurfTri> laid(const std::string& kind) const;      // the triangles of one kind: `ground`, or for a cooked world, which has no such list, what gAll holds of it
 };
+void nudge(World& w);                       // world.cpp: a small change, for tests
 vec3 instXf(const Inst& i, const Vtx& v);    // CPU version of the instance vertex shader
 vec3 instN(const Inst& i, const Vtx& v);
 
