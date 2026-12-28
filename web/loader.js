@@ -143,6 +143,17 @@ const high = n => n.slice(0, -5) + 'h' + n.slice(-4);      // the picture of hei
 class Files {
   constructor() { this.raw = new Map(); this.open = new Map(); this.asked = new Set(); this.jobs = new Map(); this.ids = 0; this.workers = []; this.fault = null; this.bells = []; this.waiting = [] /* what no helper has begun with */; this.recipes = null; this.module = null; this.coming = new Set(); this.users = new Map() /* how many files lie in what was downloaded together */; }
   start(n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1))) { for (let k = 0; k < n; k++) { const w = new Worker(new URL('loader-worker.js', here)); w.load = 0; w.onmessage = e => { w.load -= e.data.id === w.grain ? 2 : 1; if (e.data.id === w.grain) w.grain = 0; this.done(e.data); this.hand(); }; if (this.module) w.postMessage({press: this.module}); w.onerror = e => this.stop(e.message || 'the helper could not be started'); this.workers.push(w); } }
+  // Pictures are unpacked as soon as they are there, in the order in which the engine will read them, and not only when it is seven steps before them: the helpers stood idle while the files came, and then everything was wanted at once. Only what a helper without work can take, so that a part of the world never stands behind a row of pictures, and only so many bytes of finished ones lie about
+  early(names, most) {
+    const at = n => { const c = n.endsWith('_c.jpg') ? 0 : 1, who = n.includes('/person/cast/') ? 1 : n.includes('/person/') ? 0 : -1; return who >= 0 ? who + 2 * c : /\/textures\/\d/.test(n) ? 4 + c : n.includes('/textures/leaf') ? 6 : 7; };
+    this.row = names.map((n, k) => [at(n), k, n]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); this.most = most; this.lie = new Map(); this.held = 0; this.ahead();
+  }
+  ahead() {
+    if (!this.row || !this.recipes) return; for (let k = 0; k < this.row.length && this.held < this.most && !this.waiting.some(j => !j.late) && this.workers.some(w => !w.load);) {
+      const n = this.row[k]; if (this.open.has(n) || this.asked.has(n) || !this.raw.has(n) && !this.coming.has(n)) { this.row.splice(k, 1); continue; } if (!this.raw.has(n) || this.raw.get(n).more === undefined) { k++; continue; }
+      if (!this.prepare(n) && !this.asked.has(n)) { k++; continue; } this.row.splice(k, 1); this.lie.set(n, 4e6); this.held += 4e6; }      // so much until it is known
+  }
+  known(n, size) { if (!this.lie?.has(n)) return; this.held += size - this.lie.get(n); size ? this.lie.set(n, size) : this.lie.delete(n); }
   // The engine says which pictures become layers of what kind (web_press): a helper then finishes them (loader-worker.js), and makes the sheets of fine grain whenever it has nothing else to do
   pressing(text, module) {
     const [head, ...lines] = text.trim().split('\n'), [size, bc, etc, grains] = head.split(' ').map(Number), all = new Map(), some = []; for (const l of lines) { const [kind, gloss, size, name] = l.split(' '), how = [+kind, +gloss, +size, bc, etc]; if (name.includes('*')) some.push([...name.split('*'), how]); else all.set(name, how); }
@@ -154,11 +165,11 @@ class Files {
   }
   sheet(path, out, slopes) { for (const [n, b] of [['_c', out], ['_n', slopes]]) { this.coming.delete(path + n); if (b) this.open.set(path + n, b); } this.ring(); if (this.quiet && !this.jobs.size) this.rest(); }      // without one the engine makes it itself
   stop(text) { this.fault = starved({message: text.replace(/^.*?: /, '')}) ? trouble('memory', text) : Object.assign(Error('The campus could not be unpacked. Please load the page again.'), {raw: text}); this.ring(); }
-  ring() { const b = this.bells; this.bells = []; for (const r of b) r(); }
+  ring() { this.ahead(); const b = this.bells; this.bells = []; for (const r of b) r(); }
   news() { return new Promise(r => this.bells.push(r)); }      // until something has come in or been unpacked
   rest() { this.quiet = true; if (!this.jobs.size) { for (const w of this.workers) w.terminate(); this.workers = []; } }      // everything has come: the helpers go, and one is there again when something is wanted
   add([path, , at, size, kind, , keep, second], bytes) { this.drop(path); this.users.set(bytes.buffer, (this.users.get(bytes.buffer) || 0) + 1); this.raw.set(path, {kind, keep, bytes: bytes.subarray(at, at + size), more: second ? bytes.subarray(second[0], second[0] + second[1]) : null}); this.names = null; this.coming.delete(path); }
-  done({id, out, slopes, error}) { const path = this.jobs.get(id); this.jobs.delete(id); this.asked.delete(path); if (path?.startsWith('gen/')) return this.sheet(path, out, slopes); if (error) return this.stop(path + ': ' + error); if (this.raw.has(path)) this.open.set(path, out); else spent(out); if (this.recipes?.(path)?.[0] === 0) this.drop(high(path)); this.ring(); if (this.quiet && !this.jobs.size && this.workers.length > 1) this.rest(); }
+  done({id, out, slopes, error}) { const path = this.jobs.get(id); this.jobs.delete(id); this.asked.delete(path); if (path?.startsWith('gen/')) return this.sheet(path, out, slopes); if (error) return this.stop(path + ': ' + error); if (this.raw.has(path)) this.open.set(path, out), this.known(path, out.byteLength || 1); else spent(out); if (this.recipes?.(path)?.[0] === 0) this.drop(high(path)); this.ring(); if (this.quiet && !this.jobs.size && this.workers.length > 1) this.rest(); }
   prepare(path) {      // true: it can be read
     if (this.open.has(path)) return true; const f = this.raw.get(path); if (!f) return false; if (!f.kind) return true; if (this.asked.has(path)) return false; const how = f.kind > 1 && this.recipes?.(path) || null; if (!how && f.kind > 1 && path.endsWith('_h.jpg') && this.recipes?.(path.slice(0, -5) + 'c.jpg')) return true; /* goes with its colours */ if (how?.[0] === 0 && this.coming.has(high(path))) return false; this.asked.add(path); const id = ++this.ids; this.jobs.set(id, path); if (!this.workers.length) this.start(1);
     const alone = !f.keep && !f.more && this.users.get(f.bytes.buffer) === 1, bytes = alone ? f.bytes : f.bytes.slice(), more = f.more && f.more.slice(), h = how?.[0] === 0 && this.raw.get(high(path))?.bytes.slice(), all = [bytes, more, h].filter(Boolean); this.waiting.push({m: {id, kind: f.kind, bytes, more, high: h || null, how}, give: all.map(b => b.buffer)}); this.hand(); return false;
@@ -171,7 +182,7 @@ class Files {
   }
   async until(list) { while (!this.has(list)) { if (this.fault) throw this.fault; await this.news(); } }
   file(n) { const o = this.open.get(n); if (o) return o; const f = this.raw.get(n); return f && !f.kind ? f.bytes : null; }
-  shut(n) { const o = this.open.get(n); if (o) this.open.delete(n), spent(o); }
+  shut(n) { this.known(n, 0); const o = this.open.get(n); if (o) this.open.delete(n), spent(o); }
   drop(n) { this.shut(n); const f = this.raw.get(n); if (!f) return; this.raw.delete(n); this.names = null; const b = f.bytes.buffer, k = this.users.get(b) - 1; if (k > 0) this.users.set(b, k); else { this.users.delete(b); spent(f.bytes); } }
   forget(list) { for (const [n] of list) this.drop(n); }
   taken(n) { const f = this.raw.get(n); if (!f) this.shut(n); else if (!f.keep) this.drop(n); else if (f && f.keep === 1) this.shut(n); }
@@ -215,6 +226,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   // The squares farther off that show from the gate, in every season and on every tier the same: the worlds cooked up to 28 December do not have them on their list, and the door waited for 166 files one after the other
   const beyond = (index.days || index.gate?.far ? [] : BEYOND).map(k => `cooked/squarefar${String(k).padStart(3, '0')}.blk`).filter(n => pieces.has(n) && !onWay.has(n)); for (const n of beyond) onWay.add(n);
   for (const n of [...beyond, ...gate]) { const f = pieces.get(n); queued(LIST, fits)(near.parts[f[1]], tick).then(b => { files.add(f, b); onWay.delete(n); files.ring(); }, e => { onWay.delete(n); if (e.gone && !walking) failed = e; files.ring(); }); }
+  files.early(sets.flatMap(s => index.sets[s].files).filter(f => f[4] > 1 && !f[0].endsWith('_h.jpg')).map(f => f[0]), tier ? 12e7 : 3e7);
   line.settle();
   // While Module.hush is a promise that has not come true, what is only wanted later (sounds, the light of other hours) stays away: check.js measures then
   const hush = async () => { while (Module.hush) { const h = Module.hush; await h; if (Module.hush === h) Module.hush = null; } };
@@ -267,7 +279,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
     const w = Module.UTF8ToString(Module._web_words()); if (w !== was) { log.push([w, performance.now() - t0]); was = w; } words = got < total ? 'Downloading, ' + Math.round(got / 1e6) + ' of ' + Math.round(total / 1e6) + ' MB' : w; step = s; show(); if (s >= 990) reached('world'); if (s >= 998) reached('programs'); const at = s < 990 ? 'world' : s < 998 ? 'programs' : 'picture'; if (at !== came) onStage(came = at); if (s >= 990 || w !== 'Preparing the light') short(s >= 998 && s !== lastAsked); lastAsked = s; if (lost) throw lost; if (s >= 1000) break; if (ms > 1) Module.slowest = Math.max(Module.slowest || 0, ms);
     if (s === last && ms < 1.5) await Promise.race([files.news(), wait(w === 'Preparing the light' ? 16 : 60)]); else await breath(); last = s;
   }
-  await all; if (lost) throw lost; walking = up = fits.walks = true; line.hushed = false; line.go(); log.push(['in the world', performance.now() - t0]); reached('seen'); stages.long = Math.round(Module.slowest || 0); stages.fetched = tenth(brought / 1e6); stages.kept = tenth(Math.max(0, total - brought) / 1e6); Module.stages = stages; Module.startLog = log; Module.musts = [...musts]; Module.tier = tier; Module.downloaded = total; Module.fetched = brought; onProgress('Welcome', 1);
+  await all; if (lost) throw lost; walking = up = fits.walks = true; files.row = null; line.hushed = false; line.go(); log.push(['in the world', performance.now() - t0]); reached('seen'); stages.long = Math.round(Module.slowest || 0); stages.fetched = tenth(brought / 1e6); stages.kept = tenth(Math.max(0, total - brought) / 1e6); Module.stages = stages; Module.startLog = log; Module.musts = [...musts]; Module.tier = tier; Module.downloaded = total; Module.fetched = brought; onProgress('Welcome', 1);
   // the rest of the light of this hour at once; that of the others when everything else is there
   const thisHour = hours ? (async () => { for (const [k, w] of now.sun ? now.suns : []) if (w > MUCH && !first.includes(k)) { await sun(k, () => {}, patient); Module._web_hours(); } if (now.lamps) for (const n of hours.lamps) { await lamps(n, () => {}, patient); await files.until(index.sets[n].files.map(f => f[0]).join()); Module._web_hours(); } })().catch(e => console.warn('light of this hour:', e.message)) : null;
   // what stands farther from the gate follows while one is walking already, then the recordings: nobody has to wait for them
