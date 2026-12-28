@@ -77,7 +77,7 @@ void Renderer::warmTake() {      // once a frame
     if (got.first >= 0) { (got.first >= LIGHT0 ? pHour[got.first - LIGHT0] : pStill[got.first / NBAND][got.first % NBAND]) = got.second; job->wait = 6; if (!--job->left) { late = false; fprintf(stderr, "all %zu programs for classes of materials in use after %.1fs\n", job->want.size(), nowSeconds() - job->t0); progTable("after the last class of materials"); } } else if (!job->busy && !job->left) warmEnd();
 }
 int warmLeft() { return 0; } int warmMaking() { return 0; }
-void Renderer::warmLight() {}
+void Renderer::warmLight(const Camera&) {}
 void warmEnd() { if (!job) return; job->stop = true; for (auto& t : job->first) t.join(); for (auto& t : job->th) t.join(); for (auto* w : job->win) glfwDestroyWindow(w); delete job; job = nullptr; }
 #else
 // In a browser there is one context, but the driver works beside the page: two programs at a time are handed to it and taken when it says that they are done. It begins while the world is still being put together (Cook::rest, web_step), so that hardly any is left when one walks.
@@ -94,10 +94,11 @@ void Renderer::warmTake() {
 // this hour, and in the short day for the one that comes in a minute; one at a time, and taken when it says that it is done. Where a browser cannot say so (no KHR_parallel_shader_compile) a program would hold up the picture: there the whole one stays.
 // On Windows each costs Microsoft's compiler many seconds and a hundred megabytes, so not before the first two minutes are over and all that the walk needs is made.
 bool progBad(unsigned id); void forgetProg(unsigned id); int askedLeft(); extern bool oneHour;
-void Renderer::warmLight() {
+void Renderer::warmLight(const Camera& c) {
     if (!gCan.parallel || !pLightWho.id || oneHour) return; const double t = nowSeconds(); static double quiet = -1; if (hours.since < 0) hours.since = t;
-    if (hours.k >= 0) { compiled(); if (stillMaking(hours.p.id)) return; const int k = hours.k; hours.k = -1; if (progBad(hours.p.id)) { hours.bad[k] = true; forgetProg(hours.p.id); hours.p = {}; return; } pHour[k] = hours.p; hours.p = {}; hourNew = k; fprintf(stderr, "light by the hour: %s, made in %.1f s\n", k == 0 ? "without lamps" : k == 1 ? "without lamps and sun" : "without a sun", t - hours.asked); return; }
-    if (!late && askedLeft()) compiled(); /* nobody else asks after them any more */ if (late || hourNew >= 0 || askedLeft()) { quiet = t; return; } if (t - quiet < 1 || t - hours.since < (gCan.shares ? 120 : 6)) return;      // a second in which nothing else was asked for
+    static vec3 at{0, 0, 0}, to{1, 0, 0}; static double then = 0, slow = 0; const vec3 d = c.dir(); const float dt = std::max(1e-3f, float(t - then)); if (length(c.p - at) < 4.5f * dt && dot(d, to) > std::cos(std::min(1.5f, 1.2f * dt))) slow = t; at = c.p; to = d; then = t; const bool quick = t - slow > 0 && t - slow < 15;      // whoever runs or looks round quickly sees every halt: then it waits, fifteen seconds at the longest
+    if (hours.k >= 0) { compiled(); if (stillMaking(hours.p.id) || quick) return; const int k = hours.k; hours.k = -1; if (progBad(hours.p.id)) { hours.bad[k] = true; forgetProg(hours.p.id); hours.p = {}; return; } pHour[k] = hours.p; hours.p = {}; hourNew = k; fprintf(stderr, "light by the hour: %s, made in %.1f s\n", k == 0 ? "without lamps" : k == 1 ? "without lamps and sun" : "without a sun", t - hours.asked); return; }
+    if (!late && askedLeft()) compiled(); /* nobody else asks after them any more */ if (late || quick || hourNew >= 0 || askedLeft()) { quiet = t; return; } if (t - quiet < 1 || t - hours.since < (gCan.shares ? 120 : 6)) return;      // a second in which nothing else was asked for
     int k = hourOf(F.misc.z > 0 || F.grid.w > 0, F.sunCol.w > 0); if (k < 0 || pHour[k].id || hours.bad[k]) { k = -1; if (day.runs()) { bool lamps = false, sun = false; day.soon(60, lamps, sun); k = hourOf(lamps, sun); if (k < 0) day.soon(120, lamps, sun), k = hourOf(lamps, sun); } if (k < 0 || pHour[k].id || hours.bad[k]) { quiet = t; return; } }
     hours.k = k; hours.asked = t; hourWay = sunWay; hours.p = lightAt(k);
 }
