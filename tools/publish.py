@@ -39,8 +39,8 @@ if a.over:  # the world stays the one of a version that is online (its list): on
     for t in world['tiers']: world['tiers'][t].append('heads')
 tiers = [t for t in world['tiers'] if t in a.tiers]
 if not tiers: sys.exit(f'build-web/site has no world for tier {a.tiers}')
-world['tiers'] = {t: world['tiers'][t] for t in tiers}; world['later'] = {t: world['later'][t] for t in tiers}; far = [k for t in tiers for k in (f'more{t}', f'near{t}')]
-used = {s for t in tiers for s in world['tiers'][t] + world['later'][t]} | set(far) | {s for s in ('sound', 'inside') if s in world['sets']}; world['sets'] = {k: v for k, v in world['sets'].items() if k in used}
+world['tiers'] = {t: world['tiers'][t] for t in tiers}; world['later'] = {t: world['later'][t] for t in tiers}; world['hour'] = {t: world['hour'][t] for t in tiers}; far = [k for t in tiers for k in (f'more{t}', f'near{t}')]
+used = {s for t in tiers for s in world['tiers'][t] + world['later'][t] + [world['hour'][t]['suns']] + world['hour'][t]['lamps']} | set(far) | {s for s in ('sound', 'inside') if s in world['sets']}; world['sets'] = {k: v for k, v in world['sets'].items() if k in used}
 if a.kv:  # small files put together, neighbours beside each other: [name, bytes, where it begins]
     for s in world['sets'].values():
         run, size = [], 0
@@ -115,7 +115,8 @@ size = lambda d, fs: sum(os.path.getsize(f'{d}/{f}') for f in fs); mb = lambda n
 print(f'site   {SITE}\n       {len(S)} files, {mb(size(SITE, S))}, of which this version ({here}) {len(page) + 1} files, {mb(sum(map(len, page.values())) + len(index))}; {len(kept)} version(s)')
 print(f'data   {DATA}\n       {len(D)} files, {mb(size(DATA, D))}, of which this version {len(now)} files, {mb(size(DATA, now))}; {len(older)} version(s); the largest has {os.path.getsize(f"{DATA}/{most}") / (1 << 20):.1f} MiB')
 part = lambda s: sum(q[1] for q in world['sets'][s]['parts'])
-for t in tiers: print(f'tier {t}: {mb(sum(part(s) for s in world["tiers"][t]) + engine["size"])} before one enters, {mb(part(f"more{t}"))} while one walks, {mb(part(f"near{t}"))} for who walks everywhere')
+near = lambda t: (lambda s, at: sum(s["parts"][at[n]][1] for n in world.get("gate", {}).get(t, [])))(world["sets"][f"near{t}"], {f[0]: f[1] for f in world["sets"][f"near{t}"]["files"]})      # the pieces that the first picture shows
+for t in tiers: print(f'tier {t}: {mb(sum(part(s) for s in world["tiers"][t]) + engine["size"] + near(t))} before one enters (the light of the hour comes to it), {mb(part(f"more{t}"))} while one walks, {mb(part(f"near{t}"))} for who walks everywhere')
 if parcels:
     made = [f"{DATA}/{names['vision']}{f}" for f in re.findall(r"'vision/([\w.]+)'", page['ownhead/make.js'].decode()) if f'vision/{f}' not in parcels]; many = sum(q[1] for q in parcels.values()) + sum(map(os.path.getsize, made)) + sum(len(b) for f, b in page.items() if f.startswith('ownhead/')); print(f'a head of one\'s own: {mb(many)} once somebody chooses a photograph'); bad |= many > 27e6
 if os.path.getsize(f'{DATA}/{most}') > MOST: bad = True; print(f'TOO LARGE: Cloudflare takes at most 25 MiB in one file, {most} has more')

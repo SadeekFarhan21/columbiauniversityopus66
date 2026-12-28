@@ -9,6 +9,7 @@
 #include "quality.h"
 #include "render.h"
 #include "stb_image_write.h"
+#include "warm.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -40,7 +41,7 @@ static bool also() { return !head_.empty() && own::there(); } static float all()
 struct Row { std::vector<float> ms; double lines = 0; int least = 0; }; static Row row[PLACES + 1 + SETS];
 static Camera camera(float t, float fov) { Camera c; c.yaw = along(t, &Key::yaw) * PI / 180; c.pitch = along(t, &Key::pitch) * PI / 180; c.fov = fov; const float f = clampf(t / STEP, 0, float(high.size() - 1)); const size_t i = std::min(size_t(f), high.size() - 2); c.p = {along(t, &Key::x), along(t, &Key::y), mixf(high[i], high[i + 1], f - float(i))}; return c; }
 static void begin(Player& me) {
-    const World& w = *me.w; const bool solid = !me.col.tris.empty(); std::vector<float> g; for (float t = 0; t <= LONG + STEP; t += STEP) g.push_back(w.groundZ(along(t, &Key::x), along(t, &Key::y)));
+    const World& w = *me.w; const bool solid = !me.col.empty(); std::vector<float> g; for (float t = 0; t <= LONG + STEP; t += STEP) g.push_back(w.groundZ(along(t, &Key::x), along(t, &Key::y)));
     high.assign(g.size(), 0); for (int i = 0, n = int(g.size()); i < n; i++) { float a = 0, s = 0; for (int k = -5; k <= 5; k++) { const float q = 6.f - std::abs(float(k)); a += q * g[size_t(std::clamp(i + k, 0, n - 1))]; s += q; } high[size_t(i)] = std::max(a / s, g[size_t(i)] - .9f) + OVER; }      // steps are gone up and down as if they were a slope
     for (int p = 0; p < PLACES; p++) {      // in front of the camera, each on eleven metres of free ground; the same ones every time
         float t0 = 1e9f, t1 = 0; for (auto& k : K) if (k.place == p + 1) t0 = std::min(t0, k.t), t1 = std::max(t1, k.t); Rng r(911 + uint64_t(p));
@@ -58,7 +59,7 @@ static void dozen(Player& me, Renderer& r, float dt) {
         personPose(in, d.now); if (d.tote) personTote(d.now, d.build); d.before = f.any ? f.was : d.now; f.was = d.now; f.any = true; d.at = at(now); d.at0 = at(now - dt); d.yaw = d.yaw0 = f.yaw; r.people.push_back(d);
     }
 }
-static Camera before(const World& w, float fov) { Camera c; c.p = {0, -100, w.groundZ(0, -100) + 1.62f}; c.yaw = PI / 2; c.pitch = 0; c.fov = fov; return c; }
+static Camera onPlaza(const World& w, float fov) { Camera c; c.p = {0, -100, w.groundZ(0, -100) + 1.62f}; c.yaw = PI / 2; c.pitch = 0; c.fov = fov; return c; }
 static void crowd(Player& me, Renderer& r, float dt, int n) {      // four rows that look at the camera, from 1.6 to 5.5 metres off; a head a picture is handed over
     const Moment m = momentShown(); const float warm = People::warmth(m); r.people.clear(); while (worn < n) { own::give(worn, head_.data(), head_.size()); worn++; if (!r.headsNow) break; }
     for (int i = 0; i < CROWD; i++) { const int line = i < 3 ? 0 : i < 8 ? 1 : i < 14 ? 2 : 3, first[4] = {0, 3, 8, 14}, many[4] = {3, 5, 6, 6}; PersonDraw d; dress(d, uint32_t(2900 + i), warm, false); PersonIn in; in.clip = personClip("idle"); in.phase = in.time = now + float(i) * 1.7f; in.build = d.build; personPose(in, d.now); d.before = d.now;
@@ -69,14 +70,38 @@ static void stop(Player& me, Renderer& r) { unwear(); walking = away = false; me
 void step(Player& me, Camera& aim, Camera& shown, Renderer& r, float dt) {
     static float fov = 62; if (fresh) { if (!away) back = {me.s.feet.x, me.s.feet.y, me.s.view * 180 / PI}; away = true; fov = me.set.fov; begin(me); r.forget(); dt = 0; }
     now += dt; if (quit || now >= all()) { done = !quit; stop(me, r); return; }
-    if (const int k = set(now); k >= 0) { shown = before(*me.w, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, 90); crowd(me, r, dt, WEAR[k]); return; }
+    if (const int k = set(now); k >= 0) { shown = onPlaza(*me.w, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, 90); crowd(me, r, dt, WEAR[k]); return; }
     shown = camera(now, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt);      // the walker comes along, so that cars, birds and sounds go by where the camera is
 }
-static float numbers[12];
+static float numbers[14];
+static float share(std::vector<float>& v, float k);
+// What holds a device up: at each place what the page itself worked and what the card needed, first on the way, then with nothing left out and every pixel (full), at last at the slowest place with a quarter of the pixels:
+// if that is no quicker the pixels are not what is slow, and that can be told without a clock in the card.
+struct Work { std::vector<float> ms; double page = 0, card = 0, lines = 0, draws = 0, tris = 0; int n = 0, timed = 0, left = 0, goal = 60; };
+static const float READY = 4 /* seconds at most until nothing is made anew any more after the jump */, HOLD = 2, FEW = .5f; static Work onWay[PLACES + 1], atFull[PLACES + 1] /* 0: with few pixels */; static int part = -1 /* the places, then the one with few pixels */, slowest = 1; static float in = 0, from = -1 /* when the two seconds began */; static bool measured = false; static double before = -1;
+static void add(Work& k, const Renderer& r, double worked, double d) { const hold::Look h = hold::look(r); const float c = hold::card(); if (d > 0) k.ms.push_back(float(d * 1000)); k.page += worked * 1000; if (c >= 0) k.card += c, k.timed++; k.lines += h.share; k.left = std::max(k.left, h.work); k.goal = k.n ? std::min(k.goal, h.goal) : h.goal; k.draws += numbers[10]; k.tris += numbers[9]; k.n++; }
+// Before the way: the camera stands at its first place until what is only made once after a jump has been made (pieces near by, the inside of the house, programs): every picture of the last second about as quick as the others. `most` seconds at the longest
+static float settling = -1, most_ = 0; static std::vector<float> lately; static void settled(double worked) { if (settling < 0 && part < 0) return; lately.push_back(float(worked * 1000)); if (lately.size() > 40) lately.erase(lately.begin()); }
+static void mine(const Renderer& r, double worked) {
+    settled(worked); const double t = nowSeconds(), d = before > 0 ? t - before : 0; before = t; if (d <= 0 || d > 2) return;
+    if (part >= 0) { if (from >= 0 && in > from) add(atFull[part < PLACES ? part + 1 : 0], r, worked, d); return; } if (!walking || skip > 0 || now >= LONG) return; for (int p : {0, placeAt(now)}) { add(onWay[p], r, worked, 0); if (!placeAt(now)) break; }
+}
+bool busy() { return part >= 0 || settling >= 0; }
+static bool quiet(const Renderer& r, float t, float most) { static size_t held = 0; static float since = 0; const size_t b = r.piecesHeld(); if (b != held) held = b, since = t; since = std::min(since, t); if (t > most) return true; if (t < .8f || t - since < .5f || warmLeft() || lately.size() < 40) return false; std::vector<float> v = lately; const float mid = share(v, .5f), top = *std::max_element(v.begin(), v.end()); return top < mid * 1.6f + 4; }
+static void end(Player& me, Renderer& r) { part = -1; away = false; hold::full(r, 0); me.teleport(back.x, back.y, back.yaw); r.people.clear(); r.forget(); }
+bool full(Player& me, Camera& aim, Camera& shown, Renderer& r, float dt) {
+    if (settling >= 0 && !walking) { if (!settling) { if (!away) back = {me.s.feet.x, me.s.feet.y, me.s.view * 180 / PI}; away = true; part = -1; hold::anew(true); begin(me); walking = false; r.forget(); lately.clear(); dt = 0; } settling += std::max(dt, 1e-4f); now = 0; shown = camera(0, me.set.fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt); if (quiet(r, settling, most_)) settling = -1, hold::anew(true); return true; }
+    if (part < 0 || walking) return false; if (in < 0) { in = 0; from = -1; lately.clear(); r.forget(); hold::full(r, part < PLACES ? 1 : FEW); } else in += dt; if (from < 0 && quiet(r, in, READY)) from = in; if (from >= 0 && in > from + HOLD) {
+        if (++part == PLACES) { float most = 0; for (int k = 1; k <= PLACES; k++) { double s = 0; for (float x : atFull[k].ms) s += x; if (const float a = float(s / double(std::max<size_t>(1, atFull[k].ms.size()))); a > most) most = a, slowest = k; } }
+        if (part > PLACES) { end(me, r); measured = true; return false; } in = 0; from = -1; lately.clear(); r.forget(); hold::full(r, part < PLACES ? 1 : FEW); }
+    const int p = part < PLACES ? part + 1 : slowest; float t0 = 1e9f, t1 = 0; for (auto& k : K) if (k.place == p) t0 = std::min(t0, k.t), t1 = std::max(t1, k.t); now = (t0 + t1) / 2 + clampf(from < 0 ? 0 : in - from, 0, HOLD) - HOLD / 2;      // two seconds from the middle of the place, as on the way
+    shown = camera(now, me.set.fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt); return true;
+}
 void note(const Renderer& r, double worked) {
-    const hold::Look h = hold::look(r); { static uint32_t n = 0; float* o = numbers; for (float v : {float(++n & 0xffffff), float(tierNow()), float(r.W), float(r.H), float(r.rw), float(r.rh), h.share, float(h.work), float(h.goal), float(gMeter.tris), float(gMeter.draws), float(worked * 1000)}) *o++ = v; if (!gMeter.on) gMeter.tris = gMeter.draws = 0; }
+    const hold::Look h = hold::look(r); { static uint32_t n = 0; float* o = numbers; for (float v : {float(++n & 0xffffff), float(tierNow()), float(r.W), float(r.H), float(r.rw), float(r.rh), h.share, float(h.work), float(h.goal), float(gMeter.tris), float(gMeter.draws), float(worked * 1000), h.slower ? 1.f : 0.f, h.hz}) *o++ = v; if (!gMeter.on) gMeter.tris = gMeter.draws = 0; }
+    mine(r, worked);
     if (!walking) return; const double t = nowSeconds(), d = last > 0 ? t - last : 0; last = t; if (skip > 0) { skip--; return; } if (d <= 0 || d > 2) return;      // longer than that: the page was hidden
-    const int left = h.work + (h.goal < 60 ? 4 : 0), s = set(now); if (s >= 0) { if (now - LONG - float(s) * STAND < SETTLE) return; Row& q = row[PLACES + 1 + s]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); return; }
+    const int left = h.work + (h.slower ? 4 : 0), s = set(now); if (s >= 0) { if (now - LONG - float(s) * STAND < SETTLE) return; Row& q = row[PLACES + 1 + s]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); return; }
     const int p = placeAt(now); for (int k : {0, p}) { Row& q = row[k]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); if (!p) break; }
 }
 static float share(std::vector<float>& v, float k) { if (v.empty()) return 0; const size_t n = std::min(v.size() - 1, size_t(k * float(v.size()))); std::nth_element(v.begin(), v.begin() + long(n), v.end()); return v[n]; }
@@ -84,14 +109,14 @@ void heads(const uint8_t* f, size_t n) { if (!walking) head_.assign(f, f + n); }
 int run(Player& me, Renderer& r, World& w, const std::string& dir, float each) {
     struct Sum { double tris = 0, draws = 0, ms = 0; long mostT = 0, mostD = 0; double mostMs = 0; int n = 0; } sum[PLACES + 1]; back = {0, -98, 90}; if (!r.frameNo) r.setPreset(0); begin(me); r.forget(); r.accum = -1; int hits = 0, still = 0; const float dt = 1 / 30.f; FILE* o = fopen((dir + "/check.csv").c_str(), "wb"); if (o) fprintf(o, "seconds,x,y,z,yaw,place,triangles,draws,ms\n");
     for (float t = 0; t < LONG; t += each) {
-        const int p = placeAt(t); Camera c; for (int f = 0; f < 5; f++) {      // four in a row, for some shadows are only drawn in every second one; the fifth is timed
-            now = std::min(LONG, t + float(f) * dt); c = camera(now, 62); if (f == 0 && t > 0) r.forget(); trafficStep(w, dt, c.p, false); dozen(me, r, dt); gMeter.tris = gMeter.draws = 0; gMeter.cull = 0; gMeter.on = f == 4; r.frame(c, dt, 0); gMeter.on = false; if (!f) continue;
+        const int p = placeAt(t); Camera c; /* PICTURES=16: so many more before these, for a look at what comes together from picture to picture */ static const int EXTRA = getenv("PICTURES") ? atoi(getenv("PICTURES")) : 0; for (int f = -EXTRA; f < 5; f++) {      // four in a row, for some shadows are only drawn in every second one; the fifth is timed
+            now = clampf(t + float(f) * dt, 0, LONG); c = camera(now, 62); if (f == -EXTRA && t > 0) r.forget(); for (int k = 0; k < 50 && !r.stepNearby(c, 1000); k++) {}      /* all that stands near by, before the picture: here so few are drawn that one piece in each would never bring the trees */ trafficStep(w, dt, c.p, false); dozen(me, r, dt); gMeter.tris = gMeter.draws = 0; gMeter.cull = 0; gMeter.on = f == 4; r.frame(c, dt, 0); gMeter.on = false; if (f <= 0) continue;
             for (int k : {0, p}) { Sum& s = sum[k]; if (f < 4) { s.tris += double(gMeter.tris); s.draws += double(gMeter.draws); s.mostT = std::max(s.mostT, gMeter.tris); s.mostD = std::max(s.mostD, gMeter.draws); s.n++; } else { s.ms += gMeter.cull * 1000; s.mostMs = std::max(s.mostMs, gMeter.cull * 1000); } if (!p) break; }
             if (o && f == 3) fprintf(o, "%.2f,%.1f,%.1f,%.1f,%.0f,%s,%ld,%ld,", t, c.p.x, c.p.y, c.p.z, std::fmod(c.yaw * 180 / PI, 360.f), p ? NAME[p] : "on the way", gMeter.tris, gMeter.draws); if (o && f == 4) fprintf(o, "%.2f\n", gMeter.cull * 1000); }
-        if (!me.col.tris.empty()) { const Camera n = camera(std::min(LONG, t + each), 62); const vec3 d = n.p - c.p; const float L = length(d); if (L > .01f && me.col.occluded(c.p, d * (1 / L), L + .3f)) { fprintf(stderr, "check: something is in the way after %.1f s, at %.1f %.1f\n", t, c.p.x, c.p.y); hits++; } }
+        if (!me.col.empty()) { const Camera n = camera(std::min(LONG, t + each), 62); const vec3 d = n.p - c.p; const float L = length(d); if (L > .01f && me.col.occluded(c.p, d * (1 / L), L + .3f)) { fprintf(stderr, "check: something is in the way after %.1f s, at %.1f %.1f\n", t, c.p.x, c.p.y); hits++; } }
         if (t >= float(still) * 3) { std::vector<uint8_t> px; char n[40]; snprintf(n, sizeof n, "/check_%02d.jpg", int(t + .5f)); still++; if (r.capture(px)) stbi_write_jpg((dir + n).c_str(), r.W, r.H, 3, px.data(), 92); }
     }
-    if (also()) { r.headsNow = true; const Camera c = before(w, 62); printf("own heads, %zu KB each\n%-32s %18s %8s %14s %12s\n", head_.size() / 1024, "", "thousand triangles", "draws", "ms a picture", "MB on card"); for (int k = 0; k < SETS; k++) { r.forget(); std::vector<float> ms; const double end = nowSeconds() + 240; size_t held = 1; for (int f = 0, still_ = 0; still_ < 9 && nowSeconds() < end; f++) { now = LONG + float(f) * dt; crowd(me, r, dt, WEAR[k]); bool there = worn >= WEAR[k]; for (int q = 0; q < worn; q++) there = there && own::ready(q); const size_t bytes = r.headsBytes(); there = there && bytes == held; held = bytes; still_ = there && f > 12 ? still_ + 1 : 0; gMeter.tris = gMeter.draws = 0; glFinish(); const double t0 = nowSeconds(); r.frame(c, dt, 0); glFinish(); if (still_ > 1) ms.push_back(float((nowSeconds() - t0) * 1000)); }
+    if (also()) { r.headsNow = true; const Camera c = onPlaza(w, 62); printf("own heads, %zu KB each\n%-32s %18s %8s %14s %12s\n", head_.size() / 1024, "", "thousand triangles", "draws", "ms a picture", "MB on card"); for (int k = 0; k < SETS; k++) { r.forget(); std::vector<float> ms; const double end = nowSeconds() + 240; size_t held = 1; for (int f = 0, still_ = 0; still_ < 9 && nowSeconds() < end; f++) { now = LONG + float(f) * dt; crowd(me, r, dt, WEAR[k]); bool there = worn >= WEAR[k]; for (int q = 0; q < worn; q++) there = there && own::ready(q); const size_t bytes = r.headsBytes(); there = there && bytes == held; held = bytes; still_ = there && f > 12 ? still_ + 1 : 0; gMeter.tris = gMeter.draws = 0; glFinish(); const double t0 = nowSeconds(); r.frame(c, dt, 0); glFinish(); if (still_ > 1) ms.push_back(float((nowSeconds() - t0) * 1000)); }
             printf("%-32s %18.0f %8ld %14.1f %12.1f\n", HEADS[k], double(gMeter.tris) / 1000, gMeter.draws, share(ms, .5f), double(r.headsBytes()) / 1048576); std::vector<uint8_t> px; char n[40]; snprintf(n, sizeof n, "/heads_%02d.jpg", WEAR[k]); if (r.capture(px)) stbi_write_jpg((dir + n).c_str(), r.W, r.H, 3, px.data(), 92); } unwear(); r.headsNow = false; }
     if (o) fclose(o); printf("%s\n%-15s %28s %20s %22s\n", tierOf(tierNow()).name, "", "thousand triangles, most", "draws, most", "ms for the lists, most"); for (int k = 0; k <= PLACES; k++) { const Sum& s = sum[k]; const double n = std::max(1, s.n); printf("%-15s %17.0f %10.0f %12.0f %7ld %14.2f %7.2f\n", NAME[k], s.tris / n / 1000, double(s.mostT) / 1000, s.draws / n, s.mostD, s.ms / n * 3, s.mostMs); }
     walking = false; printf(hits ? "the way of the test is blocked at %d places\n" : "the way of the test is free\n", hits); return hits != 0;
@@ -100,6 +125,14 @@ int run(Player& me, Renderer& r, World& w, const std::string& dir, float each) {
 // What the page asks for. The arrays stay where they are and are written anew by every call.
 extern "C" {
 EMSCRIPTEN_KEEPALIVE void check_start() { using namespace check; walking = fresh = true; done = quit = false; now = 0; }
+EMSCRIPTEN_KEEPALIVE void check_clear() { using namespace check; for (auto& k : onWay) k = {}; for (auto& k : atFull) k = {}; part = -1; settling = -1; measured = false; hold::anew(true); }      // before check_start
+EMSCRIPTEN_KEEPALIVE int check_ahead(float most) { using namespace check; if (most > 0) quit = walking, settling = 0, most_ = most; return settling >= 0; }      // most > 0: goes to the first place and waits there until nothing new comes; then asked with 0: is it still at that?
+EMSCRIPTEN_KEEPALIVE void check_full() { using namespace check; if (walking || high.empty()) return; away = true;      /* `back` holds where the player had left the walker */ for (auto& k : atFull) k = {}; part = 0; in = -1; measured = false; }
+EMSCRIPTEN_KEEPALIVE const float* check_more() {
+    using namespace check; static const int WIDE = 8; static float o[6 + 2 * WIDE * (PLACES + 1)]; const float each = 1 + HOLD; o[0] = part >= 0 ? 1.f : measured ? 2.f : 0.f; o[1] = part < 0 ? 0 : float(part) * each + std::min(each, std::max(0.f, in)); o[2] = float(PLACES + 1) * each; o[3] = part < 0 ? 0 : float(part < PLACES ? part + 1 : slowest); o[4] = PLACES; o[5] = WIDE; float* p = o + 6;
+    for (auto& k : onWay) { const float n = float(std::max(1, k.n)); for (float v : {float(k.n), float(k.page) / n, k.timed ? float(k.card) / float(k.timed) : -1.f, float(k.lines) / n, float(k.left), float(k.goal), float(k.draws) / n, float(k.tris) / n}) *p++ = v; }
+    for (auto& k : atFull) { std::vector<float> v = k.ms; double s = 0; for (float x : v) s += x; const float n = float(std::max(1, k.n)); for (float q : {float(k.n), float(s) / n, share(v, .95f), float(k.page) / n, k.timed ? float(k.card) / float(k.timed) : -1.f, float(k.draws) / n, float(k.tris) / n, &k == atFull ? float(slowest) : float(&k - atFull)}) *p++ = q; } return o;
+}
 EMSCRIPTEN_KEEPALIVE void check_stop() { check::quit = true; }
 EMSCRIPTEN_KEEPALIVE const char* check_place(int k) { using namespace check; return k < 0 || k > PLACES + SETS ? "" : k > PLACES ? HEADS[k - PLACES - 1] : NAME[k]; }
 EMSCRIPTEN_KEEPALIVE void check_head(const uint8_t* f, int n) { check::heads(f, size_t(std::max(0, n))); }      // a file of an own head (docs/OWNHEADS.md), before check_start: the test goes on with people who wear it

@@ -2,6 +2,7 @@
 // behind them never goes to the graphics card. occlude.cpp knows only solid buildings and asks for whole cells; this knows terraces, stairs, balustrades and the building right before the eye, and is
 // asked for every piece. It can only err on the safe side: faces are taken at their farthest depth within a pixel, and a box counts as hidden only if the pixels round it are covered too.
 #include "meter.h"
+#include "inside.h"
 #include "render.h"
 #include <cstring>
 #include "switches.h"
@@ -12,7 +13,7 @@ void Blockers::build(const World& w) {
         o.push_back({a, b, c, area, gone}); };
     const Mesh& m = w.st; const size_t nt = m.i.size() / 3, BL = size_t(1) << 16; part.resize((nt + BL - 1) / BL); parallelFor(int(part.size()), [&](int q) { for (size_t t = size_t(q) * BL; t < std::min(nt, size_t(q + 1) * BL); t++) keep(part[size_t(q)], m.v[m.i[t * 3]].p, m.v[m.i[t * 3 + 1]].p, m.v[m.i[t * 3 + 2]].p, 1e9f); });
     const size_t still = part.size(); part.resize(still + w.protos.size()); parallelFor(int(w.protos.size()), [&](int k) { auto& P = w.protos[size_t(k)]; if (P.tree || P.foliage || P.vehicle || P.veil || P.day || P.eve || P.fair || P.leafy || !P.nlod) return;
-        for (auto& i : w.inst[size_t(k)]) { const float R = P.radius * i.scale + std::max(std::fabs(i.hw), std::fabs(i.hh)); if (R < .5f) continue; for (size_t t = 0; t + 2 < P.lod[0].i.size(); t += 3) { const Vtx &a = P.lod[0].v[P.lod[0].i[t]], &b = P.lod[0].v[P.lod[0].i[t + 1]], &c = P.lod[0].v[P.lod[0].i[t + 2]]; keep(part[still + size_t(k)], instXf(i, a), instXf(i, b), instXf(i, c), P.dist[P.nlod - 1]); } } });
+        for (auto& i : w.inst[size_t(k)]) { const float R = P.radius * i.scale + (i.hw > 50 ? .1f : std::max(std::fabs(i.hw), std::fabs(i.hh))); if (R < .5f) continue; for (size_t t = 0; t + 2 < P.lod[0].i.size(); t += 3) { const Vtx &a = P.lod[0].v[P.lod[0].i[t]], &b = P.lod[0].v[P.lod[0].i[t + 1]], &c = P.lod[0].v[P.lod[0].i[t + 2]]; keep(part[still + size_t(k)], instXf(i, a), instXf(i, b), instXf(i, c), P.dist[P.nlod - 1]); } } });
     std::vector<std::pair<uint64_t, Face>> all; size_t fixed = 0; for (size_t q = 0; q < part.size(); q++) { for (auto& f : part[q]) { const vec3 c = (f.a + f.b + f.c) * (1 / 3.f); all.push_back({uint64_t(int(std::floor(c.x / CELL)) + 4000) << 20 | uint64_t(int(std::floor(c.y / CELL)) + 4000), f}); } if (q < still) fixed = all.size(); std::vector<Face>().swap(part[q]); }
     std::sort(all.begin(), all.end(), [](auto& a, auto& b) { return a.first != b.first ? a.first < b.first : a.second.area > b.second.area; }); face.clear(); cell.clear(); face.reserve(all.size()); for (size_t k = 0; k < all.size(); k++) { auto& f = all[k].second; if (!k || all[k].first != all[k - 1].first) cell.push_back({uint32_t(k), 0, f.a, f.a}); auto& c = cell.back(); c.n++; for (vec3 p : {f.a, f.b, f.c}) c.lo = vmin(c.lo, p), c.hi = vmax(c.hi, p); face.push_back(f); }
     fprintf(stderr, "blockers: %zu faces of the still world, %zu of placed things, %zu cells, %.2fs\n", fixed, all.size() - fixed, cell.size(), nowSeconds() - t0);
@@ -34,7 +35,7 @@ void Blockers::draw(const std::vector<Job>& jobs) {
 }
 void Blockers::look(const mat4& m, vec3 e, float aspect, float fov, float far) {
     const bool tell = getenv("BLOCKTIME"); const double t0 = nowSeconds(), c0 = tell ? cpuSeconds() : 0; count[0] = count[1] = 0;
-    on = false; if (!sw(SW_BLOCKERS) || face.empty()) return; vp = m; eye = e; bias = far; H = std::max(B, int(W / aspect) / B * B); size2 = std::pow(2 * std::tan(fov * PI / 360) / H, 2.f); px.assign(size_t(W) * H, 0.f); who.assign(size_t(W) * H, ~0u); block.assign(size_t(W / B) * (H / B), 0.f);
+    on = false; if (!sw(SW_BLOCKERS) || face.empty() || inside::within(e)) return; vp = m; eye = e; bias = far; H = std::max(B, int(W / aspect) / B * B); size2 = std::pow(2 * std::tan(fov * PI / 360) / H, 2.f); px.assign(size_t(W) * H, 0.f); who.assign(size_t(W) * H, ~0u); block.assign(size_t(W / B) * (H / B), 0.f);
     std::vector<std::pair<float, int>> near; for (size_t k = 0; k < cell.size(); k++) { auto& c = cell[k]; const vec3 d{std::max(0.f, std::max(c.lo.x - e.x, e.x - c.hi.x)), std::max(0.f, std::max(c.lo.y - e.y, e.y - c.hi.y)), std::max(0.f, std::max(c.lo.z - e.z, e.z - c.hi.z))}; const float q = length(d); if (q < 900 && ahead(c.lo, c.hi)) near.push_back({q, int(k)}); }
     // Leaving faces out only hides less, never too much. So a frame draws those that have covered something of late, and of all the others those of every eighth cell by turns; what covers something there joins them. After a jump everything is looked through at once.
     std::sort(near.begin(), near.end()); const double t1 = nowSeconds(); on = true; turn++; last.resize(face.size(), 0); in.resize(face.size(), 0); const vec3 ahead_{vp.at(3, 0), vp.at(3, 1), vp.at(3, 2)}; const bool fresh = useful.empty() || length(e - eyeWas) > 3 || dot(ahead_, aheadWas) < .94f; eyeWas = e; aheadWas = ahead_; std::vector<Job> now;

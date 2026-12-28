@@ -37,7 +37,7 @@ export async function start({ canvas, go, onProgress, onLost, onNews }) {
 export const clean = (s, most = 160) => String(s).replace(/\b(https?|blob|file):\S+/g, 'address').replace(/[^\x20-\x7e]/g, '?').slice(0, most) || 'unknown';
 export function report() { return { v: 1, gpu: clean(plan.gpu), browser: browserKind(), faults: again.faults() }; }
 export async function send(what) {      // -> nothing; throws words for the player
-  const r = await fetch(SERVER + 'api/check', { method: 'POST', headers: withKey({ 'content-type': 'application/json' }), body: JSON.stringify(what) }).catch(() => { throw Error('The server cannot be reached at the moment. Please try again later.'); }), j = await r.json().catch(() => ({})); if (!r.ok) throw Error(j.error || 'The server did not take it. Please try again later.');
+  const r = await fetch(SERVER + 'api/check', { method: 'POST', headers: withKey({ 'content-type': 'application/json' }), body: JSON.stringify(what) }).catch(() => { throw Error('The server cannot be reached at the moment. Please try again later.'); }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(Error(j.error || 'The server did not take it. Please try again later.'), { status: r.status });
 }
 // What a browser calls itself, cut down to its family, its version and the kind of system
 export function browserKind(ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1) {
@@ -46,11 +46,11 @@ export function browserKind(ua = navigator.userAgent, touch = navigator.maxTouch
 }
 
 // What the engine says of itself (docs/ONLINE.md); null from an engine without it
-export function numbers(engine) { const p = engine._web_numbers?.() >>> 2; if (!p) return null; const h = engine.HEAPF32; return { frames: h[p], tier: h[p + 1], shown: [h[p + 2], h[p + 3]], drawn: [h[p + 4], h[p + 5]], share: h[p + 6], work: h[p + 7], goal: h[p + 8], triangles: h[p + 9], draws: h[p + 10], ms: h[p + 11] }; }
+export function numbers(engine) { const p = engine._web_numbers?.() >>> 2; if (!p) return null; const h = engine.HEAPF32; return { frames: h[p], tier: h[p + 1], shown: [h[p + 2], h[p + 3]], drawn: [h[p + 4], h[p + 5]], share: h[p + 6], work: h[p + 7], goal: h[p + 8], triangles: h[p + 9], draws: h[p + 10], ms: h[p + 11], slower: h[p + 12] > 0, beat: h[p + 13] }; }
 // Twenty seconds in sight: it holds. From then on what it has settled at is remembered for the next visit; two minutes in which it could only just keep up, and the next visit has one tier less.
 function watch(engine) {
   let seconds = 0, hard = 0; setInterval(() => {
-    if (document.hidden || dead) return; if (++seconds !== 20 && (seconds < 20 || seconds % 30)) return; const n = numbers(engine), tier = n?.tier ?? plan.tier; if (seconds > 20) hard = n && (n.work > 1 || n.goal < 60) ? hard + 1 : 0;
+    if (document.hidden || dead) return; if (++seconds !== 20 && (seconds < 20 || seconds % 30)) return; const n = numbers(engine), tier = n?.tier ?? plan.tier; if (seconds > 20) hard = n && (n.work > 1 || n.slower) ? hard + 1 : 0;
     tries.well(hard > 3 && tier > TIERS[0] && !plan.hand ? { tier: tier - 1, share: 1 } : { tier, share: Math.max(.5, Math.round((n?.share ?? plan.share) * 100) / 100) }, plan.gpu);
   }, 1000);
 }

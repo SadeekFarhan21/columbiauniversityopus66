@@ -128,7 +128,7 @@ static void booth(World& w, vec3 at, float yaw = 0) {
     // door on the drive side
     m.tint = K; m.box({-.02f, -b - .012f, .22f}, {.70f, -b + .03f, 2.10f}, M_SASH); m.tint = {}; m.quad({.06f, -b - .014f, 1.05f}, {.62f, -b - .014f, 1.05f}, {.62f, -b - .014f, 2.0f}, {.06f, -b - .014f, 2.0f}, M_GLASS); m.tint = {44, 46, 50}; for (float x : {-.035f, .70f}) m.box({x, -b - .018f, .22f}, {x + .018f, -b + .01f, 2.10f}, M_PAINT); m.box({-.035f, -b - .018f, 2.09f}, {.718f, -b + .01f, 2.108f}, M_PAINT);
     m.tint = {}; for (float x : {-.36f, .06f}) m.box({x, -.56f, 2.09f}, {x + .10f, .56f, 2.13f}, M_LAMPGLOW); m.tint = K; const float e = a + .24f, f = b + .24f, z0 = 2.25f, z1 = 2.55f, zt = 3.20f; m.box({-e, -f, z0}, {e, f, z1}, M_SASH); m.box({-e - .015f, -f - .015f, z1 - .03f}, {e + .015f, f + .015f, z1}, M_SASH);
-    auto V = [](float x, float y, float z) { return vec3{x, y, z}; }; const float t = .05f; m.tint = {52, 54, 60}; m.quad(V(-e, -f, z1), V(e, -f, z1), V(t, -t, zt), V(-t, -t, zt), M_SASH); m.quad(V(e, f, z1), V(-e, f, z1), V(-t, t, zt), V(t, t, zt), M_SASH); m.quad(V(e, -f, z1), V(e, f, z1), V(t, t, zt), V(t, -t, zt), M_SASH); m.quad(V(-e, f, z1), V(-e, -f, z1), V(-t, -t, zt), V(-t, t, zt), M_SASH); m.quad(V(-t, -t, zt), V(t, -t, zt), V(t, t, zt), V(-t, t, zt), M_SASH);
+    auto V = [](float x, float y, float z) { return vec3{x, y, z}; }; const float t = .05f; m.tint = {40, 41, 46}; m.quad(V(-e, -f, z1), V(e, -f, z1), V(t, -t, zt), V(-t, -t, zt), M_FABRIC); m.quad(V(e, f, z1), V(-e, f, z1), V(-t, t, zt), V(t, t, zt), M_FABRIC); m.quad(V(e, -f, z1), V(e, f, z1), V(t, t, zt), V(t, -t, zt), M_FABRIC); m.quad(V(-e, f, z1), V(-e, -f, z1), V(-t, -t, zt), V(-t, t, zt), M_FABRIC); m.quad(V(-t, -t, zt), V(t, -t, zt), V(t, t, zt), V(-t, t, zt), M_FABRIC); m.tint = K;      /* dull black: gloss paint threw the whole sky back (tour 0) */
     for (float x : {-1.f, 1.f}) for (float y : {-1.f, 1.f}) m.tube({{x * e, y * f, z1 + .005f}, {x * t, y * t, zt + .005f}}, .016f, 4, M_SASH);
     m.tint = {30, 44, 92}; m.box({-.62f, .02f, 1.20f}, {-.40f, .52f, 1.36f}, M_FABRIC); m.tint = {38, 36, 34}; m.box({-.30f, -.60f, .9f}, {.3f, -.30f, 1.55f}, M_FABRIC);
     m.frame({0, 0, 0}); m.tint = {}; w.lights.push_back({at + vec3{0, 0, 2.0f}, 4.5f, {1.f, .90f, .72f}, 420}); { vec3 A = at + vec3{-a, -b, 0}, B = at + vec3{a, -b, 0}, C = at + vec3{a, b, 0}, D = at + vec3{-a, b, 0}, U{0, 0, 2.5f}; for (auto& k : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 v : {k.first, k.second, k.second + U, k.first, k.second + U, k.first + U}) w.colTri.push_back(v); }
@@ -211,18 +211,18 @@ void amsterdamGate(World& w) {
 }
 // brass handrails on Low's lower steps, at the places triangulated from the footage; the pair on the upper flight belongs to the building
 // The great stair before Low: ten risers, a landing, nine risers. Nosing line of the stair at y (metres above datum).
-static float nosing(float y) { const float P = 43.5f, L = 45.09f, T = 46.52f; if (y < -61.7f) return P; if (y < -57.245f) return mixf(P + .159f, L, (y + 61.7f) / 4.455f); if (y < -54.35f) return L; if (y < -50.27f) return mixf(L + .159f, T, (y + 54.35f) / 4.08f); return T; }
+static float nosing(float y) { const float P = 43.5f, L = 45.09f, T = 46.364f; if (y < -61.7f) return P; if (y < -57.245f) return mixf(P + .159f, L, (y + 61.7f) / 4.455f); if (y < -54.35f) return L; if (y < -50.27f) return mixf(L + .1413f, T, (y + 54.35f) / 4.08f); return T; }
 void stepRails(World& w) {
     auto& m = w.st; m.frame({0, 0, 0}); m.tint = {250, 208, 134};          // satin brass, dulled by weather (216 s in 4K)
     for (float x : {-19.6f, 18.85f}) for (int s = 0; s < 2; s++) {                 // brass rails, one length on each flight, each running level for a step at both ends
         const float y0 = s ? -54.5f : -61.85f, y1 = s ? -50.11f : -57.08f; const int n = 4; auto Z = [&](float y) { return nosing(clampf(y, s ? -54.34f : -61.69f, s ? -50.28f : -57.255f)) + .90f; };
-        const float yb = s ? -54.35f : -61.7f, td = s ? .51f : .495f, rs = .159f, zb = s ? 45.09f : 43.5f;
+        const float yb = s ? -54.35f : -61.7f, td = s ? .51f : .495f, rs = s ? .1413f : .159f, zb = s ? 45.09f : 43.5f;
         std::vector<vec3> F; for (int t : s ? std::vector<int>{1, 3, 4, 5, 6, 8} : std::vector<int>{2, 4, 5, 6, 7, 8, 9}) F.push_back({x, yb + td * (t - .5f), zb + rs * t});      // treads counted at 216 s on the lower flight
         const float ya = y0 + (s ? 0 : .55f); rk::brassPath(w, {{x, ya - .10f, Z(ya) - .02f}, {x, ya, Z(ya)}, {x, y1 - .10f, Z(y1 - .10f)}, {x, y1 + .22f, Z(y1 - .10f)}}, F); (void)n;
         vec3 A{x, y0, Z(y0) - .9f}, B{x, y1, Z(y1) - .9f}, U{0, 0, 1}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
     // the low cheeks either side (seconds 200, 238 and 260, 2017 lidar): a broad kerb of pink granite that stands little above the nosings, a moulded slab on its
     // back, both running past the landing without a break
-    const Mat G = M_GRANITE_PALE; const Tint T = stoneTint({.345f, .272f, .232f}), TJ = stoneTint({.115f, .092f, .080f}); const float P = 43.5f, L = 45.09f, E = 46.52f;
+    const Mat G = M_GRANITE_PALE; const Tint T = stoneTint({.345f, .272f, .232f}), TJ = stoneTint({.115f, .092f, .080f}); const float P = 43.5f, L = 45.09f, E = 46.365f;
     for (int s = 0; s < 2; s++) { const float a = s ? 20.2f : -22.02f, c = s ? 21.42f : -20.8f, ys = -61.92f, ye = -48.75f; const size_t v0 = m.v.size();
         const vec2 K[6] = {{ys, P + .25f}, {-61.62f, P + .27f}, {-57.32f, L + .11f}, {-54.62f, L + .11f}, {-50.35f, E + .10f}, {ye, E + .10f}}; auto Z = [&](float y) { for (int k = 1; k < 6; k++) if (y <= K[k].x) return mixf(K[k - 1].y, K[k].y, clampf((y - K[k - 1].x) / (K[k].x - K[k - 1].x), 0, 1)); return K[5].y; };
         m.tint = T; for (int k = 0; k < 5; k++) { float y0 = K[k].x, y1 = K[k + 1].x, z0 = K[k].y, z1 = K[k + 1].y, B = 42.9f; m.quad({a, y0, z0}, {c, y0, z0}, {c, y1, z1}, {a, y1, z1}, G); m.quad({c, y0, B}, {c, y1, B}, {c, y1, z1}, {c, y0, z0}, G); m.quad({a, y1, B}, {a, y0, B}, {a, y0, z0}, {a, y1, z1}, G);

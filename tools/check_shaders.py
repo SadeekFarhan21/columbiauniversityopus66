@@ -79,6 +79,7 @@ for f in src:
         for n in own[g]: at.setdefault(n, []).append(os.path.basename(g))
     for n, q in at.items():
         if len(q) > 1: print('%s: the global %s stands in %s' % (os.path.basename(f), n, ' and '.join(q))); bad = 1
+
 # What a telephone may do in one program (the least that WebGL 2 promises, and many have no more): counted for every program that the engine builds, for each kind of device (TIER, src/quality.h)
 import shutil, subprocess
 LEAST = {'textures': 16, 'vectors from corners to pixels': 15, 'vectors of numbers for the pixels': 224, 'vectors of numbers for the corners': 256, 'values of a corner': 16, 'targets': 4, 'bytes in a block': 16384}
@@ -104,7 +105,7 @@ if cpp:
         for d in sorted(defs):
             for tier in range(3):
                 T = []
-                for f in (vs, fs): T.append(subprocess.run(cpp + ['-E', '-P', '-undef', '-w', '-x', 'c', '-'], input='#define WEB 1\n#define TIER %d\n#define SMN 2048.\n' % tier + ('#define NOISEMAP\n' if tier < 2 and f in ('gbuffer.frag', 'sprig.frag') else '') + ('#define INSTMAP\n#define MULTI\n' if f == 'gbuffer.vert' and 'INST' in d and 'SPRIG' not in d else '') + d + plain(full(f)), capture_output=True, text=True).stdout)
+                for f in (vs, fs): T.append(subprocess.run(cpp + ['-E', '-P', '-undef', '-w', '-x', 'c', '-'], input='#define WEB 1\n#define TIER %d\n#define SMN 2048.\n#define LOOK_SHADE 1\n#define LOOK_EYE 1\n#define LOOK_PEOPLE 1\n' % tier + ('#define NOISEMAP\n' if tier < 2 and f in ('gbuffer.frag', 'sprig.frag') else '') + ('#define INSTMAP\n#define MULTI\n' if f == 'gbuffer.vert' and 'INST' in d and 'SPRIG' not in d else '') + d + plain(full(f)), capture_output=True, text=True).stdout)
                 v, p = T; uv, up = used(v, lists(v, 'uniform')), used(p, lists(p, 'uniform')); block = re.search(r'uniform Frame \{([^}]*)\}', v); n = {}
                 n['textures'] = len({u[1] for u in uv + up if 'sampler' in u[0]}); n['vectors from corners to pixels'] = sum(SIZE.get(x[0], 1) * x[2] for x in used(p, lists(p, 'in'))); n['values of a corner'] = sum(SIZE.get(x[0], 1) * x[2] for x in lists(v, 'in'))
                 n['vectors of numbers for the pixels'] = sum(SIZE.get(x[0], 1) * x[2] for x in up if 'sampler' not in x[0]); n['vectors of numbers for the corners'] = sum(SIZE.get(x[0], 1) * x[2] for x in uv if 'sampler' not in x[0]); n['targets'] = len(lists(p, 'out'))
@@ -114,5 +115,10 @@ if cpp:
                     if x > most.get(k, (0, ''))[0]: most[k] = (x, who)
                     if x > LEAST[k]: print('%s: %d %s, but a telephone may have only %d' % (who, x, k, LEAST[k])); bad = 1
     if '-v' in sys.argv:
-        for k, (x, who) in most.items(): print('%4d of %5d %s: %s' % (x, LEAST[k], k, who))
+        for k, (x, who) in most.items(): print('%4d of %5d %s: %s' % (x, LEAST[k], k, who))# two calls that return nothing joined by a comma: a graphics card takes it, a browser does not
+none = {m[1] for s in src.values() for m in re.finditer(r'\bvoid\s+(\w+)\s*\(', s)}
+for f, s in src.items():
+    for n, l in enumerate(s.split('\n'), 1):
+        for m in re.finditer(r'\),\s*(\w+)\(', l):
+            if m[1] in none: print('%s:%d: %s() returns nothing and stands after a comma' % (os.path.basename(f), n, m[1])); bad = 1
 sys.exit(bad)

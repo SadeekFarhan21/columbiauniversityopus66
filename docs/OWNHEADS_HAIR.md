@@ -1,17 +1,15 @@
-# Hair and beards of players' own heads: how it stood when it changed hands (86b4725e)
+# Hair of players' own heads: where it stands (28 December 2026)
 
-Judges (five fresh ones a round, eight views at 1.1 m, real heads, hair counted): 4.0 before strands, 4.3 with the first, 4.1 with strands that flow. In their words, most named first: "hair and beard are shells, not strands: a photograph shows overlapping locks, gaps with depth, uneven tips"; "hair-to-skin borders are cut, torn or smeared: a photograph shows single hairs thinning out over visible scalp, with a soft contact shadow"; "hair ends in a blunt, square block across the cheek"; "the beard is a stiff bib with a bald hole and a cut-off upper edge"; "loose black flakes at the neck" (afro); "a broad plastic sheen".
+On `claude/own-heads-hair`; how strands work stands in [OWNHEADS.md](OWNHEADS.md), "Strands".
 
-Works: hair leans over clothes instead of breaking (`ownwear.cpp`); strands follow the shell and are bound to it (`strands()` in `headmath.cpp`, `Cooked::tie`); coils for curls; one band of sheen; old light in the picture evened out (`strand.frag`); all of it at the door too; FXC .3 s.
-
-Does not work:
-1. The border on the skin: the shell is drawn back there (`strand.frag`, `over`), the hairs across it are too few and all alike, and nothing darkens the skin below them.
-2. The outline stays that of the shell in the file, so it reads as a helmet however fine the strands are.
-3. Long hair ends bluntly on the shoulder (`lay()` tears the shell between ahead and behind; two rows less of shell and strands hanging on were not enough).
-4. Speckled shadow of strands on white cloth in the sun: `contact()` of `light.frag` meets them in the depth picture.
-5. The painted cards at the rim of an afro are flakes; they are left out only for straight hair.
-6. 36 bytes a corner; 24 were asked for. Two overlong triangles or so in 4 of 57 heads.
-
-About to do: thin out the shell at the hairline by density instead of by an edge; short hairs of unequal length and slope growing there out of the skin, with a soft darkening of the skin (openness of the face's corners below hair); cards of curls replaced by coils that stand off the shell; strands at the outline that leave it as locks.
-
-A check that found a crash: build `ownwear.cpp` and `headmath.cpp` with `-fsanitize=address` and lay every head over a torso.
+- **Judged** (made-up people, covered sky, blind pairs beside the photograph, two fresh viewers a round):
+  - Hair, 78ca22b2 against 6ef85644, 16 people, Standard, front, half side and behind at 1.5 and 3.2 m: 20 better, 10 equal, 2 worse. Two rounds before it came out level (11 : 13 and 12 : 11), and it was tuned between them on the same people: mostly slight differences, no independent proof.
+  - Beards, 4dd5a6d3 against 78ca22b2, 12 people, High, 1.1 m: 22 of 24. Tuned on ten of the twelve.
+  - Everything after 4dd5a6d3 was looked at by the maker only.
+- **How pictures must be taken**: from behind with 55 degrees at 3.2 m, the player's own view; and after 40 frames. After 10 frames soft strands are still a net of dots, which viewers took for grey speckle on white shirts: all rounds above were taken after 10.
+- **What closes a head**: a dark body inside the hair: crown and back of the head where at least a part of the hair is long enough to lie, the neck under long hair; not before the ears, not on shaved or cropped skin. Short tufts (the ground) only in the gaps over the forehead and on the crown: over the whole head they took a quarter of the corners on Standard and looked like felt.
+- **Beards**: hair beside the mouth only where the jaw is nearly as dark against the cheek as the chin's hair is; between that and bare skin lies stubble. Under a dyed top beard and shaved sides have their own colour.
+- **Cost** (57 heads): files at most 427 KB; corners at most 58,239 on High, 24,859 on Standard, about 11,000 (at most 13,243) on telephones; there the finest range is now drawn up to 4 m as on all other cards, for one head: some 6,000 triangles more than before from 2.7 to 4 m. 200 to 250 ms to make ready, telephones 160 ms, on this machine.
+- **Checked**: readers of page and engine alike; 57 heads made, damaged memory and indices with the address checker, none.
+- **Not proven**: in a browser and on a telephone, frame times, Microsoft's compiler over this state (no shader of ours changed since it passed), night and rain, hoods.
+- **Known not to work**: strands read as cords without shine; hard steps where grown hair meets painted (side of Eye Gaze 04, with blots); short beards stop before the ear; bare temples 11 to 12 % too broad at the height of the eyes; pale flakes on the crown of grey curls; beads; long fair hair is stringy; pink tint on Background Color 42; locs of Expression x Sex 31 much too short; webcam pictures not worked on.

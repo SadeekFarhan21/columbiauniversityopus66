@@ -6,17 +6,18 @@ import { household } from "./campus.js";
 import { fits, locked } from "./key.js";
 export { Campus } from "./campus.js";
 
-const FOREVER = "public, max-age=31536000, immutable", A_DAY = "public, max-age=86400", KEEPS = 5000, FACE_KEEPS = 60000, FACES = 32 << 20;      // ms, ms, bytes
+const FOREVER = "public, max-age=31536000, immutable", A_DAY = "public, max-age=86400", KEEPS = 5000, FACE_KEEPS = 60000, FACES = 48 << 20;      // ms, ms, bytes
 let world = null;      // {at, text}: the last answer of /api/world; every running copy of the worker has its own
-const faces = new Map();      // path -> {at, bytes}: a lecture hall that comes in together asks for the same faces, and the object should hear of it once. A few hundred old ones or 80 whole heads: a copy of the worker has 128 MB for everything
+const faces = new Map();      // path -> {at, bytes}: a lecture hall that comes in together asks for the same faces, and the object should hear of it once. Some 170 whole heads: a copy of the worker has 128 MB for everything. In the order in which they were last asked for: the first goes when there is no room
 let held = 0;      // bytes in there
 const drop = path => { held -= faces.get(path)?.bytes.byteLength || 0; faces.delete(path); };
 // So many questions may one address have for the object: 1500 at once, then 25 a second. Only roughly, every copy of the worker counts for itself; but one machine that asks without end does not reach what everybody shares.
 const asked = new Map();
-function tooOften(ip) {
-    const now = Date.now() / 1000, g = asked.get(ip), room = Math.min(1500, g ? g.room + (now - g.at) * 25 : 1500);
+// Faces have a count of their own, since whoever comes into a full hall asks for all of them: 4000 at once, then 100 a second, and what is not there counts five times. They must not use up what joining and walking need.
+function tooOften(who, most = 1500, each = 25) {
+    const now = Date.now() / 1000, g = asked.get(who), room = Math.min(most, g ? g.room + (now - g.at) * each : most);
     if (asked.size > 10000) for (const [k, a] of asked) if (now - a.at > 60) asked.delete(k); if (asked.size > 50000) asked.clear();
-    asked.set(ip, { room: Math.max(0, room - 1), at: now }); return room < 1;
+    asked.set(who, { room: Math.max(0, room - 1), at: now }); return room < 1;
 }
 
 function mayAsk(origin, list, own) {
@@ -36,8 +37,8 @@ const error = (status, words) => Response.json({ error: words }, { status, heade
 
 async function answer(request, env, ctx, path) {
     // One object for everybody, started near New York. The address goes along for the limits on how often somebody may join.
-    const campus = () => {
-        const ip = request.headers.get("CF-Connecting-IP") || "local", headers = new Headers(request.headers); headers.set("X-From", ip); if (tooOften(household(ip))) { const r = error(429, "That was too much at once. Please wait a moment."); r.headers.set("Retry-After", "5"); return r; }
+    const ip = request.headers.get("CF-Connecting-IP") || "local", often = () => tooOften("face " + household(ip), 4000, 100), campus = (face = false) => {
+        const headers = new Headers(request.headers); headers.set("X-From", ip); if (face ? often() : tooOften(household(ip))) { const r = error(429, "That was too much at once. Please wait a moment."); r.headers.set("Retry-After", "5"); return r; }
         return env.CAMPUS.get(env.CAMPUS.idFromName("morningside"), { locationHint: "enam" }).fetch(new Request("https://campus" + path, { method: request.method, headers, body: request.body }));
     };
     if (+request.headers.get("Content-Length") > HEAD_MOST * 1.5 + 8192) return error(413, "That is too large.");
@@ -47,9 +48,9 @@ async function answer(request, env, ctx, path) {
     }
     if (path.startsWith("/api/face/") && request.method === "GET") {
         // The name of a face is the hash of its bytes, so a copy is never wrong. But a deleted face is to be gone: from here at once, elsewhere at Cloudflare within minutes, from the browsers after a day. (On workers.dev there is no cache behind caches.default; put and match do nothing there.)
-        const key = "https://campus" + path, near = faces.get(path); let bytes = near && Date.now() - near.at < FACE_KEEPS ? near.bytes : null;
+        const key = "https://campus" + path, near = faces.get(path); let bytes = near && Date.now() - near.at < FACE_KEEPS ? near.bytes : null; if (bytes) faces.delete(path), faces.set(path, near);
         if (!bytes) {
-            let r = locked(env) ? null : await caches.default.match(key); const had = !!r; r ||= await campus(); if (!r.ok) return r;
+            let r = locked(env) ? null : await caches.default.match(key); const had = !!r; r ||= await campus(true); if (!r.ok) { if (r.status === 404) for (let k = 0; k < 4; k++) often(); return r; }
             bytes = await r.arrayBuffer(); drop(path); faces.set(path, { at: Date.now(), bytes }); held += bytes.byteLength; while (held > FACES) drop(faces.keys().next().value);
             if (!had && !locked(env)) ctx.waitUntil(caches.default.put(key, new Response(bytes, { headers: { "Cache-Control": "public, max-age=300" } })));
         }
