@@ -7,8 +7,8 @@
 // Downloading begins at once. go: a promise that comes true when the player enters; until then the world is only put together while nobody types or points, and the first picture waits for it. onStage: 'download', 'world', 'programs', 'picture', for whoever writes down how far it came (web/tries.js). onNews(text, kind): while one walks. 'light': the light of another hour is on its way ('' without a kind when it has come); 'old': this version of the page is gone from the server.
 // The engine lies beside this file, everything else at the address DATA of config.js. The list of it all (world.json) says for each part [name, bytes], and for some a third thing: a list of [name, bytes] when the part is cut into several files, or the place where it begins when it lies in a larger one.
 import {guessTier} from './tier.js';
-import {WORLD, big, SHORT_DAY } from './config.js';
-const here = new URL('.', import.meta.url), CACHE = 'morningside', FEW = 5, MANY = 16, UNDERWAY = 8e6, TRIES = 6, STALL = 25000;
+import {SPACE, WORLD, big, SHORT_DAY} from './config.js';
+const here = new URL('.', import.meta.url), CACHE = SPACE.slice(0, -1), FEW = 5, MANY = 16, UNDERWAY = 8e6, TRIES = 6, STALL = 25000;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // lets the browser draw and listen; unlike a timer it is not held back in a window behind others
 const breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
@@ -42,6 +42,19 @@ async function piece(url, size, tick, held, key = url) {      // one file, or a 
     await wait(400 * 2 ** (n - 1));
   }
 }
+// The same in a helper of its own (loader-line.js), for what comes while somebody walks: there each copy in the page's thread is a late picture. Without the helper it is done here
+let carrier; const carried = new Map(); let carries = 0;
+function line2() {
+  if (carrier === undefined) try { carrier = new Worker(new URL('loader-line.js', here)); carrier.onmessage = e => carried.get(e.data.id)?.(e.data); carrier.onerror = e => { console.warn('loader-line:', e.message); carrier = null; for (const f of [...carried.values()]) f({fault: true}); }; } catch { carrier = null; }
+  return carrier;
+}
+const carry = (m, give, each) => new Promise(yes => { const id = ++carries; carried.set(id, d => { if (d.got !== undefined) return each?.(d.got, id); carried.delete(id); yes(d); }); carrier.postMessage({...m, id}, give); });
+async function far(url, size, tick, held, key = url) {
+  for (;;) {
+    if (!line2()) return piece(url, size, tick, held, key); let got = 0; const d = await carry({url, size, cache: CACHE, key}, [], (n, id) => { got += n; tick(n); if (held?.() && got < size / 2) carrier.postMessage({id, stop: 1}); });
+    if (d.b) { if (d.net) brought += size; return d.b; } tick(-got); if (d.gone) throw Object.assign(Error(GONE), {gone: true}); if (d.stopped) { await held?.(); continue; } if (d.fault) continue; if (starved({message: d.error})) throw told(Error(d.error)); throw Error('The download was interrupted. Please check the connection and try again.');
+  }
+}
 const lies = ([name, size, how, own], at = big) => Array.isArray(how) ? how.map(([n, s]) => [at(n), s]) : how >= 0 ? [[at(name) + `?from=${how}&size=${size}`, size, own && at(own)]] : [[at(name), size]];      // where a part of world.json lies: [address, bytes] of each of its files
 // What is wanted before one enters stands in one line, each part with its turn (the lower the sooner), so that nothing halts between two sets. Most of its files are small, and one that has to wait for an answer keeps no other waiting:
 // so many as MANY are asked for at a time while fewer than UNDERWAY bytes of them are still to come, but always FEW, or large files would leave a quick line idle
@@ -60,9 +73,9 @@ export class Line {
     const all = [...this.q, ...this.live].filter(e => e.name === name); if (!all.length) return; for (const e of all) e.turn = -1; if (!this.gate) { let open; this.gate = new Promise(r => open = r); this.gate.open = open; } this.go();
   }
   clear() { if (this.gate && ![...this.q, ...this.live].some(e => e.turn < 0)) { const g = this.gate; this.gate = null; g.open(); } }
-  part(p, tick, turn, at) {      // what has been asked for already (ahead) is not asked for again, but gets the turn that it is wanted in
+  part(p, tick, turn, at, how = piece) {      // what has been asked for already (ahead) is not asked for again, but gets the turn that it is wanted in
     const was = this.asked.get(tag(p)); if (was) { this.asked.delete(tag(p)); this.sooner(tag(p), turn); tick(was.got); was.tick = tick; return was.all; }
-    return part(p, tick, at, (url, size, count, _, key) => this.take(size, turn, tag(p), (moved, held) => piece(url, size, n => { moved(n); count(n); }, held, key)));
+    return part(p, tick, at, Object.assign((url, size, count, _, key) => this.take(size, turn, tag(p), (moved, held) => how(url, size, n => { moved(n); count(n); }, held, key)), {far: how === far}));
   }
   before(p, turn, at) { const e = {got: 0, tick: null}; e.all = this.part(p, n => { e.got += n; e.tick?.(n); }, turn, at); e.all.catch(() => {}); this.asked.set(tag(p), e); }
   settle() { this.q = this.q.filter(e => !this.asked.has(e.name)); this.asked.clear(); }      // what was asked for ahead and is not wanted after all
@@ -70,6 +83,7 @@ export class Line {
 }
 async function part(p, tick, at, fetched = piece) {
   const got = await Promise.all(lies(p, at).map(([url, size, key]) => fetched(url, size, tick, null, key))); if (got.length === 1) return got[0];
+  if (fetched.far && line2()) { const d = await carry({join: got, size: p[1]}, got.map(g => g.buffer)); if (d.b) return d.b; throw told(Error(d.error || 'out of memory')); }
   const b = new Uint8Array(p[1]); let o = 0; for (const g of got) { b.set(g, o); o += g.length; spent(g); } return b;
 }
 async function unpacked(b) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); }
@@ -127,8 +141,8 @@ class Files {
   done({id, out, slopes, error}) { const path = this.jobs.get(id); this.jobs.delete(id); this.asked.delete(path); if (path?.startsWith('gen/')) return this.sheet(path, out, slopes); if (error) return this.stop(path + ': ' + error); if (this.raw.has(path)) this.open.set(path, out); else spent(out); if (this.recipes?.(path)?.[0] === 0) this.drop(high(path)); this.ring(); if (this.quiet && !this.jobs.size && this.workers.length > 1) this.rest(); }
   prepare(path) {      // true: it can be read
     if (this.open.has(path)) return true; const f = this.raw.get(path); if (!f) return false; if (!f.kind) return true; if (this.asked.has(path)) return false; const how = f.kind > 1 && this.recipes?.(path) || null; if (!how && f.kind > 1 && path.endsWith('_h.jpg') && this.recipes?.(path.slice(0, -5) + 'c.jpg')) return true; /* goes with its colours */ if (how?.[0] === 0 && this.coming.has(high(path))) return false; this.asked.add(path); const id = ++this.ids; this.jobs.set(id, path); if (!this.workers.length) this.start(1);
-    if (f.cut) { const bytes = f.cut.map(b => b.slice()); this.waiting.push({m: {id, kind: f.kind, bytes}, give: bytes.map(b => b.buffer)}); this.hand(); return false; }
-    const bytes = f.bytes.slice(), more = f.more && f.more.slice(), h = how?.[0] === 0 && this.raw.get(high(path))?.bytes.slice(), all = [bytes, more, h].filter(Boolean); this.waiting.push({m: {id, kind: f.kind, bytes, more, high: h || null, how}, give: all.map(b => b.buffer)}); this.hand(); return false;
+    if (f.cut) { const alone = !f.keep && f.cut.every(b => this.users.get(b.buffer) === 1), bytes = alone ? f.cut : f.cut.map(b => b.slice()); this.waiting.push({m: {id, kind: f.kind, bytes}, give: bytes.map(b => b.buffer)}); this.hand(); return false; }
+    const alone = !f.keep && !f.more && this.users.get(f.bytes.buffer) === 1, bytes = alone ? f.bytes : f.bytes.slice(), more = f.more && f.more.slice(), h = how?.[0] === 0 && this.raw.get(high(path))?.bytes.slice(), all = [bytes, more, h].filter(Boolean); this.waiting.push({m: {id, kind: f.kind, bytes, more, high: h || null, how}, give: all.map(b => b.buffer)}); this.hand(); return false;
   }
   has(list) {      // are all of them here, and unpacked? What is on its way is waited for, for what is not in the bundle nobody waits
     let all = true; for (const n of list.split(',')) {
@@ -174,7 +188,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   // A card without memory left goes on without a word and draws what it has; only getError tells, and that makes the page wait for the card. So it is asked now and then while the world is put together, not in every step, and not while one walks
   // And the question waits for everything that the card's process has been given, programs that it makes for seconds among it: so a mark is set first, and the question put only once the card says that it has come so far
   let gl = null, askedAt = 0, mark = null; const short = always => { const now = performance.now(); if (lost || !gl || !always && now - askedAt < 700) return; if (!always && gl.fenceSync) { if (!mark) { mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return; } if (now - askedAt < 20000 && gl.getSyncParameter(mark, gl.SYNC_STATUS) !== gl.SIGNALED) return; } if (mark) gl.deleteSync(mark), mark = null; for (let k = 0, e; k < 8 && (e = gl.getError()); k++) if (e === gl.OUT_OF_MEMORY) over(trouble('card', 'OUT_OF_MEMORY')); askedAt = performance.now(); };
-  const queued = turn => (p, count) => line.part(p, count, turn), patient = async (p, count, get = part) => { for (;;) try { return await get(p, count); } catch (e) { if (e.gone || e.why) throw e; await wait(8000); } };      // what comes while one is walking has time: a tunnel or a lift must not leave a hole in the campus for good
+  const aside = Object.assign((url, size, count) => far(url, size, count), {far: true}), quietly = (p, count) => part(p, count, undefined, aside), queued = (turn, how) => (p, count) => line.part(p, count, turn, undefined, how), patient = async (p, count, get = quietly) => { for (;;) try { return await get(p, count); } catch (e) { if (e.gone || e.why) throw e; await wait(8000); } };      // what comes while one is walking has time: a tunnel or a lift must not leave a hole in the campus for good
   const bring = async (name, count, lanes, get = part) => { const s = index.sets[name], bin = bins(s); let next = 0; const one = async () => { while (next < s.parts.length && !failed) { const k = next++, b = await get(s.parts[k], count); for (const f of bin[k] || []) files.add(f, b, k); files.ring(); } }; await Promise.all(Array.from({length: Math.min(lanes, s.parts.length)}, one)); have.add(name); };
   const brings = new Map(), once = (name, f) => { if (have.has(name)) return Promise.resolve(); let p = brings.get(name); if (!p) { p = f().then(() => { have.add(name); brings.delete(name); }, e => { brings.delete(name); throw e; }); brings.set(name, p); } return p; };
   const sun = (k, count, get = part) => once('sun' + k, async () => { const b = await get(sunPart(k), count); files.add(index.sets[hours.suns].files[k], b); files.ring(); }), lamps = (n, count, get = part) => once(n, () => bring(n, count, 2, get));
@@ -185,19 +199,19 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   line.settle();
   // While Module.hush is a promise that has not come true, what is only wanted later (sounds, the light of other hours) stays away: check.js measures then
   const hush = async () => { while (Module.hush) { const h = Module.hush; await h; if (Module.hush === h) Module.hush = null; } };
-  let bad = null; all.then(() => { if (failed) return; line.few = 3; return bring('more' + tier, () => {}, Infinity, (p, count) => patient(p, count, queued(22))); }).catch(e => { bad = e; files.ring(); });      // what stands farther from the gate, already while the player is still choosing his name
+  let bad = null; all.then(() => { if (failed) return; line.few = 3; return bring('more' + tier, () => {}, Infinity, (p, count) => patient(p, count, queued(22, far))); }).catch(e => { bad = e; files.ring(); });      // what stands farther from the gate, already while the player is still choosing his name
   const [packed, {default: create}] = await Promise.all([engine, import(beside(index.engine.js))]).catch(e => { throw /import|module/i.test(e.message) ? Error('The download was interrupted. Please check the connection and try again.') : e; }), wasm = index.engine.packed ? await unpacked(packed) : packed;
   // squares and things in full, each in a file of its own, are brought when the engine asks for them (nearby.cpp); true: it can be read
   const piece = n => {
     if (files.raw.has(n)) return files.prepare(n); if (under.has(n) || onWay.has(n) || under.size > 7) return false; under.add(n); const f = pieces.get(n);
-    Promise.all(partsOf(f).map(async k => files.add(f, await part(near.parts[k], () => {}), k))).then(() => { files.prepare(n); under.delete(n); files.ring(); }, async e => { if (e.gone) { if (walking) return onNews(GONE, 'old'); failed = e; return files.ring(); } console.warn(e.message); await wait(5000); under.delete(n); }); return false;
+    Promise.all(partsOf(f).map(async k => files.add(f, await (walking ? quietly : part)(near.parts[k], () => {}), k))).then(() => { files.prepare(n); under.delete(n); files.ring(); }, async e => { if (e.gone) { if (walking) return onNews(GONE, 'old'); failed = e; return files.ring(); } console.warn(e.message); await wait(5000); under.delete(n); }); return false;
   };
   // the inside of a house: asked for when somebody comes near (inside.cpp)
   const rooms = new Map((index.sets.inside?.files || []).map(f => [f[0].replace(/^.*\/|\.pak$/g, ''), f])), needInside = async n => {
     let b = null; const f = rooms.get(n); if (f) try { b = (await part(index.sets.inside.parts[f[1]], () => {})).subarray(f[2], f[2] + f[3]); } catch (e) { if (e.gone) onNews(GONE, 'old'); console.warn(e.message); }
     const p = b ? Module._malloc(b.length) >>> 0 : 0; if (p) Module.HEAPU8.set(b, p); Module.ccall('on_inside', null, ['string', 'number', 'number'], [n, p, p ? b.length : 0]); if (p) Module._free(p); if (b) spent(b); short(true);
   };
-  let light = null, want = null, loud = false, lit = false; const sky = index.tiers[tier].at(-1), taken = () => { if (!lit) lit = true, setTimeout(() => { if (lit && have.delete(sky)) files.forget(index.sets[sky].files); }); }, Module = await create({at, day: SHORT_DAY ? 30 : 24, program: index.engine.js, pace, needInside, soon: n => { const s = index.sets['more' + tier], f = s.files.find(f => f[0] === n); if (f) for (const k of partsOf(f)) line.now(tag(s.parts[k])); }, canvas, wasmBinary: wasm, print: t => console.log(t), printErr(t) { console.warn(t); if (/OUT OF GRAPHICS MEMORY/.test(t)) over(trouble('card', t)); }, onAbort(t) { over(trouble('memory', 'Aborted(' + (t ?? '') + ')')); }, has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => { files.taken(n); if (n === 'cooked/grass.blk') reached('grass'); else if (n === 'cooked/horizon.blk') reached('skyline'); },
+  let light = null, want = null, loud = false, lit = false; const sky = index.tiers[tier].at(-1), taken = () => { if (!lit) lit = true, setTimeout(() => { if (lit && have.delete(sky)) files.forget(index.sets[sky].files); }); }, Module = await create({at, first: new URLSearchParams(location.search).get('first') === '1', day: SHORT_DAY ? 30 : 24, program: index.engine.js, pace, needInside, soon: n => { const s = index.sets['more' + tier], f = s.files.find(f => f[0] === n); if (f) for (const k of partsOf(f)) line.now(tag(s.parts[k])); }, canvas, wasmBinary: wasm, print: t => console.log(t), printErr(t) { console.warn(t); if (/OUT OF GRAPHICS MEMORY/.test(t)) over(trouble('card', t)); }, onAbort(t) { over(trouble('memory', 'Aborted(' + (t ?? '') + ')')); }, has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => { files.taken(n); if (n === 'cooked/grass.blk') reached('grass'); else if (n === 'cooked/horizon.blk') reached('skyline'); },
     light: n => files.open.has(n) ? 2 : files.raw.has(n) ? files.prepare(n) ? 2 : 1 : 0,
     // the light of the grey looks, and that of another hour, is brought when it is first asked for: true means that the engine has to wait (web_light). quiet: the hour went on by itself, nobody is waiting
     // What the bounce of the sky is read from is let go of once the engine has made its volumes of it, some seven or thirteen megabytes: it reads that again only when somebody has chosen a grey look in between, and then it comes back out of the browser's store
@@ -215,6 +229,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
         say(0); await Promise.all([...names.map(n => lamps(n, say)), ...suns.map(k => sun(k, say))]); if (want) continue; await files.until([...names.flatMap(n => index.sets[n].files.map(f => f[0])), ...suns.map(k => index.sets[hours.suns].files[k][0])].join()); setTimeout(short, 1500, true); } Module._web_light(); setTimeout(short, 1500, true); if (loud) onNews(''); }
       catch (e) { console.warn(e); if (loud) onNews(e.gone ? GONE : 'The light of that hour could not be fetched.', e.gone && 'old'); } light = null; want = null; loud = false; })(); return true;
   }
+  { const turn = t => { Module.turnAt = t; if (!lost) requestAnimationFrame(turn); }; requestAnimationFrame(turn); }      // the time of the screen's own turn, for the pace (hold::beat); asked for before the engine asks, so it comes first
   log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
   if (!refused) gl = canvas.getContext('webgl2'); if (!refused && share < 1) Module._web_share?.(share); if (refused) throw Error(refused === -3 ? OLD : 'The graphics of this browser did not start (code ' + refused + '). Please close other tabs and load the page again, or try another browser.');
   const module = await helps; if (module && Module._web_press) files.pressing(Module.UTF8ToString(Module._web_press()), module);
@@ -236,7 +251,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   // what stands farther from the gate follows while one is walking already, then the recordings: nobody has to wait for them
   Module.whole = (async () => {
     for (let was = performance.now(), quick = 5, before = 0; ;) {      // some milliseconds of work between two pictures; where pictures take long there is time for more
-      if (bad) throw bad; if (files.fault) throw files.fault; if (lost) return; let s; const t = performance.now(); do { s = Module._web_more(); if (s < -1) throw Error('a part of the world arrived damaged (code ' + s + ')'); } while (s >= 0 && s < 1000 && performance.now() - t < quick);
+      if (bad) throw bad; if (files.fault) throw files.fault; if (lost) return; if (Module._web_room?.() === 0) { await wait(16); was = performance.now(); continue; } let s; const t = performance.now(); do { s = Module._web_more(); if (s < -1) throw Error('a part of the world arrived damaged (code ' + s + ')'); } while (s >= 0 && s < 1000 && performance.now() - t < quick);
       if (s >= 1000) break; if (s < 0) await Promise.race([files.news(), wait(500)]); else await wait(16); const now = performance.now(); if (now - askedAt > 5000) short(true); quick = Math.max(5, Math.min(60, Math.min(now - was, before) * .2)); before = now - was; /* the shorter of two: one picture that was late is no reason for the next to be */ was = now;
     }
     Module.startLog.push(['everything there', performance.now() - t0]); reached('all'); short(true);
