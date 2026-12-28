@@ -34,3 +34,20 @@ The reading room 301 by day and by night, the stacks, the Rotunda by day, the ch
 ## Where I would begin
 
 The plain faults, then 2, 5 and 9: all in the rooms, no other session needed, and one bake serves all. 1 and 6 are one piece of work in the renderer and give the most by night. 4 is cheap but touches the look and wants a decision.
+
+## Mended on 28 December, evening (`docs/img/rooms/faults_before_after.jpg`)
+
+- **a, b, c, d** gone: landings, 702 (slivers of the roof in the corners, no cracks), the stair between two walls, rails that bend back to the wall.
+- **e**: the line is a hairline in the plaster, left as it is. **f, g** are open: the text of that sign was not found in the sources of the rooms, the saw-toothed edge did not show from near by.
+- **5**: a dark line under every foot and a faint shade under chairs (`InsideArt::spots`, `shaders/spot.*`), found from the shape of each thing when its house loads; no pack is larger for it. `NOSPOTS=1` without. When a chair is drawn out (`claude/interact-1`), its spots have to go with it.
+- **2**: broad ceilings and walls have a budget of corners of their own, shared by area and ranked by what is bright: before, niches behind books took nearly all. Packs 154.3 to 159.1 MB as they lie here.
+- **9**: four kinds of posters, chairs in Low set out less exactly. **10**, a part: screens on the circulation desk.
+
+## 4, the orange evening: a pair, and a photograph that speaks against it
+
+`docs/img/rooms/evening_white_pair.jpg`: left as now, right with the eye half used to the lamps (`HALFWHITE=.5`; off unless it is set). It goes by the colour of the light that falls on the things of the room and by the share of the lamps in it, so rooms without windows change by day too. Out of doors nothing changes: Butler from the lawn at 18:30 is the same to the pixel.
+Red over blue, Butler's lobby: photograph (Commons, "Butler Library Lobby.jpg", looked at only) stone 9.9, plaster 2.8 to 6.5, vault 3.0. Ours as now: stone 3.7, plaster 1.9, vault 3.7. With the eye half used: 2.6, 1.4, 2.9. **That camera saw far more orange than we show.** It is one photograph with one setting of its white; but it says that the list called something a fault that a camera does as well. Butler's stone has been made browner again after it.
+
+## 1, torn glass: the cause
+
+In Lerner it is not `ssr.frag` but the rooms' own `shaders/clear.frag`: a ray that passes far behind a bar counts as a hit, and where the screen knows nothing the pane falls back on a picture of the room of 64 by 64, so that sharp and blurred lie side by side with a torn border. Testing the hit more strictly only moved the tears (tried, taken back).
