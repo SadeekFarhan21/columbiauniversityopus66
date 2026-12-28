@@ -21,9 +21,9 @@ void main() {
     else if (weak > .3) { vec2 b = floor(at * vec2(aspect, 1.) * 34.); if (hashy(b + floor(t * 9.) * 7.) < (weak - .3) * .75) at = (b + .5) / 34. / vec2(aspect, 1.) + (at - (b + .5) / 34. / vec2(aspect, 1.)) * .12; }      // blocks that did not arrive
     vec2 uv = bulge(at, kind == 0 ? .42 : kind == 1 ? .34 : .10);
     float shake = uAir.z; uv += shake * vec2(sin(at.y * 23. + t * 171.) + .5 * sin(at.y * 51. - t * 263.), .7 * sin(at.y * 19. - t * 197.)) * .0011;      // the frame trembles while the rows are read: everything wobbles
-    vec2 v = flow(uv); uv += v * (at.y - .5) * uAir.y; vec2 away = (at - .5) * vec2(aspect, 1.); float edge = dot(away, away), jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + fract(t * 7.) * 5.588238);
+    vec2 v = flow(uv); uv += v * (at.y - .5) * uAir.y; vec2 away = (at - .5) * vec2(aspect, 1.); float edge = dot(away, away), jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + fract(t * 7.) * 5.588238); jit = fract(jit + .5 * hashy(gl_FragCoord.xy + fract(t * 3.) * 311.));
     vec2 path = v * uAir.x, colour = (at - .5) * edge * (kind == 0 ? .0042 : kind == 1 ? .0075 : .0030); float soft = (kind == 0 ? 1.3 : kind == 1 ? 2.2 : 1.6) * smoothstep(.12, .95, edge) * uRes.y / 1080. + (kind == 1 ? .55 * uRes.y / 1080. : 0.);
-    const int N = 16; vec3 c = vec3(0.), sum = vec3(0.); for (int i = 0; i < N; i++) {
+    int N = int(clamp(length(path * uRes.xy) * .30, 12., 36.)) /* more looks along a longer way */; vec3 c = vec3(0.), sum = vec3(0.); for (int i = 0; i < N; i++) {
         float s = (float(i) + jit) / float(N) - .5, q = fract((float(i) + .5) * .6180340) * 2. - 1., a = float(i) * 2.399963; vec2 u = uv + path * s + colour * q + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / float(N)) * soft * px;
         vec3 w = vec3(smoothstep(-.35, .9, q), 1. - abs(q) * .8, smoothstep(.35, -.9, q)) + .02; c += lin(textureLod(uTex, clamp(u, px, 1. - px), 0.).rgb) * w; sum += w; }
     c /= sum;
