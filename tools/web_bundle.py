@@ -41,7 +41,7 @@ def exact(p, most):  # numbers in a picture (distances): nothing may be smoothed
     def make():
         im = Image.open(p).convert('RGB'); k = max(1, im.size[0] // most); im = im.resize((im.size[0] // k, im.size[1] // k), Image.NEAREST); b = io.BytesIO(); im.save(b, 'WEBP', lossless=True, quality=100, method=6); return b.getvalue()
     return PICTURE, cached(('exact', stamp(p), most), make), None, ONCE
-def under(d, skip=()): return [os.path.relpath(os.path.join(a, f), R) for a, _, b in sorted(os.walk(os.path.join(R, d))) for f in sorted(b) if not f.endswith(skip)]
+def under(d, skip=()): return [os.path.relpath(os.path.join(a, f), R) for a, _, b in sorted(os.walk(os.path.join(R, d), followlinks=True)) for f in sorted(b) if not f.endswith(skip)]
 def first():  # comes with the engine, before everything else: with these the programs are made, which the driver does beside the page, on Windows for longer than the world is on its way
     for f in under('shaders') + ['assets/ui/font.json']: yield f, lambda f=f: deflate(f'{R}/{f}', OPEN)
     yield 'assets/ui/font.png', lambda: exact(f'{R}/assets/ui/font.png', 4096)
@@ -55,6 +55,8 @@ def carMaps(p, low):  # the maps of the cars (src/autos.cpp): normals in half fl
         raw, st = unpack(p); n = 1024 * 1024 * 4; f = lambda v: (v[::2, ::2] + v[1::2, ::2] + v[::2, 1::2] + v[1::2, 1::2]) / 4
         a = f(np.frombuffer(raw[:n].tobytes(), np.float16).reshape(1024, 1024, 2).astype(np.float32)).astype(np.float16); b = np.round(f(raw[n:].reshape(1024, 2048, 4).astype(np.float32))).astype(np.uint8); return repack(np.frombuffer(a.tobytes() + b.tobytes(), np.uint8), st)
     return PLAIN, cached(('cars', stamp(p)), make) if low else again(p), None, ONCE
+def heads(size):  # what players' own heads share (src/ownhead.cpp): nobody waits at the door for it, but it is the first thing behind it
+    for n, most in {'face.bin': 0, 'skin_n.jpg': min(4096, size * 2), 'fine_0eye_n.jpg': 1024, 'fine_1hair_n.jpg': 1024}.items(): f = f'assets/ownhead/shared/{n}'; yield f, lambda f=f, most=most: picture(f'{R}/{f}', most, 82) if most else deflate(f'{R}/{f}', ONCE)
 def pictures(size):
     d = 'assets/textures'
     for f in sorted(os.listdir(f'{R}/{d}')):
@@ -80,7 +82,7 @@ def quarter(p):  # how open the sky is over the ground, 32 cm instead of 16
         d = open(p, 'rb').read(); n, st = struct.unpack('<II', d[:8]); raw = np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, n // st), axis=1, dtype=np.uint8).T.reshape(-1); w, h = struct.unpack('<ii', raw[:8].tobytes()); v = raw[24:24 + w * h].reshape(h, w).astype(np.uint16); v = np.pad(v, ((0, h & 1), (0, w & 1)), 'edge'); v = ((v[::2, ::2] + v[1::2, ::2] + v[::2, 1::2] + v[1::2, 1::2] + 2) // 4).astype(np.uint8)
         o = np.concatenate([np.frombuffer(struct.pack('<ii', v.shape[1], v.shape[0]) + raw[8:24].tobytes(), np.uint8), v.reshape(-1)]); return struct.pack('<II', o.size, 1) + zlib.compress(np.diff(o, prepend=np.uint8(0)).astype(np.uint8).tobytes(), 9)
     return PLAIN, cached(('quarter', stamp(p)), make), None, OPEN
-SOON = ['grass', 'copies0', 'copies1', 'copies2', 'copies3', 'horizon', 'walkfar']  # in the order in which the engine takes them (Cook::lates), whichever program has cooked the world
+SOON = ['grass', 'horizon', 'copies0', 'copies1', 'copies2', 'copies3', 'walkfar']  # in the order in which the engine takes them (Cook::lates), whichever program has cooked the world
 def cooked(tier):  # names of the blocks: those one waits for, those that follow, pieces that come when somebody gets near
     d = os.path.join(W, f'cooked{tier}'); late = open(f'{d}/late.txt').read().split(); late.sort(key=lambda n: SOON.index(n) if n in SOON else len(SOON)); order = {'world.blk': 0, 'walk.blk': 1, 'life.blk': 2, 'maps.blk': 3, 'people.blk': 4}; all = sorted((f for f in os.listdir(d) if f.endswith('.blk')), key=lambda f: (order.get(f, 9), f)); near = [f for f in all if f.startswith(('square', 'pack'))]
     return [f for f in all if f[:-4] not in late and f not in near], [f'{n}.blk' for n in late], near
@@ -130,7 +132,7 @@ tiers = [k for k in range(3) if os.path.exists(os.path.join(W, f'cooked{k}', 'la
 for k in tiers:
     size = 512 if k == 0 else 1024; name = f'pictures{size}'; low = 'half' if k == 0 else 'full'
     if name not in sets: sets[f'base-{low}'] = write(base(k == 0)); sets[name] = write(pictures(size)); sets[f'overcast-{low}'] = write(light(OVERCAST, k == 0)); sets[f'sky-{low}'] = write([('assets/light/sun_cells.pak', sun['cells'])] + list(light(SKY, k == 0)))
-    now, late, near = cooked(k); sets[f'tier{k}'] = write(blocks(k, now, True)); sets[f'more{k}'] = write(list(blocks(k, late)) + list(later(size))); sets[f'near{k}'] = write(blocks(k, near), True)
+    now, late, near = cooked(k); sets[f'tier{k}'] = write(blocks(k, now, True)); sets[f'more{k}'] = write(list(heads(size)) + list(blocks(k, late)) + list(later(size))); sets[f'near{k}'] = write(blocks(k, near), True)
     index['tiers'][k] = ['first', f'tier{k}', f'base-{low}', name, f'sky-{low}']; gate = f'{W}/cooked{k}/gate.txt'; index.setdefault('gate', {})[k] = [f for f in (dict.fromkeys('cooked/' + n for n in open(gate).read().split()) if os.path.exists(gate) else ()) if f in {q[0] for q in sets[f'near{k}']['files']}];      # gate: of the pieces for those who come near, the ones that the first picture shows
     index['later'][k] = [f'overcast-{low}']; index['hour'][k] = {'suns': 'suns', 'lamps': ['lamps-half'] + (['lamps-full'] if k else [])}
 # interiors: their plans are in the cooked world, their packs are brought when somebody comes near (needInside in web/loader.js)
