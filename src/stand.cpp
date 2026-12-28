@@ -19,7 +19,7 @@ bool elsewhere(Stance& s, float dt, bool here, float view, float pitch) {
 }
 static uint8_t chooseSeat(int id, long beat, uint8_t was, bool step, const PersonDraw& d, uint32_t taken) {
     static const float OFTEN[SEATS] = {1.1f, .8f, 1, 1}; float best = -1; uint8_t to = THIGHS;
-    for (int k = 0; k < SEATS; k++) { if ((k == LAP && step) /* that one holds a telephone */ || (k == BESIDE && d.sling) /* there the bag lies */) continue; float f = OFTEN[k] * (.25f + hashf(id * 59 + int(beat % 100000) * 7, 70 + k)); if (k == CROSSED && (step ? d.build > 3 : d.coat && d.build)) f *= .3f; /* there the shoulders come through the pullover, here the belt of the coat stands off */ if (k == was) f *= .1f; if (taken >> k & 1) f *= .01f; if (f > best) best = f, to = uint8_t(k); } return to;
+    for (int k = 0; k < SEATS; k++) { if ((k == LAP && step) /* that one holds a telephone */ || (k == BESIDE && d.sling) /* there the bag lies */ || (k == CROSSED && step && d.build > 3) /* their shoulders come through the pullover */) continue; float f = OFTEN[k] * (.25f + hashf(id * 59 + int(beat % 100000) * 7, 70 + k)); if (k == CROSSED && d.coat && d.build) f *= .3f; /* the coat stands off */ if (k == was) f *= .1f; if (taken >> k & 1) f *= .01f; if (f > best) best = f, to = uint8_t(k); } return to;
 }
 void sit(Stance& s, int id, double t, float dt, bool hands, bool step, bool gone, const PersonDraw& d, const std::function<uint32_t()>& taken) {
     const double P = 40 + 50 * hashf(id, 68), a = t / P + hashf(id, 69); const long beat = long(std::floor(a)); const double left = (1 - (a - double(beat))) * P; const bool phone = gone && step && hands, rests = s.way == THIGHS || s.on < .01f; if (rests) s.on = 0;
