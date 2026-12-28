@@ -1,6 +1,7 @@
 // The door: who one is (name, school, a head from a photo or one of three ready-made characters), and the way back in for those who have been here.
 import { list as schools } from './schools.js';
 import { store } from './net.js';
+import { dealt, loaded, outfit, portrait, readyOf as known } from './looks.js';
 import { file, HEADS } from './config.js';
 
 const $ = i => document.getElementById(i), PHONE = matchMedia('(pointer:coarse)').matches;
@@ -9,15 +10,15 @@ export const isHead = b => b?.length > 8 && b[0] === 72 && b[1] === 69 && b[2] =
 export const letFaces = () => { avatar?.then(m => m.letGo?.(), () => {}); room?.then(r => r.letGo(), () => {}); };      // the walk begins: all of this memory is for the campus now
 
 export async function createMenu(net, { onEnter, onSave, onCancel }) {
-  const characters = await (await fetch(file('characters.json'))).json(), ready = id => characters.find(c => c.id === id), sameLook = (a, b) => JSON.stringify({ ...a, face: null }) === JSON.stringify({ ...b, face: null });
-  const readyOf = look => look && !look.face && characters.find(c => sameLook(c.look, look) || c.look.body === look.body)?.id;
+  const characters = await loaded, deal = dealt() /* which outfit of each of them the tiles show, and one gets */, ready = id => characters.find(c => c.id === id), wear = c => outfit(c, deal[c.id]);
+  const readyOf = look => known(look)?.c.id;
   const form = $('form'), name = $('name'), school = $('school'); let mode = 'new';
   // what the photo has become: file, base (whose body they said is theirs, null: not said), look, face (bytes, or null while it is the one that the server already has), busy: the promise that makes it, or true while web/ownhead/door.js does; old: made the older way
   let own = {}, turnNo = 0, stopBust = null, live = null; const neutral = characters.find(c => c.id === 'nonbinary') || characters[0];      // whose body somebody has until they say which is theirs: a photo is not asked
 
   for (const s of schools.all) school.add(new Option(s.name.includes(s.short) ? s.name : `${s.short}, ${s.name}`, s.id));
   for (const c of characters) {
-    const l = document.createElement('label'); l.className = 'tile'; const i = Object.assign(document.createElement('input'), { type: 'radio', name: 'who', value: c.id }), p = document.createElement('span'), m = Object.assign(new Image(), { src: file(`portraits/${c.id}.jpg`), alt: '', draggable: false }), t = document.createElement('span');
+    const l = document.createElement('label'); l.className = 'tile'; const i = Object.assign(document.createElement('input'), { type: 'radio', name: 'who', value: c.id }), p = document.createElement('span'), m = Object.assign(new Image(), { src: portrait(c, deal[c.id]), alt: '', draggable: false }), t = document.createElement('span');
     p.className = 'pic'; t.className = 'cap'; t.textContent = c.name; p.append(m); l.append(i, p, t); $('tiles').append(l);
     const b = document.createElement('label'), r = Object.assign(document.createElement('input'), { type: 'radio', name: 'body', value: c.id }), w = document.createElement('span'); w.textContent = c.name; b.append(r, w); $('bodies').append(b);
   }
@@ -74,7 +75,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   function busy(on, words) { const b = $('enter'); b.disabled = on; b.textContent = words || (mode === 'new' ? 'Enter campus' : 'Save'); }
   form.addEventListener('submit', async e => {
     e.preventDefault(); err('formerr', ''); if (who() === 'own' && own.file && !own.base) { err('whoerr', 'Please say which body is yours.'); if (own.old) $('bodies').querySelector('input').focus(); else (await room)?.ask(); return; } if (who() === 'own' && (own.file || own.whole)) { busy(true, 'Making your character'); if (!own.old && room) try { await (await room).settled(); } catch { /* it has been told */ } if (own.old) await own.busy; busy(false); } const base = check(); if (!base) return;
-    const w = who(), mine = w === 'own', what = { ...base, look: mine ? own.look : ready(w).look }; if (mine ? own.file || own.face : mode !== 'new') what.face = mine ? own.face : null;
+    const w = who(), mine = w === 'own', what = { ...base, look: mine ? own.look : wear(ready(w)) }; if (mine ? own.file || own.face : mode !== 'new') what.face = mine ? own.face : null;
     busy(true, mode === 'new' ? 'One moment' : 'Saving'); store.set('picture', mine ? own.file || own.face ? small() : store.get('picture') : null);
     try { if (mode === 'new') await onEnter(what); else await onSave(what); still(); } catch (e) { err('formerr', e.message || 'That did not work. Please try again.'); if (e.status === 400 && /name/i.test(e.message)) err('nameerr', '', name), name.setAttribute('aria-invalid', 'true'); } finally { busy(false); }
   });
@@ -83,14 +84,14 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   // ---- what the door shows
   function fill(p) {
     name.value = p?.name || ''; school.value = schools.has(p?.school) ? p.school : ''; school.classList.toggle('none', !school.value); own = {}; $('ownthumb').hidden = true; $('ownicon').style.display = ''; $('consent').checked = false; for (const [i, f] of [['nameerr', name], ['schoolerr', school], ['whoerr'], ['formerr']]) err(i, '', f);
-    if (p?.look?.face) { own = { look: p.look, face: null }; $('skinpick').value = 0; form.elements.who.value = 'own'; const pic = store.get('picture'); if (pic) { const i = new Image(); i.onload = () => thumb(i); i.src = pic; } net.face(p).then(async b => { if (own.look !== p.look || own.file) return; if (!isHead(b)) { own.kept = b; return bust($('bust'), p.look, b); } if (!HEADS) return bust($('bust'), p.look, null); own.whole = true; studio(); await (await bring()).show(p.look, b); }).catch(e => console.warn(e)); } else form.elements.who.value = readyOf(p?.look) || (p ? characters[0].id : '');
+    if (p?.look?.face) { own = { look: p.look, face: null }; $('skinpick').value = 0; form.elements.who.value = 'own'; const pic = store.get('picture'); if (pic) { const i = new Image(); i.onload = () => thumb(i); i.src = pic; } net.face(p).then(async b => { if (own.look !== p.look || own.file) return; if (!isHead(b)) { own.kept = b; return bust($('bust'), p.look, b); } if (!HEADS) return bust($('bust'), p.look, null); own.whole = true; studio(); await (await bring()).show(p.look, b); }).catch(e => console.warn(e)); } else { const k = known(p?.look); if (k) { deal[k.c.id] = k.n; const m = form.querySelector(`input[value=${k.c.id}] + .pic img`); if (m) m.src = portrait(k.c, k.n); } /* who comes back keeps what they have on, and the tile shows it */ form.elements.who.value = k?.c.id || (p ? characters[0].id : ''); }
     if (p && !own.look) own.last = who(); studio();
   }
   function show(m, p) {
     mode = m; still(); $('form').hidden = m === 'back'; $('back').hidden = m !== 'back'; $('cancel').hidden = m === 'new'; $('have').hidden = m !== 'new'; $('mast').hidden = false; busy(false); err('backsay', '');
     if (m === 'back') {
       $('backname').textContent = p.name; $('backschool').textContent = schools.short(p.school); const c = $('backface'), g = c.getContext('2d'), i = new Image(), pic = p.look?.face ? store.get('picture') : null; g.clearRect(0, 0, c.width, c.height); i.onload = () => { const k = Math.max(c.width / i.width, c.height / i.height); g.drawImage(i, (c.width - i.width * k) / 2, (c.height - i.height * k) / 2, i.width * k, i.height * k); };
-      if (pic || !p.look?.face) i.src = pic || file(`portraits/${readyOf(p.look) || characters[0].id}.jpg`); else net.face(p).then(async b => { if (!isHead(b) || !HEADS) return bust(c, p.look, isHead(b) ? null : b); const m = await import('./ownhead/show.js'), s = await m.still(b, { look: p.look, width: c.width, height: c.height }).catch(async () => (await faces()).still(p.look, null, { width: c.width, height: c.height })); if (mode === 'back') g.drawImage(s, 0, 0); }).catch(() => {});
+      if (pic || !p.look?.face) { const k = known(p.look) || { c: characters[0], n: 0 }; i.src = pic || portrait(k.c, k.n); } else net.face(p).then(async b => { if (!isHead(b) || !HEADS) return bust(c, p.look, isHead(b) ? null : b); const m = await import('./ownhead/show.js'), s = await m.still(b, { look: p.look, width: c.width, height: c.height }).catch(async () => (await faces()).still(p.look, null, { width: c.width, height: c.height })); if (mode === 'back') g.drawImage(s, 0, 0); }).catch(() => {});
     } else fill(p);
   }
   return { show, still, get own() { return own; }, get mode() { return mode; }, get empty() { return !name.value.trim() && !who() && !own.file; }, say: w => err('backsay', w), warn: w => err('formerr', w) };
