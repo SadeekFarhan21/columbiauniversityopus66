@@ -28,7 +28,7 @@
 
 - One merge of `claude/interact-1-next`'s page, once its session names it (photo heads 571184fbd, page mends, puddles, the door on wet days, the backpack 7724f7e71), and c182ffa56 with it. Then the line in `dress()` of `src/interact.cpp` that begins `if (desk && d.bag && d.bagDown)` has to go, or the backpack is lowered twice and stands under the floor. Pattern: `src/interact.cpp` at the tip of `claude/voice`.
 - Loading: c2f3143c7 (tip of `claude/fast-load`), the LAST of all merges and one by itself, so that `git revert -m 1` takes it out: near pieces in rows, the door opens when the engine has what it needs (first visit on the live world at 50 Mbit 70.1 to 34.0 s, by its maker). Condition of the coordinator, who measures it on the finished page of the new world and takes pictures with the line cut at the door. If that is bad: c0587cb40 instead.
-- Light on people in rooms, 49c3a3b139 (`light.frag`): in since 28 December, 22:50 UTC, side A has said yes. With it the list is closed for good.
+- Light on people in rooms, 49c3a3b13b (`light.frag`): in since 28 December, 22:50 UTC, side A has said yes. With it the list is closed for good.
 - Puddles after rain without snow: missing in the browser since 223990a7d (`src/cook.cpp`, `Cook::wished`: the map of heights came only with snow). Mended in 8d43da75 (`claude/day-cycle`): if the world's page does not hold it by the last merge, cherry-pick it. From there also 66aa856d5, the pools, and not the head of that branch. On wet days 3.1 MB more at Standard, 10.3 at High (measured by its maker).
 - If they go in without a clash: 20052730a and 1ab673ccc (hands).
 - Light on Windows, d6bcec9a3 of `claude/fast-light` (coordinator, 28 December, 22:18 UTC, for the standstills on Windows: 7 s when rain begins). One merge by itself, so that it can be taken out again. With it the pools, 66aa856d5 (`shaders/soak.frag`): 7.1 s to compile against 6.2, asked for before the first rain. In the last pass a pool on Low Plaza at 19:30.
@@ -46,5 +46,5 @@
 | Faces at 1.5 and 3.4 m, six bodies, day and night (desktop program) | good; once a fingertip through trousers (body 5, hand in the pocket) |
 | Seated on a bench, by day | good. By night they stood: the fault of `web/net.js`, mended |
 | Microsoft's compiler, with the light's part on top, against ed2abea95 | refused 0, all can be drawn with; Standard 390 s against 410, High 635 against 626. Light, ground and cars without that part: not yet |
-| Seated at a table in Butler 209, day and night | good: arms on the table, later the chin on the hand (`docs/life/seated_browser.jpg`). By day people in the room are lit too brightly: 49c3a3b139 is about that |
+| Seated at a table in Butler 209, day and night | good: arms on the table, later the chin on the hand (`docs/life/seated_browser.jpg`). By day people in the room are lit too brightly: 49c3a3b13b is about that |
 | South Lawn under grey, Clear by hand, GL by night, time beside ed2abea95 | running |
