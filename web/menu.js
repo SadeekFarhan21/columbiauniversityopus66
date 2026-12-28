@@ -1,21 +1,21 @@
 // The door: who one is (name, school, a face from a photo or one of three ready-made characters), and the way back in for those who have been here.
 import { list as schools } from './schools.js';
 import { store } from './net.js';
-import { file } from './config.js';
+import { dealt, loaded, outfit, portrait, readyOf as known } from './looks.js';
 
 const $ = i => document.getElementById(i), PHONE = matchMedia('(pointer:coarse)').matches;
 let avatar = null; export const faces = () => avatar ||= import('./avatar.js').catch(e => { avatar = null; throw e; }), letFaces = () => avatar;      // several megabytes with what finds the face: only for those who want one
 
 export async function createMenu(net, { onEnter, onSave, onCancel }) {
-  const characters = await (await fetch(file('characters.json'))).json(), ready = id => characters.find(c => c.id === id), sameLook = (a, b) => JSON.stringify({ ...a, face: null }) === JSON.stringify({ ...b, face: null });
-  const readyOf = look => look && !look.face && characters.find(c => sameLook(c.look, look) || c.look.body === look.body)?.id;
+  const characters = await loaded, deal = dealt() /* which outfit of each of them the tiles show, and one gets */, ready = id => characters.find(c => c.id === id), wear = c => outfit(c, deal[c.id]);
+  const readyOf = look => known(look)?.c.id;
   const form = $('form'), name = $('name'), school = $('school'); let mode = 'new';
   // what the photo has become: file, base (whose body), look, face (bytes, or null while it is the one that the server already has), busy: the promise that makes it
   let own = {}, turnNo = 0, stopBust = null, live = null;
 
   for (const s of schools.all) school.add(new Option(s.name.includes(s.short) ? s.name : `${s.short}, ${s.name}`, s.id));
   for (const c of characters) {
-    const l = document.createElement('label'); l.className = 'tile'; const i = Object.assign(document.createElement('input'), { type: 'radio', name: 'who', value: c.id }), p = document.createElement('span'), m = Object.assign(new Image(), { src: file(`portraits/${c.id}.jpg`), alt: '', draggable: false }), t = document.createElement('span');
+    const l = document.createElement('label'); l.className = 'tile'; const i = Object.assign(document.createElement('input'), { type: 'radio', name: 'who', value: c.id }), p = document.createElement('span'), m = Object.assign(new Image(), { src: portrait(c, deal[c.id]), alt: '', draggable: false }), t = document.createElement('span');
     p.className = 'pic'; t.className = 'cap'; t.textContent = c.name; p.append(m); l.append(i, p, t); $('tiles').append(l);
     const b = document.createElement('label'), r = Object.assign(document.createElement('input'), { type: 'radio', name: 'body', value: c.id }), w = document.createElement('span'); w.textContent = c.name; b.append(r, w); $('bodies').append(b);
   }
@@ -64,7 +64,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   function busy(on, words) { const b = $('enter'); b.disabled = on; b.textContent = words || (mode === 'new' ? 'Enter campus' : 'Save'); }
   form.addEventListener('submit', async e => {
     e.preventDefault(); err('formerr', ''); if (who() === 'own' && own.busy) { busy(true, 'Making your character'); await own.busy; busy(false); } const base = check(); if (!base) return;
-    const w = who(), mine = w === 'own', what = { ...base, look: mine ? own.look : ready(w).look }; if (mine ? own.file : mode !== 'new') what.face = mine ? own.face : null;
+    const w = who(), mine = w === 'own', what = { ...base, look: mine ? own.look : wear(ready(w)) }; if (mine ? own.file : mode !== 'new') what.face = mine ? own.face : null;
     busy(true, mode === 'new' ? 'One moment' : 'Saving'); store.set('picture', mine ? own.file ? small() : store.get('picture') : null);
     try { if (mode === 'new') await onEnter(what); else await onSave(what); still(); } catch (e) { err('formerr', e.message || 'That did not work. Please try again.'); if (e.status === 400 && /name/i.test(e.message)) err('nameerr', '', name), name.setAttribute('aria-invalid', 'true'); } finally { busy(false); }
   });
@@ -73,14 +73,14 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   // ---- what the door shows
   function fill(p) {
     name.value = p?.name || ''; school.value = schools.has(p?.school) ? p.school : ''; school.classList.toggle('none', !school.value); own = {}; $('ownthumb').hidden = true; $('ownicon').style.display = ''; $('consent').checked = false; for (const [i, f] of [['nameerr', name], ['schoolerr', school], ['whoerr'], ['formerr']]) err(i, '', f);
-    if (p?.look?.face) { own = { look: p.look, face: null }; const me = own; form.elements.who.value = 'own'; const pic = store.get('picture'); if (pic) { const i = new Image(); i.onload = () => thumb(i); i.src = pic; } net.face(p).then(b => { me.kept = b; return bust($('bust'), p.look, b); }).catch(() => {}); } else form.elements.who.value = readyOf(p?.look) || (p ? characters[0].id : '');
+    if (p?.look?.face) { own = { look: p.look, face: null }; const me = own; form.elements.who.value = 'own'; const pic = store.get('picture'); if (pic) { const i = new Image(); i.onload = () => thumb(i); i.src = pic; } net.face(p).then(b => { me.kept = b; return bust($('bust'), p.look, b); }).catch(() => {}); } else { const k = known(p?.look); if (k) { deal[k.c.id] = k.n; const m = form.querySelector(`input[value=${k.c.id}] + .pic img`); if (m) m.src = portrait(k.c, k.n); } /* who comes back keeps what they have on, and the tile shows it */ form.elements.who.value = k?.c.id || (p ? characters[0].id : ''); }
     if (p && !own.look) own.last = who(); studio();
   }
   function show(m, p) {
     mode = m; still(); $('form').hidden = m === 'back'; $('back').hidden = m !== 'back'; $('cancel').hidden = m === 'new'; $('have').hidden = m !== 'new'; $('mast').hidden = false; busy(false); err('backsay', '');
     if (m === 'back') {
       $('backname').textContent = p.name; $('backschool').textContent = schools.short(p.school); const c = $('backface'), g = c.getContext('2d'), i = new Image(), pic = p.look?.face ? store.get('picture') : null; g.clearRect(0, 0, c.width, c.height); i.onload = () => { const k = Math.max(c.width / i.width, c.height / i.height); g.drawImage(i, (c.width - i.width * k) / 2, (c.height - i.height * k) / 2, i.width * k, i.height * k); };
-      if (pic || !p.look?.face) i.src = pic || file(`portraits/${readyOf(p.look) || characters[0].id}.jpg`); else net.face(p).then(b => bust(c, p.look, b)).catch(() => {});
+      if (pic || !p.look?.face) { const k = known(p.look) || { c: characters[0], n: 0 }; i.src = pic || portrait(k.c, k.n); } else net.face(p).then(b => bust(c, p.look, b)).catch(() => {});
     } else fill(p);
   }
   return { show, still, get mode() { return mode; }, get empty() { return !name.value.trim() && !who() && !own.file; }, say: w => err('backsay', w), warn: w => err('formerr', w) };
