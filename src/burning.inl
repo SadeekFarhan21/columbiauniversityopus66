@@ -25,7 +25,7 @@ float burning(size_t k, int room, float hour, float el, float day) { return burn
 // the rooms behind panes (rooms.h) that belong to a room of a plan, found from the panes that stand in the windows of the plans. In a cooked world most copies come while one walks already (Cook::COPIES): looked for once at the start they stayed without a mark. So every frame takes what is new, and there it is cheap
 struct Mark { int k = -1, room = 0; };
 static std::vector<Mark> gMarks;
-void findPanes(const World& w) {
+void markPanes(const World& w) {
     static std::unordered_map<int64_t, std::vector<std::array<uint32_t, 2>>> at; static std::vector<size_t> known; static size_t n = 0; const float C = 8; auto cell = [&](float x, float y) { return int64_t(std::floor(x / C)) * 1000003 + int64_t(std::floor(y / C)); };
     if (gMarks.size() != gRooms.size()) { gMarks.assign(gRooms.size(), Mark()); known.clear(); at.clear(); n = 0;
         for (size_t k = 0; k < gPlans.size(); k++) for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'w' || G.a != OUT) continue; const float R = G.w / 2 + 1; for (float x = std::floor((G.at.x - R) / C); x <= std::floor((G.at.x + R) / C); x++) for (float y = std::floor((G.at.y - R) / C); y <= std::floor((G.at.y + R) / C); y++) at[cell(x * C + 1, y * C + 1)].push_back({uint32_t(k), uint32_t(g)}); } }
