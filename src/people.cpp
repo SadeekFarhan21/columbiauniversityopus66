@@ -142,7 +142,7 @@ void People::next(Folk& f) {      // what now?
 }
 // one step that way if the ground allows it
 bool People::step(Folk& f, vec2 d, float s) {
-    const vec3 q{f.p.x + d.x * s, f.p.y + d.y * s, f.p.z}; const Nav::Cell* c = nav.under(q, .5f); if (!c) return false; if (c->kind == Nav::LAWN && !f.grass && !(f.trip && (f.plain > 0 || f.lead >= 0)) /* by the clock: some ways lead round a corner over the edge of a lawn, and nowhere else */) { const Nav::Cell* a = nav.under(f.p, .5f); if (a && a->kind != Nav::LAWN) return false; } if (c->room < 5 && s > 1e-4f) { const Nav::Cell* a = nav.under(f.p, .5f); if (a && c->room < a->room && c->room < (f.plain > 0 || (f.trip && f.lead >= 0) ? 2 : 4)) return false; }
+    const vec3 q{f.p.x + d.x * s, f.p.y + d.y * s, f.p.z}; const Nav::Cell* c = nav.under(q, .5f); if (!c) return false; if (c->kind == Nav::LAWN && !f.grass && !(f.trip && (f.plain > 0 || f.lead >= 0)) /* by the clock: some ways lead round a corner over the edge of a lawn, and nowhere else */) { const Nav::Cell* a = nav.under(f.p, .5f); if (a && a->kind != Nav::LAWN) return false; } if (c->room < 5 && s > 1e-4f) { const Nav::Cell* a = nav.under(f.p, .5f); if (a && c->room < a->room && c->room < (f.plain > 0 || f.trip /* their ways go through gaps of that width: Timetable::hard */ ? 2 : 4)) return false; }
     f.p = q; const float z = nav.height({q.x, q.y, c->h()}); f.slope = s > 1e-3f ? mixf(f.slope, clampf((z - f.p.z) / s, -.7f, .7f), .15f) : f.slope; f.p.z = mixf(f.p.z, z, std::min(1.f, .15f + s * 8)); return true;
 }
 // others: where shall we be nearest to each other, and when? Gives a push to the side for the direction d and how much slower to go
@@ -163,12 +163,20 @@ static vec2 across(const Nav& nav, vec3 p, vec2 d, float* far) {      // far: me
     int n[2] = {0, 0}, up[2][2] = {{0, 0}, {0, 0}}; for (int k = 0; k < 2; k++) for (int s = -1; s <= 1; s += 2) for (int i = 1; i < 44; i++) { const float l = i * .5f * s; const Nav::Cell* c = nav.under({p.x + (k ? 0 : l), p.y + (k ? l : 0), p.z}, .7f); if (!c || c->kind != Nav::CROSS) break; n[k]++; up[k][s > 0]++; }
     const bool x = std::abs(n[0] - n[1]) < 3 ? std::fabs(d.x) > std::fabs(d.y) : n[0] > n[1]; *far = 2 + .5f * (x ? up[0][d.x > 0] : up[1][d.y > 0]); return x ? vec2{d.x > 0 ? 1.f : -1.f, 0} : vec2{0, d.y > 0 ? 1.f : -1.f};
 }
+// How long the timetable lets somebody stand at the kerb before p, who goes to d and is there at that time: as walk() has it, with three seconds in hand for who comes a little later than they should
+float kerbWait(const Nav& nav, vec3 p, vec2 d, double utc) {
+#ifdef HAVE_TRAFFIC
+    float far = 0; const vec2 axis = across(nav, p, d, &far); const float w = walkWait({p.x + axis.x * 4.4f, p.y + axis.y * 4.4f}, axis, std::min(20.f, far / 1.4f) + 3, utc); return w < 0 ? 1.5f : w;
+#else
+    return 18;
+#endif
+}
 // would somebody at p who goes to d meet a car within so many metres? kerb: before stepping off; else on the way over, where whoever is in a car's way already goes on
-static bool carComes(vec2 p, vec2 d, float ahead, bool kerb, bool bold) {
+static bool carComes(vec2 p, vec2 d, float ahead, bool kerb, bool bold, bool right = false /* it is their turn: a car that can still stop does so, or somebody lets a whole green go by for those who turn */) {
 #ifdef HAVE_TRAFFIC
     for (auto& c : movingCars()) { if (c.v < 1 || (c.brake && (kerb || c.v < 4))) continue; const vec2 e{p.x - c.p.x, p.y - c.p.y}; if (dot(e, e) > 90 * 90) continue; const float side = d.x * -c.d.y + d.y * c.d.x; if (std::fabs(side) < .5f) continue;      // along the street with us, not across
         const float to = -(e.x * -c.d.y + e.y * c.d.x) / side, half = (c.hw + .5f) / std::fabs(side); if (to < (kerb ? -half : half) || to > ahead) continue; const float run = -dot(vec2{e.x + d.x * to, e.y + d.y * to}, c.d);      // metres the car has still to go to where the ways cross
-        if (run < -c.hl - .5f) continue; const float car = (run - c.hl) / c.v, gone = (run + c.hl) / c.v, in = (to - half) / 1.35f, out = (to + half) / 1.35f; if (car < out + (bold ? .3f : 1.2f) && gone > in - .4f) return true; }
+        if (run < -c.hl - .5f) continue; const float car = (run - c.hl) / c.v, gone = (run + c.hl) / c.v, in = (to - half) / 1.35f, out = (to + half) / 1.35f; if (right) { const float then = run - c.v * std::max(0.f, in); if (then > -c.hl - .8f && then < c.hl + c.v * c.v / 4 + 2.5f) return true; continue; } if (car < out + (bold ? .3f : 1.2f) && gone > in - .4f) return true; }
 #else
     (void)p; (void)d; (void)ahead; (void)kerb; (void)bold;
 #endif
@@ -188,7 +196,7 @@ void People::walk(Folk& f, float dt, bool close) {
     if (f.goal >= 0 && goals[size_t(f.goal)].kind < 2 && f.at + 1 >= int(f.way.size()) && L < 7 && close && seen(goals[size_t(f.goal)].p, 22)) { f.goal = -1; next(f); return; }
     float pace = f.pace * f.haste; const Nav::Cell* here = nav.under(f.p, .6f); if (here && here->kind == Nav::STAIR) pace = std::min(pace * .74f, 1.0f);
     // at the kerb
-    if (here && here->kind != Nav::CROSS) { const Nav::Cell* a = nav.under({f.p.x + d.x * 1.1f, f.p.y + d.y * 1.1f, f.p.z}, .5f); if (a && a->kind == Nav::CROSS) { float far = 0; const vec2 axis = across(nav, {f.p.x + d.x * 1.6f, f.p.y + d.y * 1.6f, f.p.z}, d, &far), mid{f.p.x + axis.x * 6, f.p.y + axis.y * 6}; if (walkSign(mid, axis) < 2 || LEFT(mid, axis) < std::min(20.f, far / 1.4f) || carComes({f.p.x, f.p.y}, axis, far, true, f.wait > 25)) { f.v = std::max(0.f, f.v - 2.4f * dt); f.act = Folk::WAIT; f.wait += dt; f.yaw = turnTo(f.yaw, std::atan2(d.y, d.x), 1.2f * dt); if (f.v > .05f) step(f, {std::cos(f.yaw), std::sin(f.yaw)}, f.v * dt); return; } } }
+    if (here && here->kind != Nav::CROSS) { const Nav::Cell* a = nav.under({f.p.x + d.x * 1.1f, f.p.y + d.y * 1.1f, f.p.z}, .5f); if (a && a->kind == Nav::CROSS) { float far = 0; const vec2 axis = across(nav, {f.p.x + d.x * 1.6f, f.p.y + d.y * 1.6f, f.p.z}, d, &far), mid{f.p.x + axis.x * 6, f.p.y + axis.y * 6}; if (f.atLight || walkSign(mid, axis) < 2 || LEFT(mid, axis) < std::min(20.f, far / 1.4f) || carComes({f.p.x, f.p.y}, axis, far, true, f.wait > 25, f.trip != 0 && walkSign(mid, axis) == 2 && LEFT(mid, axis) < 90)) { f.v = std::max(0.f, f.v - 2.4f * dt); f.act = Folk::WAIT; f.wait += dt; f.yaw = turnTo(f.yaw, std::atan2(d.y, d.x), 1.2f * dt); if (f.v > .05f) step(f, {std::cos(f.yaw), std::sin(f.yaw)}, f.v * dt); return; } } }
     if (here && here->kind == Nav::CROSS && carComes({f.p.x, f.p.y}, {std::cos(f.yaw), std::sin(f.yaw)}, 4, false, true)) { f.v = std::max(0.f, f.v - 4 * dt); if (f.v > .05f) step(f, {std::cos(f.yaw), std::sin(f.yaw)}, f.v * dt); return; }
     f.act = Folk::WALK; f.wait = 0; if (here && here->kind == Nav::CROSS) pace = std::max(pace, 1.42f);      // nobody strolls over the street
     float slow = 1; const vec2 push = close ? avoid(f, d, slow, dt) : vec2{0, 0};
