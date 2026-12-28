@@ -244,9 +244,13 @@ vec3 arc(vec3 a, vec3 b) { float x = dot(a, b), y = abs(x), v = (.8543985 + (.49
 float doorAt(vec4 a, vec4 b, vec3 p, vec3 n) {
     vec3 m = a.xyz - p, s = vec3(b.xy, 0.), h = vec3(0., 0., b.z); float in_ = dot(p.xy - a.xy, vec2(-b.y, b.x)) / length(b.xy); if (in_ < .01) return 0.; vec3 q0 = normalize(m - s), q1 = normalize(m + s), q2 = normalize(m + s + h), q3 = normalize(m - s + h);
     return a.w * smoothstep(.01, .15, in_) * max(dot(arc(q0, q1) + arc(q1, q2) + arc(q2, q3) + arc(q3, q0), n), 0.); }
+// The lamps that came on for those who read (inside::bookTo): foot and strength. What the bake does for such a shade (parchment in in_butler.cpp): a cone down on the table, a glow through the cloth; what lies lower than its foot is in the shade of the table
+uniform highp vec4 uRead[4]; uniform int uReads;
+float readAt(vec3 p, vec3 n) { float s = 0.; for (int k = 0; k < 4; k++) { if (k >= uReads) break; vec3 d = uRead[k].xyz + vec3(0., 0., .38) - p; float r2 = dot(d, d); if (r2 > 9. || p.z < uRead[k].z - .02) continue; float r = sqrt(r2); d /= r; s += uRead[k].w * max(dot(d, n), 0.) * (2480. * max(d.z, 0.) + 150.) / (r2 + .02) * smoothstep(3., 1.8, r); } return s * 2.533e-4; }
 void main() {
     int kind = int(vM.x + .5); float a0 = vM.y, a1 = vM.z; vec3 V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); bool back = dot(N, V) < 0.; if (back) N = -N; vec3 base = vC * vC, col = base, emit = vec3(0.), E = vE; float rough = .8, metal = 0., nv = sat(dot(N, V)), so = 1.;
     if (uDoors > 0) { float d = doorAt(uDoor[0], uDoor[1], vP, N); if (uDoors > 1) d += doorAt(uDoor[2], uDoor[3], vP, N); E += uDay * d; }
+    if (uReads > 0) E += vec3(1., .74, .46) * (uGlow.x * .1 * readAt(vP, N));
     vec2 fw = max(fwidth(vUV), vec2(1e-5)); gPx = max(fw.x, fw.y); gBump = vec2(0.); float grain = 1., kept = 1. /* 0: dusted every day */; vec2 uv = vUV;
     vec3 dpx = dFdx(vP), dpy = dFdy(vP), dnx = dFdx(vN), dny = dFdy(vN) /* all of them before the first discard: after it they are undefined */; vec2 dux = dFdx(vUV), duy = dFdy(vUV); float det = dux.x * duy.y - dux.y * duy.x; vec3 T = (dpx * duy.y - dpy * dux.y) * sign(det), B = (dpy * dux.x - dpx * duy.x) * sign(det); T = normalize(T - N * dot(N, T) + 1e-7); B = normalize(B - N * dot(N, B) + 1e-7); vec3 Ng0 = N;
 #ifndef MATID

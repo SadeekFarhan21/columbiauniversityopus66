@@ -60,7 +60,7 @@ bool Player::onChair(const Intent& in, float dt, float& turn) {
     const float to = smoothstep(DRAWN, ROUND, t), to0 = smoothstep(DRAWN, ROUND, was), first = std::atan2(P.out.y - P.by.y, P.out.x - P.by.x); if (!sat.rise) turn = wrapped(P.yaw - sat.yaw) * (to - to0);
     const float eyes = mixf(g.z + STAND * tall, P.p.z + EYES * tall, u) - .13f * tall * sat.lean * u, far = .09f * u + dive; now.p = {x + fwd.x * far, y + fwd.y * far, eyes - STAND * tall}; now.lift = now.dip = now.duck = now.amp = now.steep = 0; last = now; eyeAt = eye(now);
     s.feet = {x, y, g.z}; s.ground = eyes - STAND * tall; s.eye = eyes - s.feet.z; s.vel = {0, 0, 0}; s.speed = s.walk = 0;
-    s.jog = s.sprint = s.crouch = s.air = s.climb = s.slope = 0; s.stand = Walker::GROUND; s.sit = u > 0 ? std::max(u, 1e-3f) : 0; s.seat = {x, y, P.p.z}; left = 0;
+    s.jog = s.sprint = s.crouch = s.air = s.climb = s.slope = 0; s.stand = Walker::GROUND; s.sit = std::max(u, 1e-3f) /* never quite 0: his feet are not to stay planted where he is no more (Figure::step) */; s.seat = {x, y, P.p.z}; left = 0;
     { const float a = sat.yaw + wrapped(first - sat.yaw) * smoothstep(0, .12f, t); s.heading = a + wrapped(P.yaw - a) * to; }      // to the chair first, then round to the table
     if (sat.rise && t <= 0) { const float w = s.view, p = s.pitch, h = s.heading; const vec3 f = P.by; sat.on = false; teleport(f.x, f.y, w * 180 / PI, f.z); s.pitch = p; tilt = h; s.sit = 0; return false; }
     return true;

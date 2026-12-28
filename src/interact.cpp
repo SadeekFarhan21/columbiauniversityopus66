@@ -64,8 +64,8 @@ bool seatAtTable(int id, Peer& p, const Walker& w, gesture::Reach& r) {
     const auto s = seats.find(id); const bool has = s != seats.end() || w.sit > 0; if (!has) { p.chaired = 0; return false; } if (!gMe) return false;
     if (!p.chaired) { p.chaired = inside::chairAt(gMe->col, w.sit > 0 && s == seats.end() ? w.seat : s->second.at, p.chair) ? 1 : -1; p.scraped = w.sit > 0; } if (p.chaired < 0) return false;
     const inside::Chair& c = p.chair; const vec3 f = c.fwd(); const float out = inside::Chair::OUT_ - c.edge, in = inside::Chair::IN - c.edge, mine = id ? -1 : gMe->draws();
-    if (w.sit > .6f) inside::chairTo(c, clampf(-dot(w.feet - c.at, f), in, out), true); else if (id || mine > .08f || w.sit > 0) { inside::chairTo(c, out, false); if (!p.scraped) p.scraped = true, soundAt("scrape", c.at + vec3{0, 0, .1f}, 50); }
-    if (w.sit <= 0 && (id ? flat(w.feet - c.at) < 1.1f : mine >= 0 && mine < .26f && !gMe->rising())) { const float back = mine >= 0 ? out * smoothstep(.08f, .24f, mine) : out; r.on = true; r.at = c.at - f * (back + .21f) + vec3{0, 0, .90f}; r.palm = normalize(f * .5f + vec3{0, 0, -1}); r.way = f; r.grip = .45f; }
+    if (w.sit > .6f) inside::chairTo(c, clampf(-dot(w.feet - c.at, f), in, out), true); else if (id || mine > .08f) { inside::chairTo(c, out, false); if (!p.scraped) p.scraped = true, soundAt("scrape", c.at + vec3{0, 0, .1f}, 50); }
+    if (w.sit < .01f && (id ? flat(w.feet - c.at) < 1.1f : mine >= 0 && mine < .26f && !gMe->rising())) { const float back = mine >= 0 ? out * smoothstep(.08f, .24f, mine) : out; r.on = true; r.at = c.at - f * (back + .21f) + vec3{0, 0, .90f}; r.palm = normalize(f * .5f + vec3{0, 0, -1}); r.way = f; r.grip = .45f; }
     return w.sit > .9f;
 }
 void dress(int id, PersonDraw& d, const Walker& w, float dt) {
