@@ -349,7 +349,7 @@ All is there about a second later for that. A trace of the browser (Playwright's
                                     pictures, ms the page worked, ms the card worked (-1: this browser has no clock for it), share of the lines on the average, the most work left out (0 to 3), the lowest goal (pictures a second), draws, triangles;
                                     then a row for the few pixels and one for each place with everything: pictures, ms a picture, 95 of 100 sooner, ms the page worked, the card worked, draws, triangles, which place
     const char* check_place(int)    0 the whole way, then the places
-    void check_head(file, bytes)    before check_start, a file of an own head (web/check.head): behind the way the camera then stands before twenty people for 30 seconds, of whom none, eight and all wear it; three more places, which are shown and neither sent nor counted for the verdict
+    void check_head(file, bytes)    before check_start, a file of an own head (web/check.head, nobody's photograph: side A's invented head samira with hair grown by numbers, tools/person/own/testhair.py): behind the way the camera then stands before twenty people for 30 seconds, of whom none, eight and all wear it; three more places, which are shown and neither sent nor counted for the verdict
     const float* web_numbers()      pictures so far, tier, width and height shown, drawn, share of the lines, work left out, pictures a second it tries to hold, triangles and draws of the last picture with all its shadows, ms the page itself worked
     void web_share(float)           start with this share of the lines; right after web_start
 
