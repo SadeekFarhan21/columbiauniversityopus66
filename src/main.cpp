@@ -646,6 +646,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!listen.empty()) { fetch(); return soundListen(a.w, listen, listenTo); }
     if (getenv("PICSPOTS")) { void checkPictures(const World&); buildAll(a.w, city); checkPictures(a.w); return 0; }
     if (getenv("PLANTBEDS")) { buildAll(a.w, city); plantsToEarth(a.w, true); return 0; }
+    if (const char* to = getenv("PEOPLEBLK")) { Cook c{a.w, a.me, a.r}; Ark k; c.tier = k.tier = getenv("PEOPLETIER") ? atoi(getenv("PEOPLETIER")) : 1; c.block(k, Cook::PEOPLE); FILE* f = fopen(to, "wb"); const bool ok = f && k.good && fwrite(k.d.data(), 1, k.d.size(), f) == k.d.size(); if (f) fclose(f); return !ok; }      // the bodies of a tier alone, in seconds and without a world: for tools/check_heads.py
     if (getenv("ONLINETEST")) return onlineTest();      // needs no world
     if (getenv("GESTURETEST")) return gesture::test(); if (getenv("USETEST")) return use::test(); if (getenv("PLACETEST")) { static World none; inside::open(none); return placeTest(); }      // neither do these
     if (getenv("TREEBEDS")) { buildAll(a.w, city); checkTreeBeds(a.w); return 0; }
