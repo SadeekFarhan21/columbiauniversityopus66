@@ -228,7 +228,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   // what stands farther from the gate follows while one is walking already, then the recordings: nobody has to wait for them
   Module.whole = (async () => {
     for (let was = performance.now(), quick = 5, before = 0; ;) {      // some milliseconds of work between two pictures; where pictures take long there is time for more
-      if (bad) throw bad; if (files.fault) throw files.fault; if (lost) return; let s; const t = performance.now(); do { s = Module._web_more(); if (s < -1) throw Error('a part of the world arrived damaged (code ' + s + ')'); } while (s >= 0 && s < 1000 && performance.now() - t < quick);
+      if (bad) throw bad; if (files.fault) throw files.fault; if (lost) return; if (Module._web_room?.() === 0) { await wait(16); was = performance.now(); continue; } let s; const t = performance.now(); do { s = Module._web_more(); if (s < -1) throw Error('a part of the world arrived damaged (code ' + s + ')'); } while (s >= 0 && s < 1000 && performance.now() - t < quick);
       if (s >= 1000) break; if (s < 0) await Promise.race([files.news(), wait(500)]); else await wait(16); const now = performance.now(); if (now - askedAt > 5000) short(true); quick = Math.max(5, Math.min(60, Math.min(now - was, before) * .2)); before = now - was; /* the shorter of two: one picture that was late is no reason for the next to be */ was = now;
     }
     Module.startLog.push(['everything there', performance.now() - t0]); reached('all'); short(true);
