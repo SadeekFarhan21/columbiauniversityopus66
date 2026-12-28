@@ -424,11 +424,12 @@ void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& 
 #ifndef __EMSCRIPTEN__      // WebGL has no such clock
     static GLuint q = 0; double t0 = 0; if (C.on) { if (!q) glGenQueries(1, &q); glFinish(); if (head) t0 = nowSeconds(); else glBeginQuery(GL_TIME_ELAPSED, q); }      // the shadows run within another clock of this kind, and two do not go together: the wall's clock there
 #endif
+    const bool front = Slabs::turned(); if (front) firstCorner(true);      // all three corners say the same
     const bool two = !f.body.empty(); for (auto& j : jobs) { if (two && (&j == &jobs[0] || (&j)[-1].body != j.body)) glBindVertexArray(f.body[size_t(j.body)]); if (C.on) { C.draws += !head; (head ? C.casts : C.tris) += int(j.count / 3 * j.n); } glVertexAttribPointer(6, 1, GL_FLOAT, 0, 4, (void*)(size_t(j.first) * 4)); glDrawElementsInstanced(GL_TRIANGLES, GLsizei(j.count), two ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT, (void*)(size_t(j.from) * (two ? 2 : 4)), GLsizei(j.n)); gMeter.draws++; gMeter.tris += int(j.count / 3 * j.n); stats[1]++; stats[2] += int(j.count / 3 * j.n); }
 #ifndef __EMSCRIPTEN__
     if (C.on && head) { glFinish(); C.shade += (nowSeconds() - t0) * 1e3; } else if (C.on) { glEndQuery(GL_TIME_ELAPSED); GLuint64 ns = 0; glGetQueryObjectui64v(q, GL_QUERY_RESULT, &ns); C.see += double(ns) * 1e-6; }
 #endif
-    glEnable(GL_CULL_FACE); glBindVertexArray(0);
+    if (front) firstCorner(false); glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 void Renderer::seePeople(const Camera& cam, const vec4 pl[6]) {
     if (!folk.n) return; glUseProgram(folk.p.id); const float k = std::tan(cam.fov * PI / 360) / .52f * gQ.people; drawPeople(folk.p, [&](const PersonDraw& d) { const vec3 c = d.at + vec3{0, 0, .95f}; for (int q = 0; q < 6; q++) if (pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -1.3f * length(vec3{pl[q].x, pl[q].y, pl[q].z})) return -1; const float z = length(c - cam.p) * k; return z < 4.5f ? 0 : z < 9.5f ? 1 : z < 26 ? 2 : 3; }, false); seeFaces(cam); headsSee(cam, pl);

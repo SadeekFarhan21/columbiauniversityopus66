@@ -335,7 +335,7 @@ static void beforePeople(App& a) {
 static void tick() {
     App& a = *A; double t = glfwGetTime();
 #ifdef __EMSCRIPTEN__
-    if (!webReady() || a.r.making() || hold::rest(t)) return; const double began = emscripten_get_now();
+    static double lastWork = 0; const double turn = EM_ASM_DOUBLE({ return Module.turnAt || performance.now(); }) * .001; hold::beat(turn, float(lastWork)); lastWork = 0; if (!webReady() || a.r.making() || hold::rest(turn)) return; const double began = emscripten_get_now();
 #endif
     float dt = float(std::min(.1, t - a.last)); a.last = t; a.fps = mixf(a.fps, dt > 0 ? 1 / dt : 60, .05f); glfwPollEvents();
 #ifdef __EMSCRIPTEN__
@@ -360,7 +360,7 @@ static void tick() {
     if (!check::on() && check::full(a.me, a.cam, a.shown, a.r, real)) {} else if (check::on()) check::step(a.me, a.cam, a.shown, a.r, real);      // a device is being tested: the camera goes its own way
     const GLuint out = hdrBegin(a.win, w, h, real); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } const bool sheet = mapview::covers(); if (!sheet) { hold::before(a.r); a.r.nearZ = photo::ready() && photo::turned() ? .12f : nearPlane(a.me.col, a.shown.p, a.shown.pitch); a.r.frame(a.shown, dt, out); photo::take(w, h, out); if (const std::string s = photo::news(); !s.empty()) { a.placeName = s; a.place = 3; } } flags::take(a.r, a.w, a.shown, a.r.day.on ? momentCode(a.r.day.m) : a.r.look.id, w, h, out); if (const std::string s = flags::news(); !s.empty()) { a.placeName = s; a.place = 3; } if ((a.hud || flags::writing() || mapview::open() || ring::open()) && !check::on() && !check::busy()) drawHud(a, w, h, real, out); 
 #ifdef __EMSCRIPTEN__
-    const double worked = (emscripten_get_now() - began) * .001; if (!sheet) hold::after(a.r, real, worked); check::note(a.r, worked);
+    const double worked = (emscripten_get_now() - began) * .001; lastWork = worked * 1000; if (!sheet) hold::after(a.r, real, worked); check::note(a.r, worked);
 #else
     if (!sheet) hold::after(a.r, real); check::note(a.r, 0);
 #endif
@@ -662,7 +662,7 @@ int main(int argc, char** argv) { if (argc > 1 && getenv("HEADTEST")) return hea
     glfwMakeContextCurrent(a.win);
     if (!mapList.empty()) { if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; return mapview::test(mapList, shotDir, W, H, a.win, penText); }
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; sumsBegin(); glfwSwapInterval(1); if (walk) load::screen(a.win, penText);
-    gCan.shares = getenv("SHARES") != nullptr;
+    gCan.shares = getenv("SHARES") != nullptr; gCan.first = getenv("FIRST") && cookTo.empty();
     if (!cookTo.empty()) setLooks("all"), setSwitch("farworld", 0); if (!cooked.empty()) setSwitch("seen", 1); looks();      // what is cooked is for the browser (looks.h)
     { const char* v = (const char*)glGetString(GL_VENDOR); if (v && strstr(v, "Apple")) { setSwitch("twin", 1); setSwitch("blockers", 1); setSwitch("runs", 1); setSwitch("strips", 1); setSwitch("farshade", 1); if (!getenv("EARLY")) a.r.early = 0; } }      // measured on an M5 on 25 December, mean of 14 places at 29.8 ms: blockers -.7, wedge (on everywhere) -.8, strips -.4, farshade -.4 ms, the pictures the same; the depth laid down first costs .2 ms since each class of materials has its own program
     if (const char* e = getenv("OFF")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 0)) fprintf(stderr, "no switch %s\n", n.c_str()); }      // OFF=wedge,strips: without these ways of saving work (switches.h); ON= likewise
