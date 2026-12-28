@@ -46,4 +46,5 @@
 | Faces at 1.5 and 3.4 m, six bodies, day and night (desktop program) | good; once a fingertip through trousers (body 5, hand in the pocket) |
 | Seated on a bench, by day | good. By night they stood: the fault of `web/net.js`, mended |
 | Microsoft's compiler, with the light's part on top, against ed2abea95 | refused 0, all can be drawn with; Standard 390 s against 410, High 635 against 626. Light, ground and cars without that part: not yet |
-| Table in Butler, South Lawn under grey, Clear by hand, GL by night, time beside ed2abea95 | running |
+| Seated at a table in Butler 209, day and night | good: arms on the table, later the chin on the hand (`docs/life/seated_browser.jpg`). By day people in the room are lit too brightly: 49c3a3b139 is about that |
+| South Lawn under grey, Clear by hand, GL by night, time beside ed2abea95 | running |
