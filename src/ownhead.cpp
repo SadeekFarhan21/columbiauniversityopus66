@@ -38,7 +38,12 @@ struct { bool tried = false, ok = false; head::Mean m; Place place[own::PLACES];
 struct Worker { std::mutex m; std::condition_variable come, gone; std::deque<Job> job; std::deque<Done> done; int busy = 0; bool stop = false; std::thread th; ~Worker() { { std::lock_guard<std::mutex> l(m); stop = true; } come.notify_all(); if (th.joinable()) th.join(); } } gWork;
 #endif
 }
-static bool readMean() { if (O.tried) return !O.m.v.empty(); O.tried = true; std::vector<uint8_t> f; if (!readFile(assetPath("assets/ownhead/shared/face.bin"), f) || !O.m.read(f.data(), f.size())) { fprintf(stderr, "no head\n"); O.m = head::Mean(); return false; } return true; }
+#ifdef __EMSCRIPTEN__
+static bool come() { static bool all = false; return all || (all = EM_ASM_INT({ return Module.has('head own') ? 1 : 0; })); }      // what all heads share is fetched when the first of them is there, not before one enters (web/loader.js, tools/web_bundle.py: heads)
+#else
+static bool come() { return true; }
+#endif
+static bool readMean() { if (!O.tried && !come()) return false; if (O.tried) return !O.m.v.empty(); O.tried = true; std::vector<uint8_t> f; if (!readFile(assetPath("assets/ownhead/shared/face.bin"), f) || !O.m.read(f.data(), f.size())) { fprintf(stderr, "no head\n"); O.m = head::Mean(); return false; } return true; }
 int headShape(const char* n) { return readMean() ? O.m.shape(n) : -1; }
 static const char* const WHY[] = {"", "not a head", "cut short", "no corners", "no colour", "a picture cannot be read", "too much in it"};
 static GLuint gSheet[2] = {0, 0};      // the drawn strands, small and large: one picture for all heads

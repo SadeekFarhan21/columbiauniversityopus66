@@ -62,8 +62,6 @@ def pictures(size):
         half = min(512, size); p = f'{R}/{d}/rooms/{f}'
         if f.endswith('.txt'): continue
         yield f'{d}/rooms/{f}', lambda f=f, p=p: (exact(p, half if Image.open(p).size[0] > 512 else half // 2) if f.endswith('.png') else picture(p, half if Image.open(p).size[0] > 512 else half // 2, 72))
-    HEADS = {'face.bin': 0, 'skin_n.jpg': min(4096, size * 2), 'fine_0eye_n.jpg': 1024, 'fine_1hair_n.jpg': 1024}      # what players' own heads share (src/ownhead.cpp)
-    for n, most in HEADS.items(): f = f'assets/ownhead/shared/{n}'; yield f, lambda f=f, most=most: picture(f'{R}/{f}', most, 82) if most else deflate(f'{R}/{f}', ONCE)
     for f in under('assets/person'):
         if '/first/' in f or '/face/' in f: continue      # for the desktop alone (src/looks.h); the heads of passers-by (src/face.cpp), whom the browser does not have yet: some thirty megabytes that would come before one enters
         if f.endswith(('.jpg', '.png')): yield f, lambda f=f: picture(f'{R}/{f}', min(1024, size), 74)
@@ -118,6 +116,7 @@ def heads(k):
             c, m, s = struct.unpack_from('<3I', r, a); e = a + 12 + c * 36 + m * 4; z = e + (s + 3 & ~3)
             b = a + 12 + c * 36; o += [(r[a:a + 12], 4), (r[a + 12:b], 36), (r[b:e], 4), (r[e:z], 1)] if j > 0 else [(struct.pack('<3I', 0, 0, s if j >= skip else 0), 4), (r[e:z] if j >= skip else b'', 1)]; a = z
         return pack(o)
+    own = 'assets/ownhead/shared/'; yield [(own + 'own.first', lambda: (PLAIN, b'own', None, ONCE))] + [(own + n, lambda n=n, most=most: picture(f'{R}/{own}{n}', most, 82) if most else deflate(f'{R}/{own}{n}', ONCE)) for n, most in {'face.bin': 0, 'skin_n.jpg': 1024 if k == 0 else 2048, 'fine_0eye_n.jpg': 1024, 'fine_1hair_n.jpg': 1024}.items()]      # 'head own': what players' own heads share (src/ownhead.cpp), asked for with the first of them, not before one enters
     yield [(at + 'all.first', lambda: (PLAIN, b'heads', None, ONCE)), (at + 'heads.txt', lambda: (PLAIN, '\n'.join(crowd[n] for n in who).encode(), None, ONCE)), (at + 'heads.idx', lambda: pack([(b''.join(struct.pack('<I', len(i) // 4) + i for i in order), 4)])), (at + 'skin_n.jpg', lambda: pic('skin_n.jpg', pore, 90)), (at + 'fine_0eye_n.jpg', lambda: pic('fine_0eye_n.jpg', fine, 88)), (at + 'fine_1hair_n.jpg', lambda: pic('fine_1hair_n.jpg', fine, 88)), (at + 'hair_s.png', lambda: strands(F + 'hair_s.png', strand))]
     for n in who: yield [(at + n + '.first', lambda: (PLAIN, b'head', None, ONCE)), (at + n + '.bin', lambda n=n: skin(n)), (at + n + '_hair.bin', lambda n=n: hair(n)), (at + n + '_c.jpg', lambda n=n: pic(n + '_c.jpg', col, 90)), (at + n + '_h.jpg', lambda n=n: pic(n + '_h.jpg', col, 84)), (at + n + '_n.jpg', lambda n=n: pic(n + '_n.jpg', own, 92))]
 def strands(p, w): return picture(p, w, 78)

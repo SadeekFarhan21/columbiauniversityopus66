@@ -398,7 +398,7 @@ void Renderer::loadPeople() {
     auto at = [from](GLuint k, int n, GLenum t, bool nm, size_t o) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, n, t, nm, sizeof(Corner), (void*)(from + o)); }; at(0, 3, GL_FLOAT, 0, 0); at(1, 4, GL_INT_2_10_10_10_REV, 1, 12); at(2, 2, GL_UNSIGNED_SHORT, 1, 16); at(3, 4, GL_UNSIGNED_BYTE, 0, 20); at(4, 4, GL_UNSIGNED_BYTE, 1, 24); at(5, 4, GL_UNSIGNED_BYTE, 0, 28);
     glBindBuffer(GL_ARRAY_BUFFER, f.row); glEnableVertexAttribArray(6); glVertexAttribPointer(6, 1, GL_FLOAT, 0, 4, (void*)0); glVertexAttribDivisor(6, 1); } glBindVertexArray(0);
     glGenTextures(1, &f.bones); glBindTexture(GL_TEXTURE_2D, f.bones); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, TW, ROWS + WIGS, 0, GL_RGBA, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
-    hairKeep(); wearAll(); std::vector<Corner>().swap(S.v); std::vector<uint32_t>().swap(S.i); f.on = true; if (own::there()) headsLoad(), ownSkinMake();      /* while loading, not when the first player with a head of their own comes */
+    hairKeep(); wearAll(); std::vector<Corner>().swap(S.v); std::vector<uint32_t>().swap(S.i); f.on = true; if (!web && own::there()) headsLoad(), ownSkinMake();      /* while loading, not when the first player with a head of their own comes */
 }
 static vec3 sentFrom;
 void Renderer::sendPeople(const Camera& cam) {      // matrices of everybody, before the shadows
