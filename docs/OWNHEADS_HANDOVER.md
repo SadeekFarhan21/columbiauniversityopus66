@@ -46,7 +46,7 @@
 
 ## 28 December, night: hair of cut photographs, fair skin, breadth
 
-- **Photographs cut off at the crown:** 24 made by cutting 12 made-up people at two heights keep their hair. One cut right at the hairline came out black and short (nothing of the outline seen, `blind`): now a ready one of about its length in the hair's own colour (3 of 203 people). Smooth hair drawn back was taken for a shaved head: with the woman's body it is drawn back now; with the man's body, which the door has chosen at first, that woman is still bald until she chooses.
+- **Photographs cut off at the crown:** 24 made by cutting 12 made-up people at two heights keep their hair. One cut right at the hairline came out black and short (nothing of the outline seen, `blind`): now a ready one of about its length in the hair's own colour (3 of 203 people). Smooth hair drawn back was taken for a shaved head: with the woman's body it is drawn back now; with the man's or the non-binary body she is still bald (the door asks for the body, it chooses none).
 - **Fair skin** (`fair` in light_tone.cpp): very pale hair with light eyes says that the skin is fair, unless the reckoned tone is dark (without that bound two dark old men with grey hair came out a step and a half too light). Two blind viewers with sides swapped and two pairs of the same picture: better for three of eight, worse for none.
 - **Dark skin in the head file fits** (10 people, two viewers: 0 to half a step too light at the door). If it is too dark on the campus, that is the campus.
 - **Breadth, dropped:** all heads 3 % narrower (`y` in far.cpp), 14 people, four viewers, sides swapped: narrower 13, as it is 10, no difference 33.
