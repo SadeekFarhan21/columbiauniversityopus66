@@ -47,17 +47,25 @@ float sipaIn(vec2 p) { return min(p.y - 17.1, min(p.x - 181.5, 197.6 - p.x)); } 
 void sipaSteps(vec3 P, vec3 n, float px, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
     float s = sipaIn(P.xy), u = s > P.y - 17.1001 ? P.x : P.y + 31.7; if (s < -.05 || s > 6. || P.z < 48.36 || P.z > 49.63) return; bool top = n.z > .7; float fine = clamp(1.5 - px * 90., 0., 1.);
     float c1 = vnoise(vec2(u * .9, s * 2.3)) * .5 + vnoise(vec2(u * 3.1, s * 5.) + 9.) * .3 + vnoise(P.xy * 13. + P.z * 9.) * .2, g = mix(.5, vnoise(vec2(u, s + P.z) * 71.), fine), g2 = mix(.5, vnoise(vec2(u, s + P.z) * 23. + 5.), clamp(1.5 - px * 30., 0., 1.));
-    alb = mix(alb, vec3(.232, .238, .240), .85) * mix(.76, 1.12, smoothstep(.28, .70, c1)) * (.95 + .10 * g);
+    alb = mix(alb, vec3(.285, .292, .296), .85) * mix(.76, 1.12, smoothstep(.28, .70, c1)) * (.95 + .10 * g);
     float k = floor((s + .001) / .28), kz = floor((P.z - 48.401) / .15); vec3 lime = vec3(.56, .555, .535) * (.82 + .30 * g);
     if (top) { if (k > 6.5) return; float nose = s - k * .28, back = .28 - nose, n1 = vnoise(vec2(u * 1.3, k * 7.3 + 2.)), n2 = vnoise(vec2(u * 6.1, k * 3.7)), n3 = vnoise(P.xy * 31.), w = .012 + .125 * smoothstep(.30, .68, n1 * .60 + n2 * .40), e = back + .026 * (n3 - .5) + .012 * (g2 - .5);
         float cr = smoothstep(w + px, w - .010 - px, e), rim = smoothstep(.008 + px, 0., abs(e - w)) * step(.024, w); alb = mix(alb, lime, cr * .85); alb *= 1. - .60 * rim * fine; ao *= 1. - .25 * rim * fine; rough = mix(rough, .95, cr); N = normalize(N + vec3(vnoise(P.xy * 47.) - .5, vnoise(P.xy * 47. + 9.) - .5, 0.) * (.8 * cr * fine));
         float cl = abs(back - .030 - .030 * vnoise(vec2(u * 3.3, k * 5.)) - .012 * n3), cw = .0045 + .009 * smoothstep(.45, .8, n2); alb *= 1. - .75 * smoothstep(.25, .45, n1 + .3 * (n2 - .5)) * clamp((cw - cl) / px + .5, 0., 1.) * min(1., 2. * cw / px); alb *= 1. - .55 * smoothstep(.012 + px, .002, back + .008 * (n3 - .5));      // the crack that runs along it, the open joint
         float chip = smoothstep(.72, .79, vnoise(vec2(u * 9., k * 5.1))) * smoothstep(.034, .010, nose + .022 * (g2 - .5)); alb *= mix(1., .55 + .3 * g, chip); alb *= 1. + .08 * smoothstep(.05, .015, nose) * (1. - chip); }
-    else { float h = P.z - 48.4 - kz * .15, white = smoothstep(.42, .68, vnoise(vec2(u * 3.1, kz * 5.3)) * .6 + vnoise(vec2(u * 13., P.z * 5.)) * .4); alb = mix(alb, lime, .75 * white * smoothstep(.12, .0, h + .03 * (g2 - .5))); alb *= 1. - .45 * smoothstep(.02, .0, h) * (1. - white); }
+    else { float h = P.z - 48.4 - kz * .15, white = smoothstep(.42, .68, vnoise(vec2(u * 3.1, kz * 5.3)) * .6 + vnoise(vec2(u * 13., P.z * 5.)) * .4); alb = mix(alb, lime, .42 * white * smoothstep(.12, .0, h + .03 * (g2 - .5))); alb *= 1. - .45 * smoothstep(.02, .0, h) * (1. - white); }
 }
 // the bricks at their foot: salt over the joints and the edges of the bricks, single ones white all over, crumbs and black dirt against the lowest riser. e: the sheet's joints blurred to 3 cm, less their mean
 void sipaFoot(vec2 p, float e, vec2 pr, float px, inout vec3 alb, inout float rough) {
-    float s = -sipaIn(p); if (s < -.02 || s > 3.8) return; float n1 = vnoise(p * .9 + 4.), n2 = vnoise(p * 2.7), n3 = vnoise(p * 17.), n4 = vnoise(p * 61.), k = smoothstep(.30, .54, n1 * .60 + n2 * .40 + .20 * smoothstep(1.2, .1, s) - .34 * smoothstep(1.6, 3.8, s));
-    vec3 lime = vec3(.46, .455, .435) * (.80 + .36 * n4); float edge = smoothstep(.05, -.10, e + .16 * (n3 - .5) - .10 * k), whole = smoothstep(.70, .82, pr.x + .25 * (n3 - .5)) * smoothstep(2.4, .5, s); alb = mix(alb, lime, k * clamp(.92 * edge + .70 * whole + .05, 0., .92)); rough = mix(rough, .95, .5 * k);
+    float s = -sipaIn(p); if (s < -.02 || s > 3.8) return; float n1 = vnoise(p * .9 + 4.), n2 = vnoise(p * 2.7), n3 = vnoise(p * 17.), n4 = vnoise(p * 61.), k = smoothstep(.30, .54, n1 * .60 + n2 * .40 + .20 * smoothstep(1.2, .1, s) - .50 * smoothstep(.9, 2.8, s));
+    vec3 lime = vec3(.36, .358, .350) * (.80 + .36 * n4); float edge = smoothstep(-.03, -.20, e + .14 * (n3 - .5) - .05 * k), whole = smoothstep(.86, .95, pr.x + .25 * (n3 - .5)) * smoothstep(2.4, .5, s); alb = mix(alb, lime, k * clamp((.45 + .55 * smoothstep(.35, .65, n2)) * .80 * edge + .50 * whole + .04, 0., .92)); rough = mix(rough, .95, .5 * k);
     float d = smoothstep(.085, .03, s + .05 * (n3 - .5) + .02 * (n4 - .5)); alb = mix(alb, mix(vec3(.060, .050, .038), vec3(.24, .215, .18), smoothstep(.55, .75, n4)), .85 * d);
+}
+// Lime that rain has washed out of the bed under Revson Plaza, beside its stone bands: a grey smear over the bricks in the middle, white joints round it (film of 25 September, 730, 750, 764)
+void deckLime(vec2 p, float e, vec2 pr, inout vec3 alb, inout float rough) {
+    const vec4 AT[6] = vec4[6](vec4(127.15, -67.35, 1.10, 1.00), vec4(127.95, -65.60, .45, 1.90), vec4(141.10, -63.40, 1.05, .75), vec4(140.70, -65.30, 1.15, .70), vec4(142.75, -60.55, 1.45, .42), vec4(143.45, -62.25, .95, .60)); const float HOW[6] = float[6](1., .45, .95, .55, 1., .85);
+    float f = -9., h = 0.; for (int i = 0; i < 6; i++) { float q = 1. - length((p - AT[i].xy) / AT[i].zw); if (q > f) f = q, h = HOW[i]; } if (f < -.9) return;
+    float n1 = vnoise(p * 2.3 + 7.), n2 = vnoise(p * 6.1), n3 = vnoise(p * 19.), n4 = vnoise(p * 57.), g = f + .95 * (n1 - .5) + .55 * (n2 - .5) + .30 * (n3 - .5);
+    float core = smoothstep(.22, .55, g) * h, ring = smoothstep(-.45, .10, g), line = ring * smoothstep(.02, -.16, e + .10 * (n3 - .5)), one = ring * .55 * smoothstep(.80, .92, pr.x);
+    float k = clamp(max(core * (.40 + .50 * n4) * (.7 + .6 * n2), max(line * .60, one * n2)), 0., .86); alb = mix(alb, vec3(.178, .142, .126) * (.80 + .40 * n4), k); rough = mix(rough, .95, k);
 }
