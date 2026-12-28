@@ -471,6 +471,7 @@ void main() {
                 emit = (big ? vec3(1., .92, .78) * step(.5, uHour.w) * glow * 450. : vec3(1., .74, .40) * .18 * (vI.w > 9.5 ? 0. : vI.w > 8.5 ? step(.0135, SWITCH) * LAMPS * 680. : .5 + LAMPS * 680.)) * k * (1. - .3 * dust) + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .16; } else
             if (vC.b < .90 && vC.r > .99) { float k = sat(dot(N, V)), g = globeGlass(vLN.z, vLN, vI.z, k, alb, rough); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .9, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * settled(dist, .022, 2.6) * mix(g, g * 2.6 * (.26 + .74 * k * k), smoothstep(11., 4., dist)) + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .22; } else      // round globes of the green lamps (225 in blue)
 #endif
+            if (abs(vC.r * 255. - 112.) < 1.5 && abs(vC.b * 255. - 104.) < 1.5) { float k = sat(dot(N, V)), z = (vL.z - .66) / .21, q = k * k * exp(-z * z); alb = vec3(.30, .27, .22); rough = .34; emit = mix(vec3(1., .50, .16) * .20, vec3(1., .80, .46), q) * glow * step(vI.w, 10.5) * 2300. * settled(dist, .012, 5.); } else      // the great lanterns of Miller Theatre: frosted panes, white where the lamp stands and amber to the rims (tour 2208)
             {float k = sat(dot(N, V)); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * mix(.07, 1., k * k * k); } }      // the lamp burns in the middle: white there, yellow at the rim
         else if (IS(LAMPGLOW) && tint.b < .45 * tint.r && uKind != 1) { float k = sat(dot(N, V)); float t = 1.;
 #ifdef INST
