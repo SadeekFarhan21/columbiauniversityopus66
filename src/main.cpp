@@ -34,6 +34,7 @@ int plainViews(World& w, const std::string& list, const std::string& dir, int W,
 #include "render.h"
 #include "rooms.h"
 #include "traffic.h"
+#include "train.h"
 #include "hdr.h"
 #include "meter.h"
 #include "robot.h"
@@ -199,6 +200,7 @@ static void padKeys(App& a, Intent& in, float dt) {
 }
 static std::vector<inside::Goer> gBeside;      // for tests: somebody else at the doors
 static void update(App& a, float dt) {
+    train::step(dt);
     auto K = [&](int k) { return down(a, k); }; Camera& c = a.cam; float f = (K(GLFW_KEY_W) || K(GLFW_KEY_UP)) - (K(GLFW_KEY_S) || K(GLFW_KEY_DOWN)), s = (K(GLFW_KEY_D) || K(GLFW_KEY_RIGHT)) - (K(GLFW_KEY_A) || K(GLFW_KEY_LEFT)); bool run = K(GLFW_KEY_LEFT_SHIFT);
     for (int k = 0; k < kPresetCount; k++) if (pressed(a, GLFW_KEY_1 + k) && !ring::busy()) choosePreset(a, k); if (pressed(a, GLFW_KEY_F) && kAlone && !drone::out()) { a.me.fly(!a.me.s.flying); } if (pressed(a, GLFW_KEY_H)) a.help = !a.help; if (pressed(a, GLFW_KEY_J)) hdrAsk(!hdrAsked()); if (pressed(a, GLFW_KEY_N)) soundSet(SND_MUTE, 1 - soundGet(SND_MUTE)); if (pressed(a, kAlone ? GLFW_KEY_TAB : GLFW_KEY_Y /* there Tab is the page's list of people */)) { static int sp = 0; sp = (sp + 1) % int(sizeof(kSpots) / sizeof(kSpots[0])); teleport(a, kSpots[sp].x, kSpots[sp].y, kSpots[sp].yaw); a.placeName = kSpots[sp].n; a.place = 4; }
     // From what the player has set, not from what hold.cpp has made of it for now: each press would have kept its lower size for good. With Cmd, Ctrl or Alt they belong to the browser and the system

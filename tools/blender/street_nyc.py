@@ -323,6 +323,8 @@ def subway_entrance(name=("116 Street Station", "Columbia University"), way_in=T
             with b.at(s * (xr + .06), 0, 0, rz=90 * s):
                 with b.at(0, 0, 0, rx=90):
                     for _ in range(40): t = g.uniform(y0 + .15, y1 - .15) * s; near_post = min(abs(t * s - q) for q in ys) < .13; near_post or chip(t, 1.35 + .04 * g.random(), .004 + .012 * g.random() ** 2)
+    if way_in:      # and the same on the inner side, for those who come down (film: read between the globes from the corner of 116th Street)
+        with b.at(0, D / 2 - .19, 0): sign(1.72, .84, .42, ((name[0], .165, -.8, .2), (name[1], .165, -.8, .02)), (-.7, -.24, .105))
     if not way_in:      # to those who come from the street: not here
         with b.at(0, D / 2 - .19, 0):
             b.box((-.86, -.012, .42), (.86, .012, 1.24), ("SIGN", (22, 22, 24)), .003)
