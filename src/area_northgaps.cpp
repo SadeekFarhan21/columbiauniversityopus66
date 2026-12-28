@@ -5,7 +5,7 @@
 bool groundAt(const World& w, float x, float y, float& z);      // world.cpp
 void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);
 namespace {
-const float BOX[][4] = {{-442.5f, 437.5f, -427.5f, 463.5f}, {-270.f, 530.6f, -248.2f, 539.f}, {-73.f, 402.f, -57.f, 412.5f}, {-297.f, 391.9f, -262.f, 396.6f}, {-257.7f, 391.9f, -252.9f, 396.6f}, {238.2f, 424.f, 250.f, 446.f}, {-49.1f, 100.2f, -48.3f, 125.f} /* the west parapet of the ramp to the plaza before Pupin: they ran through it and lay over its top as a brown lid with a dark end */, {-49.55f, 104.1f, -49.1f, 105.8f} /* the stair wall of the gym: one lay askew across its coping */};      // here no plates of floors.txt lie
+const float BOX[][4] = {{-442.5f, 437.5f, -427.5f, 463.5f}, {-270.f, 530.6f, -248.2f, 539.f}, {-73.f, 402.f, -57.f, 412.5f}, {-297.f, 391.9f, -262.f, 396.6f}, {-257.7f, 391.9f, -252.9f, 396.6f}, {238.2f, 424.f, 250.f, 446.f}, {-49.1f, 100.2f, -48.3f, 125.f} /* the west parapet of the ramp to the plaza before Pupin: they ran through it and lay over its top as a brown lid with a dark end */, {-49.55f, 104.1f, -49.1f, 105.8f} /* the stair wall of the gym: one lay askew across its coping */, {-175.3f, -391.7f, -172.2f, -389.7f}, {-216.7f, 39.0f, -215.3f, 39.6f} /* one lay level in a slope */, {-15.95f, -37.3f, -14.3f, -32.45f}};      // here no plates of floors.txt lie
 // lays the bare parts of a box: heights run from rim to rim, the nearest counting most; ground outside lo to hi belongs to another storey
 void fill(World& w, const char* name, vec4 b, const std::function<bool(vec2)>& in, float lo = -1e6f, float hi = 1e6f) {
     const float S = .35f; const int W = int((b.z - b.x) / S) + 1, H = int((b.w - b.y) / S) + 1; auto at = [&](int i, int j) { return vec2{b.x + i * S, b.y + j * S}; };
@@ -28,6 +28,14 @@ void faces(World& w) {
     m.tint = {226, 220, 206}; m.box({-268.9f, 532.72f, 27.5f}, {-259.02f, 533.04f, 38.62f}, M_LIMESTONE, 16); m.box({-268.95f, 532.66f, 38.62f}, {-259.02f, 533.10f, 38.80f}, M_LIMESTONE);
     // Broadway's west pavement ends a hand short of Barnard's fence wall north of 117th Street: bed and side of the slabs below that joint
     for (float y = 109.5f; y < 118.4f; y += .5f) { float z0, z1; if (!groundAt(w, -198.3f, y, z0) || !groundAt(w, -198.3f, y + .5f, z1) || std::fabs(z0 - z1) > .2f) continue; z0 -= .035f; z1 -= .035f; m.tint = {122, 114, 102}; m.quad({-198.92f, y, z0}, {-198.35f, y, z0}, {-198.35f, y + .5f, z1}, {-198.92f, y + .5f, z1}, M_CONCRETE); m.quad({-198.92f, y + .5f, z1 - 1.5f}, {-198.92f, y, z0 - 1.5f}, {-198.92f, y, z0}, {-198.92f, y + .5f, z1}, M_CONCRETE); }
+    // 28 December, docs/HOLES.md: the end of the bed above Sakura Park's south-east corner; the end of a raised pavement by Manhattan Avenue; earth between the steps of Morningside Park and the wall beside them
+    face({-250.885f, 393.10f}, {-250.885f, 396.9f}, 34.05f, 35.31f, 35.41f, {168, 164, 156}, M_GRANITE);
+    face({469.985f, 327.1f}, {469.985f, 329.04f}, 8.3f, 9.185f, 9.185f, {168, 164, 156}, M_GRANITE); face({469.985f, 329.04f}, {466.f, 329.04f}, 8.3f, 9.185f, 9.185f, {168, 164, 156}, M_GRANITE);
+    { struct R { float y, a, b, z; }; const R r[] = {{205.6f, 311.05f, 311.75f, 29.25f}, {206.4f, 310.85f, 311.60f, 29.36f}, {207.2f, 310.70f, 311.45f, 29.45f}, {208.3f, 310.55f, 311.40f, 29.70f}, {209.f, 310.30f, 311.45f, 30.05f}, {210.f, 310.10f, 311.30f, 30.40f}, {211.f, 309.95f, 311.05f, 30.65f}, {212.f, 309.75f, 310.90f, 30.85f}}; m.tint = {122, 108, 92};
+      for (size_t k = 0; k + 1 < sizeof r / sizeof *r; k++) { const R &p = r[k], &q = r[k + 1]; m.quad({p.a, p.y, p.z}, {p.b, p.y, p.z}, {q.b, q.y, q.z}, {q.a, q.y, q.z}, M_SOIL); } }
+    m.tint = {206, 203, 196}; m.quad({-217.1f, 38.8f, 38.550f}, {-216.1f, 38.8f, 38.856f}, {-216.1f, 39.8f, 38.856f}, {-217.1f, 39.8f, 38.550f}, M_SLAB); m.quad({-216.1f, 38.8f, 38.856f}, {-215.42f, 38.8f, 39.118f}, {-215.42f, 39.8f, 39.118f}, {-216.1f, 39.8f, 38.856f}, M_SLAB);      // at the foot of the steps under the Milstein Center, in the slope of the plates of floors.txt round it: as laid ground it would push them down
+    // the edge between that gravel (a sheet that rises .0132 a metre, area_southeast.cpp) and the pavement of Broadway, whichever lies higher there
+    for (float y = 507.f; y < 515.9f; y += .5f) { float a, b; if (!groundAt(w, -133.55f, y, a) || !groundAt(w, -133.55f, y + .5f, b)) continue; const float g0 = 23.538f + .01318f * (y - 496), g1 = g0 + .0066f; face({-134.155f, y}, {-134.155f, y + .5f}, std::min(a, g0) - .12f, std::max(a - .012f, g0), std::max(b - .012f, g1), {150, 146, 138}, M_CONCRETE); }
     m.tint = {};
 }
 Own reg({}, faces, 0);
@@ -38,4 +46,10 @@ void northGaps(World& w) {      // called by loadWorld when the other ground lie
     const vec2 c{-435.22f, 450.88f}, X{std::cos(1.4537f), std::sin(1.4537f)}, Y{-X.y, X.x}; auto l = [&](vec2 p) { const vec2 d = p - c; return vec2{d.x * X.x + d.y * X.y, d.x * Y.x + d.y * Y.y}; }; const vec4 box{-442.4f, 437.6f, -427.6f, 463.4f};
     fill(w, "rp_hex", box, [&](vec2 p) { return l(p).y < -4.0f; }); fill(w, "rp_grass", box, [&](vec2 p) { const vec2 q = l(p); return q.y >= -4.0f && (std::fabs(q.x) > 9.6f || q.y > 4.0f); });
     fill(w, "terracebrick", {-269.9f, 532.8f, -258.6f, 536.f}, [](vec2) { return true; }); fill(w, "yard", {-250.1f, 530.4f, -248.1f, 535.3f}, [](vec2 p) { return p.y > 532.6f || p.y < 531.f || p.x > -248.8f; }, 26, 30); fill(w, "yard", {-72.9f, 402.1f, -57.1f, 412.4f}, [](vec2) { return true; });
+    // 28 December, docs/HOLES.md: between two houses on 113th Street; behind the cheek of Low's steps
+    fill(w, "sidewalk", {-175.3f, -391.75f, -172.0f, -389.6f}, [](vec2 p) { return p.x < -173.8f || p.y > -390.55f; }, 35.5f, 38.5f); fill(w, "yard", {-16.0f, -37.4f, -14.2f, -32.2f}, [](vec2) { return true; }, 45.f, 47.5f);
+    // Barnard's terrace goes on to the wall of the hall, whose stone foot ends at its height: it stopped a metre and a half before it, over a slope in pieces, and its last two metres dipped
+    for (float x = -218.6f; x < -206.2f; x += .8f) { const float e = std::min(x + .8f, -206.f); float a, b; if (!groundAt(w, x, -18.6f, a) || !groundAt(w, e, -18.6f, b) || a < 41.5f || b < 41.5f) continue; a += .004f; b += .004f; auto& g = w.ground["concrete"]; g.push_back({{x, -18.5f, a}, {e, -18.5f, b}, {e, -15.62f, b}}); g.push_back({{x, -18.5f, a}, {e, -15.62f, b}, {x, -15.62f, a}}); }
+    // the pavement of Broadway goes on under the edge of the gravel beside the tracks' wall
+    for (float y = 507.f; y < 515.9f; y += .5f) { float a, b; if (!groundAt(w, -133.55f, y, a) || !groundAt(w, -133.55f, y + .5f, b)) continue; a -= .012f; b -= .012f; auto& g = w.ground["sidewalk"]; g.push_back({{-134.16f, y, a}, {-133.55f, y, a}, {-133.55f, y + .5f, b}}); g.push_back({{-134.16f, y, a}, {-133.55f, y + .5f, b}, {-134.16f, y + .5f, b}}); }
 }

@@ -89,3 +89,20 @@ Main merged with side A's `assets/light/open.pak`. 130 views along the streets a
 Again on top of the trees, side A's second landing and the rooms (27 December, noon): `--walk` passes, `--holes quick` 24 to the sky and `--zfight-quick` 676 in a million, both the numbers of `main`; shaders and `check_mac` pass. 13 views beside a plain `main`: they differ in blinds, green glass, the light beside the lamps of a cafe and the joint, Low Plaza not at all.
 
 Flat roofs of the houses from the air ([join/flat_roofs.jpg](join/flat_roofs.jpg)): `flatRoof()` took the number of a roof from its blended colour, whose last digit trembles over wide faces, so line by line another pattern was drawn and the roofs were streaks. The colour is rounded to whole steps first (found by side A, as in their `deckRoof()`). The number of each roof changed with it, so patches and seams lie elsewhere than before. No other shader takes a number from a blended colour.
+
+## Holes that people could see (28 December)
+
+The 13 places of [HOLES.md](../HOLES.md), each from the same spot before and after: [join/holes_mended.jpg](join/holes_mended.jpg). `--holes` at full density: 74 to the sky before (`main` 5b0eeb5de), 59 after, open area .726 to .309 sr; none of the 13 is left. `--walk` passes whole.
+
+| | Cause | Mend |
+|---|---|---|
+| 1 | Barnard's terrace stopped a metre and a half before the hall, and its last two metres dipped | it goes on to the wall, whose stone foot ends at just that height (`northGaps`) |
+| 2 | the porch of East Campus had no east end: one looked into the empty tower | a wall from the glass to the pier (`b_eastcampus.cpp`; a guess, no picture of it) |
+| 3, 9 | no ground between two houses on 113th Street and behind the cheek of Low's steps | laid (`northGaps`) |
+| 4 | a plate of `floors.txt` lay level in a slope | left out, a piece in the slope of its neighbours in its place |
+| 5 | the pavement ended short of the gravel by the tracks' wall | it goes on to it, with an edge |
+| 6, 11 | the end of a bed and of a raised pavement had no face | faces of granite |
+| 7 | the slit between Hewitt and the terrace wall | closed on `main` already |
+| 8 | a wall of East Campus hung a hand over the pavement | goes down into it |
+| 10 | no earth between the park steps and their wall | laid |
+| 12, 13 | the sheets behind the foot of the wall at 108th Street did not meet | they lap (`area_patches.cpp`) |
