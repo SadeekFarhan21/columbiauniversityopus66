@@ -254,3 +254,21 @@ Two faults of the trial are mended. Its leaves stand some 11 m nearer than the n
 | 35 m | 53, .078 | 53, .078 |
 
 From 35 m to 24 m the row lost 31 per cent of its light, now 11 at most. At 24 m the contrast is lower than the 64 which the film has at 35 m; nearer than that the film gives no number. No more triangles or draws. Time for a frame on a real card: not measured.
+
+## Lawns that stay grass beyond the blades (28 December)
+
+`docs/trees/lawns.jpg`: eight places, before and after, default setting. How uneven a lawn is, measured the way the other side measured the films (three metres square laid flat, deviation over mean in linear green; as drawn / blurred to 10 cm / to 40 cm):
+
+| | film | before | now |
+|---|---|---|---|
+| July, 8 m | .43 .13 .06 | .10 .05 .04 | .19 .13 .08 |
+| September, 8 m | .29 .12 .075 | .09 .06 .05 | .17 .12 .075 |
+| September, 15 m | .16 .12 .085 | .05 .05 .035 | .12 .10 .06 |
+| December, grey, 8 m | .21 .13 .10 | .11 .08 .05 | .15 .11 .08 |
+
+- `turf()` (lawn.glsl), shared by blades and ground: clumps of a hand's breadth, light and dark, all summer. They differ in brightness, not in the share of straw: with straw between them it looked like a sick lawn. A few worn spots along the stone.
+- `tufts()` (gbuffer.frag): beyond the blades a tuft is drawn as high as it stands, not painted on the ground.
+- The blades no longer end on a line (grass.vert).
+- No stripes of the mower: no film shows any.
+- Cost on the software renderer at High (three views): pass "grass" 4 % less, "static" the same within chance. Flicker while walking: at most .06 levels of 255 on the lawn (.03 before).
+- Not reached: the finest grain (single blades in the sun, first number) is half the film's, part of which is the sharpening of the camera. At the lowest setting one still sees at 6 m, faintly, where the blades end.
