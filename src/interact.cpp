@@ -197,6 +197,7 @@ float lens(int id, vec3 feet, vec3& at, float dt) {
     const auto me = peers.find(id); if (me == peers.end()) return 0; bool is = false; for (auto& q : peers) { const Peer& p = q.second; if (q.first == id || !p.phone || !p.pose || p.arms.up[1] < .6f) continue; const vec3 e = feet - p.at; const float d = flat(e), off = std::fabs(turned(std::atan2(e.y, e.x) - p.way)); const bool back = p.pose == gesture::SELFIE; if (std::fabs(e.z) > 1 || (back ? d > 1.8f : d > 6 || off > .42f)) continue; const vec3 f{std::cos(p.way), std::sin(p.way), 0}; me->second.lens = p.at + f * (back ? .62f : .40f) + vec3{f.y, -f.x, 0} * (back ? .10f : 0) + vec3{0, 0, 1.62f * p.height}; is = true; }
     float& m = me->second.minds; m = clampf(m + (is ? dt : -dt) * 2.2f, 0, 1); at = me->second.lens; return smoothstep(0, 1, m);
 }
+bool waves(int id) { const auto it = peers.find(id); return it != peers.end() && it->second.pose == gesture::WAVE; }
 void other(int id, PersonDraw& d, const Walker& w, float dt) { dress(id, d, w, dt); }
 int can() { return gMe && gMe->seated() && self().holds == CUP ? CAN_USE : gMe && gMe->seated() ? onSteps ? CAN_LEAN : CAN_RISE : *said ? CAN_USE : CAN_NOT; }
 const char* words() { return gMe && gMe->seated() && self().holds == CUP ? ROW[DRINK].words : gMe && gMe->seated() ? onSteps ? self().seat == gesture::BACK ? "sit up" : "lean back" : "get up" : said; }
