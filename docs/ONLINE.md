@@ -172,7 +172,11 @@ Whoever stands near is heard. Off until a player turns it on, at every visit, he
 
     const float* on_voice(int id, float loud)      metres to the right, up and ahead of the player's own head as the camera looks, distance, what stands between (0 nothing, .4 round a corner, .7 a wall or a shut door, 1 more than that, -1 nobody of that number is here); then the answer of the room: seconds until it is gone, strength, Hz, how much roof (0 to 1). id 0: the player's own voice
 
-`loud`, 0 to 1, is how loud they speak at that moment. **For lips:** `gOthers.speaks(id, nowSeconds())` in `src/online.h` gives it back, 0 while they are silent and always 0 for who has logged out; id 0 is the player. The campus itself goes down by up to 5 dB while somebody near speaks (`soundVoice`).
+`loud`, 0 to 1, is how loud they speak at that moment. **For lips:** `gOthers.speaks(id, nowSeconds())` in `src/online.h` gives it back, 0 while they are silent and always 0 for who has logged out; id 0 is the player. What the faces use is told more often, some 45 times a second for each who speaks, straight from the worklet that plays it:
+
+    void on_lips(int id, float loud, float low, float mid, float high)      as loud as `on_voice`; then how much of it lies below 500 Hz, up to 2 kHz and above (after a pre-emphasis, together as loud as the sound). id 0: the player's own voice, while the microphone sends
+
+`src/life.cpp` makes an opening of the jaw and round lips of it, and also lets everybody blink and look about; the page only passes numbers on. The lips are told 20 to 60 ms before the sound leaves the loudspeaker, and take about that long to follow (`--only lips`). The campus itself goes down by up to 5 dB while somebody near speaks (`soundVoice`).
 
 **Safety.** Mute is the same as in the chat, and works for both. Whoever is silenced there is here too, and a character less than a minute old cannot speak. A report with `"about":"voice"` holds `who` and `by` (names), when, `heard` (when the reporter was last sent that voice, null if never) and `near` (who stood within 25 m). Three different people within an hour, each of whom was really sent that voice in the last ten minutes or so and whose character was at least ten minutes old when they reported, take it away for an hour; that goes over to the next character of the same browser, as silence in the chat does. `DELETE /api/silence/<id>` gives it back. Characters that are known to come from one browser count as one; the server knows that only of a browser that carries a mark because somebody in it was silenced, and goes by no address, because a dormitory shares one. Three people who agree to it can do that to somebody who has done nothing: that is the price of acting without a recording, and why it lasts an hour only.
 
@@ -180,7 +184,7 @@ Whoever stands near is heard. Off until a player turns it on, at every visit, he
 
 **Browsers.** Both directions need WebCodecs with Opus: Chrome and Edge from 94 on, Firefox from 130 on (not on Android), Safari from 26 on, by Mozilla's tables. Elsewhere the button says that it cannot be done, or offers listening only.
 
-`node web/test/voice.mjs` tries it with the real server in Chromium and a made-up voice for a microphone (`--only talk|both|sound|line|quiet|slow|time`), `server/test/voice.test.mjs` the server, `server/test/ears.test.mjs` the buffer, `server/test/voices-now.mjs` how many may speak, `tests/hear.txt` real walls and doors, `web/test/live-voice.mjs DIR` the built page with the real engine.
+`node web/test/voice.mjs` tries it with the real server in Chromium and a made-up voice for a microphone (`--only talk|both|sound|lips|line|quiet|slow|time`), `server/test/voice.test.mjs` the server, `server/test/ears.test.mjs` the buffer, `server/test/voices-now.mjs` how many may speak, `tests/hear.txt` real walls and doors, `web/test/live-voice.mjs DIR` the built page with the real engine.
 
 ## Logged out
 
@@ -242,6 +246,7 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     on_thumbs(int yes)                                      the player has no keyboard: no words about keys on the picture
     on_crowd(int most, int close)                           how many of the others are drawn at most (100), and how many of them with the full gait (8): less for weak devices
     const float* on_voice(int id, float loud)               somebody speaks: see "Voice"
+    on_lips(int id, float loud, float low, float mid, float high)   the lips of who speaks: see "Voice"
     const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person), 1 when there is something to use right here, 2 while sitting, 3 while sitting on steps (then the button leans back); 1 while the engine's own menu or sheet of settings is open; 1 while the note of a flag (key P) is being typed, which has the keys to itself. Each flag kept is a download: a zip with all flags of the walk so far
     const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), CSS pixels a metre has there, opacity (0 behind walls and behind somebody who stands in front), distance, 1 if logged out. The player's own, while they see themselves from outside, has id 0. Everybody within 60 m is told, those behind the camera with opacity 0
 

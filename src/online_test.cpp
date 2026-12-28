@@ -2,6 +2,7 @@
 #include "online.h"
 #include "timetable.h"
 #include "look.h"
+#include "life.h"
 #include "inside.h"
 #include <algorithm>
 namespace online {
@@ -117,7 +118,13 @@ namespace { void voices() {      // who is heard through what (Others::hear), an
     O.away(1, 5e8 - 5, {X + 3, Y + 1, 0}, 0); say(O.speaks(4, t) == .5f && O.speaks(4, t + 1) == 0 && O.speaks(1, t) == 0 && O.hear(1, .5f, ear, t) < 0 && O.hear(77, .5f, ear, t) < 0 && O.all.count(77) == 0, "loudness for the lips", "%.2f now, %.2f a second later, and none of who has logged out", O.speaks(4, t), O.speaks(4, t + 1));
     double T0 = nowSeconds(); for (int k = 0; k < 6000; k++) { t += .25 / 6; O.hear(2 + k % 3, .5f, ear, t); } say(nowSeconds() - T0 < 1, "time for it", "%.1f thousandths of a millisecond a look", (nowSeconds() - T0) / 6000 * 1e6);
 } }
+namespace { void faces() {      // when one blinks and looks (src/life.cpp), and how lips follow a voice
+    int n = 0, twice = 0; double shortest = 99, longest = 0, wide = 0, half = 0, T = 0, met = 0, on = 0; for (int who = 1; who < 40; who++) { double last = -1, from = 0; bool was = false; for (double t = 1000; t < 1300; t += 1 / 120.) { const Look l = lifeAt(who, t), m = lifeAt(who, t, true, {.3f, .1f}); T++; const bool shut = l.shut > .3f; half += l.shut > .3f && l.shut < .9f; met += std::fabs(m.gaze.x - .3f) < .03f; if (shut && !was) { if (last > 0) { const double d = t - last; if (d < .5) twice++; else shortest = std::min(shortest, d), longest = std::max(longest, d); } from = t; last = t; n++; } if (!shut && was) wide = std::max(wide, t - from); was = shut; on += std::fabs(l.gaze.x) < .5f && std::fabs(l.gaze.y) < .4f; } }
+    say(shortest > 2.5 && longest < 6.7 && wide < .14 && twice > n / 20 && twice < n / 5, "blinks", "%.1f to %.1f s apart, %.0f ms at the longest, %.0f %% of them twice", shortest, longest, wide * 1e3, 100. * twice / n); say(half / T < .03 && met / T > .4 && met / T < .75 && on == T, "eyes", "half shut %.1f %% of the time, on whoever stands there %.0f %%", half / T * 100, met / T * 100);
+    const Look a = lifeAt(7, 5000.5), b = lifeAt(7, 5000.5); say(a.shut == b.shut && a.gaze.x == b.gaze.x, "the same in every browser", "gaze %.3f", a.gaze.x); const auto run = [](float loud, float l, float m, float h, Lips& q) { for (int k = 0; k < 12; k++) q.step(loud, l, m, h, 1 / 60.f); }; Lips v, o, s; Lips e; run(.8f, .64f, .30f, .06f, v); run(.8f, .81f, .15f, .04f, o); run(.8f, .80f, .13f, .07f, e); run(.8f, 0, .03f, .97f, s); /* what web/voice-worklet.js makes of such vowels */ Lips w = v; run(0, 0, 0, 0, w); for (int k = 0; k < 60; k++) w.step(0, 0, 0, 0, 1 / 60.f);
+    say(v.jaw > .4f && v.jaw <= .5f && v.round < .1f && o.round > .6f && o.jaw < v.jaw && e.jaw < v.jaw && e.round < .3f && s.jaw < .2f && w.jaw == 0 && w.round == 0, "lips", "'ah' opens %.2f, 'oo' %.2f and round %.2f, 'ee' %.2f", v.jaw, o.jaw, o.round, e.jaw); double t0 = nowSeconds(); float sum = 0; for (int k = 0; k < 100000; k++) sum += lifeAt(k % 99, k * .1, true).shut; say(sum > 0 && nowSeconds() - t0 < .2, "time for it", "%.2f thousandths of a millisecond a face", (nowSeconds() - t0) * 10);
+} }
 int onlineTest() {
     std::vector<vec3> v; box(v, {X - 150, Y - 60, -1}, {X + 150, Y + 60, 0}); for (int k = 0; k < 12; k++) box(v, {X + 20 + k * .30f, Y - 20, -1}, {X + 20 + (k + 1) * .30f, Y - 10, .17f * (k + 1)}); box(v, {X + 23.6f, Y - 20, -1}, {X + 60, Y - 10, 2.04f}); Bvh col; col.build(v, {}, 4);
-    follow(col); slow(col); bodies(col); names(); voices(); walks(); bad += timetableTest(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
+    follow(col); slow(col); bodies(col); names(); voices(); faces(); walks(); bad += timetableTest(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
 }

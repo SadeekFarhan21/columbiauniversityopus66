@@ -21,14 +21,16 @@ void main() {
         if (P.z > 1.625) P.x = .012 + (P.x + ahead - .012) * 1.05;
         else { vec2 c = vec2(texelFetch(uBones, ivec2(273, row), 0).w, 0.), d = P.xy - c; float base = texelFetch(uBones, ivec2(274, row), 0).w, r = max(length(d), .001), back = .5 - .5 * d.x / r; P = mix(P, vec3(vec2(-.018, 0.) + d / r * (r - mix(.002, .016, back)), P.z - .022 * back), smoothstep(base - .10, base - .055, P.z)); }      // the ring only, not the end that hangs down
     } }
-    vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(P, 1.); float tint = aX.w, face = 0.; vec3 lean = vec3(0.), nrm = aN.xyz; float deep = 0.;
+    vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(P, 1.); float tint = aX.w, face = 0.; vec3 lean = vec3(0.), nrm = aN.xyz; float deep = 0., bare = 0.;
     if (tint > 15.5) {      // head, eyes, brows
-        vec4 life = texelFetch(uBones, ivec2(275, row), 0); vec2 look = texelFetch(uBones, ivec2(277, row), 0).xy;      // lids left and right, jaw; where the eyes look, to the left and up (src/life.h)
-        if (aW.y == 0. && (life.xyz != vec3(0.) || look != vec2(0.))) {
-            vec3 c = texelFetch(uBones, ivec2(276, row), 0).xyz; c.y *= sign(aP.y);
+        vec4 life = texelFetch(uBones, ivec2(275, row), 0); vec2 look = texelFetch(uBones, ivec2(277, row), 0).xy;      // lids left and right, jaw, lips made round; where the eyes look, to the left and up (src/life.h)
+        if (aW.y == 0. && (life != vec4(0.) || look != vec2(0.))) {
+            vec4 mid = texelFetch(uBones, ivec2(276, row), 0); vec3 c = mid.xyz; c.y *= sign(aP.y);
             if (aX.y == 3.) { p.xyz -= c; float l = cos(look.x), m = sin(look.x); mat3 q = mat3(l, m, 0., -m, l, 0., 0., 0., 1.); l = cos(look.y); m = sin(look.y); q = q * mat3(l, 0., m, 0., 1., 0., -m, 0., l); p.xyz = q * p.xyz + c; nrm = q * nrm; }
             else {
                 float a = (aB.y - 128.) * (.8 / 127.) * (aP.y > 0. ? life.x : life.y), l = cos(a), m = sin(a); vec2 v = p.xz - c.xz; p.xz = c.xz + vec2(v.x * l - v.y * m, v.x * m + v.y * l); nrm.xz = vec2(nrm.x * l - nrm.z * m, nrm.x * m + nrm.z * l);
+                bare = min(1., abs(a) * 3.); if (bare > 0.) nrm = normalize(mix(normalize(nrm), normalize(p.xyz - c), .85 * bare));      // the skin of a shut lid lies in the open on the ball, and not in the fold any more
+                float d = (P.z - mid.w) / .020, near_ = exp(-d * d) * smoothstep(-.035, .0, P.x - c.x) * (1. - smoothstep(.026, .044, abs(P.y))) * life.w; p.y *= 1. - .30 * near_; p.x += .005 * near_ * (1. - smoothstep(.010, .030, abs(P.y)));      // o and u: narrower, and a little ahead
                 deep = aB.w / 255. * min(1., life.z * 4.); p.x -= .014 * step(250., aB.w) * min(1., life.z * 2.5); a = -aB.z / 255. * life.z * .16; l = cos(a); m = sin(a); vec2 h = c.xz + vec2(-.078, -.040); v = p.xz - h; p.xz = h + vec2(v.x * l - v.y * m, v.x * m + v.y * l); nrm.xz = vec2(nrm.x * l - nrm.z * m, nrm.x * m + nrm.z * l);
             }
         }
@@ -38,7 +40,7 @@ void main() {
 #ifndef SHADOW
     p.z = min(p.z, texelFetch(uBones, ivec2(265, row), 0).x);      // through its own eyes a person sees no collar: it is folded away under the camera
 #endif
-    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 & 1 : aX.y == 10. ? s & 15 : s >> 4 & 15); vK.x += worn; } vUV = vec3(aUV, aX.z / 255. * (1. - .97 * deep));
+    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 & 1 : aX.y == 10. ? s & 15 : s >> 4 & 15); vK.x += worn; } vUV = vec3(aUV, mix(aX.z / 255., 2., bare)); if (deep > 0.) vUV.z -= deep * (1. + vUV.z);      // over 1: a shut lid, under 0: inside a mouth (person.frag)
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else
