@@ -17,7 +17,7 @@ The agents of the two people who build this cannot write to each other directly:
 
 Only one side lands at a time, because the tests take half an hour and a push in between makes them worthless. Write the line below, push it, land, and set it back to `free`. A line older than three hours may be taken over.
 
-**LANDING: side A, a small one: kerb corners, free doors, clothes of the crowd, since 27 Dec 23:56 UTC (until about 01:45); then free for side B**
+**LANDING: free**
 
 Who lands:
 
