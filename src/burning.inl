@@ -1,5 +1,6 @@
 // Which rooms of the houses one can walk into burn after dark (docs/INTERIORS.md, "Lit rooms after dark"). One rule for both, the painted room behind a pane seen from afar and the true one seen from near, so that nothing goes on or off as one comes closer.
-// In term all of them until eleven at night; then one in three; from one o'clock to six only halls, stairs and what lies behind an outer door. In the winter recess the one in three from dusk on, for the film of 27 December shows hardly a room lit (2120 to 2344 s).
+// In term every other one from dusk until ten at night, then one in three (in the last days before Christmas from dusk on: the drone film of 17 December 2022 shows about a third lit); from one o'clock to six only halls, stairs and what lies behind an outer door.
+// In the winter recess one in ten, besides those.
 // Butler is open all night in term; in the recess, when its hours are shorter (which ones is not known for this year), all of it until nine, then as the others. Room 301 always: its great windows are painted by a rule of their own (greatRoom in facade.glsl), which knows no hours. Diana, Milstein and the Law School keep the draw of the other buildings: no film shows them fully lit.
 // 1 the room burns, 0 it is dark, -1 no rule: by day, and at dusk until its turn comes (rooms go on one after the other while the sun sinks from 1 to 4 degrees below the horizon)
 static bool hallLike(const Plan& p, int room) {
@@ -15,7 +16,9 @@ int burns(size_t k, int room, float hour, float el, float day) {
     static std::vector<std::vector<uint8_t>> hall; if (hall.size() != gPlans.size()) { hall.clear(); for (auto& q : gPlans) { hall.emplace_back(); for (size_t i = 0; i < q.room.size(); i++) hall.back().push_back(hallLike(q, int(i))); } }
     uint32_t h = 2166136261u; for (char c : p.name) h = (h ^ uint8_t(c)) * 16777619u; h = (h ^ uint32_t(room + 1)) * 16777619u; h ^= h >> 15; h *= 0x85ebca6bu; h ^= h >> 13; h *= 0xc2b2ae35u; h ^= h >> 16; const float own = float(h & 0xffff) / 65536, late = float(h >> 16) / 65536;      // the same on every machine
     if (el > -1 - 3 * own) return -1; const bool butler = p.name == "butler", away = recess(day); if (hall[k][size_t(room)] || (butler && (!away || !room))) return 1;
-    hour = std::fmod(hour + 24, 24.f); const float t = hour < 12 ? hour + 24 : hour, off = late < 1 / 3.f ? 24.5f + late * 1.5f /* the third that stays goes out by one */ : away ? butler ? 20.75f + (late - 1 / 3.f) * .375f : 0.f : 22.75f + (late - 1 / 3.f) * .375f, on = 30 + own; return t < off || (t > on && (!away || butler || late < 1 / 3.f));
+    hour = std::fmod(hour + 24, 24.f); const float t = hour < 12 ? hour + 24 : hour; if (butler && away && t < 20.75f + own * .5f) return 1;
+    const bool last = day >= 348; const float share = butler && away ? 1 / 3.f : away ? .10f : last || t > 21.6f + own * .8f ? 1 / 3.f : .5f;      // late: the same rooms stay when the share falls
+    return late < share && (t < 24.5f + own || t > 30 + own);
 }
 // how much of its lamps the true room shows: they come on, as lamps with an eye do, while somebody walks into the house
 float burning(size_t k, int room, float hour, float el, float day) { return burns(k, room, hour, el, day) ? 1.f : mixf(.03f, 1, smoothstep(.15f, .85f, gLit)); }
