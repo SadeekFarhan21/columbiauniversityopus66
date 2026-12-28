@@ -139,7 +139,7 @@ namespace { void faces() {      // when one blinks and looks (src/life.cpp), and
     double t0 = nowSeconds(); float sum = 0; for (int k = 0; k < 100000; k++) sum += lifeAt(k % 99, k * .1, true).shut; say(sum > 0 && nowSeconds() - t0 < .2, "time for it", "%.2f thousandths of a millisecond a face", (nowSeconds() - t0) * 10);
 } }
 // Three stand about, one speaks: who looks where, how soon, and that nobody stares; one more behind a wall, one with the back to them. Then twenty of them, for the time it takes
-namespace { void stances(Bvh& col) {
+namespace { void standing(Bvh& col) {
     personLoad(); floorOn(col); Others O; O.begin(col, ""); O.clock(5e8, 10); PersonDraw l; l.bag = true; double t = 10; Camera eye; eye.p = {X - 60, Y - 6, 1.7f}; eye.yaw = PI / 2; const float D = 1 / 30.f; const int N = 20; std::vector<PersonDraw> to; float turn_ = 0;
     const auto at = [&](int k) { return vec3{X - 63 + float(k % 5) * 1.5f, Y - 2 + float(k / 5) * 1.5f, 0}; }; for (int k = 0; k < N; k++) O.look(k + 1, l); uint32_t used = 0; int alike = 0, pairs = 0, changes = 0; float jump = 0, early = 0; std::vector<int> was(N, -1); std::vector<float> on(N, 1); double cost = 0; int frames = 0;
     for (int f = 0; f < 30 * 200; f++) { if (f % 3 == 0) for (int k = 0; k < N; k++) { Others::Sample s; s.t = 5e8 + t - 10; s.p = at(k); s.heading = s.view = k == 0 ? turn_ : float(k); if (k) s.view += .1f * float(f / 900 % 2); O.move(k + 1, s, t); } O.step(t, D, nullptr, eye); to.clear(); const double a = nowSeconds(); O.draw(eye, D, to); cost += nowSeconds() - a; frames++; t += D; if (f < 30) continue;
@@ -165,5 +165,5 @@ namespace { void attends(Bvh& col) {
 } }
 int onlineTest() {
     std::vector<vec3> v; box(v, {X - 150, Y - 60, -1}, {X + 150, Y + 60, 0}); for (int k = 0; k < 12; k++) box(v, {X + 20 + k * .30f, Y - 20, -1}, {X + 20 + (k + 1) * .30f, Y - 10, .17f * (k + 1)}); box(v, {X + 23.6f, Y - 20, -1}, {X + 60, Y - 10, 2.04f}); Bvh col; col.build(v, {}, 4);
-    follow(col); slow(col); treads(col); bodies(col); names(); voices(); faces(); attends(col); stances(col); walks(); bad += timetableTest(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
+    follow(col); slow(col); treads(col); bodies(col); names(); voices(); faces(); attends(col); standing(col); walks(); bad += timetableTest(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
 }

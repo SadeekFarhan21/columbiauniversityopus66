@@ -1,5 +1,6 @@
 // People: one skeleton, one set of meshes, clips from motion capture (tools/person). Whoever wants somebody drawn puts a PersonDraw into Renderer::people before frame().
 #pragma once
+#include "stand.h"
 #include "core.h"
 struct World; struct Walker; struct Camera; struct Player;
 enum PersonBone { PB_PELVIS, PB_SPINE1, PB_SPINE2, PB_SPINE3, PB_NECK, PB_HEAD, PB_LEFT /* clavicle, upper arm, its twist, forearm, its twist, hand, thumb 2, index 2, fingers 2, thigh, calf, foot, ball */ = 6, PB_RIGHT = 19 + 0, PB_BONES = 44 };
@@ -53,6 +54,6 @@ private:
     friend int bodyTest(struct Player& me, std::string only);
     struct Foot { vec3 at; float yaw = 0, tw = 0 /* turned against its clip */, clear = 0; vec3 pull /* how far the lock draws the foot from its clip */; vec3 floor{0, 0, 1}, up{0, 0, 1} /* slope under it, and how far it has given in to that */; bool down = false, heel = false, set = false, gone = false, walked = false, ill = false /* stopped where it cannot stay */; float t = 1 /* of a small step on the spot */; vec3 from, off /* by how much it stands aside to be wholly on one tread */; float fromYaw = 0, z = 0, z0 = 0, stay = 0 /* height of the place it stands on */; vec3 goal; float goalYaw = 0 /* of a small step */; } foot[2];
     struct Swing { vec3 at, v; bool on = false; } bag, hair;
-    bool any = false, hidden = false, back = false; float idling = 0 /* 0 to 1: stands about with the weight on one leg */, stood = 0 /* seconds */, time = 0, speed = 0, dir = 0, turn = 0, base = 0, drop = 0, dip = 0, dipV = 0, air = 0, airPhase = 0, crouch = 0, lean = 0, bank = 0, lookYaw = 0, lookPitch = 0, breath = 0, climb = 0; vec3 vel, eye; uint32_t steps = 0;
+    bool any = false, hidden = false, back = false; stances::Stance stance; float idling = 0 /* 0 to 1: stands about with the weight on one leg */, stood = 0 /* seconds */, time = 0, speed = 0, dir = 0, turn = 0, base = 0, drop = 0, dip = 0, dipV = 0, air = 0, airPhase = 0, crouch = 0, lean = 0, bank = 0, lookYaw = 0, lookPitch = 0, breath = 0, climb = 0; vec3 vel, eye; uint32_t steps = 0;
 };
 int bodyTest(Player& me, std::string only);      // persontest.cpp: how far soles slide; a list for --walk that begins with "body" or "body jog" does nothing else, with a name it tells of every slip; how many movements failed
