@@ -447,7 +447,7 @@ void Renderer::castPeople(const mat4& m, int map) {      // into the part of a s
 // Everybody as the files have them, for the browser: places to an eighth of a millimetre, and for telephones without the finest of the three meshes, which is for whoever stands within arm's reach.
 void personArk(Ark& a) {
     const auto keep = S; if (a.out) {
-        S = decltype(S)(); personRead(); std::vector<Corner> v; std::vector<uint32_t> i; if (a.tier == 0) for (auto& p : S.part) if (p.ranges > 1) p.r[0] = p.r[1];
+        S = decltype(S)(); personRead(); std::vector<Corner> v; std::vector<uint32_t> i; if (a.tier == 0) for (auto& p : S.part) if (p.ranges > 1 && !(p.head && !p.what)) p.r[0] = p.r[1];      // heads keep theirs: with the next one every mouth is crooked
         std::map<uint32_t, Piece::R> done; for (auto& p : S.part) for (int r = 0; r < p.ranges; r++) { const uint32_t was = p.r[r].first; if (auto f = done.find(was); f != done.end()) { p.r[r] = f->second; continue; } Piece::R n{uint32_t(i.size()), p.r[r].count, 0, p.r[r].neck}; std::vector<uint32_t> id(S.v.size() - p.r[r].base, ~0u); for (uint32_t k = 0; k < p.r[r].count; k++) { uint32_t& m = id[S.i[was + k] - p.r[r].base]; if (m == ~0u) { m = uint32_t(v.size()); Corner c = S.v[S.i[was + k]]; for (float& f : c.p) f = std::round(f * 8192) / 8192; v.push_back(c); } i.push_back(m); } n.base = 0;
 #ifndef __EMSCRIPTEN__
             if (a.tier == 1 && r == 0 && n.count > 3000 && !(p.head && !p.what)) {      // the finest mesh to a millimetre; but not head, eyes and brows, where lips and lids are finer than that: it left mouths open and smears beside the eyes
@@ -460,4 +460,5 @@ void personArk(Ark& a) {
 #endif
         S.v.swap(v); S.i.swap(i); }
     a(S.cast, S.pics, S.rest, S.parent, S.clip, S.gait, S.part, S.v, S.ok, capped); a.triangles(S.i); if (a.out) S = keep;
+    else if (static const bool raw = getenv("RAWPEOPLE") != nullptr; raw && a.good) { S = decltype(S)(); personRead(); }      // the bodies as the files have them in a world that is otherwise the cooked one: tools/check_heads.py lays the two side by side
 }
