@@ -13,7 +13,7 @@ function inflated(b, most) {
     if (b.length > most * 1.001 + 64) no("packed larger than it is"); let r; try { r = inflateSync(b, { maxOutputLength: Math.max(1, most), info: true }); } catch (e) { no(e.message); } const { buffer, engine } = r;
     if (engine.bytesWritten !== b.length) no("something behind the stream"); if (b.length > buffer.length * 1.001 + 64) no("packed larger than it is"); return buffer;
 }
-// The same picture without what is written beside it: notes, a camera's particulars, profiles. Kept are the two short ones that say how its colours are meant. Only for one that wholeJpeg has let through.
+// The same picture without what is written beside it: notes, a camera's particulars, profiles. Kept are the two short ones that say how its colours are meant. Only for one that wholeJpeg has let through. It is no promise that nothing is hidden in it: words can still stand in the tables or in the picture itself. They harm nobody, since it goes out as bytes and never as a page.
 function bare(b) {
     const parts = [b.subarray(0, 2)]; let i = 2; for (;;) {
         const m = b[i + 1]; if (m === 0xff) { i++; continue; } if (m === 0xda) { parts.push(b.subarray(i)); return Buffer.concat(parts); }
