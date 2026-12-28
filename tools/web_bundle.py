@@ -25,7 +25,7 @@ def deflate(p, what=AGAIN, tight=False):      # tight: for what everybody waits 
     if tight: raw = open(p, 'rb').read(); d = cached(('tight', bool(slowly), hashlib.sha1(raw).hexdigest()), lambda: squeeze(raw)); return (DEFLATED, d, None, what) if len(d) < len(raw) * .97 else (PLAIN, raw, None, what)
     raw = open(p, 'rb').read(); d = cached(('deflate', hashlib.sha1(raw).hexdigest()), lambda: zlib.compress(raw, 9)); return [(DEFLATED, d, None, what) if len(d) < len(raw) * .97 else (PLAIN, raw, None, what)][0]
 GEAR = np.random.default_rng(1754).integers(0, 1 << 32, 256, dtype=np.uint64)
-def cuts(raw, least=1 << 19, most=3 << 20, bits=19):      # where to cut a large file: where 32 bytes that follow each other give a certain sum, about once in half a megabyte. So a change makes new only the pieces in which it lies, and whoever was here before fetches those alone
+def cuts(raw, least=1 << 18, most=3 << 19, bits=18):      # where to cut a large file: where 32 bytes that follow each other give a certain sum, about once in a quarter of a megabyte (half as large as at first: a moved tree makes 18 MB of them new instead of 29, for fifty requests more before entering). So a change makes new only the pieces in which it lies, and whoever was here before fetches those alone
     g = GEAR[np.frombuffer(raw, np.uint8)]; h = np.zeros(len(g), np.uint32)
     for k in range(32): h[k:] += (g[:len(g) - k] << np.uint64(k)).astype(np.uint32)
     out = [0]
