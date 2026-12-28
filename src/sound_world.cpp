@@ -23,6 +23,7 @@
 namespace chapel { inline bool within(vec3) { return false; } }
 #endif
 #include "traffic.h"
+int laterLeft();      // render.cpp
 #include <sstream>
 namespace {
 constexpr float FULL = 86, SHOT = -20, LOOP = -26;      // the levels to which tools/cook_sound.py brings every sound
@@ -180,7 +181,7 @@ struct Sound {
     }
     std::unordered_map<int, int> carDoors; std::unordered_map<int, float> carV; float driving = 0;      // doors and speeds as they were; how much of the street is played car by car
     template <class A, class O> void cars(A add, O one) {
-        const auto& C = movingCars(); struct N { float d; size_t i; }; std::vector<N> n; const float dt = std::max(frameDt, .001f);
+        if (laterLeft()) return; /* they are not to be seen yet */ const auto& C = movingCars(); struct N { float d; size_t i; }; std::vector<N> n; const float dt = std::max(frameDt, .001f);
         for (size_t i = 0; i < C.size(); i++) { const Moving& c = C[i]; const float d = length(c.p - ear); if (d > 110) continue; const vec3 door = c.p + vec3{c.d.y * c.hw, -c.d.x * c.hw, .9f} + vec3{c.d.x, c.d.y, 0} * (c.hl * .6f); n.push_back({d, i}); auto it = carDoors.find(c.id); if (it == carDoors.end()) { carDoors[c.id] = c.doors; carV[c.id] = c.v; continue; }
             if (c.doors != it->second) { it->second = c.doors; if (d < 70) shot("air", door, 80, {}, 0, 0, .3f, g.range(.95f, 1.05f)); } float& was2 = carV[c.id]; if (was2 > .5f && c.v <= .5f && c.hl > 4.5f && d < 80) shot("air", c.p + vec3{0, 0, .6f}, 85, {}, 0, 0, .3f, g.range(.8f, .9f)); was2 = c.v; }      // doors and brakes work with air
         std::sort(n.begin(), n.end(), [](const N& x, const N& y) { return x.d < y.d; }); if (n.size() > 7) n.resize(7); driving += ((n.empty() ? 0.f : 1.f) - driving) * std::min(1.f, dt / 2);
