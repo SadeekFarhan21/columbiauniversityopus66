@@ -308,9 +308,9 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - **Open:** the browser's lighter plants are wired in (`Plants::veil`) but not seen yet; telephones as such; bark darker and browner under a grey sky.
 - Share of sky covered in fixed boxes that also hold open sky, so not the film's measure: plane near .27 before, .35 now; near row of College Walk .32, .37.
 
-## Trial: light in leaves (28 December, waiting for the other side's yes)
+## Light in leaves (28 December)
 
-`docs/trees/leaf_light.jpg` (before and after: hedge before Hamilton and shaded hedge before John Jay on 8 July, College Walk against the light on 15 July, trees by Pulitzer on 25 September), `docs/trees/leaf_light.patch` (`gbuffer.frag`, `light.frag`; a few multiplications, no reads). Measured in the cameras of the films, sRGB, middle of a patch:
+`docs/trees/leaf_light.jpg` (before and after: hedge before Hamilton and shaded hedge before John Jay on 8 July, College Walk against the light on 15 July, trees by Pulitzer on 25 September) (`gbuffer.frag`, `light.frag`; a few multiplications, no reads). Measured in the cameras of the films, sRGB, middle of a patch:
 
 | | film | before | now |
 |---|---|---|---|
