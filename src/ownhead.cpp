@@ -29,7 +29,7 @@ static const float NEAR = 4 /* the finest range of the skin: with less the lids 
 static const int PAD = 11264 /* corners: a shape of the finest range fills eleven whole rows of its picture */; static int large() { return tierNow() < 1 ? 1 : tierNow() < 2 ? LARGE - 1 : LARGE; }
 namespace {
 struct Body { int shelf = -1; /* where in the shapes of the finest range its own lids lie */ GLuint vao = 0, vbo = 0, colour = 0, fold = 0, hair = 0, fvao = 0, fvbo = 0, fibo = 0; GLenum wide = GL_UNSIGNED_SHORT; uint32_t at[2][5] = {{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}}; bool on = false; size_t bytes = 0; };
-struct Place { std::shared_ptr<std::vector<uint8_t>> file; int turn = 0 /* changes with every file: late work for the last one is thrown away */, wig = -1; bool asked[2] = {false, false}; Body b[2] /* small, large */; head::Cooked said; bool read = false, bad = false; float away = 1e9f; int seen = 0; int build = -1; uint32_t key = 0; PersonDraw wears; vec3 strands{1, 1, 1}; /* what the ready hair's picture is multiplied by */ uint32_t loose = 0; /* corners of hair, beard and frame far off */ vec3 sunlit{1, 1, 1};
+struct Place { std::shared_ptr<std::vector<uint8_t>> file; bool light = false /* the light copy for crowds (headlite.cpp): it has nothing for near by */; int turn = 0 /* changes with every file: late work for the last one is thrown away */, wig = -1; bool asked[2] = {false, false}; Body b[2] /* small, large */; head::Cooked said; bool read = false, bad = false; float away = 1e9f; int seen = 0; int build = -1; uint32_t key = 0; PersonDraw wears; vec3 strands{1, 1, 1}; /* what the ready hair's picture is multiplied by */ uint32_t loose = 0; /* corners of hair, beard and frame far off */ vec3 sunlit{1, 1, 1};
     GLuint hVao = 0, hv = 0, hi = 0; uint32_t hf[4] = {0, 0, 0, 0}; vec3 swing{0, 0, 0}, was{0, 0, 0}, fast{0, 0, 0}, top{0, 0, 0}, topV{0, 0, 0}; double when = 0; };
 struct Job { int place, turn; bool near; std::shared_ptr<std::vector<uint8_t>> file; int most = 1024; };
 struct Done { int place, turn; bool near; head::Cooked c; std::vector<V3> at; int step = 0; Body b; bool good = true; };
@@ -44,7 +44,7 @@ static const char* const WHY[] = {"", "not a head", "cut short", "no corners", "
 static GLuint gSheet[2] = {0, 0};      // the drawn strands, small and large: one picture for all heads
 static void make(const Job& j, Done& d) { d.place = j.place; d.turn = j.turn; d.near = j.near; head::Head h; const head::Err e = head::read(O.m, j.file->data(), j.file->size(), h); if (e) { fprintf(stderr, "head %d: %s\n", j.place, WHY[e]); d.good = false; return; } head::cook(O.m, h, j.near, O.bc, j.most, d.c); d.at = std::move(h.at); }
 static void fetchHead(int k, bool near) {
-    Place& p = O.place[k]; if (p.asked[near] || p.bad || !p.file) return; p.asked[near] = true; const int most = O.most + (near && gSheet[1] ? head::SHARED : 0);
+    Place& p = O.place[k]; if (p.asked[near] || p.bad || !p.file || (near && p.light)) return; p.asked[near] = true; const int most = O.most + (near && gSheet[1] ? head::SHARED : 0);
 #ifdef __EMSCRIPTEN__
     if (EM_ASM_INT({ return Module.headCook ? (Module.headCook($0, $1, $2, $3, $4, $5, $6), 1) : 0; }, k, p.turn, int(near), int(O.bc), most, p.file->data(), int(p.file->size()))) return; Done d; make({k, p.turn, near, p.file, most}, d); O.done.push_back(std::move(d));      // web/headworker.js; without it the head is made here, which holds the picture up for a fifth of a second
 #else
@@ -62,7 +62,7 @@ static void free(Body& b) { if (b.vao) glDeleteVertexArrays(1, &b.vao); if (b.fv
 
 namespace own {
 bool give(int k, const uint8_t* f, size_t n, int ready) {
-    if (k < 0 || k >= PLACES || n < 8 || memcmp(f, "HEAD\2", 5)) return false; const int turn = O.place[k].turn; drop(k); Place& p = O.place[k]; p.turn = turn + 1; p.file = std::make_shared<std::vector<uint8_t>>(f, f + n); p.wig = ready; return true;
+    if (k < 0 || k >= PLACES || n < 8 || memcmp(f, "HEAD\2", 5)) return false; const int turn = O.place[k].turn; drop(k); Place& p = O.place[k]; p.turn = turn + 1; p.file = std::make_shared<std::vector<uint8_t>>(f, f + n); for (int e = 0, many = f[6] | f[7] << 8; e < many && 20 + size_t(e) * 12 <= n; e++) p.light |= !memcmp(f + 8 + e * 12, "MOV1", 4); p.wig = ready; return true;
 }
 void cooked(int k, const uint8_t* b, size_t n) { Done d; int32_t h[3]; if (n < 12) return; memcpy(h, b, 12); d.place = k; d.turn = h[0]; d.near = h[1]; d.good = h[2] == 0 && d.c.from(b + 12, n - 12); O.done.push_back(std::move(d)); }
 void drop(int k) { if (k < 0 || k >= PLACES) return; Place& p = O.place[k]; for (Body& b : p.b) free(b); if (p.hVao) glDeleteVertexArrays(1, &p.hVao), glDeleteBuffers(1, &p.hv), glDeleteBuffers(1, &p.hi); const int turn = p.turn + 1; p = Place(); p.turn = turn; }
