@@ -31,10 +31,10 @@
 - Perhaps: light on people in rooms, 49c3a3b139 (`light.frag`), only with side A's yes before the last pass.
 - Puddles after rain without snow: missing in the browser since 223990a7d (`src/cook.cpp`, `Cook::wished`: the map of heights came only with snow). Mended in 8d43da75 (`claude/day-cycle`): if the world's page does not hold it by the last merge, cherry-pick it. From there also 66aa856d5, the pools, and not the head of that branch. On wet days 3.1 MB more at Standard, 10.3 at High (measured by its maker).
 - If they go in without a clash: 20052730a and 1ab673ccc (hands).
-- The pools, 66aa856d5 (`shaders/soak.frag`), if Microsoft's compiler lets the shader through. In the last pass one view of a pool on Low Plaza at 19:30.
+- Light on Windows, d6bcec9a3 of `claude/fast-light` (coordinator, 28 December, 22:18 UTC, for the standstills on Windows: 7 s when rain begins). One merge by itself, so that it can be taken out again. With it the pools, 66aa856d5 (`shaders/soak.frag`): 7.1 s to compile against 6.2, asked for before the first rain. In the last pass a pool on Low Plaza at 19:30.
 - The heads' last state is b7526e2f0 of `claude/own-heads`: 571184fbd and the line by which newcomers see who sits (`web/net.js`, test `web/test/late.mjs`). If the world's page holds only 571184fbd, merge it as well.
 - After these the list is closed (coordinator, 28 December, 21:04 UTC).
-- Last pass: GL at two places, draws at three tiers and `--multi`, two visitors with a photo, ui, seated.
+- Last pass: GL at two places, draws at three tiers and `--multi`, two visitors with a photo, ui, seated, late; rain beginning in the browser by day and by night; the light's 45 views to the byte and Microsoft's compiler once more (both the light's session).
 
 ## First pass, on 58dd6c1ef (28 December)
 
