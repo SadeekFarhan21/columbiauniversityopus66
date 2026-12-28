@@ -142,7 +142,7 @@ const high = n => n.slice(0, -5) + 'h' + n.slice(-4);      // the picture of hei
 // Files by name. They lie here as they came; when the engine will want one it is unpacked by a worker, and let go of once it has been read.
 class Files {
   constructor() { this.raw = new Map(); this.open = new Map(); this.asked = new Set(); this.jobs = new Map(); this.ids = 0; this.workers = []; this.fault = null; this.bells = []; this.waiting = [] /* what no helper has begun with */; this.recipes = null; this.module = null; this.coming = new Set(); this.half = new Map() /* large files come in several parts: those of which some are here */; this.users = new Map() /* how many files lie in what was downloaded together */; }
-  start(n = Math.max(1, Math.min((navigator.hardwareConcurrency || 2) < 8 ? 3 : 6, (navigator.hardwareConcurrency || 2) - 1))) { for (let k = 0; k < n; k++) { const w = new Worker(new URL('loader-worker.js', here)); w.load = 0; w.onmessage = e => { w.load -= e.data.id === w.grain ? 2 : 1; if (e.data.id === w.grain) w.grain = 0; this.done(e.data); this.hand(); }; if (this.module) w.postMessage({press: this.module}); w.onerror = e => this.stop(e.message || 'the helper could not be started'); this.workers.push(w); } }
+  start(n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1))) { for (let k = 0; k < n; k++) { const w = new Worker(new URL('loader-worker.js', here)); w.load = 0; w.onmessage = e => { w.load -= e.data.id === w.grain ? 2 : 1; if (e.data.id === w.grain) w.grain = 0; this.done(e.data); this.hand(); }; if (this.module) w.postMessage({press: this.module}); w.onerror = e => this.stop(e.message || 'the helper could not be started'); this.workers.push(w); } }
   // Pictures are unpacked as soon as they are there, in the order in which the engine will read them, and not only when it is seven steps before them: the helpers stood idle while the files came, and then everything was wanted at once. Only what a helper without work can take, so that a part of the world never stands behind a row of pictures, and only so many bytes of finished ones lie about
   early(names, most) {
     const at = n => { const c = n.endsWith('_c.jpg') ? 0 : 1, who = n.includes('/person/cast/') ? 1 : n.includes('/person/') ? 0 : -1; return who >= 0 ? who + 2 * c : /\/textures\/\d/.test(n) ? 4 + c : n.includes('/textures/leaf') ? 6 : 7; };
@@ -234,7 +234,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   // The squares farther off that show from the gate, in every season and on every tier the same: the worlds cooked up to 28 December do not have them on their list, and the door waited for 166 files one after the other
   const beyond = (index.days || index.gate?.far ? [] : BEYOND).map(k => `cooked/squarefar${String(k).padStart(3, '0')}.blk`).filter(n => pieces.has(n) && !onWay.has(n)); for (const n of beyond) onWay.add(n);
   for (const n of [...beyond, ...gate]) { const f = pieces.get(n); Promise.all(partsOf(f).map(async k => files.add(f, await queued(LIST, fits)(near.parts[k], tick), k))).then(() => { onWay.delete(n); files.ring(); }, e => { onWay.delete(n); if (e.gone && !walking) failed = e; files.ring(); }); }
-  files.early(sets.flatMap(s => index.sets[s].files).filter(f => f[4] > 1 && !f[0].endsWith('_h.jpg')).map(f => f[0]), tier ? 12e7 : 3e7);
+  files.early(sets.flatMap(s => index.sets[s].files).filter(f => f[4] > 1 && !f[8] && !f[0].endsWith('_h.jpg')).map(f => f[0]), tier ? 12e7 : 3e7);
   line.settle();
   // While Module.hush is a promise that has not come true, what is only wanted later (sounds, the light of other hours) stays away: check.js measures then
   const hush = async () => { while (Module.hush) { const h = Module.hush; await h; if (Module.hush === h) Module.hush = null; } };
@@ -273,7 +273,8 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   }
   { const turn = t => { Module.turnAt = t; if (!lost) requestAnimationFrame(turn); }; requestAnimationFrame(turn); }      // the time of the screen's own turn, for the pace (hold::beat); asked for before the engine asks, so it comes first
   log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
-  if (!refused) gl = canvas.getContext('webgl2'); if (!refused && share < 1) Module._web_share?.(share); if (refused) throw Error(refused === -3 ? OLD : 'The graphics of this browser did not start (code ' + refused + '). Please close other tabs and load the page again, or try another browser.');
+  if (!refused) gl = canvas.getContext('webgl2'); if (!refused && share < 1) Module._web_share?.(share); { const z = new URLSearchParams(location.search).get('roomz'); if (!refused && z) Module._web_rooms_first?.(+z || 0); }      // ?roomz=0: rooms without their depth laid down first, the same picture, to time both
+  if (refused) throw Error(refused === -3 ? OLD : 'The graphics of this browser did not start (code ' + refused + '). Please close other tabs and load the page again, or try another browser.');
   const module = await helps; if (module && Module._web_press) files.pressing(Module.UTF8ToString(Module._web_press()), module);
   let looked = performance.now();
   for (let last = -1, was = '', came = '', lastAsked = -1; ;) {

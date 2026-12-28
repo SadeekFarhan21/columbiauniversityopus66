@@ -1,6 +1,6 @@
 # The third update: what is joined, and how
 
-**It stands on the NEW world (`claude/interact-1`, f78e43755) and can only go out after that world has.** Branch `claude/third`; no block changes here. Gains marked "maker" are measured by the part's own session and not again here.
+**It stands on a new world and can only go out with one or after it. Changed on 28 December, 21:40 UTC: the world of 118047543 (page f78e43755) does not go online; the one of `claude/interact-1-next` takes its place.** Branch `claude/third`; no block changes here. Gains marked "maker" are measured by the part's own session and not again here.
 
 | Part | Commit | Gain or cost | Clash and how it was solved | Not checked | Could go alone |
 |---|---|---|---|---|---|
@@ -23,3 +23,37 @@
 
 - `ONLINETEST=1` failed at "never too fast", 98.8 m/s: a logged-out walker shifted 4.9 m before setting off. It came with the base, not with a part; mended in ecb308747 (`src/stroll.cpp`: a way too long for its time).
 - The kept answers to what houses hide (6bd5844ef) were in for an hour and are taken back: no gain in a browser, says their maker.
+
+## For the last merge
+
+- One merge of `claude/interact-1-next`'s page, once its session names it (photo heads 571184fbd, page mends, puddles, the door on wet days, the backpack 7724f7e71), and c182ffa56 with it. Then the line in `dress()` of `src/interact.cpp` that begins `if (desk && d.bag && d.bagDown)` has to go, or the backpack is lowered twice and stands under the floor. Pattern: `src/interact.cpp` at the tip of `claude/voice`.
+- Loading: c2f3143c7 (tip of `claude/fast-load`), the LAST of all merges and one by itself, so that `git revert -m 1` takes it out: near pieces in rows, the door opens when the engine has what it needs (first visit on the live world at 50 Mbit 70.1 to 34.0 s, by its maker). Condition of the coordinator, who measures it on the finished page of the new world and takes pictures with the line cut at the door. If that is bad: c0587cb40 instead.
+- Light on people in rooms, 49c3a3b13b (`light.frag`): in since 28 December, 22:50 UTC, side A has said yes. With it the list is closed for good.
+- Puddles after rain without snow: missing in the browser since 223990a7d (`src/cook.cpp`, `Cook::wished`: the map of heights came only with snow). Mended in 8d43da75 (`claude/day-cycle`): if the world's page does not hold it by the last merge, cherry-pick it. From there also 66aa856d5, the pools, and not the head of that branch. On wet days 3.1 MB more at Standard, 10.3 at High (measured by its maker).
+- If they go in without a clash: 20052730a and 1ab673ccc (hands).
+- Light on Windows, d6bcec9a3 of `claude/fast-light` (coordinator, 28 December, 22:18 UTC, for the standstills on Windows: 7 s when rain begins). One merge by itself, so that it can be taken out again. With it the pools, 66aa856d5 (`shaders/soak.frag`): 7.1 s to compile against 6.2, asked for before the first rain. In the last pass a pool on Low Plaza at 19:30.
+- The heads' last state is b7526e2f0 of `claude/own-heads`: 571184fbd and the line by which newcomers see who sits (`web/net.js`, test `web/test/late.mjs`). If the world's page holds only 571184fbd, merge it as well.
+- After these the list is closed (coordinator, 28 December, 21:04 UTC).
+- Last pass: GL at two places, a player indoors by day in Lerner (light on people, checked by its maker in Butler only), draws at three tiers and `--multi`, two visitors with a photo, ui, seated, late; rain beginning in the browser by day and by night; the light's 45 views to the byte and Microsoft's compiler once more (both the light's session).
+
+## First pass, on 58dd6c1ef (28 December)
+
+| What | Result |
+|---|---|
+| Native build, browser build at three tiers | good |
+| ONLINETEST, USETEST, GESTURETEST, --holdtest | pass |
+| GL error by day, Standard, real OpenGL in software | 0 at College Walk, Broadway, Revson, Avery, South Lawn on two dates |
+| Faces at 1.5 and 3.4 m, six bodies, day and night (desktop program) | good; once a fingertip through trousers (body 5, hand in the pocket) |
+| Seated on a bench, by day | good. By night they stood: the fault of `web/net.js`, mended |
+| Microsoft's compiler, with the light's part on top, against ed2abea95 | refused 0, all can be drawn with; Standard 390 s against 410, High 635 against 626. Light, ground and cars without that part: not yet |
+| Seated at a table in Butler 209, day and night | good: arms on the table, later the chin on the hand (`docs/life/seated_browser.jpg`). By day he was near white; with 49c3a3b13b skin and clothes have the light of the room |
+| South Lawn under grey, Clear by hand, GL by night, time beside ed2abea95 | running |
+
+## Clashes with `claude/interact-1-next` (tried by the light's session at 034e6f758)
+
+- `src/interact.cpp`: Peer has both; `bagBeside` of theirs; `dress` with this branch's `sits`, and without the line on `d.bagDown` (see above).
+- `src/main.cpp`: `setMoment` theirs plus `m.run = -1`.
+- `src/person.cpp`: their two new loops stay, this branch's `beside(s)` stays.
+- `docs/ONLINE.md`: this branch's.
+- With light on Windows: `shaders/car.glsl`, main(), after `if (poly && !old)`: the light's line (`float eg = L[2], below = L[3] ...`), and in the line after it their `step(0., above)` for k == 8.
+- With light on Windows: `src/inside.cpp`, `depths()`: their `first()` and `const int how = first();`, `if (!how || r.idPass) return;`, then the light's `const bool one = r.madeYet(bare(r, 0)), two = r.madeYet(bare(r, 1)); if (!one || !two) return;`, then theirs up to `auto& p = bare(r, 0);`, then the light's `glUseProgram(p.id);`. `bare()` itself without `glUseProgram`.
