@@ -61,6 +61,15 @@ template <class C> void pictureEven(C* v, size_t n, const uint32_t* t, size_t co
     for (size_t k = 0; k < n; k++) for (size_t e = 0; e < 2; e++) v[k].uv[e] = uint16_t(std::lround(std::clamp(uv[at[k]][e], 0.f, 65535.f)));
 }
 
+// How far a place of a T-shirt or pullover is from the opening for the neck: person.frag sews the ribbed band along it. It goes, up to 5 cm, into the number of the fourth bone, which gives up its weight there: 255 at the rim, 55 at 5 cm
+template <class C> void neckBand(C* v, size_t n, const uint32_t* t, size_t count, size_t base) {
+    std::map<std::array<int, 3>, uint32_t> place; std::vector<uint32_t> w(n); std::vector<vec3> P(n); for (size_t k = 0; k < n; k++) { P[k] = {v[k].p[0], v[k].p[1], v[k].p[2]}; w[k] = place.emplace(std::array<int, 3>{int(std::lround(P[k].x * 4000)), int(std::lround(P[k].y * 4000)), int(std::lround(P[k].z * 4000))}, uint32_t(k)).first->second; }
+    std::map<std::pair<uint32_t, uint32_t>, int> seen; for (size_t j = 0; j + 2 < count; j += 3) for (size_t e = 0; e < 3; e++) { const uint32_t a = w[t[j + e] - base], b = w[t[j + (e + 1) % 3] - base]; if (a != b && std::min(P[a].z, P[b].z) > 1.36f && std::max(std::fabs(P[a].y), std::fabs(P[b].y)) < .13f) seen[std::minmax(a, b)]++; }
+    std::vector<std::pair<vec3, vec3>> rim; for (auto& [q, c] : seen) if (c == 1) rim.push_back({P[q.first], P[q.second]}); if (rim.size() < 20) return;
+    for (size_t k = 0; k < n; k++) { if (P[k].z < 1.28f || std::fabs(P[k].y) > .20f) continue; float d = 9; for (auto& [a, b] : rim) { const vec3 e = b - a, q = P[k] - a; d = std::min(d, length(q - e * std::clamp(dot(q, e) / std::max(dot(e, e), 1e-12f), 0.f, 1.f))); } if (d >= .05f) continue;
+        int least = 0, most = 0; for (int e = 1; e < 4; e++) { if (v[k].w[e] < v[k].w[least]) least = e; if (v[k].w[e] > v[k].w[most]) most = e; } if (most == least) continue; v[k].w[most] = uint8_t(v[k].w[most] + v[k].w[least]); v[k].w[least] = v[k].w[3]; v[k].b[least] = v[k].b[3]; v[k].w[3] = 0; v[k].b[3] = uint8_t(std::lround(255 - 200 * d / .05f)); }
+}
+
 // The laid-over collars of shirts stood 3 cm off the neck, rose to a horn over each shoulder and ended square in front. Now they are highest at the nape, lie closer at the sides, less so on women, whose tops are cut narrower, and have a point on each side.
 // The fold, as distance from the middle of the neck and as height by the angle, is read off the finest mesh; the coarser ones go by the same
 struct CollarFold { float mid = 0, far[4] = {}, high[4] = {}; };
@@ -78,7 +87,7 @@ template <class C> void collarLaid(C* v, size_t n, const uint32_t* t, size_t cou
     for (size_t k = 0; k < n; k++) {
         const vec3 p = P[k] = {v[k].p[0], v[k].p[1], v[k].p[2]}; const float a = std::atan2(p.y, p.x - f.mid), r = std::hypot(p.x - f.mid, p.y), c = std::cos(a), c2 = std::cos(2 * a), c3 = std::cos(3 * a), far = f.far[0] + f.far[1] * c + f.far[2] * c2 + f.far[3] * c3, high = f.high[0] + f.high[1] * c + f.high[2] * c2 + f.high[3] * c3;
         const float in = much * (.027f + ((c > 0 ? .006f : .014f) - .027f) * c * c), leaf = std::clamp((r - far) / .006f, 0.f, 1.f), low = std::clamp((high - p.z - .004f) / .045f, 0.f, 1.f), up = 1 - low, e = std::max(std::fabs(a) - .10f, 0.f) / .32f, point = std::exp(-e * e) * leaf * low, side = (1 - c * c) * (1 - c * c), q = r - in * std::pow(up, .8f) - leaf * low * in * .12f;
-        Q[k] = {f.mid + q * c + .006f * point, q * std::sin(a) + std::copysign(.016f, p.y) * point, p.z + up * ((c < 0 ? .016f * c * c * c * c : .002f * c * c) - .013f * side) - .020f * point};
+        Q[k] = {f.mid + q * c + .006f * point, q * std::sin(a) + std::copysign(.016f, p.y) * point, p.z + up * ((c < 0 ? .016f * c * c * c * c : .002f * c * c) - .013f * side) - .013f * point};
     }
     std::vector<uint32_t> by(n), one(n); for (size_t k = 0; k < n; k++) by[k] = uint32_t(k); const auto less = [&](uint32_t a, uint32_t b) { return std::lexicographical_compare(v[a].p, v[a].p + 3, v[b].p, v[b].p + 3); }; std::sort(by.begin(), by.end(), less); for (size_t k = 0; k < n; k++) one[by[k]] = k && !less(by[k - 1], by[k]) ? one[by[k - 1]] : by[k];
     for (size_t j = 0; j + 2 < count; j += 3) { const uint32_t q[3] = {uint32_t(t[j] - base), uint32_t(t[j + 1] - base), uint32_t(t[j + 2] - base)}; vec3 g = cross(Q[q[1]] - Q[q[0]], Q[q[2]] - Q[q[0]]); if (dot(cross(P[q[1]] - P[q[0]], P[q[2]] - P[q[0]]), dir(v[q[0]].n) + dir(v[q[1]].n) + dir(v[q[2]].n)) < 0) g = g * -1.f; for (uint32_t e : q) N[one[e]] = N[one[e]] + g; }

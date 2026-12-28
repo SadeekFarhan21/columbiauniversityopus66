@@ -12,7 +12,7 @@ void deckSkin(vec2 p, int k, vec2 id, vec2 sf, vec2 sb, vec3 gN, inout vec3 alb,
     float soft = vnoise(p * .37 + 3.) * .5 + vnoise(p * 1.13 + 17.) * .3 + vnoise(p * 3.1) * .2;
     if (k < 2) {
         float shut = k == 1 ? 1. : smoothstep(-38.0, -37.4, p.x) * step(p.x, -30.), jn = id.y + (sf.y > 0. ? .0 : 1.), ho = hash12(vec2(jn, floor(lp.y * .27 + hash11(jn) * 7.))), g0 = mix(.0011 + .0008 * ho, .0005 + .0006 * ho, shut);
-        A = vec3(.0430, .0388, .0353) * mix(1., .95 + .10 * h1, seen) * mix(vec3(1.), mix(vec3(.99, 1., 1.012), vec3(1.012, 1., .985), h2), seen) * (.86 + .28 * soft);
+        A = vec3(.0525, .0440, .0355) * mix(1., .95 + .10 * h1, seen) * mix(vec3(1.), mix(vec3(.99, 1., 1.012), vec3(1.012, 1., .985), h2), seen) * (.86 + .28 * soft);
         A = mix(A, A * vec3(.80, .82, .87), smoothstep(.57, .72, vnoise(p * .21 + 41.) * .7 + vnoise(p * 1.9 + 5.) * .3) * .7);                                   // greyer, dirtier stretches where people walk and tables stand
         float fine = clamp(1.5 - px * 260., 0., 1.); A *= 1. + fine * (.24 * (vnoise(p * 390.) - .5) + .16 * (vnoise(p * 170. + 9.) - .5)) + clamp(1.5 - px * 60., 0., 1.) * .10 * (vnoise(p * 47. + 3.) - .5) + .05 * (vnoise(vec2(lp.x * 21. + h1 * 30., lp.y * 1.3)) - .5) * seen;
         A *= 1. - .34 * spots(p, .47, .005, .013, .34, px) - .30 * spots(p + 7.7, 1.7, .012, .034, .30, px); A = mix(A, vec3(.17, .16, .145), .75 * spots(p + 3.1, .31, .0014, .0042, .50, px));      // gum trodden black, crumbs of gum and paint still pale
