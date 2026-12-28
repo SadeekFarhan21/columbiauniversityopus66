@@ -95,7 +95,7 @@ Whoever builds a thing takes its number from here and writes new ones in. Messag
 |---|---|---|---|
 | 1 the drone's control | 2 skateboard under the arm | 1 drone | 2 skateboard |
 | 3 pogo stick | 4 lance of the washer | 3 pogo stick | 4 bicycle |
-| 5 snowball | 6, 7 free | 5 to 15 free | |
+| 5 snowball | 6 a pad, 7 a laptop: on the table before who sits there | 5 to 15 free | |
 | 8 cup | 9 camera | | |
 | 10 book | 11 umbrella | | |
 | 12 to 15 free | | | |
