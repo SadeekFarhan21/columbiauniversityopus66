@@ -52,14 +52,16 @@ Red over blue, Butler's lobby: photograph (Commons, "Butler Library Lobby.jpg", 
 
 In Lerner it is not `ssr.frag` but the rooms' own `shaders/clear.frag`: a ray that passes far behind a bar counts as a hit, and where the screen knows nothing the pane falls back on a picture of the room of 64 by 64, so that sharp and blurred lie side by side with a torn border. Testing the hit more strictly only moved the tears (tried, taken back).
 
-### The remedy, built but switched off (`PANES=1` turns it on)
+### The remedy: the windows mirror the room by night (`InsideArt::reflect`, `shaders/pane.frag`, `shaders/roompane.glsl`)
 
-`InsideArt::reflect` draws the room once more, mirrored in the plane in which most glass is seen, at half the size, plainly (`shaders/pane.frag`: colour and baked light, no grain, small things left out). Panes in that plane take their picture from it, others search as before. Pair: `docs/img/rooms/panes_pair.jpg`.
+The room is drawn once more, mirrored in the plane in which most glass is seen, at half the size, plainly: colour and baked light, no grain, small things left out except lamps. Panes in that plane take their picture from it, those of the rooms (`clear.frag`) and those of the one sheet of all glass (`glass.frag`: Butler 301). Others search as before. Pair: `docs/img/rooms/panes_pair.jpg`.
 
-- Only in the evening (sun below 2 degrees), in a house, from the middle quality upwards. A view by day is the same to the pixel.
+- On at the middle and the best quality, in the evening (sun below 2 degrees), within a house. `PANES=0` turns it off, `PANES=1` turns it on. By day and out of doors the picture is the same to the pixel.
+- Only that part of the picture is drawn where the panes stand, and only the rooms that the mirror sees: Butler 209 fell from 440 000 to 69 000 triangles without a point changed.
 - Memory: 12 bytes for each point of the half picture: 6 MB at 1920 by 1080, 25 MB at 3840 by 2160. Nothing to download, no new bake.
-- Work: Lerner 327 000 triangles in 53 calls, Butler 209 528 000 in 142, John Jay 512 000 in 46 (each house drawn alone). Time on a real card has not been measured: here there is none.
-- Still to be seen: people are not in the mirror, lamps are a little soft, only one plane at a time (the change from one to the next is sudden). Butler 301 (tall panes) goes through the shared `glass.frag` and stays as it is.
+- Time, drawn by the processor (there is no card here), 1280 by 720, median of nine readings of eight pictures each, what the pass costs as a share of the whole picture, Standard: Lerner 7.4, 4.5 and 4.6 per cent, Butler 209 1.8, Butler 301 3.1 and 3.7, John Jay 4.8.
+- In a browser (Chromium, middle quality, Butler 301): no error of WebGL.
+- Still to be seen: people are not in the mirror; lamps are a little soft; one plane at a time, the change from one to the next is sudden.
 
 ## The woven sheen of floors: `docs/flags/rooms/sheen.patch`, not applied
 
@@ -67,4 +69,4 @@ Cause: every point of a glossy floor asks for one ray only, at half size, in a r
 
 ## Pink smears and blue blotches on the wet plaza: `docs/flags/rooms/wet_sky.patch`, not applied
 
-Cause: not `ssr.frag` (without it they stay) but `light.frag`: wet ground mirrors the sky as if it were nearly smooth. Its roughness would spread the sky over many degrees, yet it reads the sky picture only one to two degrees wide, so one pink cloud or one gap of blue stands on the bricks as a blotch. Metal has had the wide reading for the same reason. The patch gives it to wet rough ground; puddles stay sharp. Pair: `docs/img/rooms/wet_sky_pair.jpg` (20 October, 18:15 and noon, from -6 -78). No cost.
+Cause: not `ssr.frag` (without it they stay) but `light.frag`: wet ground mirrors the sky as if it were nearly smooth. Its roughness would spread the sky over many degrees, yet it reads the sky picture only one to two degrees wide, so one pink cloud or one gap of blue stands on the bricks as a blotch. Metal has had the wide reading for the same reason. The patch gives it to wet rough ground; puddles stay sharp: seen with the pools of `claude/day-cycle` (66aa856d5). Pair: `docs/img/rooms/wet_sky_pair.jpg` (20 October, 18:15, noon and 19:30, from -6 -78). No cost.
