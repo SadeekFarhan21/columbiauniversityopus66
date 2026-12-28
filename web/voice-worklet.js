@@ -51,16 +51,26 @@ export class Ear {
   }
 }
 
+// How a sound is shared out: below 500 Hz, up to 2 kHz, above. For the lips of whoever speaks (src/life.cpp)
+export class Bands {
+  constructor() { this.z = new Float64Array(8); this.s = [0, 0, 0]; this.all = this.n = this.was = 0; }
+  add(x) {
+    const z = this.z, s = this.s, a = 1 - Math.exp(-2 * Math.PI * 500 / FS), b = 1 - Math.exp(-2 * Math.PI * 2000 / FS), pass = (v, k, c) => { z[k] += c * (v - z[k]); z[k + 1] += c * (z[k] - z[k + 1]); return z[k + 1]; }, stop = (v, k, c) => { z[k] += c * (v - z[k]); v -= z[k]; z[k + 1] += c * (v - z[k + 1]); return v - z[k + 1]; };
+    for (let i = 0; i < x.length; i++) { const y = clean(x[i]), v = y - .95 * this.was /* the low tones of every voice are far louder than what tells the vowels apart */; this.was = y; this.all += y * y; const l = pass(v, 0, a), m = pass(stop(v, 2, a), 4, b), h = stop(v, 6, b); s[0] += l * l; s[1] += m * m; s[2] += h * h; } this.n += x.length;
+  }
+  take() { const r = this.s.map(v => Math.sqrt(v / (this.n || 1))), k = Math.sqrt(this.all / (this.n || 1)) / (Math.hypot(...r) || 1); this.s = [0, 0, 0]; this.all = this.n = 0; return r.map(v => v * k); }      // together as loud as the sound itself
+}
+
 if (globalThis.registerProcessor) {
   registerProcessor('voice-mouth', class extends AudioWorkletProcessor {
-    constructor() { super(); this.k = 0; this.most = 0; this.to = null; this.m = new Mouth(p => this.to?.postMessage(p, [p.pcm.buffer])); this.port.onmessage = e => { if (e.data.port) { this.to = e.data.port; return; } /* the way to the encoder */ this.m.set(!!e.data.want); this.port.postMessage({ loud: 0, sends: false }); }; }
-    process([[x]]) { if (x) this.m.take(x); if (++this.k % 24 === 0 && this.m.want) this.port.postMessage({ loud: this.m.loud, sends: this.m.on }); return true; }      // some fifteen times a second how loud it is
+    constructor() { super(); this.k = 0; this.b = new Bands(); this.to = null; this.m = new Mouth(p => this.to?.postMessage(p, [p.pcm.buffer])); this.port.onmessage = e => { if (e.data.port) { this.to = e.data.port; return; } /* the way to the encoder */ this.m.set(!!e.data.want); this.port.postMessage({ loud: 0, sends: false }); }; }
+    process([[x]]) { if (x && this.m.want) { this.m.take(x); this.b.add(x); } if (++this.k % 8 === 0 && this.m.want) this.port.postMessage({ loud: this.m.loud, sends: this.m.on, bands: this.b.take() }); return true; }      // every 21 ms how loud it is
   });
   registerProcessor('voice-ear', class extends AudioWorkletProcessor {
-    constructor() { super(); this.e = new Ear(); this.k = 0; this.sum = 0; this.was = false; this.port.onmessage = ({ data: m }) => { if (m.close) this.done = true; else if ('slow' in m) this.e.slow(m.slow); else { this.from = m.port; this.from.onmessage = e => this.e.push(e.data); } }; }      // the way from the decoder
+    constructor() { super(); this.e = new Ear(); this.k = 0; this.sum = 0; this.b = new Bands(); this.was = false; this.port.onmessage = ({ data: m }) => { if (m.close) this.done = true; else if ('slow' in m) this.e.slow(m.slow); else { this.from = m.port; this.from.onmessage = e => this.e.push(e.data); } }; }      // the way from the decoder
     process(_, [[y]]) {
-      if (this.done) return false; const on = this.e.pull(y); for (let i = 0; i < y.length; i++) this.sum += y[i] * y[i]; if (++this.k < 16 && on === this.was) return true;      // 43 ms
-      if (on || this.was) this.port.postMessage({ loud: Math.sqrt(this.sum / this.k / y.length), on, delay: this.e.delay, dry: this.e.dry, cut: this.e.cut }); this.was = on; this.k = 0; this.sum = 0; return true;
+      if (this.done) return false; const on = this.e.pull(y); for (let i = 0; i < y.length; i++) this.sum += y[i] * y[i]; if (on) this.b.add(y); if (++this.k < 8 && on === this.was) return true;      // 21 ms
+      if (on || this.was) this.port.postMessage({ loud: Math.sqrt(this.sum / this.k / y.length), bands: this.b.take(), on, delay: this.e.delay, dry: this.e.dry, cut: this.e.cut }); this.was = on; this.k = 0; this.sum = 0; return true;
     }
   });
 }
