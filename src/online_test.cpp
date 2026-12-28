@@ -5,6 +5,7 @@
 #include "life.h"
 #include "inside.h"
 #include <algorithm>
+#include <sstream>
 namespace online {
 namespace {
 struct Actor { int id; Player p; std::string keys; float yaw = 0; double due = 0; }; std::vector<std::unique_ptr<Actor>> cast; Player* real = nullptr; double here = 0, unix0 = 1766660400;      // 25 December 2025, 11 in the morning on campus
@@ -14,6 +15,7 @@ void tell(Actor& a, double t) { const Walker& w = a.p.s; Others::Sample s; s.t =
 Intent want(const std::string& keys, float yaw, double t) {      // w walk, f jog, r sprint, s back, j a jump every second and a half, c crouched, l and k in a circle to the left and right, u and d looking up and down, o over the shoulder, b sits down on what is there
     Intent in; const auto has = [&](char c) { return keys.find(c) != std::string::npos; }; in.ahead = has('w') || has('f') || has('r') ? 1.f : has('s') ? -1.f : 0.f; in.fast = has('f'); in.sprint = has('r'); in.duck = has('c'); in.jump = has('j') && std::fmod(t, 1.5) < .1; in.yaw = yaw + (has('l') ? 1 : has('k') ? -1 : 0) * float(std::fmod(t, 1e4)) * .6f; in.pitch = has('u') ? .5f : has('d') ? -.5f : 0; if (has('o')) in.yaw += .9f; return in;
 }
+struct Voice { int id; double from; std::vector<std::array<float, 5>> said; }; std::vector<Voice> said;
 void onward(float dt) {
     here += dt; for (auto& q : cast) { Actor& a = *q; std::swap(a.p.col, real->col); a.p.set.third = a.keys.find('o') == std::string::npos; const Intent in = want(a.keys, a.yaw, here); if (Perch b; !a.p.seated() && a.keys.find('b') != std::string::npos && (a.p.perch(a.yaw, b) || a.p.perchStep(a.yaw, b))) a.p.sitDown(b); if (float turn; !a.p.seated() || !a.p.sitting(in, dt, turn)) a.p.update(in, dt); std::swap(a.p.col, real->col); if (here >= a.due) { a.due = here + .1; tell(a, unix0 + here - .04); } }
 }
@@ -21,6 +23,7 @@ void onward(float dt) {
 // "online act ID X Y YAW KEYS {look}"   somebody who is online: see want() for the keys
 // "online away ID X Y YAW SECONDS {look}"  who logged out there so many seconds ago
 // "online hear X Y Z X Y Z"  what a voice from the second place has to get through to the first (Others::between)
+// "online voice ID FILE"  this one speaks from now on: lines of seconds, loudness, low, middle, high, as the page tells them to on_lips (tools/person/life/bands.mjs makes them of a sound)
 // "online crowd N"  so many who logged out here and there; "online spawn N" so many who just came in; "online clock UNIX", "online wait SECONDS", "online face ID FILE" (a picture of 512 x 512 as raw RGBA), "online own {look}" (the player), "online off"
 bool line(const std::string& l, Player& me, Figure& body) {
     if (l.rfind("online ", 0)) return false; time0(me); char what[16] = "", keys[32] = ""; int id = 0, at = 0; float x = 0, y = 0, yaw = 0; PersonDraw d; personLoad(); const size_t j = l.find('{'); lookDraw(j == std::string::npos ? "{}" : l.substr(j), d); sscanf(l.c_str(), "online %15s %n", what, &at); const std::string w = what; const char* rest = l.c_str() + at;
@@ -31,11 +34,12 @@ bool line(const std::string& l, Player& me, Figure& body) {
     else if (w == "away" && sscanf(rest, "%d %f %f %f %31s", &id, &x, &y, &yaw, keys) == 5) { gOthers.look(id, d); gOthers.away(id, unix0 + here - atof(keys), {x, y, me.w->groundZ(x, y)}, yaw * PI / 180); }
     else if (w == "crowd" && sscanf(rest, "%d", &id) == 1) { for (int k = 0; k < id; k++) { PersonDraw q; dress(q, uint32_t(k * 37 + 5), 11, false); gOthers.look(1000 + k, q); const float a = k * 2.39996f, r = 4 + k * .4f; const vec2 p{std::cos(a) * r, -98 + std::sin(a) * std::min(r, 6.f)}; gOthers.away(1000 + k, unix0 + here - 700 - k * 911, {p.x, p.y, me.w->groundZ(p.x, p.y)}, a); } }
     else if (vec3 a, b; w == "hear" && sscanf(rest, "%f %f %f %f %f %f", &a.x, &a.y, &a.z, &b.x, &b.y, &b.z) == 6) { inside::settle(a); inside::follow(a, 0); me.col.also = inside::solid(); if (me.col.nodes.empty()) fprintf(stderr, "no walls: the list needs the word act\n"); else fprintf(stderr, "heard through %.2f: %s\n", gOthers.between(a, b), rest); }
+    else if (w == "voice" && sscanf(rest, "%d", &id) == 1) { std::istringstream f(readText(strchr(rest, ' ') ? strchr(rest, ' ') + 1 : "")); Voice v{id, here, {}}; std::array<float, 5> q; while (f >> q[0] >> q[1] >> q[2] >> q[3] >> q[4]) v.said.push_back(q); said.push_back(std::move(v)); }
     else if (w == "face" && sscanf(rest, "%d", &id) == 1) { std::vector<uint8_t> f; const std::vector<int8_t> none(48 * 48 * 3, 0); const std::string file = strchr(rest, ' ') ? strchr(rest, ' ') + 1 : ""; if (readFile(file, f) && f.size() == 512 * 512 * 4) gOthers.giveFace(id, f.data(), none.data()); else fprintf(stderr, "no face in %s\n", file.c_str()); }
     else fprintf(stderr, "not understood: %s\n", l.c_str());
     return true;
 }
-void pass(const Camera& c, const Walker* me, float dt, std::vector<PersonDraw>& to) { if (!real) return; onward(dt); gOthers.step(here, dt, me, c); gOthers.draw(c, dt, to); }
+void pass(const Camera& c, const Walker* me, float dt, std::vector<PersonDraw>& to) { if (!real) return; onward(dt); for (auto& v : said) for (auto& q : v.said) if (const double t = v.from + q[0]; t <= here && t > here - dt) gOthers.sound(v.id, &q[1], nowSeconds()); gOthers.step(here, dt, me, c); gOthers.draw(c, dt, to); }
 void stage(Renderer& r, const Camera& c, int W, int H, const char* name) {
     if (!real || gOthers.all.empty()) return; std::vector<PersonDraw> q; double t = 0; for (int k = 0; k < 45; k++) { q.clear(); const double t0 = nowSeconds(); pass(c, nullptr, 1 / 30.f, q); if (k > 5) t += nowSeconds() - t0; gOthers.faces(r, q, -1); const auto& v = gOthers.tags(c, float(W) / float(H), float(H), 1 / 30.f, nullptr, 0); if (k == 44) for (int i = 0; i < int(v[0]); i++) { const float* o = &v[size_t(1 + i * 7)]; if (o[4] > 0) fprintf(stderr, "tag %s %d %.4f %.4f %.1f %.2f %.1f %d\n", name, int(o[0]), o[1], o[2], o[3], o[4], o[5], int(o[6])); } }
     fprintf(stderr, "%s: %zu others, %zu drawn, %.3f ms a frame\n", name, gOthers.all.size(), q.size(), t / 39 * 1e3); r.people.insert(r.people.end(), q.begin(), q.end());
