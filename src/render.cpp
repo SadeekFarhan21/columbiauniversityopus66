@@ -403,7 +403,7 @@ void Renderer::warmStill(const Camera& cam) {
 // centimetres apart have the same depth and what is drawn later wins: there one program draws everything in the order it was built.
 static const uint32_t GAP = 256 * 3;      // a few hidden triangles between two pieces cost less than a draw of their own: they are drawn along
 void Renderer::drawStill(const std::vector<int>& show, const std::function<float(const Chunk&)>& away, const Camera& cam) {
-    if (gCan.shares && !idPass) return shareStill(show, cam);
+    if (gCan.shares && !idPass) return shareStill(show, away, cam);
     const bool turned = !squares && Slabs::large; if (turned) firstCorner(true);
     static std::vector<std::pair<uint32_t, int>> bin[NBAND - 1][NCLASS]; for (auto& b : bin) for (auto& l : b) l.clear(); const Prog* now = nullptr;
     auto use = [&](Prog& p) { if (&p == now) return; drawRuns(runs, squares.get()); load::pump(); now = &p; glUseProgram(p.id); surface(p, cam); bound = true; /* the next programs read the same textures from the same units */ }; const float nearer = std::min(1.f, 1.664f * std::tan(cam.fov * PI / 360)); /* frame.glsl: NEARER */ auto band = [&](const Chunk& c) { const float d = away(c) * nearer; return d < 45 ? 0 : d < 90 ? 1 : 2; };
