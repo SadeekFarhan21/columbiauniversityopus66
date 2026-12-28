@@ -51,7 +51,7 @@ shutil.copyfile(f'{R}/server/headers.txt', f'{DATA}/_headers')
 
 # ---- the page
 page = {f: read(f'{WEB}/{f}') for f in tree(WEB) if f.split('/')[0] not in ('dev', 'test', 'bodies', 'vision')}; index = page.pop('index.html').decode()
-for f in (engine['js'], engine['wasm']): page[f] = read(f'{BUILT}/{f}')
+for f in (engine['js'], engine['wasm'], *(engine['press'][:1] if 'press' in engine else [])): page[f] = read(f'{BUILT}/{f}')
 line = re.compile(r'^const BUILT = .*$', re.M); config = page['config.js'].decode(); assert len(line.findall(config)) == 1, 'web/config.js has no line to fill in'
 page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': a.page * a.list_beside + names['world'], 'vision': names['vision'], 'bodies': names['bodies'], 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later}) + ';', config).encode()
 here, _ = folder('v/', page)

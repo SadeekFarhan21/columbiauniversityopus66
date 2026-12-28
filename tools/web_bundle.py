@@ -138,9 +138,9 @@ def pack(f): return lambda: (PLAIN, open(f'{R}/assets/inside/{f}', 'rb').read(),
 sets['inside'] = write([(f'inside/{f[:-4]}', pack(f)) for f in sorted(os.listdir(f'{R}/assets/inside')) if f.endswith('.pak')], True)
 index['sets'] = sets
 def lay(d, ext): n = f'engine-{hashlib.sha1(d).hexdigest()[:12]}.{ext}'; open(f'{O}/{n}', 'wb').write(d); return n
-wasm = zlib.compress(open(f'{W}/engine.wasm', 'rb').read(), 9); engine = {'js': lay(open(f'{W}/engine.js', 'rb').read(), 'js'), 'wasm': lay(wasm, 'bin'), 'size': len(wasm), 'packed': 1}; packed = len(wasm)  # packed here, for not every host does it
+wasm = zlib.compress(open(f'{W}/engine.wasm', 'rb').read(), 9); engine = {'js': lay(open(f'{W}/engine.js', 'rb').read(), 'js'), 'wasm': lay(wasm, 'bin'), 'size': len(wasm), 'packed': 1}; press = zlib.compress(open(f'{W}/press.wasm', 'rb').read(), 9); engine['press'] = [lay(press, 'bin'), len(press)]; packed = len(wasm)  # packed here, for not every host does it
 index['engine'] = engine; json.dump(index, open(f'{O}/world.json', 'w'), separators=(',', ':'))
-keep = {f for s in sets.values() for p in s['parts'] for f in ([q[0] for q in p[2]] if len(p) > 2 else [p[0]])} | {engine['js'], engine['wasm']}  # named by content: a new version can be uploaded beside the running one, its index last
+keep = {f for s in sets.values() for p in s['parts'] for f in ([q[0] for q in p[2]] if len(p) > 2 else [p[0]])} | {engine['js'], engine['wasm'], engine['press'][0]}  # named by content: a new version can be uploaded beside the running one, its index last
 for f in os.listdir(O):
     if (f.startswith(('w-', 'engine-')) and f not in keep) or f in ('index.json', 'engine.js', 'engine.wasm') or f.startswith(('core', 'light-')): os.remove(f'{O}/{f}')
 mb = lambda s: sum(p[1] for p in sets[s]['parts']) / 1e6

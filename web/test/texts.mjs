@@ -10,6 +10,7 @@ await context.addInitScript(kind => {
   wrap('shaderSource', function (w, a) { src.set(a[0], a[1]); return w.apply(this, a); }); wrap('attachShader', function (w, a) { const l = of.get(a[0]) || []; l.push(a[1]); of.set(a[0], l); return w.apply(this, a); }); wrap('detachShader', function (w, a) { of.set(a[0], (of.get(a[0]) || []).filter(s => s !== a[1])); return w.apply(this, a); });
   wrap('linkProgram', function (w, a) { T.push((of.get(a[0]) || []).map(s => src.get(s))); window.lastLink = performance.now(); a[0].at = performance.now(); return w.apply(this, a); });
   for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) P[n] = function () {};
+  { const ge = P.getExtension; P.getExtension = function (n) { const e = ge.call(this, n); return n === 'WEBGL_multi_draw' && e ? { multiDrawElementsWEBGL() {}, multiDrawArraysWEBGL() {}, multiDrawElementsInstancedWEBGL() {}, multiDrawArraysInstancedWEBGL() {} } : e; }; }
   if (kind !== 'plain') { wrap('getExtension', function (w, a) { return a[0] === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91B1 } : w.apply(this, a); }); wrap('getProgramParameter', function (w, a) { return a[1] === 0x91B1 ? performance.now() - (a[0].at || 0) > 60 : w.apply(this, a); }); }
   if (kind === 'd3d') { const say = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)'; wrap('getParameter', function (w, a) { return a[0] === 0x9246 || a[0] === 0x1F01 ? say : w.apply(this, a); }); }
 }, KIND);
