@@ -49,7 +49,7 @@ bool Player::perchStep(float yaw, Perch& best, const std::function<bool(vec3)>& 
 void Player::sitDown(const Perch& p) { if (sat.on || s.flying) return; sat.on = true; sat.rise = sat.off = false; sat.lean = 0; sat.t = 0; sat.p = p; sat.from = s.feet; sat.yaw = s.view; sat.gone = 0; v = {0, 0, 0}; vz = 0; }
 void Player::stepBack() { if (!sat.on || sat.rise) return; if (sat.t > .5f) return getUp(); sat.rise = sat.off = true; }
 void Player::face(float yaw, float dt) { if (!sat.on && s.onGround() && s.speed < .3f) tilt += clampf(wrapped(yaw - tilt) * std::min(1.f, dt * 7), -3.4f * dt, 3.4f * dt); }
-void Player::getUp() { if (sat.on && !sat.rise) { sat.rise = true; if (!sat.p.chair) sat.from = sat.p.front; else sat.t = std::min(sat.t, 1.f); } }
+void Player::getUp() { if (sat.on && !sat.rise) { sat.rise = true; sat.from = sat.p.chair ? sat.p.by : sat.p.front; } }
 // A chair at a table: up to its back, which one draws out; between it and the table, down, and up to the table with it. The same backwards, and it stays out (inside::chairs)
 constexpr float DRAWN = .24f, ROUND = .46f, DOWN = .76f;      // the parts of it: the chair is out, one stands before it, one sits
 bool Player::onChair(const Intent& in, float dt, float& turn) {
@@ -62,7 +62,7 @@ bool Player::onChair(const Intent& in, float dt, float& turn) {
     s.feet = {x, y, g.z}; s.ground = eyes - STAND * tall; s.eye = eyes - s.feet.z; s.vel = {0, 0, 0}; s.speed = s.walk = 0;
     s.jog = s.sprint = s.crouch = s.air = s.climb = s.slope = 0; s.stand = Walker::GROUND; s.sit = std::max(u, 1e-3f) /* never quite 0: his feet are not to stay planted where he is no more (Figure::step) */; s.seat = {x, y, P.p.z}; left = 0;
     { const float a = sat.yaw + wrapped(first - sat.yaw) * smoothstep(0, .12f, t); s.heading = a + wrapped(P.yaw - a) * to; }      // to the chair first, then round to the table
-    if (sat.rise && t <= 0) { const float w = s.view, p = s.pitch, h = s.heading; const vec3 f = P.by; sat.on = false; teleport(f.x, f.y, w * 180 / PI, f.z); s.pitch = p; tilt = h; s.sit = 0; return false; }
+    if (sat.rise && t <= 0) { const float w = s.view, p = s.pitch, h = s.heading; const vec3 f = sat.from; sat.on = false; teleport(f.x, f.y, w * 180 / PI, f.z); s.pitch = p; tilt = h; s.sit = 0; return false; }
     return true;
 }
 // one frame of it, instead of update(); false when one stands again

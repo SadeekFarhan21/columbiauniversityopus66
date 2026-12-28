@@ -70,7 +70,7 @@ bool Player::step(vec3 d) {
 void Player::unwedge(float gone, bool trying) {
     vec3& p = now.p; const float far = length(p - good); if (!trying || !ground || length(p - mark) > .25f) { mark = p; tried = 0; } else tried += H; if (any && far > 6) any = false;
     if ((!any || far > 1.2f) && ground && gone > .06f * H && openAt(p)) { good = p; any = true; }
-    if (tried <= 1) return; tried = 0; if (openAt(p) || inside::shutBy(p) /* he pushes against a door that waits for his hand */) return; vec3 to = any ? good : p;
+    if (tried <= 1) return; tried = 0; if (openAt(p) || inside::shutBy(p, {std::cos(tilt), std::sin(tilt), 0}) /* he pushes against a door that waits for his hand */) return; vec3 to = any ? good : p;
     for (int k = 0; !any && k < 96; k++) { const float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; const float g = floorAt(q, .55f, 2); if (g > p.z - 1 && g < p.z + UP) { q.z = g; if (openAt(q)) { to = q; break; } } }
     p = to; v = {0, 0, 0}; now.lift = liftV = 0; last = now;
 }
