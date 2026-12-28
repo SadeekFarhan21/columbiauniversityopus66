@@ -48,3 +48,12 @@
 | Microsoft's compiler, with the light's part on top, against ed2abea95 | refused 0, all can be drawn with; Standard 390 s against 410, High 635 against 626. Light, ground and cars without that part: not yet |
 | Seated at a table in Butler 209, day and night | good: arms on the table, later the chin on the hand (`docs/life/seated_browser.jpg`). By day people in the room are lit too brightly: 49c3a3b13b is about that |
 | South Lawn under grey, Clear by hand, GL by night, time beside ed2abea95 | running |
+
+## Clashes with `claude/interact-1-next` (tried by the light's session at 034e6f758)
+
+- `src/interact.cpp`: Peer has both; `bagBeside` of theirs; `dress` with this branch's `sits`, and without the line on `d.bagDown` (see above).
+- `src/main.cpp`: `setMoment` theirs plus `m.run = -1`.
+- `src/person.cpp`: their two new loops stay, this branch's `beside(s)` stays.
+- `docs/ONLINE.md`: this branch's.
+- With light on Windows: `shaders/car.glsl`, main(), after `if (poly && !old)`: the light's line (`float eg = L[2], below = L[3] ...`), and in the line after it their `step(0., above)` for k == 8.
+- With light on Windows: `src/inside.cpp`, `depths()`: their `first()` and `const int how = first();`, `if (!how || r.idPass) return;`, then the light's `const bool one = r.madeYet(bare(r, 0)), two = r.madeYet(bare(r, 1)); if (!one || !two) return;`, then theirs up to `auto& p = bare(r, 0);`, then the light's `glUseProgram(p.id);`. `bare()` itself without `glUseProgram`.
