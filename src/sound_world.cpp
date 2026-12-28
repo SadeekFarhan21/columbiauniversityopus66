@@ -362,7 +362,7 @@ struct Sound {
         const float fallen = season(m.day, 300, 352, 8) * (1 - wet) * (1 - snow); if (fallen > .1f && mat != M_LEAFBED && mat != M_LITTER && roof < .5f && g.f() < (mat == M_LAWN ? .55f : under > 0 ? .28f : .05f) * fallen) toe("step_leaves.w", spl - (mat == M_LAWN ? 2.f : 6.f), 1, 16000, L);
         toe("cloth", spl - 14 + (how == 'r' ? 3.f : 0.f) + g.range(-2, 2), 1, 9000, L); if (logging) { char b[160]; snprintf(b, sizeof b, "step %s %s.%c %.1f m/s (ground %d)", L ? "L" : "R", G.name, how, q.speed, mat); note(b, down, s->feet); }
     }
-    // ---- the steps of others: of the four nearest within twelve metres, some eight decibels under one's own where they walk beside one, and less each the more there are ----------
+    // ---- the steps of others: of the four nearest within twelve metres, four decibels under one's own at two metres, and less each the more there are ----------
     struct Goes { uint32_t id; vec3 p; float v; int foot; float d; }; std::vector<Goes> goes; struct Trod { uint32_t id; int foot; double t; float z; }; std::vector<Trod> trod;      // trod: the last step of each
     void walksBy(uint32_t id, vec3 p, float v, int foot) { const float d = length(p + vec3{0, 0, .8f} - ear); if (d < 12 && v > .25f && goes.size() < 64) goes.push_back({id, p, v, foot, d}); }
     void othersWalk() {
@@ -372,7 +372,7 @@ struct Sound {
     }
     void treadAt(vec3 p, const Gait& q, float far, float less) {
         Bvh::Hit h; int mat = M_SIDEWALK; if (walls->trace(p + vec3{0, 0, .4f}, {0, 0, -1}, 1.1f, h) && h.id < M_COUNT) mat = int(h.id); const GroundSound& G = groundSound(ground(church > .5f ? int(M_MARBLE) : mat, p)); const float roof = smoothstep(.6f, .95f, cover), wet = a.wet * (1 - roof), snow = smoothstep(.12f, .6f, a.cover) * (1 - roof); const char how = gaitOf(q, G.soft);
-        const float l = treadLevel(q) + clampf(.2f * (amb - 55), 0, 2) - 8 - less - 15 * std::log10(std::max(far, 1.2f) / 1.7f) + g.range(-1.5f, 1.5f), o = blocked(p + vec3{0, 0, .5f}), loud = vol(SND_STEPS); if (loud <= 0 || l < 8) return;
+        const float l = treadLevel(q) + clampf(.2f * (amb - 55), 0, 2) - 4 - less - 20 * std::log10(std::max(far, 1.2f) / 2) + g.range(-1.5f, 1.5f), o = blocked(p + vec3{0, 0, .5f}), loud = vol(SND_STEPS); if (loud <= 0 || l < 8) return;
         const auto put = [&](const std::string& fam, float spl, float rate, float cut) { const int c = pick(fam); if (c < 0 || !mixer().bank.ready(c)) return; Ears e = hear(p, amp(c, spl) * loud, o, cut, false); e.send *= 1 + 2 * (1 - smoothstep(2, 12, far)); e.rate = rate * g.range(.95f, 1.05f); mixer().play(c, e); };
         put(std::string("step_") + G.name + "." + how, l + G.spl - 12 * snow, G.rate, mixf(G.cut, 1300, snow)); if (G.over) put(std::string("step_") + G.over + (how == 'r' ? ".r" : ".w"), l + G.overSpl - 5 * wet, 1.05f, 14000); if (snow > .02f) put(how == 'r' ? "step_snow.r" : "step_snow.w", l + 1 + 2 * lg(snow), 1, 15000); else if (wet > .08f) put("step_wet", l - (G.soft ? 4.f : 7.f) + 6 * (wet - 1), 1.05f, 14000);
         if (logging) { char b[160]; snprintf(b, sizeof b, "other %s.%c %.1f m/s", G.name, how, q.speed); note(b, l + G.spl - 8 * o, p); }
