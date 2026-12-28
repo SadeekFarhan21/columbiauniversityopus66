@@ -578,7 +578,7 @@ void main() {
             else alb *= .94 + .36 * mort; }
         if (abs(vP.x - .35) < 29. && vP.y > 159.9 && vP.y < 195.5 && vP.z > 46.9 && gN.z < .6) {      // the Schapiro Center: pale even stone without clouds, red brick with light joints (kid 908 and 912, tour 512)
             if (IS(E_JURA)) alb = mix(alb, textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint, .55) * vec3(1.18, 1.25, 1.34); else if (bond) alb *= mix(vec3(.90, .92, 1.12), vec3(1.75, 1.95, 2.3), mort); }
-        if (IS(WOOD)) oak(c.rgb, tint, alb); if (lime > 0.) { vec2 sl2 = nt.xy * 2. - 1.; lightMortar(lime, c.a, tint, alb, sl2); nt.xy = sl2 * .5 + .5; } vec3 nn; nn.xy = (nt.xy * 2. - 1.) * PM * m1.w * calm(mat, gx / inv, gy / inv); nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z); if (dot(cutN, cutN) > .1) N = normalize(cutN + .3 * (N - gN)); else if (bond && BK_TILT > 0.) { vec3 bs = brickSet(bid); N = normalize(N + (T * bs.y + B * bs.z) * BK_TILT); }
+        if (IS(WOOD)) { oak(c.rgb, tint, alb); oldDeck(c.rgb, tint, alb); } if (lime > 0.) { vec2 sl2 = nt.xy * 2. - 1.; lightMortar(lime, c.a, tint, alb, sl2); nt.xy = sl2 * .5 + .5; } vec3 nn; nn.xy = (nt.xy * 2. - 1.) * PM * m1.w * calm(mat, gx / inv, gy / inv); nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z); if (dot(cutN, cutN) > .1) N = normalize(cutN + .3 * (N - gN)); else if (bond && BK_TILT > 0.) { vec3 bs = brickSet(bid); N = normalize(N + (T * bs.y + B * bs.z) * BK_TILT); }
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
 #ifdef INST
         if (IS(WOOD) && doorPart()) doorVarnish(doorAt(vL), vLN, dist, alb, rough, N, gN, ao);
