@@ -220,8 +220,8 @@ void tread(vec3 at, float yaw, int foot) {
 const Bvh* solid() { return gSolid; }
 // ---- chairs at tables (docs/INTERACT.md, 9). Nothing is listed: a thing called chair with the edge of a table before it. It is free if nothing hangs on it and nothing lies open on its place
 static bool chairIs(const Bvh& col, size_t k, uint32_t n, Chair& c) {
-    const auto& pk = gSites[k]->pk; const auto& q = pk.put[n]; if (pk.thing[size_t(q.thing)].name.rfind("chair_", 0) != 0) return false; c.site = int(k); c.put = n; c.at = q.p; c.yaw = q.yaw - PI / 2; const vec3 f = c.fwd(); Bvh::Hit h;
-    float edge = 9; for (float r = -.16f; r < .60f; r += .02f) { const vec3 o = q.p + f * r + vec3{0, 0, .97f}; if (col.trace(o, {0, 0, -1}, .32f, h) && std::fabs(h.n.z) > .8f) { edge = r; c.top = .97f - h.t; break; } } if (edge > 8) return false; c.edge = edge;
+    const auto& pk = gSites[k]->pk; const auto& q = pk.put[n]; const std::string& is = pk.thing[size_t(q.thing)].name; const bool bow = is == "bow_chair" /* of dining halls (in_halls.h) */; if (!bow && is.rfind("chair_", 0) != 0) return false; c.high = bow ? .445f : .46f; c.site = int(k); c.put = n; c.at = q.p; c.yaw = q.yaw - PI / 2; const vec3 f = c.fwd(); Bvh::Hit h;
+    float edge = 9; for (float r = bow ? -.06f /* not its own back */ : -.16f; r < .60f; r += .02f) { const vec3 o = q.p + f * r + vec3{0, 0, .97f}; if (col.trace(o, {0, 0, -1}, .32f, h) && std::fabs(h.n.z) > .8f) { edge = r; c.top = .97f - h.t; break; } } if (edge > 8) return false; c.edge = edge;
     if (edge > .30f) return false;      // it stands out already
     for (float r : {.06f, .16f}) if (!col.trace(q.p + f * (edge + r) + vec3{0, 0, 1.05f}, {0, 0, -1}, .40f, h)) return false; return true;      // a table, not a rail
 }
