@@ -2,5 +2,5 @@
 <script type="module">
 import { boot } from '../loader.js'; import { headCook } from '../headcook.js'; import { numbers } from '../start.js';
 const q = new URLSearchParams(location.search), log = window.said = []; window.numbers = () => numbers(window.engine);
-try { window.engine = await boot({ canvas: document.getElementById("canvas"), tier: +(q.get('tier') ?? 1), share: 1, onStage: s => log.push('stage ' + s), onNews: s => log.push('news ' + JSON.stringify(s)), onLost: e => log.push('lost ' + e) }); headCook(window.engine); window.stands = true; } catch (e) { window.failed = e.stack || String(e); }
+try { window.engine = await boot({ at: +(q.get('at') || 0), canvas: document.getElementById("canvas"), tier: +(q.get('tier') ?? 1), share: 1, onStage: s => log.push('stage ' + s), onNews: s => log.push('news ' + JSON.stringify(s)), onLost: e => log.push('lost ' + e) }); headCook(window.engine); window.stands = true; } catch (e) { window.failed = e.stack || String(e); }
 </script>

@@ -98,7 +98,7 @@ def later(size):  # letters, birds and dogs, the map (key M)
     for f in ['print.png'] + sorted(f for f in os.listdir(f'{R}/assets/type') if f.startswith('art') and f.endswith('.png')): yield f'assets/type/{f}', lambda f=f: exact(f'{R}/assets/type/{f}', 4096)
 # Heads for passers-by (src/face.cpp, headsBit): for each tier which, in the order in which they come, and how wide their pictures are: colour, own folds, pores, eyes and lashes, strands. The corners of the finest version only for a strong card;
 # hair without its finest and without single hairs. The order of the triangles is the same for all and lies in heads.idx. All files of one head in one part
-HEADS = {0: ('samira tobin jiwon kwame rosa', 512, 256, 512, 256, 512), 1: ('samira tobin jiwon kwame rosa hugo ife', 1024, 512, 1024, 512, 1024), 2: ('samira tobin jiwon kwame rosa hugo ife arjun sofia', 1024, 512, 2048, 1024, 2048)}
+HEADS = {0: ('samira tobin jiwon kwame rosa', 512, 256, 512, 256, 512), 1: ('samira tobin jiwon kwame rosa hugo ife greta', 1024, 512, 1024, 512, 1024), 2: ('samira tobin jiwon kwame rosa hugo ife greta arjun sofia', 1024, 512, 2048, 1024, 2048)}
 def crowd(k):
     F = f'{R}/assets/person/face/'; who, col, own, pore, fine, strand = HEADS[k]; skip = 0 if k == 2 else 1; about = {l.split()[0]: l.strip() for l in open(F + 'crowd.txt') if l.strip() and l[0] != '#'}; who = who.split(); at = 'assets/person/face/'
     fit = stamp(f'{R}/tools/crowd_fit.py')
@@ -121,7 +121,7 @@ def crowd(k):
         r = unpack(F + n + '_hair.bin')[0].tobytes(); a = 36; o = [(r[:36], 4)]
         for j in range(3):
             c, m, s = struct.unpack_from('<3I', r, a); e = a + 12 + c * 36 + m * 4; z = e + (s + 3 & ~3)
-            b = a + 12 + c * 36; o += [(r[a:a + 12], 4), (r[a + 12:b], 36), (r[b:e], 4), (r[e:z], 1)] if j > 0 else [(struct.pack('<3I', 0, 0, s if j >= skip else 0), 4), (r[e:z] if j >= skip else b'', 1)]; a = z
+            b = a + 12 + c * 36; o += [(r[a:a + 12], 4), (crowd_fit.hem(n, r[a + 12:b]), 36), (r[b:e], 4), (r[e:z], 1)] if j > 0 else [(struct.pack('<3I', 0, 0, s if j >= skip else 0), 4), (r[e:z] if j >= skip else b'', 1)]; a = z
         return pack(o)
     yield [(at + 'all.first', lambda: (PLAIN, b'heads', None, ONCE)), (at + 'heads.txt', lambda: (PLAIN, '\n'.join(about[n] for n in who).encode(), None, ONCE)), (at + 'heads.idx', lambda: pack([(b''.join(struct.pack('<I', len(i) // 4) + i for i in order), 4)])), (at + 'skin_n.jpg', lambda: pic('skin_n.jpg', pore, 90)), (at + 'fine_0eye_n.jpg', lambda: pic('fine_0eye_n.jpg', fine, 88)), (at + 'fine_1hair_n.jpg', lambda: pic('fine_1hair_n.jpg', fine, 88)), (at + 'hair_s.png', lambda: strands(F + 'hair_s.png', strand))]
     for n in who: yield [(at + n + '.first', lambda: (PLAIN, b'head', None, ONCE)), (at + n + '.bin', lambda n=n: skin(n)), (at + n + '_hair.bin', lambda n=n: hair(n)), (at + n + '_c.jpg', lambda n=n: pic(n + '_c.jpg', col, 90)), (at + n + '_h.jpg', lambda n=n: pic(n + '_h.jpg', col, 84)), (at + n + '_n.jpg', lambda n=n: pic(n + '_n.jpg', own, 92))]
