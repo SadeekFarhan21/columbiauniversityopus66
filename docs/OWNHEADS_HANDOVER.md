@@ -32,3 +32,11 @@
 - **A fault that no test saw:** `roots()` read a shell that people under a cap do not have. Native it crashed, in the browser it painted four of 59 faces nearly black. Tests in the browser do not see such a thing: run the address checker over somebody with a cap (t34, t35, t41, t42) after every change in hair.cpp.
 - **Left:** brown skin in hard side light still a little grey, a face in golden light too red, black hair under a teal lamp blue (strands, hair half).
 - **Breadth, asked of viewers:** with the photograph's own camera and our drawing squeezed step by step, "the same" is seen at .966 (90 %: .950 to .982): 3.4 % too broad is what is left as an impression.
+
+## 28 December, evening: glasses that run away, and why faces look sterner
+
+- **Glasses** (8e06a55ce, `seem`, `sound` in glasses.cpp). An outline that is no lens is traced again inside of a box, then a ready frame. 84 of 179 people wear glasses that are found: 80 keep their first outline, 3 are sound the second time (bandana, headphones, sports shield), 1 gets the ready one.
+- **Sterner than the photograph.** Three viewers who did not know why, marks of -3 (hostile) to +3 (friendly): 25 strangers lose .57, eight of them .75 or more, nobody gains. 37 people of all kinds: .36.
+- **It is not the shape.** The photograph's paint warped onto our head: the photograph's mood is back (+.96 of .98). Our paint on the photograph's shape: +.11. By parts: around the eyes +.32, brows +.17, mouth +.15, crease between the brows +.11; upper and lower half alike; light and shade in the large +.38, fine lines +.32. Whites, iris or a glint alone: nothing.
+- **Tried and not taken: a mean lightening.** Averaged over 61 people ours is darker in the sockets and on the upper lid (-.56, log) and at the sides of the nose, and brows are 1.26 times too dark. Both taken out by a fixed table over the head: measured right afterwards, but on 37 people the mood stays (+.01) and "who is more the person" is a tie (15 to 19 and 15 to 19, sides swapped). What gives the mood back is each photograph's own light and lines, not a mean.
+- **New fault, open:** a woman with a cycle helmet gets a beard (straps, dark hair behind the chin).
