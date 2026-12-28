@@ -1,5 +1,36 @@
 # Heads that look like the uploaded picture: the plan
 
+## Where it stands (28 December 2026, noon)
+
+Version one: a player's own head out of one photograph, joined with side A's world and with the first round of speed. Everything below this chapter is older.
+
+- **Joined**: side A's world (4d1eb81e6), speed (4603e7133), page 1a6d3a077, engine 060dcf61c, hair 78ca22b24, the server mended after a look from outside (fb93b74e5). Side A's crowd heads (`PersonDraw::face`) and the photo heads (`::head`) live side by side; the old face pictures of characters that are already there are drawn as before (`::photo`). In side A's shaders there are only lines within `#define OWNHEAD`, and in browsers the eyes of photo heads are drawn by the branch `who` 6.
+- **Likeness**, twelve made-up people, blind, against what is online made by its own page: side by side 24 of 24 for the new; one alone 3.5 to 6.2 of 10, better for all twelve (a day's other viewers with the hair before: 3.6 to 6.8). The same photograph mirrored gets 9.8 to 10. The goal, nine of twelve taken for the same person, is **not** reached. Weakest: braids and beard blocks (s04, 3), locs (s05, 5.5). "Wider than the photograph" is still said of most (0.7 before, 0.9 now, 1 means wider; no difference beyond chance).
+- **The making**, all in software and slowed for real (a limit on the whole browser): four cores 27 s for the first photograph and 11 s for a second; one core 110 s and 17 s. The bar moves all along but for the first drawing of the figure (3 s on four cores, 16 s on one). A real graphics card takes the largest part of that; not measured on one.
+- **The server** keeps the finished head, at most 512 KB, and never the photograph. Characters with an old face stay byte for byte what they are; with the server before this one the heads stay stored and whole, the old page shows the look without them.
+- **After an attack from outside**: bodies under way have a limit (24 MB in all, 16 for one address, 20 s without a byte, 90 s altogether), heads that are looked through are counted (150 at once for an address, then two a second; twenty a second for everybody), parts packed larger than they are go back at once, notes and colour profiles beside the pictures are thrown away. The page asks again by itself when many come in at once.
+- **On every join** make `web/ownhead/headmath.wasm`, `look_shaders.js` and `own.wasm` anew (`tools/person/own/headmath.sh`, `look.py`, `tools/ownhead/build.sh page web/ownhead`); a stale `own.wasm` gives wrong heads without a word.
+- **Known faults**: locs striped and like a cap; beards as one block; beads missing; hairline with a bare band under short curls; the brown skin of s04 lumpy. **Next**: light heads for far away, beards, likeness of width.
+- **Every blind sheet needs three things**: what is online, made by its own page (a wrong baseline cost us one false result), a control pair of the same person, and both questions, side by side and one alone.
+
+## Where it stood on 26 December, late evening
+
+- **Joined here** (`claude/own-heads`, code of 1129a638e): page 6f1e3d0b, engine bcb5732a, the hair in them, eyes, neck, brows. Built, the readers of head files agree, five heads at once 1.37 s and 14.1 MB (online 1.35 and 14.1). Not run on this joined state: the test of two browsers, the test of the page (`web/test/ui.mjs`), the server's tests, viewers on its final form.
+- **Proven, but older**: 176e6e18 (third try): 70 shader programs, `two.mjs` 18 of 18, `ui.mjs` 437 of 437, server 42 of 42. 38a8bdcc is the same with the brows alone: `two.mjs` 18 of 18, readers and file tests good, `ui.mjs` not run again.
+- **Not joined**: page after 6f1e3d0b (8eef3db6 takes the shade in the hollows of the cheeks **off** again, it looked like a bruise; here it is still on; then forehead, lips, spots, yellow skin up to 57ef6d73), engine after bcb5732a (a9bcc7ab, proven by its own session only; 584ba549 and fb406fcf say themselves: not proven), hair after its last merge into the engine (95375f9f; 6ef85644 not proven). On every join make `web/ownhead/headmath.wasm`, `look_shaders.js` and `own.wasm` anew (`tools/person/own/headmath.sh`, `look.py`, `tools/ownhead/build.sh page web/ownhead`); a stale `own.wasm` gives wrong heads without a word.
+- **Likeness**: side by side the third try is chosen 44 of 48 times against the second; shown alone both get 6.0 of 10. The goal, nine of twelve taken for the same person, is not reached. "Wider than the photograph" is the main fault and has no known cause; next to try is the fit with Google's own points (branch `claude/own-heads-points`).
+- **Last four viewers**, f0e005fb (an earlier form of the brows, newer page and hair) against 176e6e18, which is online for trying: level, 24 of 48. Better on s02 and s12 (4 to 0), s01 and s10 (3 to 1); worse on s04 (0 to 4), s03, s05, s06, s11 (1 to 3). They named the brows nearly every time.
+- **Brows** in 38a8bdcc, darkness against the forehead (natural logarithm), photograph / 176e6e18 / now; the final form was measured, not shown to viewers:
+
+| copper hair | s01 | s02 | s10 | t18 | t25 | t40 | t51 | t54 | s04 | s06 | s09 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| -1.46 | -2.97 | -1.62 | -2.53 | -2.16 | -2.12 | -2.41 | -2.23 | -1.81 | -3.35 | -2.60 | -3.20 |
+| -1.96 | -3.19 | -2.27 | -2.85 | -2.84 | -2.37 | -2.99 | -2.81 | -2.95 | -2.66 | -2.54 | -3.64 |
+| -1.45 | -2.58 | -1.82 | -2.41 | -1.92 | -1.66 | -2.53 | -2.46 | -2.53 | -2.07 | -1.61 | -2.49 |
+
+- **Known faults**: strong dark brows on s04, s06, s09 now too pale; eyes with dark make-up come out too small; ready long styles too red on red-haired people; s04 without beads and long braids, s12's bob too long.
+- **Every blind sheet needs three things**: what is online, made by its own page (a wrong baseline cost us one false result), a control pair of the same person, and both questions, side by side and one alone.
+
 > Plan of 26 December 2026 with the marks of a second, hard look **[H]**. Pictures named here (`plan/*`, `rel/face/*`) show made-up people and lie on the lead's machine only; t01 to t25 are 25 tuned test people, h01 to h24 others. What it says about `ownhair` and `ownwig`: the live file is `src/ownhair.h`, the new one `src/headhair.*`.
 
 26 December 2026, 11:00 UTC. It rests on the three reports, on side A's answer of 09:3x, and on the two branches that are already being built: `claude/own-heads-page` (596ba93b) and `claude/own-heads-engine` (f2e3459a), both from `wt/rel_ownhead` (7ce61161). I built both, joined them by hand and looked. Pictures and numbers of that: `rel/face/plan/` (all people in them are made up).
@@ -251,3 +282,31 @@ Viewers say "wider" of ten in twelve. Measured on photograph and drawing with on
 - **Distance and tilt of the camera.** The same twelve drawn from where the photograph was taken (fitted distance .5 to 1.0 m, tilt and field of view matched) instead of one metre straight ahead. Four fresh viewers: mark +.2 ± .1, "wide" 1.04 to .88 ± .09; from the photograph's own camera twenty of twenty-four answers still say wider. "Much wider" became rarer (four to one) and the shape of the face is the first word five times instead of thirteen, the hair twelve times instead of five. So perspective adds a little and is not the cause.
 
 So four guesses were tested on pictures, and none explains the word. What is left is the fitted shape itself, person by person, and the tilt of the head. The next to test is the fit with Google's own points.
+
+## Where the engine's half rests (26 December 2026)
+
+- Proven, up to a9bcc7ab: hair farther off in groups of guides (outline and cover as near by), waves on their crests, near and middle range handing over without a snap, the finest strands to 4 m for heads near by (not on the lightest tier), long hair over collars, no scalp at the crown, a soft ground under the locks (`dressHair`, `src/headgrow.cpp`), all strands in the portrait at the door.
+- NOT proven and taken out again on 28 December (584ba549 and fb406fcf hold it): beards (`tools/ownhead/src/grow_beard.cpp`). No hairs round the eyes and on the nose any more, short beards closed instead of in tufts, a beard on both sides of the jaw is believed in hard light too.
+- Looked at from the front at the door on five heads only, before the last two changes: the threshold for short beards (.48 to .90) and the jaw in hard light were compiled for the tests on this machine at an earlier state, never in their last one.
+- Still to do for beards: `own.wasm` and `own.js` anew (`tools/ownhead/build.sh page web/ownhead`); all pictures with and without beard before and after, above all clean-shaven people in light from one side, who must not get one.
+- Scalp seen from five sides, mean of seven heads: 7.7 % before the ground, 1.1 % now; on ordinary cards 21 % and 2.6 %. The heads with ropes and tight coils do not get the ground.
+- Known faults: locs from behind are darker farther off than near by; far off (from 8 m) locs show up to a fifth of the scalp; the change at 8 m is still a switch at once; small light specks of the winter jacket's collar shine through hair at the neck.
+- Costs of the ground, the larger number of strands on ordinary cards and the portrait's 105,000 corners were not timed on a true card or telephone.
+- The branch has not got the latest commits of `claude/own-heads` and `claude/own-heads-hair`; both sides changed `src/headgrow.cpp`, so that merge needs eyes.
+
+### The third try: everything joined, against what is online
+
+Eyes and brows, the neck, grown hair with the photograph's own light and dark, all eight kinds of hair, and the hair farther off. The same twelve made-up people, from the front, one metre, blind, four fresh viewers each:
+
+| Before | Mark | Gain | Sameness |
+|---|---|---|---|
+| hair as cards, older than what is online | 5.2 to 6.3 | +1.1 ± .25 | .533 to .555 |
+| the second try, **which is online** | 6.0 to 6.1 | **+.05 ± .22** | .539 to .555 (± .013) |
+
+So the step from cards to strands brought the mark, and it is online already; the rows further up that say "before" mean the cards. Against the second try "wider" is said a little more (.75 to 1.00 ± .12), and the shape of the face is named first 12 times instead of 7.
+
+Asked the other way, the photograph with both versions beside it and one to be chosen (sides mixed, four other viewers), **44 of 48 choices fall on the third try**: all four for ten of the people, two against two for s02 and s04. What decides: darker brows and eyes, skin and black hair without the blue. So it is the better picture, but not yet so much nearer that a viewer who sees one alone gives it more marks. Faults named in the chosen ones: face too wide; brows too dark on s01, s02 and s10, with a grey patch on s02; the hairline cut hard under the scarf and on s07.
+
+- From behind at 3.2 m, eight people, three ready styles and four kinds of clothes: no bare crown, neck or ear any more; online shows them on four of six people with hair.
+- Five heads at once cost what they cost online: longest frame 1.35 s in software drawing (1.33), 14.1 MB (14.1).
+- Not right yet: a ready long style on a red-haired person is a third brighter and redder (red to green 2.9) than that person's own grown hair (2.3) at the same tone of hair; it looks dyed.

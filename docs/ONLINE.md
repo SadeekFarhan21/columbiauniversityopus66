@@ -64,14 +64,167 @@ state: bits 0-1 ground, rising, falling; bit 2 crouched; bit 3 first person; bit
 
 Closing the socket is logging out: the character then walks on by itself.
 
+## Hands and things
+
+What people do with their hands and what they use (`src/interact.cpp`, `server/src/use.js`). Nothing of it is written into the database. **Only between pages and servers that both know of it**: the page says `"use":1` in its hello, the server in its "hi"; without the first the server tells a page none of this, without the second the page sends none. An old server closes a connection after 20 messages it does not know, which is why the page waits for that word. The page passes the bytes through between socket and engine (`Module.say`, `on_use`) and does not look into them. Little endian.
+
+    client  u8 3, u8 hands                                                          what my hands do, when it changes
+    client  u8 4, u8 kind << 4 | state, u16 a, u16 b, u16 c                         I use this, or let go of it
+    server  u8 3, u8 0, u16 n, then n times: u32 id, u8 hands, u8 age, u16 0        never oneself
+    server  u8 4, u8 0, u16 n, then n times: u8 kind << 4 | state, u8 age, u16 a, u16 b, u16 c, u32 who
+
+`age`: tenths of a second since it began. `hands`: lower half the pose (0 none, 1 wave, 2 point, 3 clap, 4 come here, 5 a hand held up for a high five, 6 sits on steps, 7 leans back there, 8 thumbs up, 9 shrug, 10 cheer, 11 bow, 12 holds a telephone before the eyes, 13 at arm's length and looking back, 14 has set a door going and holds it open (told once its leaf moves: the others see it open then and not before; it is no pose, and a gesture goes before it after the first half second), 15 drinks from what is in the hand; from 8 on only to a server that says `"out":1`), upper half what is held (numbers below). A thing goes by its place: a, b, c are x, y, z + 900 metres in steps of 1800 / 65536 (2.7 cm), so that two versions of the campus agree by themselves; for what stands still the nearest of its kind within 30 cm is meant. Whoever comes in is told of everything that is not at rest.
+
+| kind | state | |
+|---|---|---|
+| 1 a seat | 1 mine, 0 free | One each, within 4 m of where one is and half a metre from any other that is taken, also by people on old pages, who are seen to sit. Everybody hears `1` with who has it. Who came second hears alone, for the place they asked for, whose it is (`who` 0: too far, or too often) and steps back before they have sat down. Free at 0, at log-out, when they are more than 2 m away from it, or when they were seen seated and are not any more |
+| 2 the button beside a door | 1 | Only those in `server/src/things.js`, from within 4 m. Holds for 10 s |
+| 3 a person | 1 I hold up a hand to them, 0 not any more | a + 65536 b is their id. They alone are told. If they answer with the same within 5 s, everybody hears state 2 with both |
+
+At most 5 uses at once and one a second after that. `{"t":"find","on":true|false}`: whether others may read in the list of people where I am (also `find` in the hello; a person in "hi", "in" and "out" has `"find":true` only while it is so, others hear `{"t":"find","id":n,"on":...}`). Who has a page of before was never asked and is not shown.
+
+### Numbers
+
+Whoever builds a thing takes its number from here and writes new ones in. Messages, first byte: 1 and 2 who is where, 3 hands, 4 uses, 5 what is out, 6 washed squares (not built), 7 voice; 8 upwards is free.
+
+| In the hand (upper half of `hands`) | | What is out (message 5) | |
+|---|---|---|---|
+| 1 the drone's control | 2 skateboard under the arm | 1 drone | 2 skateboard |
+| 3 pogo stick | 4 lance of the washer | 3 pogo stick | 4 bicycle |
+| 5 snowball | 6, 7 free | 5 to 15 free | |
+| 8 cup | 9 camera | | |
+| 10 book | 11 umbrella | | |
+| 12 to 15 free | | | |
+
+A page sends something in the hand only to a server that says `"out":1`; one of before throws out who does.
+
+### What is out
+
+What flies or rolls beside its owner (`src/out.h`, `server/src/out.js`). The page says `"out":1` in its hello, the server in its "hi"; without both nothing of it is sent. All little-endian:
+
+    client  u8 5, u8 kind, u8 state, u8 speed, u16 yaw, i16 pitch, i16 roll, u16 0, f32 x, f32 y, f32 z       24 bytes; kind 0: put away
+    server  u8 5, u8 0, u16 n, then n times: u32 id, u8 kind, u8 state, u8 speed, u8 0, u16 yaw, i16 pitch, i16 roll, u16 0, f32 x, f32 y, f32 z       28 each
+
+`speed` in tenths of a metre a second. Angles in 65536ths of a turn: yaw as in message 1, pitch nose up, roll right side down. `state` belongs to the kind. One thing each. At most ten a second while it moves (fewer in a crowd), one every two seconds while it stands; what is not heard of for six seconds is gone. It has a measure of its own beside that of walking. The server passes it to pages within 250 m of it, takes none farther than 300 m from its owner, keeps nothing, and does not know the kinds: a new one needs nothing there. When the owner leaves, everybody hears kind 0.
+
+### Washed squares (agreed, not built)
+
+Fine stripes are only for oneself. A square of 2 x 2 m that somebody has washed for the most part is clean for everybody until 4 in the morning New York time (the true clock, not the hour of the campus). Word in hello and "hi": `"wash":1`.
+
+    client  u8 6, u8 face, i16 i, i16 j, i16 k                                      this square is clean
+    server  u8 6, u8 whole, u16 n, then n times: u8 face, u8 0, i16 i, i16 j, i16 k       whole 1: this is all there is, 0: these too
+
+i, j, k are x, y, z divided by 2 m and rounded down, so every page has the same squares; `face` is the nearest axis in which the surface looks: 0 up, 1 +x, 2 -x, 3 +y, 4 -y. The server takes a square only from within 8 m, at most one in 20 seconds and 30 an hour from each player, and refuses silently. Table `clean (face, i, j, k)`, one row a square, nobody's name in it, at most 20,000, emptied at 4.
+
+## Chat
+
+Everybody can write to everybody, or to one. `web/say.js` knows what a line in the bar means, `web/chat.js` is the bar and what stands over it, `server/src/chat.js` passes the lines on, `server/src/words.js` judges them first. JSON over the same WebSocket. **Only between pages and servers that both know of it**: the page says `"chat":1` in its hello (0: switched off in the list of people), the server `"chat":1` in its "hi". Without the first a page is sent nothing of this, without the second the page offers no bar.
+
+    client  {"t":"say","text":...}                    to everybody
+    client  {"t":"dm","to":id,"text":...}             to one. Names are looked up in the page, for only the page can ask which of two is meant
+    client  {"t":"chat","on":true|false}
+    server  {"t":"past","lines":[{id,who,name,school,text,m?}]}      after "hi" and after "on": the last 50 of the last hour
+    server  {"t":"line","id":n,"who":id,"text":...,"m"?}              to all who have the chat on, the sender too. n: the ms at which it was said, and its number
+    server  {"t":"dm","who":id,"text":...,"m"?}                       to the one; the sender gets the same with "to" in place of "who"
+    server  {"t":"told","why":...,"words":"for the player","until"?:unix}      only to the sender: it was not sent. why: slur, threat, hushed, long, often, twice, link, away, off, new (a character less than a minute old cannot write yet); "free": may write again
+    server  {"t":"unsay","id":n} or {"t":"unsay","who":id}            take this line away, or all public ones of this person
+
+**No line vanishes without a word.** The page gives each line a name, `"n":"8 to 16 of a-z0-9"`, and it counts as sent only when the server has answered it: `line`, `dm` with `to`, or `told`, each with the same `n`. Until then it stands there paler. Lines go one after the other, so what was written first comes first. Without an answer for 6 s the page asks whether anybody is there, and connects anew if not. Back within a minute, it sends the line once more with `"again":true`; otherwise it says "Not sent: the others cannot be reached." The server knows the last ten names of each person for two minutes and gives the same answer again. After it has slept or begun anew, it finds public lines by their `n` in the table; a private line is written down nowhere, so the page of whoever gets it recognises it by its `n`. An offence that was already counted is not counted twice.
+
+`m`: places of swear words in `text`, [[from, to], ...] in UTF-16 units. Swearing is not stopped; the page covers it unless the player has switched that off. **Text comes from strangers: it is only ever put in with textContent, and links stay text.**
+
+**Nothing meant for one goes to all.** Opened with "/" the bar is empty, and many think the slash is there already. So a line that begins with "/" and is no command, or with `dm`, `pm`, `msg`, is never sent to everybody; where it could be either (`w Mei ...`, `tell Mei ...` after "/") the page asks. While one types the bar says who will read the line. An answer with `/r` goes to whoever it was begun for, even when somebody else writes meanwhile. `server/test/say.test.mjs` has the cases.
+
+**What is stopped** (`server/test/words.test.mjs`): slurs in their disguises, threats, and telling somebody to harm themselves; also in private lines, in names that are new or changed, and in pieces over several lines of at most 12 characters within a minute. It is a list and rules, no understanding: somebody who tries for long enough gets something through, and that is what Mute, Report and the owner's tools are for. The lists stand in rot13. The first time the sender is told why; again within ten minutes they are silent for one minute, then ten, then a day. Who has been silent once goes on from the last step for a week. The server gives a silenced player's page a mark, `{"t":"mark","mark":32 hex digits}`. The page keeps it and sends it along with `POST /api/join` (`mark`), and the silence and its step go over to the new character. Whoever empties the store of the browser gets round that; nothing goes by the address, because a whole dormitory shares one. A new character cannot write in its first minute.
+
+At most 200 characters, 5 lines in 10 seconds, the same line again only after ten minutes, one line with a link a minute.
+
+    POST   /api/report           Bearer {who, about: "line"|"private"|"name"|"face"|"voice", line?: number, words?: [{mine, text}, at most 20]} -> 201      5 at once, then one every five minutes
+    GET    /api/reports          Bearer ADMIN_KEY -> {reports: [{id, at, about, who: {id, name, school, face}, by: {id, name}, line?, lines?, theirs?}]}
+    DELETE /api/reports[/<id>]   Bearer ADMIN_KEY
+    GET    /api/lines            Bearer ADMIN_KEY: the public lines of the last hour; DELETE /api/lines/<id> takes one away everywhere
+    POST   /api/silence/<id>     Bearer ADMIN_KEY {minutes: 1 to 525600, a day if missing}; DELETE takes it back
+
+`lines` in a report are written by the server. `theirs`, a private conversation, is what the reporter's page sent: the server has nothing to compare it with, so it can be made up.
+
+What is kept: public lines 59 minutes, private ones nowhere, not in a log either; of a mark only its SHA-256, for a week after the silence is over; reports 30 days, also when one of the two deletes the character; steps of silence a week. Cloudflare's own history of the database, for restoring it, reaches back 30 days. Whom one has muted is only on one's own device.
+
+`(cd server && npm ci); NODE_PATH=$(npm root -g) node web/test/chat.mjs` tries it with the real server and dev/mock.js for the engine, also with a page and a server of before.
+
+## Voice
+
+Whoever stands near is heard. Off until a player turns it on, at every visit, hearing as well as speaking. `web/mic.js` is the button at the top right, what it explains, and the key V; `web/voice.js`, `web/voice-codec.js` and `web/voice-worklet.js` are fetched only when somebody turns it on; `server/src/voice.js` decides who hears whom; `web/packet.js` is the form of a message, one file for page and server. Everything goes through the server, so that nobody learns another player's internet address. **Nothing is recorded**: there is no place in the server where a sound could be kept.
+
+**Only between pages and servers that both know of it**: the server says `"voice":1` in its "hi" (not with `VOICE = "0"` in `wrangler.toml`, which takes the button from every page). The page says nothing of it until the player has turned it on, and until then it is sent nothing.
+
+    client  {"t":"voice","on":true,"mute":[ids],"all"?:true}      voice is on, and of these nothing is to be passed on; `all`: of nobody. Said again whenever it changes. At most 250, those who are here now
+    client  {"t":"voice","on":false}
+    client  u8 7, u8 flags, u16 number, u8 n, then n times: u16 length, a packet of Opus
+    server  the same with u32 who behind the number                to everybody who is to hear it, never to the speaker
+    server  {"t":"voices","ids":[...]}                             after "on": who else has it on; then {"t":"voiced","id":n,"on":true|false}
+    server  {"t":"voice","why":...,"words"?:"for the player","until"?:unix}      hushed, reported, new, busy, day: you are not heard at the moment, stop sending; "free": you are again; "again": say once more whom you have muted
+
+7 is the number of these messages ("Numbers": 5 is what is out, 6 washed squares). Flags: 1 the first of a stretch, 2 the last. Number: one more with each message, so that a gap can be seen. At most 60 ms and 600 bytes in one message, one channel, packets put together as RFC 6716 says (`opusTime`): anything else is dropped, counted, and after twenty of them the connection ends. What lies inside a packet only a decoder can tell; the page's gets along with anything, and leaves whoever sends it nonsense alone for a minute.
+
+**The server passes a message on** to whoever has voice on, is within 25 m by the places that the server itself knows, has not muted the speaker, and has the speaker among the six nearest who are speaking. After a sleep it knows again who has voice on, but not whom they have muted (that is never written down); it then passes nothing on to a page until the page has said it again.
+
+**The page sends nothing** while nobody speaks (from half a second of silence on) and while nobody with voice on is within 28 m. V held, or the microphone left open and V to close and open it, or only listening; on telephones a button to hold or to tap. A held key ends with the chat, the list, any menu, another window; an open microphone rests while the page is hidden, for its sign could not be seen. Whenever the microphone is open the button is yellow and says so; sign and microphone follow from the same line of code (`open` in web/mic.js). In the native program, and only there, V is the weather.
+
+**How it sounds.** 48 kHz, 24 kbit/s, 60 ms in a packet. Between the arrival of a piece and the ear lie 80 to 200 ms, more where pieces come late, less again when they do not (`Ear`). The page hears the net between its pictures, so where it makes fewer than some 14 a second the pieces come in lots, and it may wait up to 350 ms there, until it is quicker again. Encoder and decoder run in a Worker with ways of their own to the worklets (`web/voice-codec.js`), for in the page their answers come only between two pictures, about one for each, and the decoder falls seconds behind. Holes in nine seconds of speech at 60, 100 and 200 ms of work a picture: 0, 0 and 2, and 2, 12 and 20 without the Worker, which is how it goes on where a Worker has no Opus or dies. From the direction of the speaker's head (HRTF), clear up to 4 m, nothing at 25 (`level`). The engine says where that is and what stands between, some rays four times a second for each speaker:
+
+    const float* on_voice(int id, float loud)      metres to the right, up and ahead of the player's own head as the camera looks, distance, what stands between (0 nothing, .4 round a corner, .7 a wall or a shut door, 1 more than that, -1 nobody of that number is here); then the answer of the room: seconds until it is gone, strength, Hz, how much roof (0 to 1). id 0: the player's own voice
+
+`loud`, 0 to 1, is how loud they speak at that moment. **For lips:** `gOthers.speaks(id, nowSeconds())` in `src/online.h` gives it back, 0 while they are silent and always 0 for who has logged out; id 0 is the player. The campus itself goes down by up to 5 dB while somebody near speaks (`soundVoice`).
+
+**Safety.** Mute is the same as in the chat, and works for both. Whoever is silenced there is here too, and a character less than a minute old cannot speak. A report with `"about":"voice"` holds `who` and `by` (names), when, `heard` (when the reporter was last sent that voice, null if never) and `near` (who stood within 25 m). Three different people within an hour, each of whom was really sent that voice in the last ten minutes or so and whose character was at least ten minutes old when they reported, take it away for an hour; that goes over to the next character of the same browser, as silence in the chat does. `DELETE /api/silence/<id>` gives it back. Characters that are known to come from one browser count as one; the server knows that only of a browser that carries a mark because somebody in it was silenced, and goes by no address, because a dormitory shares one. Three people who agree to it can do that to somebody who has done nothing: that is the price of acting without a recording, and why it lasts an hour only.
+
+    GET    /api/usage            Bearer ADMIN_KEY -> {limit, days: [{day, requests, spoken, hours}]}      what the days have used, by the server's own count; spoken: messages with sound, hours: of speech
+
+**Browsers.** Both directions need WebCodecs with Opus: Chrome and Edge from 94 on, Firefox from 130 on (not on Android), Safari from 26 on, by Mozilla's tables. Elsewhere the button says that it cannot be done, or offers listening only.
+
+`node web/test/voice.mjs` tries it with the real server in Chromium and a made-up voice for a microphone (`--only talk|both|sound|line|quiet|slow|time`), `server/test/voice.test.mjs` the server, `server/test/ears.test.mjs` the buffer, `server/test/voices-now.mjs` how many may speak, `tests/hear.txt` real walls and doors, `web/test/live-voice.mjs DIR` the built page with the real engine.
+
 ## Logged out
 
 Where such a character is follows from its id, the place and time it was left at and the clock alone, so that every browser shows the same without the server sending anything: time is cut into slots of ten minutes, which begin at another moment for everybody (hash(id)); every slot belongs to another place of the campus (Low Plaza, College Walk, South Lawn, Butler, Uris, Avery, Revson Plaza ...) and has five legs, one of 200 seconds to get there and four of 100 seconds about there. For each leg hash(id, leg) names a stop on the paths there (nav.bin); it walks from stop to stop at 1.2 to 1.5 m/s and spends the rest of the leg standing, looking about, or with its telephone. The first leg starts from where the player left. `src/stroll.cpp` is the function; `ONLINETEST=1 ./build/morningside` checks it.
+
+## Passers-by
+
+The campus online has people of its own beside the players: `src/timetable.*` says who, `src/people_clock.cpp` puts them there, and from then on they are the passers-by of the native program (`src/people.cpp`, `src/person.*`). They carry no name; "NPC" stands only over characters of players who have logged out. The switch is "Passers-by" in the menu (Graphics), on at the start but for telephones; off means that nothing of it is read, worked out or drawn.
+
+**Everybody meets the same ones, and nothing is sent.** Time is cut into rounds of twenty minutes that begin at another moment for each of 2640 places in a list (by eye 800 of them only for Broadway and 200 for Amsterdam Avenue, more of these in the evening, 170 for ways through College Walk, 120 for friends who meet and stand together where people do meet: `MEET` in src/timetable.cpp) and for every seat. Place and round are the dice: from which door, to which, whether they stand about or sit on the way, with how many friends, how fast, what they wear. Whether a place is taken in a round goes by the hour, day of the week, season and weather of the shared day (`People::crowd`). They walk by the true clock; only how many are out goes by the campus's day, which may be over in half an hour: the mean of five minutes round their setting out, never less than a dozen or two. Weekends, holidays and the summer thin the campus natively down to a fifth; online to no less than two fifths of a working day in term at the same hour, from 8 in the morning to 11 at night, or somebody who comes in on a Sunday at Christmas would take the place for broken (`least` of `People::crowd`). So an evening empties the campus by people who walk home. Who sits gets up one after the other when it gets dark or rains, umbrellas go up within half a minute, and nobody changes clothes on the way (`Folk::warm`). So who, where from, where to and when follow from the clock and the map alone. On the way each page walks them by itself, a little faster or slower so that they keep to their time. **What may differ from one player to another:** a step to the side, a wait at a kerb (the lights go by the shared clock, `trafficLights`, but the cars do not), who goes on to another door because somebody is looking at theirs, friends who lost each other. Who has chosen a day of their own has people of their own; and while one visitor has the long day and another the short one (`?day=`), each sees as many people as belong to the hour of theirs (`peopleSky` in src/main.cpp).
+
+**How many.** `crowd`, `reach` and `folk` in src/quality.h: the part of the timetable that is shown, how far off, and how many are drawn at most. A weaker device shows some of the same people, never others: everybody has a number between 0 and 1, and those below the part are there. Where the timetable has more people round the player than the tier draws, half of what is drawn are people who walk by, those first whose way comes nearest to the player, and half people who stand and sit, the nearest first (`People::clockPart`); by the whole way and not by where somebody is just now, so that nobody has to appear half way. A device with time to spare for two minutes may go beyond its number, to 88 (`gFolkMore`, src/hold.cpp), and gives these up first when it gets tight. More cannot be: 126 people are drawn at most, players and passers-by together, and in a full view there are up to 1.4 times as many as on the average. The lowest tier takes an equal part of all. That goes by the place and the hour and not by the view, so that two players beside each other, with devices of one kind, have the same ones. The whole timetable is as full as the film of October 2023 ("As filmed" natively). src/hold.cpp takes some away through the same numbers, the farthest first, and gives them back at a quarter of that speed. Whoever comes or goes does so behind the camera, behind a wall or at the edge of the reach, never in plain sight; who talks to somebody within 30 m ends the talk first, and nobody within 9 m is taken away. The start does not wait for them: who is about is worked out while the page waits for something else (programs that are made, a name that is typed), and they may stand there in the first second after one comes in, jumps to another place, puts the switch on or comes back to a hidden page, and for two seconds more beyond 40 m; afterwards they come out of sight only. The map and the seats are read behind the loading screen, wanted or not. Into a door one goes unless somebody looks at it from less than 35 m, as natively.
+
+**Seats.** No player gets a seat on which the timetable has somebody just now (`People::seatDue`), and no passer-by sits down where a player sits or has been promised the seat (`People::keeps`, for whoever keeps the seats). They stand up for nobody.
+
+**Work.** Ways are looked for in slices (`WaySearch`), counted in units and limited by the clock, because a browser has one thread for this and the picture. They go round the player, the other players and those who have logged out (`People::others`), and a player who walks into one of them is led round (`People::push`). That holds within 80 m of the player whose page it is; farther off nobody makes room for anybody, natively neither, and now and then somebody passes through somebody there. The tests count within 75 m.
+
+**Standing together.** The timetable says where friends stand and which way round, so that all see the group at the same spot. Who has to make room for a player, or for the character of one who has left, goes back when nobody is near the place any more (`People::clockBack`); who stands alone walks on when a group gathers there. After a halt of the page the walkers go on from where the clock has them by then (`People::clockCatch`).
+
+**Voice.** They never speak, and voice by nearness knows nothing of them: it asks only for players (`Others::hear`).
+
+**Tests.** `CLOCK=UNIX [AT=day,hour,weather] build/morningside --cooked DIR --tex 128 --crowd OUT.ppm` lets two programs that begin four minutes apart at two places run for seven minutes and says how far apart they have the same people, who came, went or jumped in plain sight (`FROM=x,y`: seen from there), and then what `--crowd` counts. With `FASTDAY=2` one program goes through the whole day of half an hour from that moment on instead: how many are there each minute, how many came or went away from doors in sight, whether there is a wave. `people clock UNIX` in a list for `--shots` shows them in pictures, `count` behind a view what they give the card. `node web/test/folk.mjs` measures them in Chromium, with `--two` it compares two visitors (`--who`: who is how far apart, and who stands how far from their place), also after three seconds in which the page stood still, with `--bump` people are run into, and characters whose players have left meet them; `--first`: who comes and goes in sight, and whether whoever is there is drawn; `--hold` and `--earn`: fewer on a slow machine, more on a fast one. `VIEWS=1` beside `CLOCK=` counts who walks within 30 m at seven crowded places. `ONLINETEST=1` checks that a way is the same however it is sliced.
+
+    const char* web_people()        for tests: how many, how far off their time, what it costs
+    const float* web_folk()         n, then n times: number less 16 million (a float holds it so), x, y, z, what they do (Folk::Act)
+
+## Interiors
+
+Buildings one can enter (docs/INTERIORS.md) have a plan and a pack each. The plans are part of the first download; a pack (`inside/NAME-hash.pak`, .3 to 3 MB; `index.json` has the file under `inside.NAME`) is fetched when the player comes within 45 m of the building.
+
+    Module.needInside(name)                                 the engine asks (a function the page gives to createEngine)
+    on_inside(const char* name, const uint8_t* data, int size)      the page hands it over, size 0 if it could not be had; the engine copies it, unpacks some milliseconds a frame and sends it to the graphics card 512 KB a frame
+
+The shells are cut for the doors by `inside::open(world)`, the last step of `buildAll`. A world that is cooked beforehand has to be cooked after that step, with the models named `in_...`, and `inside::open` has to be called once more when it has been loaded: it then only reads the plans and finds the pieces by their names.
+
+Until it is there the doors stay shut and nobody can walk in. One building is kept at a time: about 25 MB on the graphics card and 5 MB beside it.
 
 ## The page and the engine
 
 C functions exported to the page (src/online.cpp); strings are UTF-8:
 
+    on_inside(const char* name, const uint8_t* data, int size)      (src/inside.cpp) see Interiors above
     on_clock(double unixNow)
     on_me(const char* look)                                 my own look
     on_spawn(float x, float y, float yawDeg)                a free place there. (0, -98), where new characters begin, or no number at all: anywhere on College Walk before Low Library, facing it
@@ -83,12 +236,17 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     on_head(int id /* 0: mine */, const uint8_t* file, int n)      a whole head of their own, "HEAD" 2 of docs/OWNHEADS.md; n 0: none any more. Takes the place of on_face for that person
     head_cooked(int place, const uint8_t* p, int n)      the answer of web/headworker.js, see web/headcook.js
     on_face(int id /* 0: mine */, const uint8_t* rgba /* 512*512*4 */, const int8_t* shape /* 48*48*3 */)
-    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held), 16 sit down or get up (once each time it comes)
+    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held), 16 use what is there, as the key E (once each time it comes), 32 wave, 64 point, 128 clap, 256 come here (held)
     on_zoom(float clicks); on_keys(int on)                  clicks of a wheel or parts of one, positive nearer, through to first person; 0: the page has the keyboard (menu, player list, typing)
     on_camera()                                             the key C: far, near, first person, and out again
+    on_server(int knows, int me)                            whether this server passes on hands and things, and my number there; 0 when the line is cut
+    on_use(const uint8_t* bytes, int n)                     a message of it, type 3 or 4, as it came; what the engine has to say it gives to Module.say(bytes)
+    const char* use_words()                                 what the button would do now: "sit down", "open the door", "high five"
+    const char* web_where(float x, float y, float z)        a place in words
     on_thumbs(int yes)                                      the player has no keyboard: no words about keys on the picture
     on_crowd(int most, int close)                           how many of the others are drawn at most (100), and how many of them with the full gait (8): less for weak devices
-    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person), 1 when there is something to sit on right here, 2 while sitting; 1 while the engine's own menu or sheet of settings is open
+    const float* on_voice(int id, float loud)               somebody speaks: see "Voice"
+    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person), 1 when there is something to use right here, 2 while sitting, 3 while sitting on steps (then the button leans back); 1 while the engine's own menu or sheet of settings is open; 1 while the note of a flag (key P) is being typed, which has the keys to itself. Each flag kept is a download: a zip with all flags of the walk so far
     const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), CSS pixels a metre has there, opacity (0 behind walls and behind somebody who stands in front), distance, 1 if logged out. The player's own, while they see themselves from outside, has id 0. Everybody within 60 m is told, those behind the camera with opacity 0
 
 on_keys(0) also lets go of the mouse pointer (without opening the engine's own menu, although the browser reports the pointer as free) and forgets keys that are down; on_keys(1) takes it again if it was held before; where the browser refuses that, no menu opens, and the next click gets it.
@@ -109,18 +267,56 @@ On a telephone the page shows the engine's menu itself (web/day.js):
     import {boot} from './loader.js'
     const Module = await boot({canvas, tier, share, go, onProgress(text, fraction), onStage(name), onLost(error), onNews(text, kind)})
 
-The page does not call it itself but `start` in web/start.js, which finds out the tier first and keeps an eye on it (see "Every device"). `tier`: 0 telephones, 1 ordinary computers, 2 strong ones; `share`: of the lines the engine would draw at most, to begin with. `go`: a promise that comes true when the player enters: downloading begins at once, the world is put together while nobody types or points, and the first picture waits for it; the text "Everything is here" says that it only waits for that. `boot` brings the engine and the cooked world (world.json names the files, all of them by their content), starts it step by step and resolves when the first picture can be seen; until then `onProgress` is called with a line for the player and 0..1. What it throws has a `message` for the player: no WebGL 2, no float pictures, not enough graphics memory, an interrupted download; `why` says whether less detail would help ('lost' the graphics card has let go, 'card' it has no memory left, 'memory' the computer has none) or that the browser holds the card back ('kept', 'off'), and `raw` has the words of the program. `onLost` brings the same errors later on. `onNews`: a line while one walks: with the kind 'light' that the light of another hour is on its way ('' when it is there), with 'old' that the files of this version are gone and the page has to be loaded again. What stands more than some hundred metres from the gate follows while one is walking already (`Module.whole` is its promise), then the sounds (`Module.sound`); the light of other hours when it is first asked for. `Module.HEAPU8`, `Module.HEAPF32`, `Module.ccall`, `Module.UTF8ToString`, `Module._malloc` and `Module._free` are there; take HEAPU8 and HEAPF32 anew after every call into the engine, the memory can have moved.
+The page does not call it itself but `start` in web/start.js, which finds out the tier first and keeps an eye on it (see "Every device"). `tier`: 0 telephones, 1 ordinary computers, 2 strong ones; `share`: of the lines the engine would draw at most, to begin with. `go`: a promise that comes true when the player enters: downloading begins at once, the world is put together while nobody types or points, and the first picture waits for it; the text "Everything is here" says that it only waits for that. `boot` brings the engine and the cooked world (world.json names the files, all of them by their content), starts it step by step and resolves when the first picture can be seen; until then `onProgress` is called with a line for the player and 0..1. What it throws has a `message` for the player: no WebGL 2, no float pictures, not enough graphics memory, an interrupted download; `why` says whether less detail would help ('lost' the graphics card has let go, 'card' it has no memory left, 'memory' the computer has none) or that the browser holds the card back ('kept', 'off'), and `raw` has the words of the program. `onLost` brings the same errors later on. `onNews`: a line while one walks: with the kind 'light' that the light of another hour is on its way ('' when it is there), with 'old' that the files of this version are gone and the page has to be loaded again. What stands more than some hundred metres from the gate follows while one is walking already (`Module.whole` is its promise), then the sounds (`Module.sound`); the light of other hours comes when it is first asked for. Until `Module.whole` there is no ground to stand on out there: the walker waits if he is put there, and `floorUnder` answers -1e9 for others, who should then keep the height they were sent with. `Module.HEAPU8`, `Module.HEAPF32`, `Module.ccall`, `Module.UTF8ToString`, `Module._malloc` and `Module._free` are there; take HEAPU8 and HEAPF32 anew after every call into the engine, the memory can have moved.
 
-Exported besides those above: `web_start(int w, int h, int tier)` and `int web_step()`, `int web_more()` (only for loader.js), `web_pose(float x, float y, float yawDeg)` puts the walker somewhere, `web_light(int)`, `web_sound()`.
+What need not be there for the first picture (the programs for single classes of materials, src/warm.cpp, and the blocks of `Cook::lates`) is made while somebody still types a name (`web_ahead`), or before the first picture if it has come already, 2.5 seconds at the longest (LINGER in src/main.cpp); what is left follows bit by bit while one walks (`Cook::bits`). `node web/test/first.mjs` prints the first seconds, second by second: pictures, the page's own work, what is sent to the card, unpacked, linked and drawn with for the first time.
 
-What a tier means is in src/quality.h. The engine sizes the canvas by itself (its place on the page times devicePixelRatio, at most what the tier allows), holds 60 pictures a second with fewer pixels, then with less detail, at last with an even 30, and goes above its tier (full pixels, then the reach of the next tier) where there is time to spare (src/hold.cpp); it stops drawing in a hidden page. Two more functions, for a menu:
+Exported besides those above: `web_start(int w, int h, int tier)` and `int web_step()`, `int web_more()`, `int web_ahead(int calm)` (only for loader.js), `web_pose(float x, float y, float yawDeg)` puts the walker somewhere, `web_light(int)`, `web_sound()`.
+
+What a tier means is in src/quality.h. The engine sizes the canvas by itself (its place on the page times devicePixelRatio, at most what the tier allows), holds 60 pictures a second with fewer pixels where the card is what is slow, with less detail where the page is (then every pixel stays, or comes back at once), at last with an even 30 and as much detail as fits there, and goes above its tier (full pixels, then the reach of the next tier) where there is time to spare (src/hold.cpp); it stops drawing in a hidden page. Two more functions, for a menu:
 
     void web_tier(int k)            another tier while one walks: programs and shadow maps are made anew, which takes some seconds; the world stays the one that was brought
     const char* web_status()        one line for a corner of the screen: tier, pixels, pictures a second, what has been left out to keep up
 
 `without: ["EXT_color_buffer_float"]` in the object that createEngine is given makes the engine do without that extension, as a lesser telephone would.
 
-The world is not made in the page: `morningside --cook DIR TIER` writes it down (src/cook.cpp), tools/web_build.sh does that for all tiers and tools/web_bundle.py packs it. Whoever adds something to the engine that is worked out from the finished world at the start has to name it to the Ark there, or it is missing in the browser. Squares of 64 m and the first versions of heavy things are files of their own that the engine asks for when somebody gets near (src/nearby.cpp); `morningside --cooked DIR` starts from the same blocks in a window, to see just that.
+The world is not made in the page: `morningside --cook DIR TIER` writes it down (src/cook.cpp), tools/web_build.sh does that for all tiers and tools/web_bundle.py packs it. Whoever adds something to the engine that is worked out from the finished world at the start has to name it to the Ark there, or it is missing in the browser. Squares of 64 m and packs of things are files of their own that the engine asks for when somebody gets near (src/nearby.cpp); `morningside --cooked DIR` starts from the same blocks in a window, to see just that.
+
+## Few pixels: what is known
+
+Fewer pixels are drawn than shown wherever the share of the lines is below 1 (Standard begins at .70, telephones at .62); `gather()` in shaders/taa.frag puts the shown picture together from several drawn ones. What was found on 26 December, so that nobody has to look for it again:
+
+- **A regular screen of dark dots over sky and houses, more with every picture** (seen by a player at .25). Below half of the lines some shown pixels had no drawn one near enough: their weights came to less than the 1e-4 that the shader divides by at least. Since then nearness is measured in drawn pixels from there on (`uWide`, src/render.cpp). From .5 up nothing about a standing view was changed.
+- **Never under .5 of the shown lines** at Standard and High, .4 on telephones, by hand neither (`hold::least`). Below that houses and crowns smear, without dots. What does not hold with the floor shows an even 30, then less detail. The pace is always a whole number of beats of the player's screen (`Auto::screen`, `hold::beat` finds it out of the turns the browser gives): 60 and 30 at 60 a second, 75 and 37.5 at 75, 100, 50 and 33 at 100, 120, 60, 40 and 30 at 120. More than some 100 a second only once every pixel and all detail are there, and nothing is ever left out for it; an even 40 or more comes before detail is left out. Only the last place of "Test this device" is drawn with less, on purpose.
+- **How the player came to .25**: + and - counted from the size that hold.cpp had lowered for a while, Cmd and - reached the engine, and the browser kept the result for every later visit. Now they count from what was set, with Cmd, Ctrl or Alt they are the browser's, and "Render scale" is not kept in a browser. web/test/scale.mjs tries all of it.
+- **Chequered rims on whatever moves** (people, stripes of a crossing, branches) at .5: every other shown pixel hardly took part in a frame and kept its old picture. Below .7 the drawn pixels therefore reach as far in motion as at .7. A little is left. More reach removes nearly all of it, but blurs.
+- **Dark specks on thin bare twigs** are no fault of putting together: the fully drawn picture has them too. Twigs are thinner than a pixel, one frame hits them and the next does not. Lone dark points, in % of the points, at .5 / .70 / fully drawn:
+
+| | 6 pictures after a cut | 40 pictures | walking | turning |
+|---|---|---|---|---|
+| a crown over the lawn | 6.2 / 3.9 / 3.5 | 1.3 / 1.7 / 1.8 | .7 / .9 / .6 | 1.2 / 1.2 / 1.4 |
+| College Walk | 8.9 / 8.1 / 4.6 | 2.5 / 2.6 / 3.0 | 1.6 / 1.4 / 1.3 | 2.2 / 1.9 / 2.1 |
+
+- **Nothing builds up**: 400 pictures of a standing view at .5 have fewer specks than 40 (1.0 and 1.4 %) and the same brightness.
+
+All of this was seen with the processor drawing, at 640 x 360 and less, not on a graphics card. To look again: in a list for `--shots` the lines `share .5` and `move 40,.023,0,0` (pictures, metres ahead and aside and degrees of turning for each) hold for the views that follow; `PICTURES=16` lets the list line `check 6` draw so many pictures more before each one that it keeps, with people in them.
+
+**Pieces near by after a jump or a flight.** One piece came with each picture. Until nothing was missing that shows, that took 65 to 105 pictures after a jump: 1.1 to 1.8 s at 60 a second, 2.1 to 3.5 s at 30, with every file already there. While something that shows is missing (`lacks`), hold.cpp now lets up to 12 ms of the time that the page has to spare go into more of them. In Chromium at 30 pictures a second four jumps then took 1.1 to 2.0 s instead of 1.8 to 2.2, and on a first visit over 100 Mbit the first jump 3.9 s instead of 5.1, the other three 1.2 to 2.0 instead of 2.1 to 2.3 (one run each, nothing really drawn): from there on it is mostly the files that are waited for. The list line `pieces NAME x y z yaw [m/s] [pictures a second] [pieces a picture]` measures it without drawing (`SPARE=12`: the ms). At High single pieces seemed to be missing for up to 8 s after a jump: small things far off that only a glass front mirrors (`lend`, six seconds at a time), and they were counted among what shows from here. They come as before, but nobody waits for them any more. **Whoever takes pictures of a moving view natively has to have the pieces fetched first** (`stepNearby(camera, 1000)`, as `move` and `check` do): a few pictures bring a few pieces, and trees, railings and window glass are simply not there.
+
+## Nothing long between two pictures
+
+What comes after one has entered is worked on between the pictures, and one long bit is one long picture. `web_more` and what lies behind it (Cook::bits, printBit, lampsBit, web_sound, Unpack::step) therefore stop after three to eight milliseconds and go on after the next picture. src/inflate.h unpacks a zlib stream a piece at a time, for that is what the largest bits were. Whoever adds something there should ask how long one call takes at most, not how long all of it takes. To see it: `web/test/first.mjs --walk --profile FILE --json FILE` on an engine that was linked with `--profiling-funcs` gives every function's time, and `diary.pictures` when each picture came.
+
+Measured on 27 December with the processor instead of a graphics card and nothing really drawn, the first 20 s, first and second visit; before and after all of it, on the same machine:
+
+| | over 50 ms | over 100 ms | over 150 ms |
+|---|---|---|---|
+| Standard | 36, 22 -> 22, 20 | 12, 10 -> 2, 3 | 5, 3 -> 1, 0 |
+| High | 56, 58 -> 38, 36 | 14, 16 -> 3, 7 | 5, 6 -> 1, 1 |
+
+All is there about a second later for that. A trace of the browser (Playwright's `startTracing`) names the longest that are left: without a graphics card the browser reads the whole canvas back for every picture (`GLES2::ReadPixels`) and waits until the card's process has worked off its queue, up to 295 ms. That is this kind of machine. Collecting garbage has no part in it.
+
+**Pictures and their layers.** `loadLayers` expects a picture at least as large as the layer. The page brings the birds' pictures 512 wide (tools/web_bundle.py); layers of 1024 were made for them, and at Standard and High every bird had its feathers in the top quarter and black below, until 27 December. Whoever changes a size there changes it in the engine too (`WIDE`, src/birdbody.cpp).
 
 ## Every device
 
@@ -140,22 +336,76 @@ The world is not made in the page: `morningside --cook DIR TIER` writes it down 
 
 **What the graphics card is asked for** (measured on 26 December with the version of 25 December): High in a window of 1920 x 1080 1.65 GB of buffers and 0.76 GB of textures when one is in, 2.43 GB at most until then; in a small window 2.33 GB until then and 2.63 GB when the far parts have come. Standard in a small window 1.46 and 0.50 GB, 1.96 GB until then and 2.25 GB with the far parts. The largest single buffers have 670 and 592 MB, the corners of the still world. The page itself takes 1.5 to 1.6 GB of ordinary memory, half of it the engine. So Standard needs only a seventh less than High, and fewer pixels save some 20 MB more: what helps a full card is closing other programs. A browser on Windows holds more than what it is asked for: ANGLE keeps a second copy of every buffer in ordinary memory, as many zeros as the largest buffer had bytes until 64 smaller requests have come (src/cook.cpp, `arrays`, makes them), and what Direct3D does not know as a vertex format it turns into another one for all corners, anew with every small change. That is why the slopes have no sign there (src/gl.h, LIFT).
 
-**Test this device**, `?check=1`: web/check.js loads the campus as for a walk, then the engine's camera goes a fixed way of 42 seconds past Avery Hall, Low Plaza, South Lawn and Broadway with a dozen people (src/check.cpp), and the page shows the average and the slowest 1 % of the pictures, the loading time and one of "Runs smoothly" (50 pictures a second or more, 99 of 100 within 34.5 ms, at least 84 % of the lines and nothing left out), "Runs, with settings lowered" and "Too slow" (fewer than 24, or 1 % slower than 120 ms). Only "Send result" sends it. `?fps=1` shows pictures a second, tier, pixels, triangles and draws in a corner, in both pages. Natively `morningside --cooked DIR --tier K --check OUT` goes the same way and prints triangles, draws and the time for the lists at each place, with pictures and a table in OUT.
+**Test this device**, `?check=1`: web/check.js loads the campus as for a walk, then the engine's camera goes a fixed way of 42 seconds past Avery Hall, Low Plaza, South Lawn and Broadway with a dozen people (src/check.cpp), and the page shows the average and the slowest 1 % of the pictures, the loading time and one of "Runs smoothly" (50 pictures a second or more, 99 of 100 within 34.5 ms, at least 84 % of the lines and nothing left out), "Runs, with settings lowered" and "Too slow" (fewer than 24, or 1 % slower than 120 ms). It begins when the rest of the world has come (`Module.whole`, 20 seconds at most) and the camera has settled at its first place (`check_ahead`); sounds and the light of other hours wait meanwhile (`Module.hush`, a promise). Behind the way comes a second round of some 15 seconds: two at each place, once it has settled, with every pixel of the tier, nothing left out and no even 30, whatever comes of it, then two at the slowest of them with a quarter of the pixels. One line says what holds the device up: the card (its clock says so, or a quarter of the pixels goes at least 15 % quicker) or the browser's own work, on the page or behind it, where it hands the drawing on (`holdsUp` in web/check.js). Only "Send result" sends it. `?fps=1` shows pictures a second, tier, pixels, triangles and draws in a corner, in both pages. Natively `morningside --cooked DIR --tier K --check OUT` goes the same way and prints triangles, draws and the time for the lists at each place, with pictures and a table in OUT.
 
     void check_start()              from the beginning; the player's walker is put back where it was at the end
     void check_stop()
     const float* check_state()      0 not begun, 1 on the way, 2 done; seconds gone; seconds in all; the place now, 0 between two; how many places; values in a row; then a row for the whole way and one for each place:
                                     pictures, ms a picture on the average, in the middle, 95 of 100 sooner, 99 of 100 sooner, the longest, share of the lines, work left out (0 to 3, and 4 more with an even 30 a second)
+    int check_ahead(float)          before check_start: more than 0: the camera goes to the first place and waits there, so many seconds at most, until nothing new is made; 0: 1 while it still waits. Then every pixel and all detail are tried anew
+    void check_clear()              before check_start: what the second round and the rows below have gathered is forgotten
+    void check_full()               the second round, when the way is done; the walker is put back at its end
+    const float* check_more()       0 not begun, 1 under way, 2 done; seconds gone; seconds in all; the place now; how many places; values in a row; then on the way, for the whole of it and each place:
+                                    pictures, ms the page worked, ms the card worked (-1: this browser has no clock for it), share of the lines on the average, the most work left out (0 to 3), the lowest goal (pictures a second), draws, triangles;
+                                    then a row for the few pixels and one for each place with everything: pictures, ms a picture, 95 of 100 sooner, ms the page worked, the card worked, draws, triangles, which place
     const char* check_place(int)    0 the whole way, then the places
     void check_head(file, bytes)    before check_start, a file of an own head (web/check.head): behind the way the camera then stands before twenty people for 30 seconds, of whom none, eight and all wear it; three more places, which are shown and neither sent nor counted for the verdict
     const float* web_numbers()      pictures so far, tier, width and height shown, drawn, share of the lines, work left out, pictures a second it tries to hold, triangles and draws of the last picture with all its shadows, ms the page itself worked
     void web_share(float)           start with this share of the lines; right after web_start
 
-What is sent, and it must be exactly this:
+What is sent, and it must be exactly this (`v` 1 is what pages before 27 December send; the server takes both):
 
     {"v":1, "gpu":"name of the graphics card as WebGL tells it, at most 160 characters", "screen":[width, height, pixels for one of the page], "browser":"Safari 18 on iPhone", "tier":0..2, "drawn":[width, height],
      "lines":0..1, "left":0..7, "places":{"way":[average, middle, 95 %, 99 %], "avery":[...], "low":[...], "lawn":[...], "broadway":[...]} in ms, "load":seconds, "mb":download, "kept":true when most of it was in the browser already, "trial":[million pixels, million triangles, gigabytes a second] or null}
 
+    {"v":2, all of the above, but each of "places" is [average, middle, 95 %, 99 %, ms the page worked, ms the card worked or null, share of the lines, work left out 0..3, pictures a second aimed at, draws, thousand triangles],
+     "full":{"avery":[average, 95 %, ms the page worked, ms the card worked or null, draws, thousand triangles], "low":[...], "lawn":[...], "broadway":[...]}, "few":["low", average] (the slowest place with a quarter of the pixels) or null}
+    "places" may have three more, all or none: "heads0", "heads8", "heads20":[average, middle, 95 %, 99 %], twenty people of whom so many wear heads of their own. A server that does not know v 2 yet refuses it (400); the page then sends the same as v 1.
+
 At most 2 KB; from one address 20 at once, then one a minute. The server adds the day, keeps the newest 5000 and nothing about who sent it. To read them: `curl -H "Authorization: Bearer $ADMIN_KEY" https://.../api/checks`.
 
 `node web/test/check.mjs` tries all of this in Chromium without the engine, by killing pages too.
+
+**WebGPU instead of WebGL 2?** Not now. (1) *What it would save.* Measured on 26 December with the version for release 2, Chromium's profiler on the way of "Test this device", ms the page works for a picture at Avery, Low, Lawn, Broadway: Standard 9.2, 13.4, 12.1, 15.7, High 27.2, 29.8, 35.0, 33.2. The calls to WebGL are 0.8 to 1.1 ms of that at Standard (6 to 9 %) and 0.9 to 1.4 at High (3 to 4 %), for 725 to 1055 draws; all else is our own C++: lists and horizon 3.6 to 6.5 at Standard and 19 to 21 at High, pieces near by 0.9 to 1.9, interiors up to 6.4 while one is unpacked. Render bundles and indirect draws could take away most of that one millisecond and nothing of the rest. In WebGL 2 the largest part is had already: several draws in one call where the browser has `WEBGL_multi_draw`, copies out of a picture, one uniform buffer for each picture; sorting binds and uniforms could save some tenths. Choosing what to draw on the card (compute, indirect draws) would take over some of the lists, 3 to 6 ms here, at the price of writing the horizon and the choice anew; bounce light, shade and glare could be put together with fewer passes, which helps the card and not the page. Two things these numbers do not hold: the draws were only counted, not handed over, and what the browser does with the calls in its other process, where WebGPU also checks less, a profile of the page does not show; the machine has no graphics card, so the shares count and not the milliseconds. (2) *What it costs.* All drawing code; about a hundred shader files, a megabyte, by hand or translated to WGSL; tighter default limits (16 pictures and 16 samplers for each stage, 8 storage buffers, 128 MB for one of them, 256 MB for a buffer; more only where a device grants it) [1]; drawing many indirect draws with one call is not in the specification [1]; and WebGL 2 kept beside it, so everything is tested twice. On by default today: Chrome and its relatives on Mac, Windows (not on ARM) and ChromeOS since 113, on many Androids since 121, on Linux only for some cards; Safari 26 on macOS, iOS and iPadOS 26; Firefox on Windows since 141 and on Macs with Apple's chips since 145 to 147, not on Linux, Android or Macs with Intel [2]. (3) *Advice.* Later, and only if a real card shows that the browser's other process is what holds up; the test now says so ("the browser's own work" while the page's own ms are low). The same weeks bring more elsewhere: at High the horizon alone took half of the page's time (15 of 30 ms at Low); since it passes over what is too low to matter (src/occlude.cpp) and two smaller savings, the page needs 7.9 to 12.8 ms at Standard and 14.4 to 24.1 at High at the same four places, with the same pictures. Next come the lists that are left, the unpacking of interiors and the first seconds.
+
+[1] The specification's source, https://github.com/gpuweb/gpuweb/blob/main/spec/index.bs, table of limits. [2] https://github.com/gpuweb/gpuweb/wiki/Implementation-Status, as of 2 October 2026. Both read on 26 December 2026.
+
+## The day that everybody shares
+
+In the short day a whole day goes round in half an hour, the same for everybody, from the server's clock alone; nothing is sent for it. Two functions in src/campusday.cpp, both from seconds since 1970, tell the two clocks apart:
+
+**Which day a visitor sees** is one line in `web/config.js`, `SHORT_DAY`: since 27 December 2026 it is `true`: everybody has the short day. `false` gives back the day of before, New York's true hour with weather in lots of three hours (`slowMoment`), drawn by the shader lines of before; `?day=24` shows that one to one visitor alone, `?day=30` the short one. Two visitors with different days see each other as always, each in his own light.
+
+| | what it is | what goes by it |
+|---|---|---|
+| `campusMoment(utc)` | the **campus's** day: the true date of New York, an hour that goes from 0 to 24 in 1800 seconds beginning with every true half hour, and the shared weather | sun, sky, lamps, windows, birds, how many people are out, bells |
+| `trueMoment(utc)` | New York's **true** date and clock, summer time included | what is meant for people: "back at four in the morning" |
+
+**The hours** are warped so that in every season 12 of the 30 minutes are dark (the sun more than six degrees down) and 18 light, and the way between six degrees below and six above takes three and a half minutes each morning and evening. An hour lasts between 37 seconds (noon in June) and about four minutes (sunrise in March). The speed never jumps, and what a clock on campus would show is always the hour of the sun in the sky. `web/loader.js` has the same rule once more (`campusHour`), for the page has to know which light to bring before the engine runs: change both together.
+
+**The weather** is a chain in lots of 210 seconds, a quarter of a minute more or less, that goes only to neighbours: clear, veils, fair, broken, overcast, drizzle or rain, wet, clearing. Something falls in about a sixth of the time; snow only where the date is cold, thunder only on warm afternoons out of a closed sky. The next sky draws up in 52 seconds, rain waits until the clouds are there, puddles dry within three minutes, and in the cold snow lies on under the next clouds. The chain is drawn by lot, begins anew from fair weather every three and a half hours, and is the same for all (`chain`). `ONLINETEST=1 ./build/morningside` checks both rules over a year.
+
+**How it looks smooth.** The renderer asks for moments ahead (`Daylight::future`). Each sky is drawn for a moment some seconds ahead, everything the light of an hour consists of is worked out with it, and what is shown lies on the straight line between two of them (`Daylight::course`); the sun itself, and with it every shadow, stands in each picture where it has to. Of the four nearest shadow maps (on the strong tier the two nearest) there are two each, for places of the sun a quarter to half a degree apart, and each pixel reads one of the two by a chance that goes over from the first to the second (`uSunWay`; src/sunmaps.cpp, light.frag, behind `SUNWAY`, which native programs only set once "Time passes" is switched on). They are drawn piece by piece out of sight. While the clock stands there is only one of each, and the picture is what it was.
+
+**Bells**: only at noon and at six, the great bell of Riverside Church and after it the peal of the chapel. An hour of a minute has no room for more. The chapel's doors stay open day and night in the shared day, or they would shut somebody in for twenty minutes.
+
+Any change by hand (slider, keys `[ ]`, `1` to `6`, "Changes by itself") gives the player a day of their own; the row "Same as everybody" on the page "Weather" says which it is and leads back. "Fly" and "Everything faster" and their keys are not there in a browser.
+
+**The picture at the door** goes by the month in New York (`index.html` sets `data-season`, `style.css` names the files; a browser fetches only the one that is used): December to March, April and May, June to September, October and November (`still.jpg`, also the picture that others see when somebody shares the address). Made by `--shots` at 1920 x 1200 and 1000 x 1200, `--frames 40`, then WebP under 350 KB:
+
+```
+winter at:0115-1712:white 88 -104.7 1.7 180 6 43
+spring at:0417-1745:fair 84 -104.7 1.7 180 5 52
+summer at:0628-1800:fair 0 -42 7 -90 -5 60
+```
+
+`?at=SECONDS` (since 1970) lets the shared hour stand still, for tests and pictures: without a graphics card every new hour takes minutes of drawing. With `&pace=1` it goes on from there as always, with `&pace=10` ten times as fast.
+
+**Light by the clock.** The bounce of the sun is kept from 21 places on its courses over the year, 0.8 MB each, and an hour needs the two to four round where the sun stands. So before one enters the page fetches the sky's part, those of the sun that make up five sixths of the present hour, and the lamps if they burn (at tiers 1 and 2 first in cells of four metres). Then the engine names the hours of the next two and a half minutes every five seconds (`needAhead`), and the page brings what is missing, one file after the other; nobody waits, and where something is late the others stand in for it. A day needs 7 of the 21 places near midwinter and midsummer (5.6 MB) and 14 in between (11 MB); when everything else is there they are put into the browser's store, and what the sun has left behind is let go of in the page. When a player turns to a day of his own the engine asks first (`needHour`), and the old light stands until `web_light` says that the new one has come. The light of the grey looks as filmed (5 to 12 MB) is fetched when somebody chooses one.
+
+| before one enters, MB | by day | by night | at dusk, at most |
+|---|---|---|---|
+| tier 0 | 71.5 to 73.3 | 73.8 | 77.5 |
+| tier 1 | 169.9 to 171.8 | 172.2 | 175.9 |
+
+`tools/web_bundle.py` packs what is waited for once more and tighter, without loss; with `pip install zopfli` one or two percent tighter still (the numbers above), which takes some minutes the first time.

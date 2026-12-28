@@ -1,6 +1,7 @@
 // The trees' part in the light under them. All leaves are poured into a net as fine as the light probes; from every probe near a crown 24 rays go out into the upper half of the sky and lose light to the leaves that they meet.
 // That lowers the openness of the sky there (vol S), takes from the bounced light what the ground in the shade no longer sends up, and adds the light that comes through the leaves in their own colour: green in June, gold in
 // November. It is done when the day changes, on the processor (about 50 ms), and costs nothing while one walks.
+#include "tree_walls.h"
 #include "render.h"
 static const int RAYS = 24;
 static vec3 rayAt(int k) { const int ring = k / 8; const float z = (ring + .5f) / 3, a = (k % 8 + ring * .5f) * PI / 4, r = std::sqrt(1 - z * z); return {r * std::cos(a), r * std::sin(a), z}; }
@@ -10,7 +11,7 @@ void Canopy::build(const World& w) {
         std::map<std::tuple<int, int, int>, std::pair<vec3, float>> at; float R = 1; for (auto& v : m.v) R = std::max(R, std::max(std::fabs(v.p.x), std::fabs(v.p.y))); const float c = clampf(R / 4, .6f, 1.4f);
         for (size_t i = 0; i + 2 < m.i.size(); i += 3) { const vec3 a = m.v[m.i[i]].p, b = m.v[m.i[i + 1]].p, d = m.v[m.i[i + 2]].p, o = (a + b + d) * (1 / 3.f); const float A = length(cross(b - a, d - a)) * .5f * .21f; /* the pictures of boughs cover a fifth of their cards (trees.cpp) */ auto& q = at[{int(std::floor(o.x / c)), int(std::floor(o.y / c)), int(std::floor(o.z / c))}]; q.first += o * A; q.second += A; }
         std::vector<Card> f; for (auto& q : at) f.push_back({q.second.first * (1 / q.second.second), q.second.second}); const int id = int(forms.size()); forms.push_back(std::move(f));
-        for (auto& i : w.inst[k]) crowns.push_back({id, i.p, std::cos(i.yaw), std::sin(i.yaw), (1 + i.hw) * i.scale, (1 + i.hh) * i.scale, i.ex[0], i.seed, vec3{i.c[0] / 255.f, i.c[1] / 255.f, i.c[2] / 255.f}}); }
+        for (auto& i : w.inst[k]) crowns.push_back({id, i.p, std::cos(i.yaw), std::sin(i.yaw), (1 + i.hw) * i.scale, (1 + upBy(i)) * i.scale, i.ex[0], i.seed, vec3{i.c[0] / 255.f, i.c[1] / 255.f, i.c[2] / 255.f}}); }
 }
 vec3 leafColour(const Canopy::Crown& c, const Foliage& f) {      // light thrown back and let through, together
     const vec3 green = vec3{.17f, .27f, .055f} * (c.tint * c.tint) * 1.25f; const std::vector<vec4>& T = leafTable(); auto row = [&](int k) { const vec4& q = T[size_t(c.kind) * 5 + size_t(k)]; return vec3{q.x, q.y, q.z}; }; if (c.kind <= 0) return green;
@@ -67,8 +68,8 @@ void Canopy::send(Renderer& R) {
         const Base& b = base[g]; const size_t n = size_t(b.nx) * b.ny * b.nz; if (n < 8) continue; const bool any = made[g].any; std::vector<uint8_t>& C = made[g].C; if (!any && bare[g] && tex[g]) continue;
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_3D, R.vol[g * 3]); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, b.nx, b.ny, b.nz, GL_RGBA, GL_UNSIGNED_BYTE, (any ? made[g].S : b.S).data()); if (!any) { C.assign(n * 4, 0); for (size_t q = 0; q < n; q++) C[q * 4 + 3] = 255; }
         if (tex[g]) glDeleteTextures(1, &tex[g]); glGenTextures(1, &tex[g]); glBindTexture(GL_TEXTURE_3D, tex[g]); glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA8, b.nx, b.ny, b.nz, 0, GL_RGBA, GL_UNSIGNED_BYTE, C.data()); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_3D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R}) glTexParameteri(GL_TEXTURE_3D, p, GL_CLAMP_TO_EDGE);
-        if (!g) { auto& F = made[0].F; F.resize(size_t(b.nx) * b.ny, 255); if (floor) glDeleteTextures(1, &floor); glGenTextures(1, &floor); glBindTexture(GL_TEXTURE_2D, floor); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, b.nx, b.ny, 0, GL_RED, GL_UNSIGNED_BYTE, F.data()); for (GLenum q : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, q, GL_LINEAR); for (GLenum q : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, q, GL_CLAMP_TO_EDGE); floorR = {b.org.x, b.org.y, 1 / (b.nx * b.cell.x), 1 / (b.ny * b.cell.y)}; F = {}; }
-        bare[g] = !any; made[g].S = {}; made[g].C = {}; }
+        if (!g) { auto& F = made[0].F; F.resize(size_t(b.nx) * b.ny, 255); if (floor) glDeleteTextures(1, &floor); glGenTextures(1, &floor); glBindTexture(GL_TEXTURE_2D, floor); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, b.nx, b.ny, 0, GL_RED, GL_UNSIGNED_BYTE, F.data()); for (GLenum q : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, q, GL_LINEAR); for (GLenum q : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, q, GL_CLAMP_TO_EDGE); floorR = {b.org.x, b.org.y, 1 / (b.nx * b.cell.x), 1 / (b.ny * b.cell.y)}; std::vector<uint8_t>().swap(F); }
+        bare[g] = !any; std::vector<uint8_t>().swap(made[g].S); std::vector<uint8_t>().swap(made[g].C); /* "= {}" would keep their room, twelve megabytes */ }
     R.bounce.renew(); if (R.accum >= 0 || R.still) { R.bounce.step(R, 1000); R.bounce.step(R, 1000); }
 }
 // Pictures (also those of a walk, for comparing) and the start wait for it; while one walks it is made aside, and the light follows a moment later.

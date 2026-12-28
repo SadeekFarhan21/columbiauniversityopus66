@@ -58,13 +58,14 @@ void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m);
 // Vertex = offset * scale + (ax*hw, 0, ay*hh + cy*hw): "nine-slice" stretch that keeps frame widths constant.
 struct Inst { vec3 p; float yaw; float hw, hh, scale, seed; uint8_t c[4]; uint8_t ex[4]; };     // 40 bytes
 static_assert(sizeof(Inst) == 40, "instance layout");
-struct Proto { std::string name; std::vector<Ink> ink; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2, body = 0 /* models that hand over to each other with the distance (trees.cpp) measure it from this radius, each copy for itself */; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, fair = false /* not on that day */, veil = false /* its shader leaves pixels out: render.cpp, kindOf */, leafy = false /* only while the trees are in leaf */; int nlod = 1, vehicle = 0 /* kind: shaders/car.glsl */, farAs = -1 /* its farthest version is drawn as that of this thing, together with it */, shadeAs = -1 /* the same in the outermost shadow map */, shadowLod = 0 /* finest level that casts shadows */, wideLod = 0 /* the same for the maps beyond the nearest; 9: casts only in the nearest */; };
+struct Proto { std::string name; std::vector<Ink> ink; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2, body = 0 /* models that hand over to each other with the distance (trees.cpp) measure it from this radius, each copy for itself */; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, snowy = false /* only while snow lies deep */, fair = false /* not on that day */, veil = false /* its shader leaves pixels out: render.cpp, kindOf */, leafy = false /* only while the trees are in leaf */; bool clear = false /* its panes are drawn over the picture, what stands behind them shows: autos.cpp */; int nlod = 1, vehicle = 0 /* kind: shaders/car.glsl */, farAs = -1 /* its farthest version is drawn as that of this thing, together with it */, shadeAs = -1 /* the same in the outermost shadow map */, shadowLod = 0 /* finest level that casts shadows */, wideLod = 0 /* the same for the maps beyond the nearest; 9: casts only in the nearest */; };
 struct Light { vec3 p; float radius; vec3 color; float lumens; float from = 0; int kind = 0 /* 1 all round, 2 downward only, 3 upward only, 4 a strip of light on the ground, 5 as 1 but only by the free clock; 0: by its strength */; float tone = 0 /* 0: as its colour says; up to 1: from orange-white to neutral, by the free clock only (lamptone.h) */; };      // from: the strength of the evening at which this lamp is switched on
 struct Building {
     int bin, year, levels; float z0, z1; vec2 c; std::string name, mat, style, type;
     struct Surf { char t; std::vector<vec3> p; uint8_t tone[3] = {0, 0, 0}; /* flat roofs: square root of the measured albedo, 0 not known */ }; std::vector<Surf> surf;    // world coordinates
     vec3 lo, hi; bool hero = false;
 };
+const uint8_t SUNK = 251;      // ex[1] of limestone with ex[3] = 0: a face of the groove between two courses, which the wall shader draws as one even line (gbuffer.frag)
 // large faces of a furnished room (floor, ceiling, walls; M_SASH lit from inside, ex[2] = 0) made since vertex v0: shaders/palestone.glsl, indoors(), gives them tiles, panels and paint
 inline void roomSkin(MeshBuilder& b, size_t v0) { for (; v0 < b.v.size(); v0++) if (b.v[v0].mat == M_SASH && !b.v[v0].ex[2] && !b.v[v0].ex[3]) b.v[v0].ex[3] = 3; }
 uint8_t leanOf(vec2 p, float yaw, float most, vec2* L); void leanLast(MeshBuilder& b, size_t v0, size_t i0, float z, vec2 L);      // lean.cpp: posts that do not stand quite upright
@@ -90,6 +91,7 @@ struct World {
     std::vector<vec4> mirrorTree;                    // bare trees that stand in the clear glass opposite: foot, height
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
+    std::vector<vec2> corners;      // middles of the bits of bed outside a rounded kerb that went over to the paving (area_edging.cpp): no border of bricks follows their outline
     std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces; std::vector<GroundEdge> edges;
     std::map<std::string, int> protoId; std::vector<vec3> colTri;            // extra collision triangles
     int proto(const std::string& n) const { auto it = protoId.find(n); return it == protoId.end() ? -1 : it->second; }
@@ -104,7 +106,7 @@ struct World {
     // campus surface height from the cooked ground triangles (built on first use)
     float groundZ(float x, float y) const; float streetZ(float x, float y) const;   // walkable top surface; carriageway level (differs under the Revson deck)
     struct StairR { float r[4]; char d; float a[2], b[2]; }; std::vector<StairR> stairR;
-    std::vector<std::vector<int>> gIdx; std::vector<SurfTri> gAll; void buildGroundIndex();
+    std::vector<std::vector<int>> gIdx; struct Laid { std::vector<SurfTri> own; std::vector<vec3> place; std::vector<uint32_t> of; /* of a cooked world each corner once, and three numbers for a triangle */ size_t size() const { return own.size() + of.size() / 3; } SurfTri operator[](size_t k) const { if (!own.empty()) return own[k]; const uint32_t* q = &of[k * 3]; return {place[q[0]], place[q[1]], place[q[2]]}; } } gAll; void buildGroundIndex();
 };
 vec3 instXf(const Inst& i, const Vtx& v);    // CPU version of the instance vertex shader
 vec3 instN(const Inst& i, const Vtx& v);
@@ -112,7 +114,8 @@ vec3 instN(const Inst& i, const Vtx& v);
 void loadModels(World& w);                   // Blender-built parts from assets/models
 bool loadWorld(World& w);                    // cooked data
 void buildGround(World& w);                  // surfaces, curbs, stairs, walls, hedges
-struct PaveMap { float x0, y0, s; int W, H; std::vector<uint16_t> t; }; void pavingMap(const World& w, PaveMap& m); void slabCells(PaveMap& m); void pavingCovers(World& w);      // nearest edges and the bond of the brick walks, paving.cpp
+const vec2 PAVE_FROM{0, -98};      // from here outwards the tiles of slabs are numbered
+struct PaveMap { float x0, y0, s; int W, H; std::vector<uint16_t> t, strip; int rows = 0; /* where the strips of the borders begin */ }; void pavingMap(const World& w, PaveMap& m); void slabCells(PaveMap& m); void pavingStrips(PaveMap& m); void pavingCovers(World& w);      // nearest edges and the bond of the brick walks, paving.cpp
 void buildKit(World& w);                     // window / ornament / prop prototypes
 void buildCity(World& w);                    // surrounding blocks and skyline
 void buildCampus(World& w);                  // hero buildings

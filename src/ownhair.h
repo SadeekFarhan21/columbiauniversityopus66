@@ -6,7 +6,7 @@ static const HairKind HAIR[] = {{}, {}, {0, 0, 2}, {0, 0, 1}, {0, 0}, {6, 0}, {7
 constexpr int HAIRS = int(sizeof HAIR / sizeof *HAIR);
 struct Wig { int style, what; uint32_t first[4], count[4]; int ranges, build, hair; };      // style 0: as it was made
 struct Specs { int build, kind; uint32_t first, count; };
-static struct { std::vector<Specs> specs; std::vector<Wig> part; vec3 scale[8][8], shift[8][8]; std::vector<int> of; /* the row of matrices for the hair of each person of this frame, -1: none */ } gWigs;
+static struct { uint32_t from = 0; /* numbers of triangles from here on belong to hair that was cut and to glasses, whose corners lie by themselves */ std::vector<Specs> specs; std::vector<Wig> part; vec3 scale[8][8], shift[8][8]; std::vector<int> of; /* the row of matrices for the hair of each person of this frame, -1: none */ } gWigs;
 bool facePictured(int slot);      // faces.cpp: a photograph lies there, brows and lashes in it
 static int hairBone() { static const int k = personBone("hair"); return k; }
 

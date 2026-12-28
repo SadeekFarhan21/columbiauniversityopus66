@@ -52,6 +52,11 @@ void MeshBuilder::lathe(const std::vector<vec2>& pr, int seg, vec3 at, Mat m, fl
         for (int s = 0; s < seg; s++) { uint32_t o = base + s * 2; i.insert(i.end(), {o, o + 2, o + 3, o, o + 3, o + 1}); }
         len += L;
     }
+    // Part of a turn has two ends. Without them round steps and half drums were bent sheets, seen from inside where they ran past the wall beside them.
+    if (std::fabs(a1 - a0) < 2 * PI - .01f && n > 2) {
+        std::vector<vec2> c = pr; const vec2 f = pr.front(), l = pr.back(); if (f.x > l.x + 1e-4f) c.push_back({l.x, f.y}); else if (l.x > f.x + 1e-4f) c.push_back({f.x, l.y}); float ar = 0; for (size_t k = 0; k < c.size(); k++) ar += cross(c[k], c[(k + 1) % c.size()]); if (std::fabs(ar) < 2e-4f) return; const bool turn = (ar > 0) == (a1 > a0);
+        for (int e = 0; e < 2; e++) { const float a = e ? a1 : a0; std::vector<vec3> q; for (auto& t : c) q.push_back({at.x + t.x * std::cos(a), at.y + t.x * std::sin(a), at.z + t.y}); if ((e == 1) == turn) std::reverse(q.begin(), q.end()); poly(q, m); }
+    }
 }
 void MeshBuilder::cyl(vec3 a, vec3 b, float r0, float r1, int seg, Mat m, bool caps) {
     vec3 d = b - a; float L = length(d); if (L < 1e-6f) return; d = d * (1 / L); vec3 u = normalize(std::fabs(d.z) < .9f ? cross(d, {0, 0, 1}) : cross(d, {1, 0, 0})), w = cross(d, u);
@@ -84,31 +89,47 @@ void MeshBuilder::sphere(vec3 c, vec3 r, int seg, Mat m, float zmin) {
     }
     for (int j = 0; j < R; j++) for (int s = 0; s < seg; s++) { uint32_t a = base + j * (seg + 1) + s, b = a + seg + 1; i.insert(i.end(), {a, a + 1, b + 1, a, b + 1, b}); }
 }
-void MeshBuilder::sweep(const std::vector<vec2>& P, bool closed, const std::vector<Prof>& pr, float z, Mat m) {
+void capMade(const MeshBuilder& b, size_t i0, vec3 out, float up, int pts, bool two, size_t old);      // sweepcaps.cpp
+std::atomic<long long> gSweepNs{0}, gSweeps{0};      // counted only while the list of ends is written (CAPCHECK, sweepcaps.cpp)
+void MeshBuilder::sweep(const std::vector<vec2>& P, bool closed, const std::vector<Prof>& pr0, float z, Mat m) { static const bool timed = getenv("CAPCHECK") != nullptr; struct Clock { double t; ~Clock() { if (t > 0) { gSweepNs += (long long)((nowSeconds() - t) * 1e9); gSweeps++; } } } clock{timed ? nowSeconds() : 0};
     int n = int(P.size()); if (n < 2) return; std::vector<vec2> mit(n); std::vector<float> along(n + 1, 0);
     auto nrm = [&](int a, int b) { vec2 d = normalize(P[b] - P[a]); return vec2{d.y, -d.x}; };
     for (int k = 0; k < n; k++) {
         vec2 a = closed || k ? nrm((k + n - 1) % n, k) : nrm(k, k + 1), b = closed || k + 1 < n ? nrm(k, (k + 1) % n) : a; vec2 h = normalize(a + b); float c = std::max(.3f, dot(h, a)); mit[k] = h * (1 / c);
     }
+    // A profile that reaches further in than the ring is deep would come out turned over on the other side (the underside of a coping laid on a narrow wall): it stops where its two sides meet. SWEEPCHECK lists such rings
+    float deep = 1e9f; if (closed) for (int k = 0; k < n; k++) { const int j = (k + 1) % n; const vec2 e = P[j] - P[k]; const float L = length(e); if (L < 1e-4f) continue; const float s = dot(mit[j] - mit[k], e) / L; if (s > 1e-3f) deep = std::min(deep, L / s); }
+    std::vector<Prof> held; for (auto& q : pr0) { held.push_back(q); if (-q.o > deep + 1e-4f) { held.back().o = -deep; if (getenv("SWEEPCHECK")) { const vec3 c = xf({P[0].x, P[0].y, z + q.z}); fprintf(stderr, "sweep: ring at %.2f %.2f %.2f reaches in %.3f, only %.3f deep\n", c.x, c.y, c.z, -q.o, deep); } } }
+    const std::vector<Prof>& pr = held;
+    // Rolls and hollows are round: where two pieces of the profile meet at less than 35 degrees the light goes over from one to the other. A piece three times as long as its neighbour stays flat and the short one turns
+    // towards it, so that a fascia keeps an even tone up to its edge. Edges cut at 45 degrees and more stay sharp.
+    std::vector<vec2> sn, n0, n1; std::vector<float> sl; for (size_t q = 0; q + 1 < pr.size(); q++) { vec2 d{pr[q + 1].o - pr[q].o, pr[q + 1].z - pr[q].z}; sl.push_back(length(d)); sn.push_back(sl.back() < 1e-5f ? vec2{0, 0} : vec2{d.y / sl.back(), -d.x / sl.back()}); } n0 = n1 = sn;
+    for (size_t q = 0; q + 1 < sn.size(); q++) if (dot(sn[q], sn[q + 1]) > .82f && dot(sn[q], sn[q + 1]) < .9999f) { const float a = sl[q], b = sl[q + 1]; const vec2 m = a > 3 * b ? sn[q] : b > 3 * a ? sn[q + 1] : normalize(sn[q] + sn[q + 1]); n1[q] = n0[q + 1] = m; }
     int segs = closed ? n : n - 1;
     for (int k = 0; k < segs; k++) {
         int k1 = (k + 1) % n; float L = length(P[k1] - P[k]); if (L < 1e-4f) continue; vec2 fn = nrm(k, k1); float pl = 0;
         for (size_t q = 0; q + 1 < pr.size(); q++) {
-            vec2 d{pr[q + 1].o - pr[q].o, pr[q + 1].z - pr[q].z}; float dl = length(d); if (dl < 1e-5f) continue; vec3 N = normalize({fn.x * d.y, fn.y * d.y, -d.x});
+            vec2 d{pr[q + 1].o - pr[q].o, pr[q + 1].z - pr[q].z}; float dl = length(d); if (dl < 1e-5f) continue; const vec3 N{fn.x * n0[q].x, fn.y * n0[q].x, n0[q].y}, M{fn.x * n1[q].x, fn.y * n1[q].x, n1[q].y};
             auto at = [&](int kk, const Prof& f) { return vec3{P[kk].x + mit[kk].x * f.o, P[kk].y + mit[kk].y * f.o, z + f.z}; };
             vec3 a = at(k, pr[q]), b = at(k1, pr[q]), c = at(k1, pr[q + 1]), e = at(k, pr[q + 1]); vec2 t = normalize(P[k1] - P[k]);
             auto U = [&](vec3 p) { vec3 w = xf(p); vec3 tt = xn({t.x, t.y, 0}); return w.x * tt.x + w.y * tt.y; };
             float v0 = org.z + (z + pr[q].z) * scl, v1 = std::fabs(d.y) > .3f * dl ? org.z + (z + pr[q + 1].z) * scl : v0 + dl;
-            uint32_t i0 = vert(a, N, U(a), v0, m), i1 = vert(b, N, U(b), v0, m), i2 = vert(c, N, U(c), v1, m), i3 = vert(e, N, U(e), v1, m);
+            uint32_t i0 = vert(a, N, U(a), v0, m), i1 = vert(b, N, U(b), v0, m), i2 = vert(c, M, U(c), v1, m), i3 = vert(e, M, U(e), v1, m);
             // a plain fascia sheltered by a moulding (string courses, plinth caps): tell the shader how far down it is, so that dark drips run from the moulding
             if ((m == M_LIMESTONE || m == M_TERRACOTTA || m == M_PALESTONE) && std::fabs(d.x) < .1f * dl && d.y > .18f && d.y < .5f) { float out = 0; for (size_t j = q + 2; j < pr.size() && pr[j].z < pr[q + 1].z + .14f; j++) out = std::max(out, pr[j].o - pr[q + 1].o); if (out > .045f) { v[i0].ex[0] = v[i1].ex[0] = uint8_t(clampf(d.y * scl * 127 / 8, 1, 126)); v[i2].ex[0] = v[i3].ex[0] = 0; } }
             i.insert(i.end(), {i0, i1, i2, i0, i2, i3}); pl += dl;
         }
     }
-    if (!closed) for (int e = 0; e < 2; e++) {       // end caps
-        int k = e ? n - 1 : 0; std::vector<vec3> c; for (auto& f : pr) c.push_back({P[k].x + mit[k].x * f.o, P[k].y + mit[k].y * f.o, z + f.z});
-        c.push_back({P[k].x, P[k].y, z + pr.back().z}); c.push_back({P[k].x, P[k].y, z + pr.front().z}); if (!e) std::reverse(c.begin(), c.end()); poly(c, m);
-    }
+    if (!closed) {       // the two ends. They were turned inwards until 26 December, so that every ledge, coping and string course that stops in the open was a hollow shell, seen into from its end
+        float lo = 1e9f, hi = -1e9f, in = 0; for (auto& f : pr) { in = std::min(in, f.o); if (f.o < -.02f) { lo = std::min(lo, f.z); hi = std::max(hi, f.z); } } const bool round = hi - lo > .03f;      // a coping that goes round its wall has the whole outline; of a ledge that only runs back into the wall just what stands before the wall
+        std::vector<vec2> c; for (auto& f : pr) c.push_back({f.o, f.z}); const float back = round ? in : 0; const bool whole = round && pr.back().o > in + .005f && std::fabs(pr.back().z - pr.front().z) < .3f * (hi - lo);      // comes back under itself: nothing to add
+        if (!whole) { if (round || in == 0) c.push_back({back, pr.back().z}); c.push_back({back, pr.front().z}); }
+        if (!round && in < 0) { std::vector<vec2> o; for (size_t q = 0; q < c.size(); q++) { const vec2 a = c[q], b = c[(q + 1) % c.size()]; if (a.x >= 0) o.push_back(a); if ((a.x > 0 && b.x < 0) || (a.x < 0 && b.x > 0)) o.push_back(a + (b - a) * (a.x / (a.x - b.x))); } c.swap(o); }
+        float area = 0; for (size_t q = 0; q < c.size(); q++) { const vec2 a = c[q], b = c[(q + 1) % c.size()]; area += a.x * b.y - a.y * b.x; } if (area <= 0) c.clear();      // a sheet or the hollow half of something, no body of its own: its end would look inwards
+        for (int e = 0; e < 2 && c.size() > 2; e++) { const int k = e ? n - 1 : 0; std::vector<vec3> q; for (auto& f : c) q.push_back({P[k].x + mit[k].x * f.x, P[k].y + mit[k].y * f.x, z + f.y}); if (e) std::reverse(q.begin(), q.end()); const size_t i0 = i.size(), n0v = v.size(); poly(q, m);
+            { const vec2 t = e ? P[k] - P[k - 1] : P[0] - P[1]; vec3 s{0, 0, 0}; for (size_t j = i0; j + 2 < i.size(); j += 3) s = s + cross(v[i[j + 1]].p - v[i[j]].p, v[i[j + 2]].p - v[i[j]].p); if (dot(s, xn({t.x, t.y, 0})) < 0) { for (size_t j = i0; j + 2 < i.size(); j += 3) std::swap(i[j + 1], i[j + 2]); for (size_t j = n0v; j < v.size(); j++) v[j].n = packN(-unpackN(v[j].n)); } }      // whatever the profile: an end looks the way the run goes out
+            size_t old = 0; if (static const bool count = getenv("CAPCHECK"); count) { MeshBuilder o; std::vector<vec3> r; for (auto& f : pr) r.push_back({P[k].x + mit[k].x * f.o, P[k].y + mit[k].y * f.o, z + f.z}); r.push_back({P[k].x, P[k].y, z + pr.back().z}); r.push_back({P[k].x, P[k].y, z + pr.front().z}); o.poly(r, m); old = o.i.size() / 3; }
+            const vec2 d = e ? normalize(P[k] - P[k - 1]) : normalize(P[0] - P[1]); capMade(*this, i0, {d.x, d.y, 0}, pr.back().z - pr.front().z, n, e > 0, old); } }
 }
 void MeshBuilder::poly(const std::vector<vec3>& p0, Mat m) {
     std::vector<vec3> p; for (auto& q : p0) if (p.empty() || length(q - p.back()) > 1e-4f) p.push_back(q);
@@ -190,7 +211,7 @@ void MeshBuilder::railing(const std::vector<vec3>& p, float h, Mat m, float post
 }
 void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m) { for (size_t k = 0; k + 1 < p.size(); k++) { vec3 s = normalize(cross(p[k + 1] - p[k], {0, 0, 1})) * (w / 2); b.quad(p[k] - s, p[k] + s, p[k + 1] + s, p[k + 1] - s, m); } }
 vec3 instXf(const Inst& i, const Vtx& v) {
-    float ax = v.u, ay = v.v, cy = (v.ex[0] - 128) / 127.f; vec3 p{v.p.x * i.scale + ax * i.hw, v.p.y * i.scale, v.p.z * i.scale + ay * i.hh + cy * i.hw}; float c = std::cos(i.yaw), s = std::sin(i.yaw); return {i.p.x + p.x * c - p.y * s, i.p.y + p.x * s + p.y * c, i.p.z + p.z};
+    const bool lies = i.hw > 50; /* on a slope, see gbuffer.vert */ const float hw = lies ? 0 : i.hw, hh = lies ? 0 : i.hh; float ax = v.u, ay = v.v, cy = (v.ex[0] - 128) / 127.f; vec3 p{v.p.x * i.scale + ax * hw, v.p.y * i.scale, v.p.z * i.scale + ay * hh + cy * hw}; if (lies) p.z += p.x * (i.hw - 100) + p.y * i.hh; float c = std::cos(i.yaw), s = std::sin(i.yaw); return {i.p.x + p.x * c - p.y * s, i.p.y + p.x * s + p.y * c, i.p.z + p.z};
 }
 vec3 instN(const Inst& i, const Vtx& v) { vec3 n = unpackN(v.n); float c = std::cos(i.yaw), s = std::sin(i.yaw); return {n.x * c - n.y * s, n.x * s + n.y * c, n.z}; }
 void World::put(int id, vec3 p, float yaw, float hw, float hh, Tint t, float scale, float seed, int e0, int e1) {
