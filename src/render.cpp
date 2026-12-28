@@ -140,7 +140,7 @@ static void dropProg(GLuint id) { if (!id) return; glDeleteProgram(id); std::loc
 void forgetProg(GLuint id) { dropProg(id); } bool instMap();      // lists.cpp
 // In a browser all programs are handed to the driver first and asked about later (KHR_parallel_shader_compile): it then compiles several beside each other and beside the page. Whoever needs one before that waits for this one alone.
 #define COMPLETION_STATUS 0x91B1
-struct Asked { GLuint id, sh[2]; std::string name, text[2]; bool sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
+struct Asked { GLuint id, sh[2]; std::string name, text[2]; int takes = 0; bool sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
 static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : "") + lookDefs(); }
 static std::vector<GLuint> gBad; bool progBad(GLuint id) { return std::find(gBad.begin(), gBad.end(), id) != gBad.end(); }      // those that draw nothing
 bool oneHour = false;      // for comparing: the program that knows every hour draws them all
@@ -150,6 +150,11 @@ static void told(const Asked& a) {      // the driver has finished with it
 }
 // On Windows a program takes the compiler of Direct3D seconds and a hundred megabytes: while the world is put together only two fewer than the processor has threads, six at most, are handed over at a time. From the first picture on each goes at once.
 static void hand(Asked& a) { a.sent = true; for (int k = 0; k < 2; k++) { a.sh[k] = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); const char* c = a.text[k].c_str(); glShaderSource(a.sh[k], 1, &c, nullptr); glCompileShader(a.sh[k]); glAttachShader(a.id, a.sh[k]); std::string().swap(a.text[k]); } glLinkProgram(a.id); }
+// The longest first, so that at the end none is waited for alone. Seconds as in matclass.cpp, where the shares have theirs; 0: over at once, in the order of asking.
+static int takes(const char* fs, const std::string& def) {
+    static const struct { const char *fs, *def; int s; } T[] = {{"gbuffer.frag", "KIND 3\n", 26}, {"light.frag", "PART 1\n", 30}, {"light.frag", "PART 2\n", 14}, {"gbuffer.frag", "KIND 1\n", 8}, {"glass.frag", "PANES 2\n", 10}, {"glass.frag", "PANES 3\n", 7}, {"glass.frag", "", 3}, {"mirror.frag", "", 5}, {"soak.frag", "", 5}, {"inside.frag", "", 5}, {"carglass.frag", "", 2}};
+    if (const size_t at = def.find("#define TAKES "); at != std::string::npos) return atoi(def.c_str() + at + 14); for (auto& t : T) if (!strcmp(t.fs, fs) && def.find(t.def) != std::string::npos) return t.s; return 0;
+}
 static void handSome() {
     static size_t most = 0; if (!most) {
 #ifdef __EMSCRIPTEN__
@@ -158,7 +163,8 @@ static void handSome() {
         most = 4;
 #endif
     }
-    size_t n = 0; for (auto& a : gAsked) n += a.sent; for (auto& a : gAsked) if (!a.sent && (gAtOnce || !gCan.shares || !gCan.parallel || n < most)) hand(a), n++;
+    size_t n = 0; for (auto& a : gAsked) n += a.sent; if (gAtOnce || !gCan.shares || !gCan.parallel) { for (auto& a : gAsked) if (!a.sent) hand(a); return; }
+    for (; n < most; n++) { Asked* next = nullptr; for (auto& a : gAsked) if (!a.sent && (!next || a.takes > next->takes)) next = &a; if (!next) break; hand(*next); }
 }
 void needProg(GLuint id) { for (auto& a : gAsked) if (a.id == id && !a.sent) hand(a); }      // whoever asks a program for something cannot wait for its turn
 bool stillMaking(unsigned id) { for (auto& a : gAsked) if (a.id == id) return true; return false; }
@@ -200,7 +206,7 @@ Renderer::Prog Renderer::make(const char* vs, const char* fs, const std::string&
     if (gCan.shares && def.find("SHADOW") == std::string::npos && def.find("MATID") == std::string::npos && strcmp(fs, "print.frag") && strcmp(fs, "water.frag") && strcmp(fs, "unpack.frag")) text[1] = single(text[1]);
     GLint ok = 0; const std::string keep = progFile(text[0] + text[1]); if (const char* e = getenv("DUMPSHADERS")) for (int k = 0; k < 2; k++) { std::string n = std::string(fs) + (def.empty() ? "" : "_"); for (char c : def.size() > 400 ? def.substr(0, 60) + std::to_string(std::hash<std::string>()(def) % 1000000) : def) if (isalnum(c)) n += c; if (FILE* f = fopen((std::string(e) + "/" + n + (k ? ".fs" : ".vs")).c_str(), "wb")) { fwrite(text[k].data(), 1, text[k].size(), f); fclose(f); } }
 #ifdef __EMSCRIPTEN__
-    Asked a{p.id, {0, 0}, std::string(vs) + " + " + fs, {text[0], text[1]}}; for (size_t q = 0; q < gAsked.size(); q++) if (gAsked[q].id == old) { if (gAsked[q].sent) for (GLuint o : gAsked[q].sh) glDetachShader(old, o), glDeleteShader(o); gAsked.erase(gAsked.begin() + long(q)); break; }      // asked for once before and not finished yet
+    Asked a{p.id, {0, 0}, std::string(vs) + " + " + fs, {text[0], text[1]}, takes(fs, def)}; for (size_t q = 0; q < gAsked.size(); q++) if (gAsked[q].id == old) { if (gAsked[q].sent) for (GLuint o : gAsked[q].sh) glDetachShader(old, o), glDeleteShader(o); gAsked.erase(gAsked.begin() + long(q)); break; }      // asked for once before and not finished yet
     gAsked.push_back(std::move(a)); gAskedAll++; handSome(); note(p.id, 0, 0, false); (void)ok; (void)t0; return p;      // the block of the frame's numbers is block 0 by itself
 #endif
 #ifndef __EMSCRIPTEN__
