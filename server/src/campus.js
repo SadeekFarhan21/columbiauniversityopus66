@@ -45,9 +45,18 @@ const round = v => Math.round(v * 1000) / 1000, seconds = () => Date.now() / 100
 export function household(ip) { if (!ip.includes(":")) return ip; const [a, b] = ip.split("::"), head = a.split(":"); if (b !== undefined) while (head.length < 4) head.push("0"); return head.slice(0, 4).join(":"); }
 const bearer = request => /^Bearer (\S{1,200})$/.exec(request.headers.get("Authorization") || "")?.[1] || "";
 
+const UNDER_WAY = 24 << 20, OF_ONE = 16 << 20, STILL = 20e3, IN_ALL = 90e3;      // bytes, bytes, ms, ms
+let underWay = 0;      // of all bodies that are being read: many that begin and never end must not fill the memory of this one object
+const underWayOf = new Map();      // the same for each address, so that one alone cannot take the room of all the others
 async function readJson(request, most = BODY_MOST) {
-    const parts = []; let n = 0;
-    if (request.body) for await (const part of request.body) { if ((n += part.length) > most) throw new Refusal(413, "That is too large."); parts.push(part); }
+    const parts = [], who = household(request.headers.get("X-From") || "local"); let n = 0; const from = request.body?.getReader(), until = Date.now() + IN_ALL;
+    if (from) try {
+        for (;;) {
+            let t; const wait = Math.min(STILL, until - Date.now()), late = new Promise((_, no) => { t = setTimeout(() => no(new Refusal(408, "That took too long to arrive. Please try again.")), Math.max(0, wait)); });
+            let r; try { r = await Promise.race([from.read(), late]); } finally { clearTimeout(t); } if (r.done) break;
+            n += r.value.length; underWay += r.value.length; const mine = (underWayOf.get(who) || 0) + r.value.length; underWayOf.set(who, mine); if (n > most) throw new Refusal(413, "That is too large."); if (underWay > UNDER_WAY || mine > OF_ONE) throw new Refusal(503, "Many people are coming in at this moment. Please try again in a few seconds.", { "Retry-After": "5" }); parts.push(r.value);
+        }
+    } catch (e) { from.cancel().catch(() => { }); throw e; } finally { underWay -= n; const left = (underWayOf.get(who) || 0) - n; if (left > 0) underWayOf.set(who, left); else underWayOf.delete(who); }
     try { const v = JSON.parse(Buffer.concat(parts).toString("utf8")); if (v && typeof v === "object" && !Array.isArray(v)) return v; } catch { }
     throw new Refusal(400, "The server did not understand that. Please reload the page.");
 }
@@ -195,17 +204,22 @@ export class Campus extends DurableObject {
         this.ctx.storage.transactionSync(() => { const { id } = this.sql.exec(`INSERT INTO ${table}(day, data) VALUES(?, ?) RETURNING id`, Math.floor(seconds() / 86400), data).one(); this.sql.exec(`DELETE FROM ${table} WHERE id <= ?`, id - this.results); });
         return json(201, { ok: true });
     }
+    // To look through a head takes this one object, in which everybody walks, some 3 ms, at worst 10. How long it took cannot be measured here (the clock stands still while a program works), so they are counted:
+    // a hundred and fifty at once from one address, a lecture hall, then two a second; a few more from all together, then twenty a second, at worst a fifth of the time.
+    lookThrough(face, body, from) {
+        if (typeof face === "string" && face.startsWith("SEVBRA" /* HEAD; the older kind is a glance */) && (this.quick("face:" + from, 150, .5) || this.quick("faces", 160, .05))) throw new Refusal(429, "Many new characters are coming in at this moment. Please try again in a few seconds.", { "Retry-After": "5" });
+        return checkFace(face, body);
+    }
     async join(request) {
         const from = this.from(request), b = await readJson(request);
-        if (b.face != null && this.quick("face:" + from, 300, 1)) throw new Refusal(429, "Many people have just joined from where you are. Please try again in a minute.", { "Retry-After": "5" });      // to look through a head takes this one object some milliseconds
-        const name = checkName(b.name), school = checkSchool(b.school), look = checkLook(b.look), face = b.face == null ? null : checkFace(b.face, look.body);
+        const name = checkName(b.name), school = checkSchool(b.school), look = checkLook(b.look);
         // The page asks again when an answer got lost on the way: the same `once` is the same character.
         const once = typeof b.once === "string" && /^[0-9a-f]{16,64}$/.test(b.once) ? sha(b.once) : null, [had] = once ? this.sql.exec("SELECT person FROM joins WHERE once = ?", once).toArray() : [];
         if (had && this.person(had.person)) return json(201, { token: this.newToken(had.person), person: this.person(had.person) });
         this.gate("join:" + from, 150, 15, "Many people have just joined from where you are. Please try again in a minute.");      // a lecture hall shares one address
         this.gate("joins:" + from, 600, this.day / 400, "Very many people have joined from where you are today. Please try again tomorrow.");
         if (this.sql.databaseSize > this.room) this.forget(); if (this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new people at the moment.");
-        if (face) look.face = face.hash;
+        const face = b.face == null ? null : this.lookThrough(b.face, look.body, from); if (face) look.face = face.hash;
         const { id, token } = this.ctx.storage.transactionSync(() => {
             const { id } = this.sql.exec("INSERT INTO people(name, school, look, since) VALUES(?, ?, ?, ?) RETURNING id", name, school, JSON.stringify(look), seconds()).one();
             if (face) this.keepFace(id, face); if (once) this.sql.exec("INSERT INTO joins(once, person, at) VALUES(?, ?, ?)", once, id, seconds());
@@ -218,9 +232,9 @@ export class Campus extends DurableObject {
         const b = await readJson(request), p = this.person(id);      // again: they may have been deleted while the rest was on its way
         if (!p) throw new Refusal(401, "We do not know this account any more. Please make a new one.");
         const name = "name" in b && b.name !== p.name ? checkName(b.name) : p.name /* one they have already stays theirs, whatever the rules are today */, school = "school" in b ? checkSchool(b.school) : p.school, look = "look" in b ? checkLook(b.look) : { ...p.look };
-        const face = b.face == null ? null : checkFace(b.face, look.body);
         this.gate("me:" + id, 30, 20, "That was a lot of changes. Please wait a moment.");
-        if (face && this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new pictures at the moment.");
+        if (b.face != null && this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new pictures at the moment.");
+        const face = b.face == null ? null : this.lookThrough(b.face, look.body, this.from(request));
         // An old face fits one body only: with another body and no new face it goes. A whole head sits on all of them.
         const keep = !("face" in b) && (look.body === p.look.body || !!p.look.face && this.sql.exec("SELECT substr(data, 1, 5) AS kind FROM faces WHERE person = ?", id).toArray().some(r => isHead(r.kind)));
         const old = p.look.face; look.face = face ? face.hash : keep ? old : null;

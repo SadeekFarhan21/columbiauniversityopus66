@@ -21,12 +21,14 @@ export function createNet() {
   const setState = s => { if (net.state !== s) { net.state = s; if (s !== 'on' && net.use) { net.use = false; server(); } tell('state', s); } };
 
   // ---- HTTP
-  async function api(method, path, body, wait = 12000) {
+  async function api(method, path, body, wait = 12000, again = 4) {
     const head = {}; if (net.token) head.Authorization = 'Bearer ' + net.token; if (body) head['Content-Type'] = 'application/json';
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), wait); let r, j = null;
     try { r = await fetch(SERVER + 'api/' + path, { method, headers: withKey(head), body: body && JSON.stringify(body), signal: stop.signal, cache: 'no-store', priority: 'high' }); try { j = await r.json(); } catch { /* no words came with it */ } }
     catch { throw new Refusal('The server cannot be reached.', 0); } finally { clearTimeout(t); }
     // a refusal without words is not from our server: a host without it behind the page, or Cloudflare when the free allowance of the day is used up. Then one goes on alone, as when nothing answers
+    // many heads are coming in at this moment: a few seconds, not all of them the same, and it goes through
+    if ((r.status === 429 || r.status === 503) && j?.error && body?.face && again && +r.headers.get('Retry-After') === 5) { await new Promise(go => setTimeout(go, 3000 + Math.random() * 5000)); return api(method, path, body, wait, again - 1); }
     if (!r.ok) throw new Refusal(j?.error || 'The server cannot be reached.', r.status >= 500 || !j?.error ? 0 : r.status);
     if (!j && r.status !== 204) throw new Refusal('The server cannot be reached.', 0);
     return j;
