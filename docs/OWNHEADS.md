@@ -67,7 +67,7 @@ For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a sm
 | `src/headmath.*` | reads the file, works out corners and slopes, closes the lids round the ball, makes the pictures ready (BC3, or plain where a card has no BC). No GL. In the engine on a thread, in a browser in the page's worker (`web/headworker.js`, `web/headcook.js`), at the door the same (`web/ownhead/headmath.*`, built by `tools/person/own/headmath.sh`) |
 | `src/ownhead.*` | the 40 places: what each holds on the card, what comes and goes, small life in the face (blinks, gaze, mouth), hair that swings, the draws. Lists of `--shots`: `own FILE [hair:BODY,WHICH] [look:LEFT,UP] [eyeBlinkLeft=1 ...]` after a `person` line |
 | `src/ownwear.*` | hair comes to lie on the clothes that are worn, and is drawn in under a cap |
-| `src/headgrow.cpp` | hair and beards out of guide strands: the drawn sheet, locks, corkscrews, coils, ropes, single hairs, the dark body inside thick hair; near by at most 60,000 corners a head on strong cards, 25,000 on others, 2,000 and 500 triangles farther off |
+| `src/headgrow.cpp` | hair and beards out of guide strands: the drawn sheet, locks, corkscrews, coils, ropes, single hairs, the dark body inside thick hair; near by at most 60,000 corners a head on strong cards, 25,000 on others, 2,200 and 500 triangles farther off. There each lock stands for a whole group of guides that run beside each other, as wide as the group is at every place: the outline stays that of the near range and no scalp is bare. What `ownfar.vert` reads of a head holds 580 triangles, beard and glasses with it: more is cut off |
 | `src/headhair.*` | the bodies' ready hair laid over another skull, where a test asks for it |
 | `src/ownonline.cpp` | which player has which place; `on_head(id, bytes, n)` and `head_cooked(place, bytes, n)` for the page |
 | `src/ownskin.cpp`, `shaders/skinlight.glsl`, `ownscatter.frag`, `ownsoft.frag` | light on and under the skin, on eyes and strands within 6.5 m, in the box round the faces only; strands that cover a pixel in part |
@@ -75,7 +75,7 @@ For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a sm
 | `shaders/strand.*`, `ownlens.frag` | hair, beard, scarf, frame; the lenses |
 | `shaders/ownfar.*` | all heads from 8 to 32 m in two draws |
 
-**Distances** (times the zoom): to 2.4 m the finest range, to 4.2 m the large pictures (at most five heads at once have both), to 8 m the middle range and pictures of 256, to 32 m the coarsest with 128, beyond that the body's ready head and hair in this person's tones. What is large is fetched at 4.2 m and given back at 6.
+**Distances** (times the zoom; of hair without it): to 4 m the finest range of skin and, for heads whose large pictures are there, of hair, which from 3.6 m on goes over into the middle one, both drawn, each on its share of the pixels (on the weakest cards from 2.3 to 2.7 m), to 4.2 m the large pictures (at most five heads at once have both), to 8 m the middle range and pictures of 256, to 32 m the coarsest with 128, beyond that the body's ready head and hair in this person's tones. What is large is fetched at 4.2 m and given back at 6.
 
 **No `HAIR` in the file**: `form` 0 puts nothing on; any other form puts the ready hair of `KIND` (the list `HAIR` in `src/ownhair.h`; 255: the first) on this head, near by too, in the colour of hair of `TONE`. A headscarf, turban or cap (6 to 8) without `HAIR` stays off. **The body byte** only says whose neck the head was made for: it is set on all eight bodies.
 
