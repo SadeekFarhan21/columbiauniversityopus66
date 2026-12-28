@@ -176,12 +176,21 @@ float People::wayRound(vec2 p, vec2 h, float z, float is, float speed) const {
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { auto it = cell.find(k0 + j * 512 + i); if (it == cell.end()) continue; for (int k : it->second) { if (k >= int(all.size())) continue; const Folk& f = all[size_t(k)]; if (!f.on || std::fabs(f.p.z - z) > 1.6f) continue; const vec2 e{f.p.x - p.x, f.p.y - p.y}; const float on = e.x * h.x + e.y * h.y, side = -e.x * h.y + e.y * h.x, their = f.v * (std::cos(f.yaw) * h.x + std::sin(f.yaw) * h.y); if (on < -.45f || on > look_ + std::max(0.f, -their) * 1.5f || their > speed - .2f) continue; if (side - R < std::max(hi, .05f) && side + R > std::min(lo, -.05f)) lo = std::min(lo, side - R), hi = std::max(hi, side + R); } }
     if (lo >= 0 || hi <= 0) return 0; return is < -.1f ? lo : is > .1f ? hi : -lo < hi ? lo : hi;      // whoever has begun on one side stays on it
 }
+// For a test in the page, with the camera as it is and not as the page thinks it is: whoever was drawn in the last picture with nothing before them and is not in this one, and why
+void People::watching(const Camera& c) {
+    const float wide = std::cos(std::min(1.5f, c.fov * PI / 180 * .86f)); const vec3 dir = c.dir(); const auto inView = [&](vec3 p) { const vec3 d = p + vec3{0, 0, 1} - c.p; const float l = length(d); return l < 110 && dot(d, dir) > wide * l; }; watched++;
+    for (auto& g : glimpsed) if (std::find(last.begin(), last.end(), g.id) == last.end()) { const Folk* f = nullptr; for (auto& o : all) if (o.on && o.id == g.id) f = &o; if (f && !inView(f->p)) continue; if (!inView(g.p)) continue; const Folk& o = f ? *f : all[size_t(std::min(g.slot, int(all.size()) - 1))]; const bool same = o.id == g.id; float door = 999; for (auto& q : goals) if (q.kind < 2) door = std::min(door, length(vec2{q.p.x - g.p.x, q.p.y - g.p.y})); if (door < 4 && length(g.p - c.p) > 35) continue; const auto it = clk ? clk->rounds.find(g.id - (g.id - 100000) % 8) : decltype(clk->rounds.end()){};
+        char b[400]; snprintf(b, sizeof b, "LOST %.1f m off at %.1f %.1f, picture %ld, %.0f m from a door; act %d leg %d; %s; %s from where they were, %s where they came to (%.2f m on); hidden by the timetable's rule %d; %s; tier's number %d, crowd %.2f, reach %.0f\n", length(g.p - c.p), g.p.x, g.p.y, watched, door, g.act, g.leg, f ? "STILL THERE, LEFT OUT OF THE DRAWING" : same && o.gone ? "at the end of their way" : "let go", plain(g.p, c.p) ? "still open" : "covered", same ? plain(o.p, c.p) ? "OPEN" : "covered" : "unknown", same ? length(o.p - g.p) : -1.f, int(clockHidden(same ? o.p : g.p)), clk && it != clk->rounds.end() ? "in the table" : "no longer in the table", gQ.folk, gQ.crowd, gQ.reach); lost += b; }
+    glimpsed.clear(); for (uint32_t id : last) for (size_t k = 0; k < all.size(); k++) if (const Folk& f = all[k]; f.on && f.id == id) { if (inView(f.p) && plain(f.p, c.p)) glimpsed.push_back({id, f.p, int(f.act), f.leg, int(k)}); break; }
+}
+const char* People::watched_(int on) { static std::string s; if (bool(on) != watch) watch = on, glimpsed.clear(), lost.clear(), watched = 0; s = std::to_string(watched) + " pictures\n" + lost; return s.c_str(); }
 // for tests in the page: a line of numbers; and who is where, n, then n times number, x, y, z, what they do (Folk::Act)
 extern "C" {
 #ifndef __EMSCRIPTEN__
 #define EMSCRIPTEN_KEEPALIVE
 #endif
 EMSCRIPTEN_KEEPALIVE const char* web_stood() { static std::string s; s = gPeople.stood(); return s.c_str(); }
+EMSCRIPTEN_KEEPALIVE const char* web_watch(int on) { return gPeople.watched_(on); }
 EMSCRIPTEN_KEEPALIVE const char* web_people() { static std::string s; s = gPeople.said(); return s.c_str(); }
 // is somebody who stands at x, y, z seen from the eye ex, ey, ez: head, chest or knees, past walls and all that is solid? For the test of who comes into view and how
 EMSCRIPTEN_KEEPALIVE int web_sees(float ex, float ey, float ez, float x, float y, float z) { return gPeople.plain({x, y, z}, {ex, ey, ez}); }
