@@ -56,7 +56,7 @@ void Slabs::give(size_t k) {
 GLenum Slabs::any() { size_t k = 0; while (k < of.size() && !of[k].vao) k++; if (k == of.size()) k = take(kind == THINGS || !wide ? 65536 : corners, indices, rows, wide, 0); if (k >= of.size()) return GL_UNSIGNED_INT; bind(k); return type(k); }
 void Slabs::clear() { for (size_t k = 0; k < of.size(); k++) give(k); of.clear(); held = 0; }
 bool firstCorner(bool on);      // shares.cpp
-bool Slabs::turned() { return gCan.first && !gCan.shares; }
+bool Slabs::large = false; bool Slabs::turned() { return gCan.first && !gCan.shares; }
 bool Slabs::put(Spot& s, Mesh& m, const uint32_t* i, uint32_t ni, int shelf) {
     const uint32_t nv = m.nv, np = uint32_t(m.table.size() / 4), lines = (np + ROW - 1) / ROW, ns = uint32_t(m.sides.size()), lines2 = (ns + ROW - 1) / ROW; size_t to = ~size_t(0); uint32_t v0 = 0, i0 = 0, t0 = 0, s0 = 0; if (!nv || !ni) return false;
     auto fits = [&](size_t k) { Slab& q = of[k]; if (!q.vao || q.shelf != shelf || !q.v.take(nv, v0)) return false; if (q.i.take(ni, i0)) { if (q.t.take(lines, t0)) { if (q.s.take(lines2, s0)) return true; q.t.give(t0, lines); } q.i.give(i0, ni); } q.v.give(v0, nv); return false; };

@@ -380,7 +380,7 @@ void Renderer::warmStill(const Camera& cam) {
 static const uint32_t GAP = 256 * 3;      // a few hidden triangles between two pieces cost less than a draw of their own: they are drawn along
 void Renderer::drawStill(const std::vector<int>& show, const std::function<float(const Chunk&)>& away, const Camera& cam) {
     if (gCan.shares && !idPass) return shareStill(show, cam);
-    const bool turned = !squares && Slabs::turned(); if (turned) firstCorner(true);
+    const bool turned = !squares && Slabs::large; if (turned) firstCorner(true);
     static std::vector<std::pair<uint32_t, int>> bin[NBAND - 1][NCLASS]; for (auto& b : bin) for (auto& l : b) l.clear(); const Prog* now = nullptr;
     auto use = [&](Prog& p) { if (&p == now) return; drawRuns(runs, squares.get()); load::pump(); now = &p; glUseProgram(p.id); surface(p, cam); bound = true; /* the next programs read the same textures from the same units */ }; const float nearer = std::min(1.f, 1.664f * std::tan(cam.fov * PI / 360)); /* frame.glsl: NEARER */ auto band = [&](const Chunk& c) { const float d = away(c) * nearer; return d < 45 ? 0 : d < 90 ? 1 : 2; };
     for (int q : show) { auto& c = chunks[size_t(q)]; stats[0] += int(c.count / 3); if (!split) { use(stillProg(NCLASS - 1, band(c))); runs.add(c); } else if (const int k = band(c); k < NBAND - 1) { if (!c.parts) { use(stillProg(NCLASS - 1, k)); runs.add(c); } for (uint32_t i = c.part; i < c.part + c.parts; i++) bin[k][classNow(parts[i].cls, tierNow())].push_back({i, c.cell}); } }
@@ -544,7 +544,7 @@ void Renderer::uploadWorld(World& w) {
     if (weldOn) {
         glGenVertexArrays(1, &vaoSS); glBindVertexArray(vaoSS); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, P.size() * 12, P.data()); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 12, (void*)0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, si.size() * 4, si.data()); gCost[SW_SLIM] += double(P.size() * 12 + si.size() * 4) * 1e-6;
         std::vector<uint32_t>().swap(si); std::vector<vec3>().swap(P); }
-    glBindVertexArray(vaoS); glGenBuffers(1, &iboS); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboS); if (Slabs::turned()) turnTriangles(idx.data(), idx.size()); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, idx.size() * 4, idx.data()); std::vector<uint32_t>().swap(idx);
+    glBindVertexArray(vaoS); glGenBuffers(1, &iboS); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboS); if (Slabs::turned()) turnTriangles(idx.data(), idx.size()), Slabs::large = true; stillBuffer(GL_ELEMENT_ARRAY_BUFFER, idx.size() * 4, idx.data()); std::vector<uint32_t>().swap(idx);
     std::vector<uint32_t>().swap(m.i); load::pump();
     const size_t nv = m.v.size(); glGenBuffers(1, &vboS); glBindBuffer(GL_ARRAY_BUFFER, vboS); stillBuffer(GL_ARRAY_BUFFER, nv * 32, m.v.data()); vtxLayout(); drop(m);
     nGlass = int(w.gl.i.size()); if (nGlass) { glGenVertexArrays(1, &vaoG); glBindVertexArray(vaoG); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, w.gl.v.size() * 32, w.gl.v.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, w.gl.i.size() * 4, w.gl.i.data()); vtxLayout(); } drop(w.gl);
