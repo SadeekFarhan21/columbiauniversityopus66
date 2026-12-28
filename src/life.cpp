@@ -57,7 +57,7 @@ void Lips::step(float loud, float low, float mid, float high, float dt) {
     jaw += (to - jaw) * (1 - std::exp(-dt / (to > jaw ? .025f : .060f))); round += (r - round) * (1 - std::exp(-dt / .07f)); if (loud <= 0 && jaw < .004f) jaw = 0; if (loud <= 0 && round < .01f) round = 0;
 }
 void lifeOn(PersonDraw& d, int who, double t, vec3 you, const Lips& lips) {
-    for (int k : {int(MIEN_SHUT_L), int(MIEN_SHUT_R), int(MIEN_JAW), int(MIEN_ROUND)}) d.mien[k] = 0; d.gaze = {0, 0}; const vec3 to = you - (d.at + vec3{0, 0, 1.63f * d.height}); const float far = length(to); if (far > 9) return;
+    for (int k : {int(MIEN_SHUT_L), int(MIEN_SHUT_R), int(MIEN_JAW), int(MIEN_ROUND)}) d.mien[k] = 0; d.gaze = {0, 0}; d.lives = false; const vec3 to = you - (d.at + vec3{0, 0, 1.63f * d.height}); const float far = length(to); if (far > 9) return; d.lives = true;
     const float c = std::cos(d.yaw), s = std::sin(d.yaw), *m = d.now.m[PB_HEAD]; const vec3 b{c * to.x + s * to.y, -s * to.x + c * to.y, to.z}, q{m[0] * b.x + m[4] * b.y + m[8] * b.z, m[1] * b.x + m[5] * b.y + m[9] * b.z, m[2] * b.x + m[6] * b.y + m[10] * b.z}; const vec2 them{std::atan2(q.y, q.x), std::atan2(q.z, std::hypot(q.x, q.y))};      // against the head as it is turned now
     const Look l = lifeAt(who, std::fmod(t, 1e6), far > .3f && far < 5 && std::fabs(them.x) < .5f && std::fabs(them.y) < .32f, them, lips.jaw > 0); d.mien[MIEN_SHUT_L] = d.mien[MIEN_SHUT_R] = l.shut; d.gaze = l.gaze; d.mien[MIEN_JAW] = lips.jaw; d.mien[MIEN_ROUND] = lips.round;
 }
