@@ -65,11 +65,12 @@ void main() {
         float l = max(length(px), length(py)), k = vF.y * (kind == 5 ? .4 : 1.) * smoothstep(.018, .005, l), h = kind == 6 ? hung(vR.xyz, vF.x) : folds(vR.xyz, vR.w, vF.x), hx = dFdx(h), hy = dFdy(h), det = dot(px, a); vec3 g = (a * hx + b * hy) * (det < 0. ? -1. : 1.) / max(abs(det), 1e-9) * .017 * k; float m = length(g); if (m > 1.1) g *= 1.1 / m; N = normalize(N - g);
         dent = min(mix(1., .72 + .9 * h, .55 * k), 1.); }      // cloth is dyed evenly: a fold shows by the light on it, and a little by the sky it does not see
     if (kind == 8 && vF.y > 0. && vR.z < .026 && vF.x < .72) alb = mix(alb, vec3(.42, .41, .38), smoothstep(.026, .023, vR.z));      // most have pale soles whatever the colour of the shoe
-    float seen = clamp(vUV.z, 0., 1.); bool tooth = false;
-    if (vE.w > .08 && vE.x > 0. && vM.x < -1e-4 && (kind == 2 || (flesh && (vUV.z < 0. || !gl_FrontFacing)))) {      // through an open mouth: where the line of sight crosses the arch of the upper teeth it is they that one sees, under them the tongue. No mesh of the bodies has either
+    float seen = clamp(vUV.z, 0., 1.); bool tooth = false; vec3 look = normalize(vP - uCam.xyz); float wide = max(length(dFdx(look)), length(dFdy(look)));      // the angle that a pixel has
+    if (vE.w > .08 && vE.x > 0. && vM.x < -1e-4 && (kind == 2 || (flesh && (vUV.z < 0. || !gl_FrontFacing)))) {      // where a pixel is about as large as half the row is high, all of it has one tone, else it would break into dots.
+        // Through an open mouth: where the line of sight crosses the arch of the upper teeth it is they that one sees, under them the tongue. No mesh of the bodies has either
         float s = -vE.x / vM.x; vec2 q = vE.yz + vM.yz * s; s = -(vE.x + 14. * q.x * q.x) / vM.x; q = vE.yz + vM.yz * s;
         if ((s < 1. || !gl_FrontFacing && flesh /* a web of skin between the lips, from behind */) && abs(q.x) < .032 && abs(q.y) < .030) { float side = 1. - .8 * smoothstep(.006, .022, abs(q.x)), teeth = smoothstep(.0060, .0044, -q.y + 6. * q.x * q.x) * smoothstep(.10, .17, vE.w), tongue = smoothstep(.0052, .0080, -q.y);
-            alb = mix(mix(vec3(.010, .005, .004), vec3(.42, .095, .075), tongue), vec3(.40, .315, .215), teeth) * side; N = normalize(uCam.xyz - vP); rough = .55; dent = 1.; seen = .75; tooth = true; } }
+            alb = mix(mix(vec3(.010, .005, .004), vec3(.42, .095, .075), tongue), vec3(.40, .315, .215), teeth); alb = mix(alb, vec3(.150, .100, .070), smoothstep(.0017, .0026, wide * length(vM) * s)) * side; N = normalize(uCam.xyz - vP); rough = .55; dent = 1.; seen = .75; tooth = true; } }
     o0 = vec4(sqrt(sat3(alb)), kind == 3 ? c.a : seen * dent * (kind == 2 || flesh ? 1. : c.a)); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = tooth ? 105. : flesh && own > .5 ? 102. : flesh ? 100.5625 + .875 * (1. - c.a) : kind == 1 ? 100.6875 : kind == 2 ? 102. : kind == 3 ? 106. : 105.;
 }
 #endif
