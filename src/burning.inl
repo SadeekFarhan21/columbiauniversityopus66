@@ -1,5 +1,6 @@
 // Which rooms of the houses one can walk into burn after dark (docs/INTERIORS.md, "Lit rooms after dark"). One rule for both, the painted room behind a pane seen from afar and the true one seen from near, so that nothing goes on or off as one comes closer.
-// Until eleven at night all of them; then one in three; from one o'clock to six only halls, stairs and what lies behind an outer door. Butler is open all night. Diana, Milstein and the Law School keep the draw of the other buildings: no film shows them fully lit.
+// In term all of them until eleven at night; then one in three; from one o'clock to six only halls, stairs and what lies behind an outer door. In the winter recess the one in three from dusk on, for the film of 27 December shows hardly a room lit (2120 to 2344 s).
+// Butler is open all night in term; in the recess, when its hours are shorter (which ones is not known for this year), all of it until nine, then as the others. Room 301 always: its great windows are painted by a rule of their own (greatRoom in facade.glsl), which knows no hours. Diana, Milstein and the Law School keep the draw of the other buildings: no film shows them fully lit.
 // 1 the room burns, 0 it is dark, -1 no rule: by day, and at dusk until its turn comes (rooms go on one after the other while the sun sinks from 1 to 4 degrees below the horizon)
 static bool hallLike(const Plan& p, int room) {
     for (auto& g : p.gate) if (g.kind == 'd' && g.a == OUT && g.b == room) return true;
@@ -8,15 +9,16 @@ static bool hallLike(const Plan& p, int room) {
     for (const char* yes : {"hall", "stair", "lobby", "lobbies", "corridor", "passage", "landing", "vestibule", "entrance", "foyer", "narthex", "lifts", "porch", "way ", "rotunda"}) if (n.find(yes) != std::string::npos) return true;
     return false;
 }
-int burns(size_t k, int room, float hour, float el) {
+static bool recess(float day) { return day >= 357 || day < 19; }      // 23 December to the day before the spring term, 19 January in 2027 (calendars of Teachers College and the medical campus)
+int burns(size_t k, int room, float hour, float el, float day) {
     if (k >= gPlans.size() || room < 0 || size_t(room) >= gPlans[k].room.size()) return -1; const Plan& p = gPlans[k]; if (p.name == "diana" || p.name == "milstein" || p.name == "law" || p.name == "stacks") return -1;
     static std::vector<std::vector<uint8_t>> hall; if (hall.size() != gPlans.size()) { hall.clear(); for (auto& q : gPlans) { hall.emplace_back(); for (size_t i = 0; i < q.room.size(); i++) hall.back().push_back(hallLike(q, int(i))); } }
     uint32_t h = 2166136261u; for (char c : p.name) h = (h ^ uint8_t(c)) * 16777619u; h = (h ^ uint32_t(room + 1)) * 16777619u; h ^= h >> 15; h *= 0x85ebca6bu; h ^= h >> 13; h *= 0xc2b2ae35u; h ^= h >> 16; const float own = float(h & 0xffff) / 65536, late = float(h >> 16) / 65536;      // the same on every machine
-    if (el > -1 - 3 * own) return -1; if (hall[k][size_t(room)] || p.name == "butler") return 1;
-    hour = std::fmod(hour + 24, 24.f); const float t = hour < 12 ? hour + 24 : hour, off = late < 1 / 3.f ? 24.5f + late * 1.5f /* the third that stays goes out by one */ : 22.75f + (late - 1 / 3.f) * .375f, on = 30 + own; return t < off || t > on;
+    if (el > -1 - 3 * own) return -1; const bool butler = p.name == "butler", away = recess(day); if (hall[k][size_t(room)] || (butler && (!away || !room))) return 1;
+    hour = std::fmod(hour + 24, 24.f); const float t = hour < 12 ? hour + 24 : hour, off = late < 1 / 3.f ? 24.5f + late * 1.5f /* the third that stays goes out by one */ : away ? butler ? 20.75f + (late - 1 / 3.f) * .375f : 0.f : 22.75f + (late - 1 / 3.f) * .375f, on = 30 + own; return t < off || (t > on && (!away || butler || late < 1 / 3.f));
 }
 // how much of its lamps the true room shows: they come on, as lamps with an eye do, while somebody walks into the house
-float burning(size_t k, int room, float hour, float el) { return burns(k, room, hour, el) ? 1.f : mixf(.03f, 1, smoothstep(.15f, .85f, gLit)); }
+float burning(size_t k, int room, float hour, float el, float day) { return burns(k, room, hour, el, day) ? 1.f : mixf(.03f, 1, smoothstep(.15f, .85f, gLit)); }
 // the rooms behind panes (rooms.h) that belong to a room of a plan: found once, from the panes that stand in the windows of the plans
 struct Mark { int k = -1, room = 0; };
 static const std::vector<Mark>& marks(const World& w) {
@@ -26,4 +28,4 @@ static const std::vector<Mark>& marks(const World& w) {
         for (auto& q : f->second) { auto& G = gPlans[q[0]].gate[q[1]]; const vec3 l = G.from(i.p); if (std::fabs(l.x) > G.w / 2 + .15f || l.z < -.3f || l.z > G.h + .3f || l.y < G.d0 - .6f || l.y > G.d1 + .3f || std::cos(i.yaw - G.yaw) < .8f) continue; v[id] = {int(q[0]), G.b}; n++; break; } }
     fprintf(stderr, "rooms behind panes that belong to a plan: %zu\n", n); return v;
 }
-int burnsPane(const World& w, size_t id, float hour, float el) { auto& v = marks(w); return id < v.size() && v[id].k >= 0 ? burns(size_t(v[id].k), v[id].room, hour, el) : -1; }
+int burnsPane(const World& w, size_t id, float hour, float el, float day) { auto& v = marks(w); return id < v.size() && v[id].k >= 0 ? burns(size_t(v[id].k), v[id].room, hour, el, day) : -1; }
