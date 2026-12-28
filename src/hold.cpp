@@ -105,6 +105,9 @@ void after(Renderer& r, double interval, double worked) {
     { static vec3 eye{0, 0, 0}, dir{1, 0, 0}; static float quiet = 9; const float s = std::max(1e-3f, float(interval)); quiet = length(r.lastEye - eye) > .3f * s || length(r.lastDir - dir) > .08f * s ? 0 : quiet + s; eye = r.lastEye; dir = r.lastDir; pilot.moving = quiet < .3f; }
     // what the page has left of three quarters of the time for a picture may go into pieces near by that are missing, up to 12 ms. A page that has none brings one a picture, as ever
     { static float busy = 30; const float own = std::max(0.f, float(worked * 1000) - r.tookPieces); busy = own > busy ? own : busy + (own - busy) * .1f; r.spare = lock > 0 ? 0 : clampf(750.f / float(pilot.goal) - busy, 0, 12); }
+    // more people than the tier has: only after two minutes in which half of the time for a picture was left over, on the page and, as far as that is known, on the card, and nothing had to be left out; then within a minute and a half. They are the first to go when it gets tight, before any detail does
+    { static float busy = 30, idle = 0; const float s = clampf(float(interval), 0, .1f), own = float(worked * 1000), all = 1000.f / float(pilot.goal); busy += (own - busy) * std::min(1.f, s * 1.5f); const bool tight = pilot.work > 0 || pilot.pix > 0 || pilot.goal < 60 || busy > .72f * all || last > .72f * all, spare = !tight && busy < .55f * all && last < .55f * all;
+        if (r.paused || lock > 0 || tierNow() == 0 || want < 3) idle = 0, gFolkMore = lock > 0 || r.paused ? gFolkMore : 0; else if (tight) idle = 0, gFolkMore = std::max(0.f, gFolkMore - s / 5); else if (spare) { idle += s; if (idle > 120) gFolkMore = std::min(1.f, gFolkMore + s / 90); } else idle = std::min(idle, 120.f); }
     if (r.paused || lock > 0) { pilot.n = 0; return; } if (!pilot.next(float(worked * 1000), last, float(interval * 1000))) return; ease(r, pilot.work);
     lower(r);
 }
