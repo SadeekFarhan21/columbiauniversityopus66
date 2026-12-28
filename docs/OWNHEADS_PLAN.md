@@ -1,8 +1,19 @@
 # Heads that look like the uploaded picture: the plan
 
-## Where it stands, for side A (26 December 2026, late evening)
+## Where it stands (28 December 2026, noon)
 
-Everything below this chapter is older; the newest measurements are in the last chapters.
+Version one: a player's own head out of one photograph, joined with side A's world and with the first round of speed. Everything below this chapter is older.
+
+- **Joined**: side A's world (4d1eb81e6), speed (4603e7133), page 1a6d3a077, engine 060dcf61c, hair 78ca22b24, the server mended after a look from outside (fb93b74e5). Side A's crowd heads (`PersonDraw::face`) and the photo heads (`::head`) live side by side; the old face pictures of characters that are already there are drawn as before (`::photo`). In side A's shaders there are only lines within `#define OWNHEAD`, and in browsers the eyes of photo heads are drawn by the branch `who` 6.
+- **Likeness**, twelve made-up people, blind, against what is online made by its own page: side by side 24 of 24 for the new; one alone 3.5 to 6.2 of 10, better for all twelve (a day's other viewers with the hair before: 3.6 to 6.8). The same photograph mirrored gets 9.8 to 10. The goal, nine of twelve taken for the same person, is **not** reached. Weakest: braids and beard blocks (s04, 3), locs (s05, 5.5). "Wider than the photograph" is still said of most (0.7 before, 0.9 now, 1 means wider; no difference beyond chance).
+- **The making**, all in software and slowed for real (a limit on the whole browser): four cores 27 s for the first photograph and 11 s for a second; one core 110 s and 17 s. The bar moves all along but for the first drawing of the figure (3 s on four cores, 16 s on one). A real graphics card takes the largest part of that; not measured on one.
+- **The server** keeps the finished head, at most 512 KB, and never the photograph. Characters with an old face stay byte for byte what they are; with the server before this one the heads stay stored and whole, the old page shows the look without them.
+- **After an attack from outside**: bodies under way have a limit (24 MB in all, 16 for one address, 20 s without a byte, 90 s altogether), heads that are looked through are counted (150 at once for an address, then two a second; twenty a second for everybody), parts packed larger than they are go back at once, notes and colour profiles beside the pictures are thrown away. The page asks again by itself when many come in at once.
+- **On every join** make `web/ownhead/headmath.wasm`, `look_shaders.js` and `own.wasm` anew (`tools/person/own/headmath.sh`, `look.py`, `tools/ownhead/build.sh page web/ownhead`); a stale `own.wasm` gives wrong heads without a word.
+- **Known faults**: locs striped and like a cap; beards as one block; beads missing; hairline with a bare band under short curls; the brown skin of s04 lumpy. **Next**: light heads for far away, beards, likeness of width.
+- **Every blind sheet needs three things**: what is online, made by its own page (a wrong baseline cost us one false result), a control pair of the same person, and both questions, side by side and one alone.
+
+## Where it stood on 26 December, late evening
 
 - **Joined here** (`claude/own-heads`, code of 1129a638e): page 6f1e3d0b, engine bcb5732a, the hair in them, eyes, neck, brows. Built, the readers of head files agree, five heads at once 1.37 s and 14.1 MB (online 1.35 and 14.1). Not run on this joined state: the test of two browsers, the test of the page (`web/test/ui.mjs`), the server's tests, viewers on its final form.
 - **Proven, but older**: 176e6e18 (third try): 70 shader programs, `two.mjs` 18 of 18, `ui.mjs` 437 of 437, server 42 of 42. 38a8bdcc is the same with the brows alone: `two.mjs` 18 of 18, readers and file tests good, `ui.mjs` not run again.
