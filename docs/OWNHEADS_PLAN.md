@@ -1,6 +1,6 @@
 # Heads that look like the uploaded picture: the plan
 
-## Where it stands (28 December 2026, noon)
+## Where it stands (28 December 2026, 23:00 UTC)
 
 Version one: a player's own head out of one photograph, joined with side A's world and with the first round of speed. Everything below this chapter is older.
 
@@ -13,6 +13,9 @@ Version one: a player's own head out of one photograph, joined with side A's wor
 - **Mended after version one**: the neck lies in the shade of long hair (`underHair` in `src/headmath.cpp`; a blind viewer preferred it for six of the eight, two show no neck). **Known faults**: locs striped and like a cap; beards as one block; beads missing; hairline with a bare band under short curls; the brown skin of s04 lumpy. **Next**: light heads for far away, beards, likeness of width.
 - **Hair drawn small** (found by the lead after version one went online, which was taken back): the thin columns of the strand sheet became an even haze in the smaller levels, which the chance test and `taa.frag` took away; short hair was missing in small windows and from some metres on, in the browser and natively alike. All sheets before had been drawn large and hid it. Now a lock covers more the smaller its level is (`strand.frag`): mean colour round the head at 252 and 560 lines within 2.5 per cent of the 1080 picture made small.
 - **What goes online now** (c3e2ba9c5, 28 December, evening): the second update of speed (ed2abea95), hair at every size, dark scalp under dark hair, hair's own colour under coloured light, skin colour by a new rule, outlines of glasses tested and traced again beside a bandana or headphones, thin frames without a white ring, shade under long hair. `ui.mjs` 474, `two.mjs` 18 good.
+- **Online since 20:38 UTC, 28 December** (031c60dc3); since 22:32 571184fbd: no beard for long hair that falls round the chin, mends of the loader. In work: "small 2" (who comes in later sees who sits; the faster door), then the next version of heads: page, hair and engine joined, light heads.
+- **Skin on campus, measured beside a grey card** (seven heads, `docs/heads/README.md`): under cloud .8 to 1.0, in the sun .9 to 1.4 of the photograph, dark and light alike; in the shade of a sunny noon .10 to .14 for everybody, and the card is as dark: that is the camera's exposure.
+- **Light heads**: engine `src/headlite.cpp`, page `withLite` in `web/app.js` and `faces()` in `web/net.js`, server `checkLite`, table `lites` (docs/ONLINE.md). The server's part goes out only after the owner's word.
 - **Every sheet is drawn at the size of a game**: 62 degrees, 252, 560 and 1080 lines, 1.7 m from the front and 3.2 m from behind, and once in the browser with straight short, straight long, curly and rope-like hair.
 - **Every blind sheet needs three things**: what is online, made by its own page (a wrong baseline cost us one false result), a control pair of the same person, and both questions, side by side and one alone.
 
