@@ -159,7 +159,7 @@ export function withoutMove(b, i) {
 // v 3 says beside all of v 2 how the start went, what each pass of a picture costs, how much memory was asked for and what this browser can do; null where it is not known.
 export const RESULT_MOST = 4096, PLACES = ["way", "avery", "low", "lawn", "broadway"], HEADS = ["heads0", "heads8", "heads20"] /* behind the way: twenty people of whom so many wear heads of their own; all three or none, only in v 2 */;
 const BROWSER = /^(Chrome|Edge|Firefox|Safari|Opera|Samsung Internet|Other) \d{1,3} on (Windows|macOS|Linux|ChromeOS|Android|iPhone|iPad|other)$/;
-const START = { index: 1, net: 1, programs: 1, enter: 1, seen: 1, all: 1, world: 1, grass: 1, skyline: 1, long: 0, fetched: 1, kept: 1, cores: 0 }, MEMORY = ["heap", "used", "buffers", "textures", "most", "grows"], CAN = ["half", "etc", "astc", "bc", "multi", "clock"], WAYS = 14;
+const START = { index: 1, net: 1, programs: 1, enter: 1, seen: 1, all: 1, world: 1, grass: 1, skyline: 1, long: 0, fetched: 1, kept: 1, cores: 0 }, MEMORY = ["heap", "used", "buffers", "textures", "most", "grows"], CAN = ["half", "etc", "astc", "bc", "multi", "clock"], WAYS = 15;
 export function checkResult(b) {
     const words = "This result could not be read. Please test again.", no = () => refuse(words), only = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k)) || no();
     const num = (v, lo, hi, places) => typeof v === "number" && v >= lo && v <= hi ? +v.toFixed(places) : no(), whole = (v, lo, hi) => Number.isInteger(v) ? num(v, lo, hi, 0) : no(), row = (a, n, f) => Array.isArray(a) && a.length === n ? a.map(f) : no();
