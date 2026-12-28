@@ -137,6 +137,9 @@ void Daylight::readback(Renderer& R, const float* px, float k) {
       for (int i = 0; i < 5; i++) skyP[i] = mix(skyP[i], c[i] * k2 * (i == 3 ? l / PI : 1.f), k); if (l > 1e-4f) lobeAt = vec3{float(F[0]), float(F[1]), float(F[2])} * (1 / l); lobeSun = gate; }
 }
 // The air of a moment. While one weather goes over into the next, amounts change by and by; what gives the clouds their shape and place (foot, size of a cell, heaps, rolls) changes at half time, at once, for half way between two sizes every cloud would run off
+void Daylight::soon(double ahead, bool& lamps, bool& sun) const {      // the same sums as in look()
+    const Moment q = future(ahead); Air a; airOf(q, a); const float el = std::asin(sunAt(q).z) * 180 / PI, low = a.v[LOW + 3]; lamps = smoothstep(-1.1f, -.2f, el - 3.f * smoothstep(.55f, .95f, low)) < 1; sun = el > -.9f && low < .9f;
+}
 void Daylight::airOf(const Moment& q, Air& a) const {
     auto kind = [](int w) { return kAir[std::max(0, std::min(W_COUNT - 1, w))]; }; const float *to = kind(q.weather), *is = q.was >= 0 ? kind(q.was) : to; memcpy(a.v, to, sizeof kAir[0]); const float k = q.was >= 0 ? clampf(q.way, 0, 1) : 1;
     if (k < 1) for (int j = 0; j < AIRS; j++) { const int c = j < VEIL ? j % 10 : -1; const bool shape = c == 0 || c == 4 || c == 5 || c == 8 || c == 9 || (j >= VEIL && j < HAZE && j != VEIL + 1 && j != VEIL + 2); a.v[j] = shape ? k < .5f ? is[j] : to[j] : mixf(is[j], to[j], k); }

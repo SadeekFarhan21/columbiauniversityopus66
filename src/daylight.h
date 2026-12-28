@@ -13,6 +13,7 @@ struct Daylight {
     void set(Renderer& R, const Moment& to, bool snap); void step(Renderer& R, float dt); bool slowly = false; float since = 0, visTo = 1; Moment (*future)(double ahead) = nullptr;      /* the course that everybody shares: the moment so many seconds from now. While it is set the sky is worked out ahead of time (course) */ bool runs() const { return on && future && path.stage > 0; } void picture(Renderer& R, struct SkyMap& s) /* the whole sky read back, for the tracer in bake.cpp */; GLuint tex() const { return fine ? tHi : tLo; }
     vec3 shade{1, 1, 1}; float phone = 0, down = 0, night = 0, closed = 0, mist = 0 /* on the river */;      // what a telephone takes from the blue of the shade; 1: its camera, 0: that of the film of the walk
     float visible = 1, rooms = 1;                                                // share of the sunlight that finds its way through the clouds
+    void soon(double ahead, bool& lamps, bool& sun) const;      // will lamps burn, will the sun shine, so many seconds from now? Only while the clock runs, and only as well as the weather is known
     float burn() const;      // 0..1: how far the lamps have warmed up
     float dim() const { return std::log2(gain); } vec4 moon() const /* where it stands, how bright (nightsky.cpp) */; vec3 skyP[5], lobeAt{0, 0, 1} /* brightness of the sky by height: a + b z + c z z; the bright part round the sun: what a surface facing it gets, / pi, and from where */; float lobeSun = 0; vec3 disc{0, 0, 0}, bounce{1, 1, 1};
 private:
