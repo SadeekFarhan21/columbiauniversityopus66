@@ -141,6 +141,7 @@ EMSCRIPTEN_KEEPALIVE const float* check_costs() {
     using namespace check; static float o[5 + PLACES * WAYS]; o[0] = costed ? 2.f : cost != -1 ? 1.f : 0.f; o[1] = cost >= 0 ? float(cost) + std::min(.95f, std::max(0.f, at) / (LONGEST + 1)) : costed ? float(PLACES) : 0; o[2] = float(PLACES); o[3] = float(WAYS); o[4] = float(usual); float* p = o + 5; for (auto& q : took) for (auto& w : q) { std::vector<float> v = w; *p++ = v.empty() ? -1 : share(v, .5f); } return o;
 }
 EMSCRIPTEN_KEEPALIVE const char* check_way(int k) { using namespace check; return k < 0 || k >= WAYS ? "" : WITHOUT[k].name; }
+EMSCRIPTEN_KEEPALIVE float check_even(float ms) { const auto& v = check::row[0].ms; size_t n = 0; for (float x : v) n += x <= ms; return v.empty() ? 0 : float(n) / float(v.size()); }      // the share of the pictures of the way that came within so many ms
 EMSCRIPTEN_KEEPALIVE void check_stop() { check::quit = true; }
 EMSCRIPTEN_KEEPALIVE const char* check_place(int k) { using namespace check; return k < 0 || k > PLACES ? "" : NAME[k]; }
 EMSCRIPTEN_KEEPALIVE const float* check_state() {
