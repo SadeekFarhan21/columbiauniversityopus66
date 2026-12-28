@@ -23,3 +23,9 @@
 
 - `ONLINETEST=1` failed at "never too fast", 98.8 m/s: a logged-out walker shifted 4.9 m before setting off. It came with the base, not with a part; mended in ecb308747 (`src/stroll.cpp`: a way too long for its time).
 - The kept answers to what houses hide (6bd5844ef) were in for an hour and are taken back: no gain in a browser, says their maker.
+
+## For the last merge
+
+- One merge of `claude/interact-1`'s number that the coordinator names (photo heads, page mends, the backpack 7724f7e71), and c182ffa56 with it. Then the line in `dress()` of `src/interact.cpp` that begins `if (desk && d.bag && d.bagDown)` has to go, or the backpack is lowered twice and stands under the floor. Pattern: `src/interact.cpp` at the tip of `claude/voice`.
+- Loading: c0587cb40 (tip of `claude/fast-load`), laid on f310cf7f9: the far city in time on slow devices, no false lack of memory at the door, the purse that grows with the picture. Merges without a clash in a trial. Not run by its maker: the engine on the new world, ui, two visitors.
+- Last pass: GL at two places, draws at three tiers and `--multi`, two visitors with a photo, ui, seated.
