@@ -62,12 +62,13 @@ For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a sm
 
 ### The light head
 
-What is seen of somebody from some six metres on, in at most 50 KB (twelve test heads: 34 to 46, 41 on the average) instead of some 280. The door makes it on the player's own device out of the finished file (`hm.lite(file)` in `web/ownhead/headmath.js`, `src/headlite.cpp`; 25 to 80 ms native, 55 to 190 in a browser). It is a `HEAD` 2 like any other, without a range for near by (`Head::near` is never asked for: `Place::light` in `src/ownhead.cpp`):
+What is seen of somebody from some six metres on, in at most 50 KB (twelve test heads: 35 to 48, 42 on the average) instead of some 280. The door makes it on the player's own device out of the finished file (`hm.lite(file)` in `web/ownhead/headmath.js`, `src/headlite.cpp`; 25 to 80 ms native, 55 to 190 in a browser). It is a `HEAD` 2 like any other, without a range for near by (`Head::near` is never asked for: `Place::light` in `src/ownhead.cpp`):
 
 | Part | What | Bytes |
 |---|---|---|
 | `MOV1` | in the place of `MOVE`: how far the corners of the middle range lie from the mean head; the others go with the three nearest of their kind | packed; i16 x 3 in steps of .15 mm (at most 534), folded (2v, or -2v - 1 below nought), differences, planes |
 | `HAIR`, `BEAR` | u8 3 in front: not the locks but the very corners that the whole head's middle and far range have, dressed | places in millimetres, slopes and strands in 31 x 31 steps, colours 5 bits, openness 4: `hairs()` |
+| `LEAN` | slope and way of the strand of those corners of the two farther ranges for which what the triangles of the known corners give is wrong by some eight degrees or more (on the brow ridge up to 65) | packed; 10 bytes each, planes: u16 corner, counted from the first of the middle range, u32 slope, u32 way, as in `Skin` |
 | `HUNG` | the shade that long hair throws on neck and jaw, which is reckoned from the locks: `curtain()` | packed; u8 x 576: 24 rows of a centimetre from 1.40 m up, of 24 places round the neck |
 | `COLR` | 256 wide | JPEG |
 | `TONE`, `KIND`, `GLAS` | as in the whole head; glasses and cloth without their near range | |

@@ -23,7 +23,7 @@ struct FreePart { std::vector<Grown> locks; std::vector<Free> v[3]; std::vector<
 enum { CLOTH = 1 /* a headscarf, turban or cap, not hair */, COVERS = 2 /* nothing of the ready hair or cap goes over it */, STIFF = 4 /* does not swing */ };
 struct Head {      // a file, read
     int body = 0, ready = 255 /* the nearest ready hair, 0 to 63, 255: none is named */, form = 0, beard = 0, glasses = 0; float tall = 1, wide = 1; V3 pivot[2], tone[6] /* skin in the middle of the face, hair, brow, iris at its rim and round the pupil, skin of neck, arms and hands: linear light */; float lid[2] = {1, 1} /* how wide the eyes stand open against the mean head: for the shared shapes of the coarser range */;
-    std::vector<V3> at; /* the corners of the finest range */ std::vector<uint8_t> open; /* two for each, or none */ std::vector<int16_t> own; /* the shapes of the finest range with this head's own lids */ std::vector<uint8_t> hung; /* of a light head: curtain() of the whole one */
+    std::vector<V3> at; /* the corners of the finest range */ std::vector<uint8_t> open; /* two for each, or none */ std::vector<int16_t> own; /* the shapes of the finest range with this head's own lids */ bool light = false; /* the light copy: of the finest range only the corners of the middle one are known */ struct Lean { uint16_t k; uint32_t n, t; }; std::vector<Lean> lean; /* and slope and way of those corners of the two farther ranges, counted from the first of them, for which what is reckoned from the known ones is wrong */ std::vector<uint8_t> hung; /* of a light head: curtain() of the whole one */
     Pic colour, fold; FreePart hair, chin, glass;
 };
 enum Err { OK = 0, NOT_A_HEAD, CUT_SHORT, NO_CORNERS, NO_COLOUR, BAD_PICTURE, TOO_MUCH };
