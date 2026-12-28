@@ -13,7 +13,7 @@
 | Side A's clothes and hands (47f3daaab); who sits at a table; a guard for lists of pictures | 42c7b76e2, 12e2b8440, 1fa856260 | Look | joined by the voice session: three lines met in the four files, both sides kept | in the browser, by day and night, somebody sitting 2 m away | no: goes with the voice line |
 | Logged-out walkers reach their stops in time; necklines at Standard | claude/interact-1 6349b0b89 | Mends two faults. Pages with and without it show logged-out characters at different places: everybody has to get it at once | none | in the browser | with the page for all |
 | Light on Windows | waiting for the commit on the new base | | `src/lampshade.cpp` clashes in a trial | | |
-| Kept answers to what houses hide; the grid behind walkers; tests on a real OpenGL | 6bd5844ef, d377a1009, 4dcc1f651, 0e09c03e8, fc1c9786c | No grid behind who walks past; edges of standing people move 1.3 % more; 291,000 kept answers found again, none wrong (maker). Time being measured there | none | browser, Microsoft's compiler on `taa.frag`, leaves before the sky | yes, engine and shaders |
+| The grid behind walkers; tests on a real OpenGL | d377a1009, 4dcc1f651, 0e09c03e8, fc1c9786c | No grid behind who walks past; edges of standing people move 1.3 % more (maker) | none | browser, Microsoft's compiler on `taa.frag`, leaves before the sky | yes, engine and shaders |
 | Pace, check v 3, first corner | waiting | | | | |
 | Loading's helpers | waiting | | | | |
 
@@ -22,3 +22,4 @@
 ## Found
 
 - `ONLINETEST=1` failed at "never too fast", 98.8 m/s: a logged-out walker shifted 4.9 m before setting off. It came with the base, not with a part; mended in ecb308747 (`src/stroll.cpp`: a way too long for its time).
+- The kept answers to what houses hide (6bd5844ef) were in for an hour and are taken back: no gain in a browser, says their maker.
