@@ -413,11 +413,12 @@ void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& 
 #ifndef __EMSCRIPTEN__      // WebGL has no such clock
     static GLuint q = 0; double t0 = 0; if (C.on) { if (!q) glGenQueries(1, &q); glFinish(); if (head) t0 = nowSeconds(); else glBeginQuery(GL_TIME_ELAPSED, q); }      // the shadows run within another clock of this kind, and two do not go together: the wall's clock there
 #endif
+    const bool front = Slabs::turned(); if (front) firstCorner(true);      // all three corners say the same
     const bool two = !f.body.empty(); for (auto& j : jobs) { if (two && (&j == &jobs[0] || (&j)[-1].body != j.body)) glBindVertexArray(f.body[size_t(j.body)]); if (C.on) { C.draws += !head; (head ? C.casts : C.tris) += int(j.count / 3 * j.n); } glVertexAttribPointer(6, 1, GL_FLOAT, 0, 4, (void*)(size_t(j.first) * 4)); glDrawElementsInstanced(GL_TRIANGLES, GLsizei(j.count), two ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT, (void*)(size_t(j.from) * (two ? 2 : 4)), GLsizei(j.n)); gMeter.draws++; gMeter.tris += int(j.count / 3 * j.n); stats[1]++; stats[2] += int(j.count / 3 * j.n); }
 #ifndef __EMSCRIPTEN__
     if (C.on && head) { glFinish(); C.shade += (nowSeconds() - t0) * 1e3; } else if (C.on) { glEndQuery(GL_TIME_ELAPSED); GLuint64 ns = 0; glGetQueryObjectui64v(q, GL_QUERY_RESULT, &ns); C.see += double(ns) * 1e-6; }
 #endif
-    glEnable(GL_CULL_FACE); glBindVertexArray(0);
+    if (front) firstCorner(false); glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 void Renderer::seePeople(const Camera& cam, const vec4 pl[6]) {
     if (!folk.n) return; glUseProgram(folk.p.id); const float k = std::tan(cam.fov * PI / 360) / .52f * gQ.people; drawPeople(folk.p, [&](const PersonDraw& d) { const vec3 c = d.at + vec3{0, 0, .95f}; for (int q = 0; q < 6; q++) if (pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -1.3f * length(vec3{pl[q].x, pl[q].y, pl[q].z})) return -1; const float z = length(c - cam.p) * k; return z < 4.5f ? 0 : z < 9.5f ? 1 : z < 26 ? 2 : 3; }, false); seeFaces(cam);
@@ -432,7 +433,7 @@ void personArk(Ark& a) {
         S = decltype(S)(); personRead(); std::vector<Corner> v; std::vector<uint32_t> i; if (a.tier == 0) for (auto& p : S.part) if (p.ranges > 1) p.r[0] = p.r[1];
         std::map<uint32_t, Piece::R> done; for (auto& p : S.part) for (int r = 0; r < p.ranges; r++) { const uint32_t was = p.r[r].first; if (auto f = done.find(was); f != done.end()) { p.r[r] = f->second; continue; } Piece::R n{uint32_t(i.size()), p.r[r].count, 0, p.r[r].neck}; std::vector<uint32_t> id(S.v.size() - p.r[r].base, ~0u); for (uint32_t k = 0; k < p.r[r].count; k++) { uint32_t& m = id[S.i[was + k] - p.r[r].base]; if (m == ~0u) { m = uint32_t(v.size()); Corner c = S.v[S.i[was + k]]; for (float& f : c.p) f = std::round(f * 8192) / 8192; v.push_back(c); } i.push_back(m); } n.base = 0;
 #ifndef __EMSCRIPTEN__
-            if (a.tier == 1 && r == 0 && n.count > 3000) {      // the finest mesh to a millimetre
+            if (a.tier == 1 && r == 0 && n.count > 3000 && !(p.head && !p.what)) {      // the finest mesh to a millimetre; but not head, eyes and brows, where lips and lids are finer than that: it left mouths open and smears beside the eyes
                 std::vector<float> at(v.size() * 5); for (size_t k = 0; k < v.size(); k++) { const vec3 q = unpackN(v[k].n); const float o[5] = {q.x, q.y, q.z, v[k].uv[0] / 65535.f, v[k].uv[1] / 65535.f}; memcpy(&at[k * 5], o, 20); } const float W[5] = {.002f, .002f, .002f, .05f, .05f}; std::vector<uint32_t> t(n.count);
                 n.count = uint32_t(meshopt_simplifyWithAttributes(t.data(), &i[n.first], n.count, v[0].p, v.size(), sizeof(Corner), at.data(), 20, W, 5, nullptr, 0, .0011f, meshopt_SimplifySparse | meshopt_SimplifyErrorAbsolute, nullptr)); i.resize(n.first); i.insert(i.end(), t.begin(), t.begin() + n.count); }
 #endif
