@@ -22,8 +22,9 @@ int burns(size_t k, int room, float hour, float el, float day) {
     return late < share && (t < 24.5f + own || t > 30 + own);
 }
 bool rests(float hour, float el, float day) { static int k = -1; for (size_t q = 0; k < 0 && q < gPlans.size(); q++) if (gPlans[q].name == "butler") k = int(q); return k >= 0 && burns(size_t(k), 0, hour, el, day) == 0; }      // Butler 301
-// how much of its lamps the true room shows: they come on, as lamps with an eye do, while somebody walks into the house
-float burning(size_t k, int room, float hour, float el, float day) { return burns(k, room, hour, el, day) ? 1.f : mixf(.03f, 1, smoothstep(.15f, .85f, gLit)); }
+// how much of its lamps the true room shows: they come on, as lamps with an eye do, while somebody walks into the house: into this one (gVisited), or the windows of the neighbours shone as well and went out as one stepped into the open
+int gVisited = -1;
+float burning(size_t k, int room, float hour, float el, float day) { return burns(k, room, hour, el, day) ? 1.f : mixf(.03f, 1, int(k) == gVisited ? smoothstep(.15f, .85f, gLit) : 0.f); }
 // the rooms behind panes (rooms.h) that belong to a room of a plan, found from the panes that stand in the windows of the plans. In a cooked world most copies come while one walks already (Cook::COPIES): looked for once at the start they stayed without a mark. So every frame takes what is new, and there it is cheap
 struct Mark { int k = -1, room = 0; };
 static std::vector<Mark> gMarks;
