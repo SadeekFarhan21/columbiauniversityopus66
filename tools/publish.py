@@ -73,11 +73,12 @@ if a.list_beside: lay(f"{SITE}/{names['world']}", text)  # the list lies beside 
 if not all(w in read(f'{WEB}/licences.txt').decode() for w in ('GNM Head', 'MediaPipe', 'Lee Perry-Smith', 'Version 2.0, January 2004')): sys.exit('web/licences.txt does not name everybody: tools/licences.sh makes it')
 # what the maker of heads fetches once somebody has chosen a photograph (web/ownhead/make.js): packed here, for not every host does it; what is packed already (model.bin, pictures) stays as it is. Beside vision/, so that it goes with it when a version is forgotten
 PACKED = ('vision/vision_wasm_module_internal.wasm', 'vision/face_landmarker.task', 'vision/selfie_multiclass_half.tflite', 'ownhead/own.wasm'); parcels = {}
+RAW = ('vision/face_landmarker.task',)  # the older way to a face (web/avatar.js) reads it as it is: with --no-heads, and on devices that cannot make a whole head
 def parcel(f): z = zlib.compress(read(f'{WEB}/{f}'), 9); return f'{os.path.basename(f).split(".")[0]}-{sha(z)[:10]}.bin', z
 for d in ('vision', 'bodies'):
     more = {f: parcel(f) for f in PACKED if os.path.exists(f'{WEB}/{f}')} if d == 'vision' else {}
     if 'ownhead/own.wasm' in more and b'wasmBinary' not in read(f'{WEB}/ownhead/own.js').replace(b'wasmBinaryFile', b''): sys.exit('web/ownhead/own.js would fetch own.wasm by itself: build it with tools/ownhead/build.sh')
-    n, files = folder(d + '-', {f: read(f'{WEB}/{d}/{f}') for f in tree(f'{WEB}/{d}') if f != 'version' and f'{d}/{f}' not in PACKED} | dict(more.values())); names[d] = n + '/'; files = {f[:-4] + '.js' if OVER and f.endswith('.mjs') else f: b for f, b in files.items()}; parcels |= {f: [f'{OVER}{n}/{q}', len(z)] for f, (q, z) in more.items()}
+    n, files = folder(d + '-', {f: read(f'{WEB}/{d}/{f}') for f in tree(f'{WEB}/{d}') if f != 'version' and (f'{d}/{f}' not in PACKED or f'{d}/{f}' in RAW)} | dict(more.values())); names[d] = n + '/'; files = {f[:-4] + '.js' if OVER and f.endswith('.mjs') else f: b for f, b in files.items()}; parcels |= {f: [f'{OVER}{n}/{q}', len(z)] for f, (q, z) in more.items()}
     for f, b in files.items(): lay(f'{SITE}/d/{n}/{f}' if OVER else f'{DATA}/{n}/{f}', b)
 shutil.copyfile(f'{R}/server/headers.txt', f'{DATA}/_headers')
 

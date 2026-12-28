@@ -18,4 +18,5 @@ void soundHit(const char* clip, float level, float rate);
 float birdVoice(int id);      // how loud the bird of this number (birds.h) is at this moment, 0 silent .. 1: its beak and throat follow
 enum { SND_MASTER, SND_STEPS, SND_BIRDS, SND_CITY, SND_WEATHER, SND_THINGS, SND_MUTE, SND_ROWS };      // the sliders 0..1, .7 being as recorded; footsteps too since 28 December, before that .3; mute 0 or 1
 float soundGet(int row); void soundSet(int row, float v); const char* soundRowName(int row);
+void soundFilm(const std::string& wav, float dt);      // after soundFrame, for films made picture by picture (soundStart without a device): what sounds in these dt seconds goes behind the rest; dt 0 writes the file
 int soundListen(World& w, const std::string& script, const std::string& wav);      // --listen: a scripted walk written to a .wav and, beside it, a list of all that was heard
