@@ -6,6 +6,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 #include "headmath.h"
+extern "C" void stb_compress_dxt_block(unsigned char*, const unsigned char*, int, int) {}      // src/blocks4.cpp calls it for computers only, and those get their blocks from headmath.cpp
 static head::Mean gMean; static std::vector<uint8_t> gOut; static std::vector<head::Skin> gSkin; static head::Head gHead;
 extern "C" {
 EMSCRIPTEN_KEEPALIVE int hw_mean(const uint8_t* f, int n) { gMean = head::Mean(); return gMean.read(f, size_t(n)); }

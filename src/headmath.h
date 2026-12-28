@@ -34,15 +34,16 @@ void stand(const Mean& m, const V3* go, uint32_t base, Skin* v, size_t n); void 
 // Pictures for the card, finest first. BC3: 16 bytes for 4 x 4 points
 std::vector<uint8_t> half(const std::vector<uint8_t>& px, int size, bool light /* sRGB: averaged as light */); void bc3(const uint8_t* rgba, int w, int h, uint8_t* out, bool fine);
 V3 turnedBack(V3 c, bool door = false); V3 evened(V3 skin, bool door = false); /* by what the whole of somebody's skin is multiplied after that, for the skin tone of the file. The campus: its camera sets itself by what it sees and lightens what is dark in the large (evenLo in render.cpp, lum.frag), and with the curve turned back as well the very dark stood at 1.5 to 1.9 of the file. The door has a camera that stands still */ V3 inSun(V3 t); /* by what a colour that turnedBack() has made is multiplied on places that face the full sun: those stand high on the curve of the open day, where it takes the colour out */ void turnBack(Pic& p, V3 by, bool door);      // a colour as it stands on a screen, in linear light, or a picture of such: what the surface must have for the campus to show it so (tools/person/own/curve.py). cook() does it with the skin
-struct Levels { int size = 0; bool bc = false; std::vector<std::vector<uint8_t>> l; size_t bytes() const { size_t n = 0; for (auto& q : l) n += q.size(); return n; } };
-Levels levels(const Pic& p, int size, bool light, bool bc, bool cover = false /* the alpha is coverage: strands stay as thick in the smaller ones */);
+enum { PLAIN, BC3, BC1 /* without opacity: half as much */, ETC, ETC_RGB };
+struct Levels { int size = 0; int bc = PLAIN; std::vector<std::vector<uint8_t>> l; size_t bytes() const { size_t n = 0; for (auto& q : l) n += q.size(); return n; } };
+Levels levels(const Pic& p, int size, bool light, int bc, bool cover = false /* the alpha is coverage: strands stay as thick in the smaller ones */);
 // Everything that one state of a head takes on the card, worked out beside the picture (a thread; in a browser the worker web/headworker.js). near: the finest range and pictures of up to 1024; else the two coarser ones and small pictures
 struct Cooked {
     bool near = false; int body = 0, ready = 0, form = 0, beard = 0, flags = 0 /* of the hair */; V3 pivot[2], tone[6], tint; float lid[2] = {1, 1}, metal = 0, lens[4] = {0, 0, 0, 0}; std::vector<Skin> skin; std::vector<int16_t> shape;
     std::vector<Free> v; std::vector<uint32_t> i, tie; /* the last corners of v are single hairs: which corner of the shell each goes with */ uint32_t at[2][5] = {{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}} /* of each range: where in i hair, beard, frame and lenses begin, and the end */; Levels colour, fold, hair; int layers = 0; /* hair's: that of the hair, that of the beard, all levels of one behind the other */
     std::vector<uint8_t> bytes() const; bool from(const uint8_t* p, size_t n);      // to hand it from the worker to the engine
 };
-enum { RICH = 0x10000 /* added to most: 50,000 corners of strands instead of 17,000, for strong cards */, DOOR = 0x20000 /* for the portrait at the door */ };
+enum { RICH = 0x10000 /* added to most: 50,000 corners of strands instead of 17,000, for strong cards */, DOOR = 0x20000 /* for the portrait at the door */, SHARED = 0x40000 /* the drawn sheet of strands is on the card already: it is left out */, SMALL = 0x80000 /* for telephones: half the hair, drawn on a sheet of half the side */, TELE = 0x100000 /* packed pictures as ETC2 and not as BC */, SHEET = 0x100 /* in Cooked::flags: all its hair wears that sheet, which is the same for every head */ };
 void cook(const Mean& m, const Head& h, bool near, bool bc, int most /* 1024 or less: side of the largest picture near by */, Cooked& o);
 bool inflate(const uint8_t* p, size_t n, std::vector<uint8_t>& out, size_t most);
 }
