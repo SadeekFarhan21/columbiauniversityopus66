@@ -44,7 +44,7 @@ struct Leaf { int plan = -2 /* -1: hangs on no door */, gate = 0; float side = 1
 void hold(float doors);                    // stills: how far the doors stand open, -1 by who is near
 // ---- the renderer's side
 vec2 half(); float quick();                               // for camera.glsl: how much less the meter makes up for a dark or light corner of a room (0 out of doors), and how light the room is on the whole
-float lit();                                             // 1: the eye is in a room, 0: it is not (gliding over)
+float lit(); vec3 white(); /* what the camera multiplies the colours with to take the lamps of the room one is in for half as white; 1 out of doors */                                             // 1: the eye is in a room, 0: it is not (gliding over)
 float held(float h);                                     // from which brightness on light is held back while frames are put together (taa.frag): higher in a room, where lamps make white paper far brighter than anything outside at night
 float bright();                                          // which share of the dimming that night has outside a room with burning lamps is spared, 0 to 1
 float key();                                             // stops by which the meter of the camera is raised in the room where the eye is: a white room is not to come out as grey as a dark one
