@@ -17,3 +17,20 @@ Whoever comes back to the page fetches only what has changed: every file carries
 ## Trying it
 
 `NUDGE=tree:0,-140,1.5`, `NUDGE=lamp:30,-140` or `NUDGE=front:-62.2,-20,52,0` before `--cook DIR 3` makes a world with one small change. `python3 tools/cook_diff.py OLD NEW` says block by block what is new. `COPIESTO=FILE` writes down all copies of things, `python3 tools/copies_diff.py A B` says which of them moved, and how far from the change: when that is farther than a crown is wide, something goes by a common stream or by an order.
+
+## What it came to (28 December, world of 118047543)
+
+MB that somebody fetches anew who was here before, squares and packs of the whole neighbourhood included, far squares not:
+
+| change | Standard before | Standard | High before | High | telephones before | telephones |
+|---|---|---|---|---|---|---|
+| the same world cooked twice | 34 | 0 (4,432 files, byte for byte, far squares included) | | | | |
+| one tree 1.5 m aside | 253 | 42 | 291 | 48 | 194 | 39 |
+| one lamp more | 106 | 6 | | 7 | | 6 |
+| one stone on a house front | 131 | 3.5 | | 3.5 | | 3.2 |
+
+Empty fields were not measured. The lamp and the front are without the squirrels' trees (1 to 11 MB more in that trial), whose cause was mended afterwards. A chair in a room changes that house's own pack, before as after.
+
+MB before one enters, the pieces of the first picture on the date that needs most included, the light of the hour not: telephones about 109, now 60; Standard about 142, now 92; High about 152, now 99. The old numbers are put together from measured blocks.
+
+The names and sizes of all its files: `docs/world/blocks_118047543.txt`. A cook takes 25 minutes here when a fifth of the far squares change (`build-web/farkeep` keeps the others), the lists of the first picture 20 more, packing 3.
