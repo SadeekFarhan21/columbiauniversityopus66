@@ -123,7 +123,7 @@ class Files {
   // The engine says which pictures become layers of what kind (web_press): a helper then finishes them (loader-worker.js), and makes the sheets of fine grain whenever it has nothing else to do
   pressing(text, module) {
     const [head, ...lines] = text.trim().split('\n'), [size, bc, etc, grains] = head.split(' ').map(Number), all = new Map(), some = []; for (const l of lines) { const [kind, gloss, size, name] = l.split(' '), how = [+kind, +gloss, +size, bc, etc]; if (name.includes('*')) some.push([...name.split('*'), how]); else all.set(name, how); }
-    this.recipes = n => all.get(n) || some.find(([a, b]) => n.startsWith(a) && n.endsWith(b))?.[2] || null; this.module = module; for (const w of this.workers) w.postMessage({press: module});
+    this.recipes = n => all.get(n) || some.find(([a, b]) => n.startsWith(a) && n.endsWith(b) && !n.slice(a.length, n.length - b.length).includes('/') /* a star passes no folder: the heads of passers-by lie in one below */)?.[2] || null; this.module = module; for (const w of this.workers) w.postMessage({press: module});
     for (let k = 0; k < grains; k++) { this.coming.add(`gen/${k}_c`).add(`gen/${k}_n`); const id = ++this.ids; this.jobs.set(id, 'gen/' + k); this.waiting.push({late: true, m: {id, kind: 9, bytes: new Uint8Array([k]), how: [0, 0, size, bc, etc]}, give: []}); } this.hand();
   }
   hand() {      // two things for each helper, for a picture is unpacked beside it as well, or one sheet
