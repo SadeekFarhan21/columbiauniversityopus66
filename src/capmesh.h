@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <map>
+#include <utility>
 #include <vector>
 
 // Bare legs and tights end above the ankle, and the shoes begin two to four centimetres lower: whoever wore shorts had a slit there through which the paving showed. The lowest ring goes down into the shoe, a little narrower, and moves with the foot.
@@ -36,6 +37,24 @@ template <class C> void hiddenOff(C* v, size_t n, const C* all, std::vector<uint
         const bool off = trousers ? lo > .885f && hi > .945f : a[0] + b[0] + c[0] < -.03f && lo > 1.20f && hi < 1.545f && a[2] + b[2] + c[2] < 3 * 1.48f && std::fabs(a[1] + b[1] + c[1]) < 3 * .17f; if (!off) { idx[o] = idx[j]; idx[o + 1] = idx[j + 1]; idx[o + 2] = idx[j + 2]; o += 3; } } idx.resize(o); if (!trousers) return;
     float x0 = 9, x1 = -9; for (size_t k = 0; k < n; k++) if (v[k].p[2] > .90f && v[k].p[2] < 1.02f) x0 = std::min(x0, v[k].p[0]), x1 = std::max(x1, v[k].p[0]); if (x1 < x0) return; const float cx = (x0 + x1) / 2, f = r == 1 ? .20f : .30f;
     for (size_t k = 0; k < n; k++) { const float w = f * smoothstep(.875f, .93f, v[k].p[2]); v[k].p[0] = cx + (v[k].p[0] - cx) * (1 - w); v[k].p[1] *= 1 - .7f * w; if (r > 1) v[k].p[2] = std::min(v[k].p[2], .93f); }
+}
+
+// The picture of a top lies unevenly on its cloth where the cloth was calmed over folds: the seam over the shoulder blades, the flaps of pockets and the lines of letters had kinks of one to two centimetres. On the chest and on the back, how far the picture is from the lie that suits the whole piece best (a polynomial of the place) is evened out from corner to corner: short kinks go, the lie stays.
+template <class C> void pictureEven(C* v, size_t n, const uint32_t* t, size_t count, size_t base, int rounds) {
+    std::map<std::array<uint32_t, 5>, uint32_t> one; std::vector<uint32_t> at(n); std::vector<std::array<float, 2>> uv; std::vector<vec3> P;
+    for (size_t k = 0; k < n; k++) { std::array<uint32_t, 5> q{}; memcpy(&q[0], v[k].p, 12); q[3] = v[k].uv[0]; q[4] = v[k].uv[1]; const auto [it, fresh] = one.emplace(q, uint32_t(P.size())); if (fresh) P.push_back({v[k].p[0], v[k].p[1], v[k].p[2]}), uv.push_back({float(v[k].uv[0]), float(v[k].uv[1])}); at[k] = it->second; }
+    const size_t m = P.size(); std::vector<uint32_t> set(m); for (size_t k = 0; k < m; k++) set[k] = uint32_t(k); const auto top = [&](uint32_t k) { while (set[k] != k) k = set[k] = set[set[k]]; return k; };
+    std::vector<std::pair<uint32_t, uint32_t>> edge; for (size_t j = 0; j + 2 < count; j += 3) for (size_t e = 0; e < 3; e++) { const uint32_t a = at[t[j + e] - base], b = at[t[j + (e + 1) % 3] - base]; if (a == b) continue; edge.push_back(std::minmax(a, b)); set[top(a)] = top(b); } std::sort(edge.begin(), edge.end()); edge.erase(std::unique(edge.begin(), edge.end()), edge.end());
+    std::map<uint32_t, std::vector<uint32_t>> piece; for (uint32_t k = 0; k < m; k++) piece[top(k)].push_back(k);
+    const int T = 14; const auto was = uv; std::vector<std::array<float, 2>> off(m), lie(m); std::vector<bool> in(m);
+    for (auto& [q, l] : piece) { float a = 9, b = -9, hi = -9, lo = 9; for (uint32_t k : l) a = std::min(a, P[k].y), b = std::max(b, P[k].y), lo = std::min(lo, P[k].z), hi = std::max(hi, P[k].z); if (l.size() < 40 || b - a < .30f || std::fabs(a + b) > .06f || hi - lo < .35f) continue;      // the two halves of the trunk
+        const auto row = [&](uint32_t k, double* x) { const double y = P[k].y / .2, z = (P[k].z - 1.15) / .25, w = P[k].x / .15; const double c[T] = {1, y, z, w, y * y, y * z, z * z, y * w, z * w, y * y * y, y * y * z, y * z * z, z * z * z, w * w}; for (int e = 0; e < T; e++) x[e] = c[e]; };
+        double M[T][T + 2] = {}, x[T]; for (uint32_t k : l) { row(k, x); for (int i = 0; i < T; i++) { for (int j = 0; j < T; j++) M[i][j] += x[i] * x[j]; for (int e = 0; e < 2; e++) M[i][T + e] += x[i] * uv[k][size_t(e)]; } } for (int i = 0; i < T; i++) M[i][i] += 1e-6 * double(l.size());
+        for (int i = 0; i < T; i++) { int g = i; for (int j = i + 1; j < T; j++) if (std::fabs(M[j][i]) > std::fabs(M[g][i])) g = j; for (int c = 0; c < T + 2; c++) std::swap(M[i][c], M[g][c]); for (int j = 0; j < T; j++) if (j != i) { const double f = M[j][i] / M[i][i]; for (int c = i; c < T + 2; c++) M[j][c] -= f * M[i][c]; } }
+        for (uint32_t k : l) { row(k, x); in[k] = true; for (size_t e = 0; e < 2; e++) { double s = 0; for (int i = 0; i < T; i++) s += x[i] * M[i][T + int(e)] / M[i][i]; lie[k][e] = float(s); off[k][e] = uv[k][e] - float(s); } } }
+    std::vector<std::array<float, 3>> sum(m); for (int r = 0; r < rounds; r++) { std::fill(sum.begin(), sum.end(), std::array<float, 3>{}); for (auto [a, b] : edge) if (in[a]) { const float w = 1 / (length(P[a] - P[b]) + .003f); for (auto [c, d] : {std::pair(a, b), std::pair(b, a)}) sum[c][0] += off[d][0] * w, sum[c][1] += off[d][1] * w, sum[c][2] += w; } for (size_t k = 0; k < m; k++) if (in[k] && sum[k][2] > 0) for (size_t e = 0; e < 2; e++) off[k][e] += .7f * (sum[k][e] / sum[k][2] - off[k][e]); }
+    for (size_t k = 0; k < m; k++) if (in[k]) uv[k] = {lie[k][0] + off[k][0], lie[k][1] + off[k][1]};
+    for (size_t k = 0; k < n; k++) for (size_t e = 0; e < 2; e++) v[k].uv[e] = uint16_t(std::lround(std::clamp(uv[at[k]][e], 0.f, 65535.f)));
 }
 
 // The cap with a peak as it was measured round each skull is a smooth bowl, which reads as a helmet. Sewn again over the same rim: six panels that stand out a little between their seams, the two in front upright, a button on top, a peak with an edge that is bent down at its sides.
