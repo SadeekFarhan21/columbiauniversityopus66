@@ -29,7 +29,7 @@ void main() {
             if (aX.y == 3.) { p.xyz -= c; float l = cos(look.x), m = sin(look.x); mat3 q = mat3(l, m, 0., -m, l, 0., 0., 0., 1.); l = cos(look.y); m = sin(look.y); q = q * mat3(l, 0., m, 0., 1., 0., -m, 0., l); p.xyz = q * p.xyz + c; nrm = q * nrm; }
             else {
                 float a = (aB.y - 128.) * (.8 / 127.) * (aP.y > 0. ? life.x : life.y), l = cos(a), m = sin(a); vec2 v = p.xz - c.xz; p.xz = c.xz + vec2(v.x * l - v.y * m, v.x * m + v.y * l); nrm.xz = vec2(nrm.x * l - nrm.z * m, nrm.x * m + nrm.z * l);
-                bare = min(1., abs(a) * 8.); if (bare > 0.) nrm = normalize(mix(normalize(nrm), normalize(p.xyz - c), .85 * bare));      // the skin of a shut lid lies in the open on the ball, and not in the fold any more
+                bare = min(1., abs(a) * 3.); if (bare > 0.) nrm = normalize(mix(normalize(nrm), normalize(p.xyz - c), .85 * bare));      // the skin of a shut lid lies in the open on the ball, and not in the fold any more
                 float d = (P.z - mid.w) / .020, near_ = exp(-d * d) * smoothstep(-.035, .0, P.x - c.x) * (1. - smoothstep(.026, .044, abs(P.y))) * life.w; p.y *= 1. - .30 * near_; p.x += .005 * near_ * (1. - smoothstep(.010, .030, abs(P.y)));      // o and u: narrower, and a little ahead
                 deep = aB.w / 255. * min(1., life.z * 4.); p.x -= .014 * step(250., aB.w) * min(1., life.z * 2.5); a = -aB.z / 255. * life.z * .16; l = cos(a); m = sin(a); vec2 h = c.xz + vec2(-.078, -.040); v = p.xz - h; p.xz = h + vec2(v.x * l - v.y * m, v.x * m + v.y * l); nrm.xz = vec2(nrm.x * l - nrm.z * m, nrm.x * m + nrm.z * l);
             }
