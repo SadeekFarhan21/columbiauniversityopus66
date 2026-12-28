@@ -18,7 +18,7 @@ vec2 flow(vec2 u) {      // how far this place of the picture has come since the
 void main() {
     int kind = KIND; float t = uAir2.y, aspect = uRes.x / uRes.y; vec2 px = 1. / vec2(textureSize(uTex, 0)), at = vUV; float weak = uAir.w;
     // The radio. An analog link hides the picture little by little under snow and loses its hold on the rows; the picture beneath goes on moving to the end. A digital one never shows snow: it is given fewer and fewer bits,
-    // so that all fine and faint things melt into flat blocks, first at the rim, while strong edges stay; strips that did not arrive stand still while the rest moves on, and then the whole picture stands (drone.cpp). (docs/PLAYER.md)
+    // so that all fine and faint things melt into flat blocks, first at the rim, while strong edges stay; strips that did not arrive stand still while the rest moves on, and then the whole picture stands (drone.cpp). (docs/TECHNICAL.md)
     float band = 0., snow = 0., K = 0.; vec3 blk = vec3(0.); float lens = kind == 0 ? .42 : kind == 1 ? .34 : .10;
     if (kind == 1) {
         float row = floor(at.y * 480.), fld = floor(t * 30.); band = vnoise(vec2(at.y * 5. - t * 1.3, t * 11.)) * .65 + vnoise(vec2(at.y * 23., t * 19.)) * .35; snow = sat(weak * (.35 + 1.25 * band) + max(weak - .8, 0.) * 2.);
@@ -26,7 +26,7 @@ void main() {
         float slip = smoothstep(.86, .97, weak) * step(.72, vnoise(vec2(t * 1.7, 9.))); at.y = fract(at.y + slip * fract(t * .9)); }      // and at the end the picture rolls
     vec2 stale = vec2(0.); if (kind != 1 && weak > .06) {
         vec2 A = vec2(aspect, 1.) * 1080.; float outer = smoothstep(.02, .55, dot((at - .5) * vec2(aspect, 1.), (at - .5) * vec2(aspect, 1.))), tick = floor(t * 9.); vec2 mb = floor(at * A / 64.); float len = 3. + floor(9. * hashy(vec2(mb.y, tick))), run = floor(mb.x / len);
-        if (uAir2.z < .5 && hashy(vec2(mb.y * 7.3 + run, tick)) < smoothstep(.30, 1., weak) * .42) stale = flow(bulge((mb + .5) * 64. / A, lens)) * (2. + 7. * hashy(vec2(mb.y + run * 3., tick + 5.))) * weak;      // what stood here some pictures ago is now where it has moved to since
+        if (uAir2.z < .5 && hashy(vec2(mb.y * 7.3 + run, tick)) < smoothstep(.30, 1., weak) * .30) { stale = flow(bulge((mb + .5) * 64. / A, lens)) * (1. + 4. * hashy(vec2(mb.y + run * 3., tick + 5.))) * weak; stale *= min(1., .035 / max(length(stale), 1e-5)); }      // what stood here some pictures ago is now where it has moved to since
         vec2 soft_ = (vec2(hashy(gl_FragCoord.xy + 3.), hashy(gl_FragCoord.yx + 59.)) - .5) * 3.2 / A;      // the edges of the blocks are smoothed over by the decoder
         float tol = .010 + .17 * weak * weak * (1. + 1.6 * outer); for (int k = 0; k < 4; k++) {
             float S = 64. / float(1 << k); vec2 cell = floor((at + soft_) * A / S), f = fract((at + soft_) * A / S); vec3 q[4]; float lo = 9., hi = 0.; for (int i = 0; i < 4; i++) { q[i] = min(textureLod(uTex, clamp(bulge((cell + .25 + .5 * vec2(float(i & 1), float(i >> 1))) * S / A, lens) + stale, px, 1. - px), 0.).rgb, vec3(4.)); float y = lumi(q[i]); lo = min(lo, y); hi = max(hi, y); }

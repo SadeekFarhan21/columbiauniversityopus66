@@ -16,7 +16,7 @@ const float SIDE = .61f, STEP = .061f, THICK = .007f, BACK = .31f;      // the m
 void plate(MeshBuilder& m, int lod, float a, float b) {
     const float h = SIDE / 2 - .0015f, c = .004f; const vec3 n = normalize(vec3{-a, -b, 1}); auto at = [&](float x, float y, float z) { return vec3{x, y, a * x + b * y + z}; };
     const vec2 q[4] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}; m.tint = {216, 214, 212}; m.quad(at(-h + c, -h + c, THICK), at(h - c, -h + c, THICK), at(h - c, h - c, THICK), at(-h + c, h - c, THICK), M_PAINT);
-    m.tint = {}; for (int k = 0; k < 4; k++) { const vec2 s = q[k], e = q[(k + 1) % 4]; m.quad(at(s.x * h, s.y * h, -.012f), at(e.x * h, e.y * h, -.012f), at(e.x * (h - c), e.y * (h - c), THICK), at(s.x * (h - c), s.y * (h - c), THICK), M_PAINT); }
+    m.tint = {}; for (int k = 0; k < 4; k++) { const vec2 s = q[k], e = q[(k + 1) % 4]; m.quad(at(s.x * h, s.y * h, -.026f), at(e.x * h, e.y * h, -.026f), at(e.x * (h - c), e.y * (h - c), THICK), at(s.x * (h - c), s.y * (h - c), THICK), M_PAINT); }
     if (lod > 1) return; const int S = lod ? 4 : 8; const float r0 = .0125f, r1 = .0065f, H = .005f;
     for (int j = 0; j < 10; j++) for (int i = 0; i < 10; i++) {
         const float x = (i - 4.5f) * STEP, y = (j - 4.5f) * STEP; uint32_t v[16], t = 0;
@@ -35,7 +35,8 @@ bool lay(World& w, vec2 c, vec2 u, vec2 in, Tint t, int& made) {      // one pla
     if (std::fabs(x1 - x0) > .10f || std::fabs(y1 - y0) > .14f || std::fabs(x0 + x1 + y0 + y1 - 4 * z) > .05f) return false;      // something else was built here
     const int a = int(std::lround((x1 - x0) / (2 * e) / .015f)), b = int(std::lround((y1 - y0) / (2 * e) / .015f)); char nm[32]; snprintf(nm, sizeof nm, "studmat_%d_%d", a, b);
     if (w.proto(nm) < 0) { const float A = a * .015f, B = b * .015f; Proto p; p.name = nm; p.nlod = 3; p.dist[0] = 11; p.dist[1] = 26; p.dist[2] = 160; p.radius = .5f; p.shadow = false; for (int l = 0; l < 3; l++) { MeshBuilder m; plate(m, l, A, B); for (auto& v : m.v) { v.ex[0] = 128; v.ex[1] = 255; } /* painted by the instance */ p.lod[l].v = m.v; p.lod[l].i = m.i; } w.addProto(std::move(p)); made++; }
-    w.put(nm, {c.x, c.y, (x0 + x1 + y0 + y1 + 2 * z) / 6}, yaw, 0, 0, t); return true;
+    float base = (x0 + x1 + y0 + y1 + 2 * z) / 6, up = 0; for (float i : {-1.f, 0.f, 1.f}) for (float j : {-1.f, 0.f, 1.f}) { const float x = i * (SIDE / 2 - .004f), y = j * (SIDE / 2 - .004f); float g; if (groundAt(w, c.x + u.x * x + in.x * y, c.y + u.y * x + in.y * y, g)) up = std::max(up, g + .002f - (base + a * .015f * x + b * .015f * y + THICK)); }
+    w.put(nm, {c.x, c.y, base + std::min(up, .016f)}, yaw, 0, 0, t); return true;      // where the ground bends up under it the plate lies on its corners, or they would drown
 }
 void mats(World& w) {
     const auto& R = ramps(); int put = 0, made = 0;
