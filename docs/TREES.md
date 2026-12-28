@@ -311,3 +311,20 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - **Did not work:** a plain soft tone, and half the lines near by (smoke); every second far card twice as strong (the crowns fell into tufts).
 - **Open:** the browser's lighter plants are wired in (`Plants::veil`) but not seen yet; telephones as such; bark darker and browner under a grey sky.
 - Share of sky covered in fixed boxes that also hold open sky, so not the film's measure: plane near .27 before, .35 now; near row of College Walk .32, .37.
+
+## Trial: light in leaves (28 December, waiting for the other side's yes)
+
+`docs/trees/leaf_light.jpg` (before and after: hedge before Hamilton and shaded hedge before John Jay on 8 July, College Walk against the light on 15 July, trees by Pulitzer on 25 September), `docs/trees/leaf_light.patch` (`gbuffer.frag`, `light.frag`; a few multiplications, no reads). Measured in the cameras of the films, sRGB, middle of a patch:
+
+| | film | before | now |
+|---|---|---|---|
+| hedge in the July sun, top | 100 136 41 | 67 84 39 | 100 138 41 |
+| the same, a tenth of its pixels above green | 163 | 133 | 179 |
+| its right flank | 50 76 18, tenth 136 | 20 27 11, tenth 76 | 35 54 17, tenth 121 |
+| hedge in full shade | 0 8 3 | 8 9 7 | 8 9 6 |
+| trees by Pulitzer, 25 September, share of the light they had | .42 .45 .51 | 1 | .42 .49 .52 |
+
+- **Why the hedges were black in the sun:** one factor on their colour made them dark enough for the shade and took the sun with it. Now the colour is three to four times lighter and the light of the sky that reaches it as much less: shade as it was, sun as in the film. From June to August; September keeps its own factor, no film shows such a hedge in the sun then.
+- **Trees of College Walk, July:** a little more red and less blue in the leaf, and the inside of every summer crown darker (the darkest tenth from green 40 to 27; the film has 11 in another tree). Before, the shade in a crown was as green as its sunny side, which made it look poisonous.
+- **The same trees late in September:** half as light, until they turn in the last days of October.
+- The flank of the hedge is still a third darker than the film in its middle tone.
