@@ -28,7 +28,7 @@
 
 In this order: `claude/interact-1-next` c0a6898bb (the new world, heads b7526e2f0, puddles, the backpack 7724f7e71, the door 1d5b3534c as one merge); light on Windows d6bcec9a3 as one merge; pools 66aa856d5; tables c182ffa56, without its line on `d.bagDown`; hands 20052730a and 1ab673ccc; grain sheets never on all helpers 26df3fdd7. To take one of the two merges out again: `git revert -m 1`.
 
-- Not in yet: grain sheets from the first moment, e459b9e49. It rests on c68c86ea8, which clashes with the heads' files in parts: the loading session joins it. Without the six helpers (708ef02d5) in any case.
+- Grain sheets from the first moment and pictures unpacked ahead: c8b9b5630 (loading session, `web/loader.js` alone, joined with the heads' files in parts, without the six helpers 708ef02d5). By its maker, new world, Standard, 50 Mbit, the same logic: first visit 26.1 s, second 17.6, against 70.6 and 25.7.
 - Last pass: GL at two places, a player indoors by day in Lerner (light on people, checked by its maker in Butler only), draws at three tiers and `--multi`, two visitors with a photo, ui, seated, late; rain beginning in the browser by day and by night; the light's 45 views to the byte and Microsoft's compiler once more (both the light's session).
 
 ## Clashes with `claude/interact-1-next` (tried by the light's session at 034e6f758)
