@@ -47,6 +47,7 @@ static void parts(const Person& s, Specs& g, const Img& f, double wl, double wr)
 }
 static void through(Person& s, Specs& g);
 void findGlasses(Person& s) {
+    if (s.tinted.n()) s.lin = s.tinted;      // looked for once more after a change by hand: the tint goes out once, not twice
     Specs& g = s.specs; g = Specs(); V3 c[2]; double R; ball(s.V, 1, c[0], R); ball(s.V, -1, c[1], R); g.O = (c[0] + c[1]) * .5; V3 z0 = fromEngine({0, 0, 0}); g.U = unit(fromEngine({0, 0, 1}) - z0); g.A = unit(c[0] - c[1]); g.A = unit(g.A - g.U * dot(g.A, g.U)); g.F = cross(g.A, g.U); if (g.F.z < 0) g.F = -g.F;
     int N = s.N; Img m = s.mask.part(5); double half = len(c[0] - c[1]) / 2; Img D = skinDepth(s, g); double lid = std::max(skinAt(D, half, .002), skinAt(D, -half, .002)); g.d = std::max(skinAt(D, 0, .002) + .002, lid + .010); V3 e = unit(s.cam.eye() - g.O); double side = dot(e, g.A) / std::max(.2, dot(e, g.F));      // tangent of how far the head is turned
     // both halves of a frame are alike: how far off, how much to one side and how crooked it sits
@@ -85,7 +86,7 @@ static void through(Person& s, Specs& g) {      // what the lenses do to light: 
     double m[3] = {0, 0, 0}, lo = 0, hi = 0; if (d[0].size() > 20) { for (int j = 0; j < 3; j++) m[j] = middle(d[j]); Vec<double> l; for (size_t i = 0; i < d[0].size(); i++) l.push_back((d[0][i] + d[1][i] + d[2][i]) / 3); lo = middle(l, 20); hi = middle(l, 80); } double L = (m[0] + m[1] + m[2]) / 3, tint = std::abs(m[0] - L) + std::abs(m[2] - L);
     if (g.filled) { for (int j = 0; j < 3; j++) g.lens[j] = std::max(0., middle(all[j], 45)); g.dark = clamp(1 - std::exp(std::min(0., L)) * .8, .90, .97); return; }
     g.dark = 0; if (hi < -.08 && L < -.18 || tint > .16 && hi - lo < .35) {      // tinted
-        double k = std::min(1., std::exp(L)); g.dark = clamp(1 - k, .04, .8); for (int j = 0; j < 3; j++) g.lens[j] = clamp(std::exp(m[j] - std::max(m[0], std::max(m[1], m[2]))), 0., 1.); int N = s.N; Img lens(N, N); for (int sd = -1; sd < 2; sd += 2) { V3 mid = s.cam.to(g.at(sd * g.cy, g.cz)), c0; for (int q = 0; q <= NA; q++) { V3 p, n; across(g, q % NA, p, n); double w = g.w[q % NA] / 2; V3 c = s.cam.to(g.at(sd * (p.x - n.x * w), p.y - n.y * w)); if (q) sheetOver(lens, mid, c0, c, mid); c0 = c; } } lens = gauss(lens, 1); for (size_t i = 0; i < lens.n(); i++) if (lens.a[i] > 0) for (int j = 0; j < 3; j++) s.lin.a[i * 3 + j] *= (float)std::exp(-clamp(m[j], -1.2, .3) * lens.a[i]); tell("glasses: tinted %.2f %.2f %.2f", m[0], m[1], m[2]); }
+        double k = std::min(1., std::exp(L)); g.dark = clamp(1 - k, .04, .8); for (int j = 0; j < 3; j++) g.lens[j] = clamp(std::exp(m[j] - std::max(m[0], std::max(m[1], m[2]))), 0., 1.); int N = s.N; Img lens(N, N); for (int sd = -1; sd < 2; sd += 2) { V3 mid = s.cam.to(g.at(sd * g.cy, g.cz)), c0; for (int q = 0; q <= NA; q++) { V3 p, n; across(g, q % NA, p, n); double w = g.w[q % NA] / 2; V3 c = s.cam.to(g.at(sd * (p.x - n.x * w), p.y - n.y * w)); if (q) sheetOver(lens, mid, c0, c, mid); c0 = c; } } lens = gauss(lens, 1); s.tinted = s.lin; for (size_t i = 0; i < lens.n(); i++) if (lens.a[i] > 0) for (int j = 0; j < 3; j++) s.lin.a[i * 3 + j] *= (float)std::exp(-clamp(m[j], -1.2, .3) * lens.a[i]); tell("glasses: tinted %.2f %.2f %.2f", m[0], m[1], m[2]); }
 }
 
 // ---- made anew
