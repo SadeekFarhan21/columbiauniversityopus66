@@ -139,6 +139,16 @@ namespace { void faces() {      // when one blinks and looks (src/life.cpp), and
     double t0 = nowSeconds(); float sum = 0; for (int k = 0; k < 100000; k++) sum += lifeAt(k % 99, k * .1, true).shut; say(sum > 0 && nowSeconds() - t0 < .2, "time for it", "%.2f thousandths of a millisecond a face", (nowSeconds() - t0) * 10);
 } }
 // Three stand about, one speaks: who looks where, how soon, and that nobody stares; one more behind a wall, one with the back to them. Then twenty of them, for the time it takes
+namespace { void stances(Bvh& col) {
+    personLoad(); floorOn(col); Others O; O.begin(col, ""); O.clock(5e8, 10); PersonDraw l; l.bag = true; double t = 10; Camera eye; eye.p = {X - 60, Y - 6, 1.7f}; eye.yaw = PI / 2; const float D = 1 / 30.f; const int N = 20; std::vector<PersonDraw> to; float turn_ = 0;
+    const auto at = [&](int k) { return vec3{X - 63 + float(k % 5) * 1.5f, Y - 2 + float(k / 5) * 1.5f, 0}; }; for (int k = 0; k < N; k++) O.look(k + 1, l); uint32_t used = 0; int alike = 0, pairs = 0, changes = 0; float jump = 0, early = 0; std::vector<int> was(N, -1); std::vector<float> on(N, 1); double cost = 0; int frames = 0;
+    for (int f = 0; f < 30 * 200; f++) { if (f % 3 == 0) for (int k = 0; k < N; k++) { Others::Sample s; s.t = 5e8 + t - 10; s.p = at(k); s.heading = s.view = k == 0 ? turn_ : float(k); if (k) s.view += .1f * float(f / 900 % 2); O.move(k + 1, s, t); } O.step(t, D, nullptr, eye); to.clear(); const double a = nowSeconds(); O.draw(eye, D, to); cost += nowSeconds() - a; frames++; t += D; if (f < 30) continue;
+        for (int k = 0; k < N; k++) { const auto& S = *O.all[k + 1].show; const auto& s = S.stance; used |= 1u << s.way; if (was[size_t(k)] >= 0 && s.way != was[size_t(k)]) changes++, jump = std::max(jump, on[size_t(k)]); was[size_t(k)] = s.way; on[size_t(k)] = s.on; if (f < 30 * 80) early = std::max(early, S.phone); }
+        if (f % 90 == 0) for (int k = 0; k < N; k++) for (int j = 0; j < k; j++) if (length(at(k) - at(j)) < 1.6f) pairs++, alike += was[size_t(k)] == was[size_t(j)]; }
+    const float phone = O.all[1].show->phone, others = O.all[2].show->phone; turn_ = .5f; for (int f = 0; f < 45; f++) { if (f % 3 == 0) { Others::Sample s; s.t = 5e8 + t - 10; s.p = at(0); s.heading = s.view = turn_; O.move(1, s, t); } O.step(t, D, nullptr, eye); to.clear(); O.draw(eye, D, to); t += D; }
+    int ways = 0; for (; used; used >>= 1) ways += used & 1; say(ways >= 7 && alike * 100 < pairs * 3 && changes > 80 && changes < 160 && jump < .08f, "each stands in a way of their own", "%.0f ways, %.1f %% of neighbours alike, a change every %.0f s, %.2f of the old way left at it", ways, 100. * alike / pairs, 200. * N / std::max(1, changes), jump); say(cost / frames < .001, "twenty who stand", "%.3f ms a picture", cost / frames * 1e3);
+    say(early < .01f && phone > .95f && others < .01f && O.all[1].show->phone < .1f, "the telephone of who is not there", "%.2f after three minutes, %.2f with a look about now and then, %.2f a second after the first look", phone, others, O.all[1].show->phone);
+} }
 namespace { void attends(Bvh& col) {
     personLoad(); floorOn(col); Others O; O.begin(col, ""); O.clock(5e8, 10); PersonDraw l; double t = 10; Camera eye; eye.p = {X - 60, Y - 3, 1.7f}; eye.yaw = PI / 2; const float D = 1 / 60.f; struct P { vec3 at; float yaw; }; const float W = 180 / PI; (void)W;
     const P who[4] = {{{X - 60.7f, Y, 0}, 0}, {{X - 59.3f, Y, 0}, PI}, {{X - 60, Y + 1.3f, 0}, -PI / 2}, {{X - 62.2f, Y, 0}, PI} /* turned away */}; const auto tell = [&](int k, P p) { Others::Sample s; s.t = 5e8 + t - 10; s.p = p.at; s.heading = s.view = p.yaw; O.move(k, s, t); };
@@ -155,5 +165,5 @@ namespace { void attends(Bvh& col) {
 } }
 int onlineTest() {
     std::vector<vec3> v; box(v, {X - 150, Y - 60, -1}, {X + 150, Y + 60, 0}); for (int k = 0; k < 12; k++) box(v, {X + 20 + k * .30f, Y - 20, -1}, {X + 20 + (k + 1) * .30f, Y - 10, .17f * (k + 1)}); box(v, {X + 23.6f, Y - 20, -1}, {X + 60, Y - 10, 2.04f}); Bvh col; col.build(v, {}, 4);
-    follow(col); slow(col); treads(col); bodies(col); names(); voices(); faces(); attends(col); walks(); bad += timetableTest(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
+    follow(col); slow(col); treads(col); bodies(col); names(); voices(); faces(); attends(col); stances(col); walks(); bad += timetableTest(); printf("%s\n", bad ? "online test FAILED" : "online test passed"); return bad;
 }
