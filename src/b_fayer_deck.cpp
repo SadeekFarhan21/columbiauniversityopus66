@@ -6,7 +6,7 @@ const float ZD = 46.735f, X0 = 97.60f, X1 = 99.80f, Y0 = 29.0f, Y1 = 32.20f, XR 
 const Tint BLACKP{30, 30, 32};
 // boards gone silver grey: a tint a little greener than red tells oak() in detail.glsl; the greenest are bleached (oldDeck), the rails dark (feb21 852, 856)
 Tint grey(float k) { const int v = 188 + int(26 * hashf(int(k * 97) + 13, 5)); return {uint8_t(v), uint8_t(v * 1.14f + 2), uint8_t(v * 1.10f)}; }
-Tint rail(float k) { const float v = 148 + 14 * hashf(int(k * 97) + 13, 5); return {uint8_t(v), uint8_t(v * 1.075f + 1), uint8_t(v * 1.05f)}; }
+Tint rail(float k) { const float v = 153 + 12 * hashf(int(k * 97) + 13, 5); return {uint8_t(v), uint8_t(v * 1.075f + 1), uint8_t(v * 1.05f)}; }
 // a sawn plank from a to b (the middles of its ends), t thick along s and h high
 void plank(MeshBuilder& b, vec3 p, vec3 q, vec3 s, float t, float h, Mat m) {
     const vec3 u{0, 0, h / 2}; vec3 w = normalize(s) * (t / 2); if (cross(q - p, w).z > 0) w = w * -1.f; const vec3 A[4] = {p - w - u, p + w - u, p + w + u, p - w + u}, B[4] = {q - w - u, q + w - u, q + w + u, q - w + u};
