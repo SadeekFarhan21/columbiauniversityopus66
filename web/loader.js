@@ -27,8 +27,8 @@ function check() {
 }
 
 let brought = 0;      // bytes that came over the net
-// How much is on its way at a time: two seconds' worth of what this line has brought lately, for what is wanted next cannot overtake it; until that is known, and at most, UNDERWAY
-const pace = {at: 0, sum: 0, most: UNDERWAY}, came = n => { const now = performance.now(); if (now - pace.at > 6000) pace.at = now, pace.sum = 0; pace.sum += n; const s = (now - pace.at) / 1000; if (s > 2) pace.most = Math.max(15e5, Math.min(UNDERWAY, pace.sum / s * 2)), pace.at = now, pace.sum = 0; };
+// How much is on its way at a time: what this line brings in two seconds, by the best second there has been (what it brought lately would say less and less where less was asked for), 4 MB at least and UNDERWAY at most and until it is known
+const pace = {at: 0, sum: 0, best: 0, most: UNDERWAY}, came = n => { const now = performance.now(); if (now - pace.at > 2000) pace.at = now, pace.sum = 0; pace.sum += n; const s = (now - pace.at) / 1000; if (s >= 1) pace.best = Math.max(pace.best, pace.sum / s), pace.most = Math.max(4e6, Math.min(UNDERWAY, pace.best * 2)), pace.at = now, pace.sum = 0; };
 let store;      // what was downloaded before; names say what is in a file, so an entry never goes stale
 async function cache() { if (store === undefined) { try { store = await caches.open(CACHE); } catch { store = null; } } return store; }
 const GONE = 'The campus has been renewed since this page was opened. Please load the page again.';
@@ -75,6 +75,7 @@ export class Rows {
 }
 
 // Whichever fits when its turn comes: in front of the door here, and once somebody walks in the helper
+const BEYOND = [0,1,2,3,4,5,6,7,8,9,14,16,24,26,65,66,68,69,70,92,93,94,95,96,120,121,122,146,147,172,173,174,175,176,177,178,179,180,195,196,197,198,199,200,201,202,203,204,205,206,208,209,214,215,216,217,219,221,222,223,224,225,226,227,228,229,230,231,232,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,272,273,274,275,276,277,278,279,280,281,282,298,299,300,301,302,303,304,305,306,307,308,316,324,325,326,327,328,329,330,331,332,333,334,342,351,352,353,354,355,356,357,358,359,377,378,380,381,382,383,384,385,399,406,407,408,409,410,411,412,413,425,426,432,433,437,438,439,440,455,458,459,460,463,476,484,485,510,511,512,536,537,538];
 const fits = (...a) => (fits.walks ? far : piece)(...a);
 
 // What is wanted before one enters stands in one line, each part with its turn (the lower the sooner), so that nothing halts between two sets. Most of its files are small, and one that has to wait for an answer keeps no other waiting:
@@ -219,7 +220,9 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   for (const s of [...sets, 'more' + tier, 'sound']) for (const f of index.sets[s].files) files.coming.add(f[0]); for (const k of first) files.coming.add(index.sets[hours.suns].files[k][0]); files.start(); const helps = index.engine.press ? line.part(index.engine.press, tick, 0, beside).then(unpacked).then(b => WebAssembly.compile(b)).catch(e => { console.warn('helpers:', e.message); return null; }) : null; const engine = line.part([index.engine.wasm, index.engine.size], tick, 0, beside); engine.catch(() => {});
   const all = Promise.all([...sets.map((s, k) => bring(s, tick, Infinity, queued(1 + k))), ...first.map(k => sun(k, tick, queued(20)))]).then(() => { log.push(['last byte', performance.now() - t0]); reached('net'); files.ring(); }, e => { failed = e; line.stop(); files.ring(); });
   // The list of the first picture is only a guess of the cook's for one hour of one day: it is brought ahead, but it is the engine that says what the door waits for (piece). What fails here is asked for once more there
-  for (const n of gate) { const f = pieces.get(n); Promise.all(partsOf(f).map(async k => files.add(f, await queued(LIST, fits)(near.parts[k], tick), k))).then(() => { onWay.delete(n); files.ring(); }, e => { onWay.delete(n); if (e.gone && !walking) failed = e; files.ring(); }); }
+  // The squares farther off that show from the gate, in every season and on every tier the same: the worlds cooked up to 28 December do not have them on their list, and the door waited for 166 files one after the other
+  const beyond = (index.days || index.gate?.far ? [] : BEYOND).map(k => `cooked/squarefar${String(k).padStart(3, '0')}.blk`).filter(n => pieces.has(n) && !onWay.has(n)); for (const n of beyond) onWay.add(n);
+  for (const n of [...beyond, ...gate]) { const f = pieces.get(n); Promise.all(partsOf(f).map(async k => files.add(f, await queued(LIST, fits)(near.parts[k], tick), k))).then(() => { onWay.delete(n); files.ring(); }, e => { onWay.delete(n); if (e.gone && !walking) failed = e; files.ring(); }); }
   line.settle();
   // While Module.hush is a promise that has not come true, what is only wanted later (sounds, the light of other hours) stays away: check.js measures then
   const hush = async () => { while (Module.hush) { const h = Module.hush; await h; if (Module.hush === h) Module.hush = null; } };
