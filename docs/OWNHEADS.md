@@ -72,6 +72,8 @@ What is seen of somebody from some six metres on, in at most 50 KB (twelve test 
 | `COLR` | 256 wide | JPEG |
 | `TONE`, `KIND`, `GLAS` | as in the whole head; glasses and cloth without their near range | |
 
+**When which** (`src/ownonline.cpp`): the page hands over either file with `_on_head(id, file, length)`; the light one first. Twice a second it asks `_heads_near()`, i32: how many, then the numbers of the players shown by a light copy who are nearer than 6 m, the nearest first, at most one more than are drawn from the whole file at once (1, 3, 4 by tier). For those it fetches the whole file and hands it over the same way. The engine keeps the light copy beside it, goes on showing what stands until the finest range is worked out, and beyond 9 m gives the whole file back by itself. A light copy that it has already is passed over; another one is another head. The player's own head is always the whole file. Who has only a whole file is shown as before.
+
 Against the whole head from six metres on: skin .3 to .6 mm off on the average, the same number of corners of hair, the same shade (at most 2 of 255 off, on one head three corners more).
 
 ## The engine's half: from the file to the picture

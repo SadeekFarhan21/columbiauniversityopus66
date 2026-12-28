@@ -67,9 +67,14 @@ static bool gShelf[LARGE + 2] = {false};      // two more than heads that have t
 static void free(Body& b) { if (b.vao) glDeleteVertexArrays(1, &b.vao); if (b.fvao) glDeleteVertexArrays(1, &b.fvao); for (GLuint* q : {&b.vbo, &b.fvbo, &b.fibo}) if (*q) glDeleteBuffers(1, q); for (GLuint* q : {&b.colour, &b.fold, &b.hair}) if (*q && *q != gSheet[0] && *q != gSheet[1]) glDeleteTextures(1, q); if (b.shelf >= 0) gShelf[b.shelf] = false; b = Body(); }
 
 namespace own {
+bool light(const uint8_t* f, size_t n) { if (n < 8) return false; for (int e = 0, many = f[6] | f[7] << 8; e < many && 20 + size_t(e) * 12 <= n; e++) if (!memcmp(f + 8 + e * 12, "MOV1", 4)) return true; return false; }
 bool give(int k, const uint8_t* f, size_t n, int ready) {
-    if (k < 0 || k >= PLACES || n < 8 || memcmp(f, "HEAD\2", 5)) return false; const int turn = O.place[k].turn; drop(k); Place& p = O.place[k]; p.turn = turn + 1; p.file = std::make_shared<std::vector<uint8_t>>(f, f + n); for (int e = 0, many = f[6] | f[7] << 8; e < many && 20 + size_t(e) * 12 <= n; e++) p.light |= !memcmp(f + 8 + e * 12, "MOV1", 4); p.wig = ready; return true;
+    if (k < 0 || k >= PLACES || n < 8 || memcmp(f, "HEAD\2", 5)) return false; const int turn = O.place[k].turn; drop(k); Place& p = O.place[k]; p.turn = turn + 1; p.file = std::make_shared<std::vector<uint8_t>>(f, f + n); p.light = light(f, n); p.wig = ready; return true;
 }
+bool swap(int k, const uint8_t* f, size_t n) {      // what stands goes on being shown, for it is the same face: only the finest range is made, or given back
+    if (!has(k) || !ready(k) || n < 8 || memcmp(f, "HEAD\2", 5)) return give(k, f, n); Place& p = O.place[k]; p.file = std::make_shared<std::vector<uint8_t>>(f, f + n); p.light = light(f, n); if (p.light) free(p.b[1]); p.asked[1] = false; return true;
+}
+int finest() { return large(); }
 void cooked(int k, const uint8_t* b, size_t n) { Done d; int32_t h[3]; if (n < 12) return; memcpy(h, b, 12); d.place = k; d.turn = h[0]; d.near = h[1]; d.good = h[2] == 0 && d.c.from(b + 12, n - 12); O.done.push_back(std::move(d)); }
 void drop(int k) { if (k < 0 || k >= PLACES) return; Place& p = O.place[k]; for (Body& b : p.b) free(b); if (p.hVao) glDeleteVertexArrays(1, &p.hVao), glDeleteBuffers(1, &p.hv), glDeleteBuffers(1, &p.hi); const int turn = p.turn + 1; p = Place(); p.turn = turn; }
 bool there() { return readMean(); }
