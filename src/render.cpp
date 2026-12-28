@@ -140,7 +140,7 @@ static void dropProg(GLuint id) { if (!id) return; glDeleteProgram(id); std::loc
 void forgetProg(GLuint id) { dropProg(id); } bool instMap();      // lists.cpp
 // In a browser all programs are handed to the driver first and asked about later (KHR_parallel_shader_compile): it then compiles several beside each other and beside the page. Whoever needs one before that waits for this one alone.
 #define COMPLETION_STATUS 0x91B1
-struct Asked { GLuint id, sh[2]; std::string name, text[2]; int takes = 0; bool sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
+struct Asked { GLuint id, sh[2]; std::string name, text[2]; int takes = 0; bool later = false /* the door does not wait for it */, sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gLaterToo = false /* the door has all it needs: now those that nobody waits for */, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
 static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : "") + lookDefs(); }
 static std::vector<GLuint> gBad; bool progBad(GLuint id) { return std::find(gBad.begin(), gBad.end(), id) != gBad.end(); }      // those that draw nothing
 bool oneHour = false;      // for comparing: the program that knows every hour draws them all
@@ -155,6 +155,8 @@ static int takes(const char* fs, const std::string& def) {
     static const struct { const char *fs, *def; int s; } T[] = {{"gbuffer.frag", "KIND 3\n", 26}, {"light.frag", "PART 1\n", 30}, {"light.frag", "PART 2\n", 14}, {"gbuffer.frag", "KIND 1\n", 8}, {"glass.frag", "PANES 2\n", 10}, {"glass.frag", "PANES 3\n", 7}, {"glass.frag", "", 3}, {"mirror.frag", "", 5}, {"soak.frag", "", 5}, {"inside.frag", "", 5}, {"carglass.frag", "", 2}};
     if (const size_t at = def.find("#define TAKES "); at != std::string::npos) return atoi(def.c_str() + at + 14); for (auto& t : T) if (!strcmp(t.fs, fs) && def.find(t.def) != std::string::npos) return t.s; return 0;
 }
+// Vehicles take the longest but two, and at the gate none is in sight: their programs come last, one enters without them, and until they are made drawInst leaves out what they draw. Only for Direct3D, where the driver says when it is done.
+static bool mayWait(const char* fs, const std::string& def) { return gCan.shares && gCan.parallel && def.find("#define KIND 3\n") != std::string::npos && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "carglass.frag")); }
 static void handSome() {
     static size_t most = 0; if (!most) {
 #ifdef __EMSCRIPTEN__
@@ -164,16 +166,17 @@ static void handSome() {
 #endif
     }
     size_t n = 0; for (auto& a : gAsked) n += a.sent; if (gAtOnce || !gCan.shares || !gCan.parallel) { for (auto& a : gAsked) if (!a.sent) hand(a); return; }
-    for (; n < most; n++) { Asked* next = nullptr; for (auto& a : gAsked) if (!a.sent && (!next || a.takes > next->takes)) next = &a; if (!next) break; hand(*next); }
+    for (; n < most; n++) { Asked* next = nullptr; for (auto& a : gAsked) if (!a.sent && (!a.later || gLaterToo) && (!next || (a.later != next->later ? next->later : a.takes > next->takes))) next = &a; if (!next) break; hand(*next); }
 }
 void needProg(GLuint id) { for (auto& a : gAsked) if (a.id == id && !a.sent) hand(a); }      // whoever asks a program for something cannot wait for its turn
 bool stillMaking(unsigned id) { for (auto& a : gAsked) if (a.id == id) return true; return false; }
-int askedLeft() { return int(gAsked.size()); }
+int laterLeft() { int n = 0; for (auto& a : gAsked) n += a.later; return n; } int askedLeft() { return int(gAsked.size()) - laterLeft(); }
 float Renderer::compiled() {
     handSome(); for (size_t k = 0; k < gAsked.size();) { if (!gAsked[k].sent) { k++; continue; } GLint done = 1; if (gCan.parallel) glGetProgramiv(gAsked[k].id, COMPLETION_STATUS, &done); if (!done) { k++; continue; } told(gAsked[k]); for (GLuint s : gAsked[k].sh) glDetachShader(gAsked[k].id, s), glDeleteShader(s); gAsked.erase(gAsked.begin() + long(k)); if (!gCan.parallel) break; }
-    if (gAsked.empty()) { gAskedAll = 0; return 1; } handSome(); return 1 - float(gAsked.size()) / float(std::max(gAskedAll, gAsked.size()) + 1);
+    handSome(); const size_t left = size_t(askedLeft()); if (!left) { gAskedAll = 0; return 1; } return 1 - float(left) / float(std::max(gAskedAll, left) + 1);
 }
-void Renderer::atOnce() { gAtOnce = true; }
+void Renderer::atOnce() { gAtOnce = gLaterToo = true; }
+void laterToo() { gLaterToo = true; handSome(); }
 bool Renderer::making() { if (!gStill) return false; if (compiled() < 1) return true; gStill = false; gAtOnce = true; return false; }      // to draw with a program that is not finished would hold up the whole graphics process of the browser, on Windows for so long that it is ended
 bool Renderer::canSplit() const { return web ? gCan.parallel : !getenv("NOSPLIT"); }
 std::string Renderer::lightDef() const { return std::string(getenv("LIGHTDEF") ? "#define " + std::string(getenv("LIGHTDEF")) + "\n" : "") + (sunWay ? "#define SUNWAY\n" : ""); }      // SUNWAY: for a sun that is under way there are two of the nearest shadow maps (sunmaps.cpp). A native program knows nothing of it until the clock is set going, and draws what it always drew
@@ -206,8 +209,8 @@ Renderer::Prog Renderer::make(const char* vs, const char* fs, const std::string&
     if (gCan.shares && def.find("SHADOW") == std::string::npos && def.find("MATID") == std::string::npos && strcmp(fs, "print.frag") && strcmp(fs, "water.frag") && strcmp(fs, "unpack.frag")) text[1] = single(text[1]);
     GLint ok = 0; const std::string keep = progFile(text[0] + text[1]); if (const char* e = getenv("DUMPSHADERS")) for (int k = 0; k < 2; k++) { std::string n = std::string(fs) + (def.empty() ? "" : "_"); for (char c : def.size() > 400 ? def.substr(0, 60) + std::to_string(std::hash<std::string>()(def) % 1000000) : def) if (isalnum(c)) n += c; if (FILE* f = fopen((std::string(e) + "/" + n + (k ? ".fs" : ".vs")).c_str(), "wb")) { fwrite(text[k].data(), 1, text[k].size(), f); fclose(f); } }
 #ifdef __EMSCRIPTEN__
-    Asked a{p.id, {0, 0}, std::string(vs) + " + " + fs, {text[0], text[1]}, takes(fs, def)}; for (size_t q = 0; q < gAsked.size(); q++) if (gAsked[q].id == old) { if (gAsked[q].sent) for (GLuint o : gAsked[q].sh) glDetachShader(old, o), glDeleteShader(o); gAsked.erase(gAsked.begin() + long(q)); break; }      // asked for once before and not finished yet
-    gAsked.push_back(std::move(a)); gAskedAll++; handSome(); note(p.id, 0, 0, false); (void)ok; (void)t0; return p;      // the block of the frame's numbers is block 0 by itself
+    Asked a{p.id, {0, 0}, std::string(vs) + " + " + fs, {text[0], text[1]}, takes(fs, def), mayWait(fs, def)}; for (size_t q = 0; q < gAsked.size(); q++) if (gAsked[q].id == old) { if (gAsked[q].sent) for (GLuint o : gAsked[q].sh) glDetachShader(old, o), glDeleteShader(o); gAsked.erase(gAsked.begin() + long(q)); break; }      // asked for once before and not finished yet
+    gAskedAll += !a.later; gAsked.push_back(std::move(a)); handSome(); note(p.id, 0, 0, false); (void)ok; (void)t0; return p;      // the block of the frame's numbers is block 0 by itself
 #endif
 #ifndef __EMSCRIPTEN__
     if (std::vector<uint8_t> z; !keep.empty() && getFile(keep, z) && z.size() > 4) { GLenum fmt; memcpy(&fmt, &z[0], 4); glProgramBinary(p.id, fmt, &z[4], GLsizei(z.size() - 4)); glWell("programs and textures"); glGetProgramiv(p.id, GL_LINK_STATUS, &ok); if (!ok && !old) { glDeleteProgram(p.id); p.id = glCreateProgram(); } }
