@@ -27,7 +27,8 @@
 ## For the last merge
 
 - One merge of `claude/interact-1-next`'s page, once its session names it (photo heads 571184fbd, page mends, puddles, the door on wet days, the backpack 7724f7e71), and c182ffa56 with it. Then the line in `dress()` of `src/interact.cpp` that begins `if (desk && d.bag && d.bagDown)` has to go, or the backpack is lowered twice and stands under the floor. Pattern: `src/interact.cpp` at the tip of `claude/voice`.
-- Loading: c0587cb40 (tip of `claude/fast-load`), laid on f310cf7f9: the far city in time on slow devices, no false lack of memory at the door, the purse that grows with the picture. Merges without a clash in a trial. Not run by its maker: the engine on the new world, ui, two visitors.
+- Loading: c2f3143c7 (tip of `claude/fast-load`), the LAST of all merges and one by itself, so that `git revert -m 1` takes it out: near pieces in rows, the door opens when the engine has what it needs (first visit on the live world at 50 Mbit 70.1 to 34.0 s, by its maker). Condition of the coordinator, who measures it on the finished page of the new world and takes pictures with the line cut at the door. If that is bad: c0587cb40 instead.
+- Perhaps: light on people in rooms, 49c3a3b139 (`light.frag`), only with side A's yes before the last pass.
 - Puddles after rain without snow: missing in the browser since 223990a7d (`src/cook.cpp`, `Cook::wished`: the map of heights came only with snow). Mended on `claude/interact-1`, comes with that merge.
 - If they go in without a clash: 20052730a and 1ab673ccc (hands).
 - The pools, 66aa856d5 (`shaders/soak.frag`), if Microsoft's compiler lets the shader through. In the last pass one view of a pool on Low Plaza at 19:30.
