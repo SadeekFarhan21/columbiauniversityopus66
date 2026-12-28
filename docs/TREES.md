@@ -272,3 +272,18 @@ From 35 m to 24 m the row lost 31 per cent of its light, now 11 at most. At 24 m
 - No stripes of the mower: no film shows any.
 - Cost on the software renderer at High (three views): pass "grass" 4 % less, "static" the same within chance. Flicker while walking: at most .06 levels of 255 on the lawn (.03 before).
 - Not reached: the finest grain (single blades in the sun, first number) is half the film's, part of which is the sharpening of the camera. At the lowest setting one still sees at 6 m, faintly, where the blades end.
+
+## Clipped evergreens under a grey winter sky (28 December)
+
+`docs/trees/evergreens_grey.jpg`. The other side found the blocks and yews of the court between Avery and Fayerweather nearly black at 872 s of the film. Two causes, both in the leaf cards of gbuffer.frag: the shade baked into the leaves had light only from above and none from leaf to leaf, and the leaves of the broad-leaved sorts on top were as dark as those on the sides. sRGB, middle value, 27 December 16:50; ours from another place than the film's, paving here (79,56,60), in the film (93,73,80):
+
+| | film | before | now |
+|---|---|---|---|
+| top of a clipped block | 70 85 40, 61 71 36 | 21 33 19, 16 26 15 | 37 49 25, 33 47 20 |
+| its side | 24 27 16, 24 26 17 | 10 16 10, 8 14 8 | 14 21 12, 12 19 10 |
+| round yew | 22 19 19 | 13 20 11 | 17 24 13 |
+| yew hedge at Revson, noon | (not measured) | 10 16 8 | 21 29 14 |
+
+- Holds for all evergreens but the long clipped hedges of `area_hedges.cpp`, which agree with the films, and only in winter: the summer numbers were fitted to the summer films. Red-leaved shrubs keep their colour.
+- The tops stay below the film. Lighter ones were tried (`alb` times 4.5): right at dusk, but at noon they glowed yellow.
+- Cost: nothing that can be told from chance.
