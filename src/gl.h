@@ -36,6 +36,7 @@ void stillBuffer(GLenum target, size_t size, const void* data); void stillPart(G
 #endif
 #ifndef GL_COMPRESSED_SRGB_S3TC_DXT1_EXT
 #define GL_COMPRESSED_SRGB_S3TC_DXT1_EXT 0x8C4C
+#define GL_DEPTH_CLAMP 0x864F
 #endif
 #ifndef GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
 #define GL_COMPRESSED_RGBA_S3TC_DXT5_EXT 0x83F3
