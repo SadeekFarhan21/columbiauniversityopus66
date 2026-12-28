@@ -12,7 +12,7 @@ def load(f):
     assert o==len(b),(o,len(b)); return h,L
 def save(f,h,L):
     b=h+b''.join(struct.pack('<ii',len(v),len(i))+v.tobytes()+i.astype('<u4').tobytes() for v,i in L); st=32; n=len(b); a=np.frombuffer(b+bytes(-n%st),np.uint8).reshape(-1,st).T.astype(np.int16)
-    q=np.diff(a,axis=1,prepend=np.int16(0)).astype(np.uint8); open(f,'wb').write(struct.pack('<II',n,st)+zlib.compress(q.tobytes(),9))
+    q=np.diff(a,axis=1,prepend=np.int16(0)).astype(np.uint8); open(f,'wb').write(struct.pack('<II',a.size,st)+zlib.compress(q.tobytes(),9))
 def ease(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 def vn(p,f,seed):
     q=p*f+seed*17.31; c=np.floor(q).astype(np.int64); w=ease(q-c); o=0
