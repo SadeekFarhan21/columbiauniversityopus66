@@ -29,8 +29,6 @@ struct People::Clock {
 static std::vector<std::array<float, 7>>* gEach = nullptr;      // a test wants to know what each picture took
 static double (*tick)() = nowSeconds;      // what the budget goes by; for tests the time this thread itself has worked
 static float earned = getenv("EARNED") ? float(atof(getenv("EARNED"))) : -1;      // a test's: 0 to 1 instead of what hold.cpp says
-static std::vector<std::array<float, 7>>* gEach = nullptr;      // a test wants to know what each picture took
-static double (*tick)() = nowSeconds;      // what the budget goes by; for tests the time this thread itself has worked
 static bool falls_(int w) { return w == W_MIST || w == W_RAIN || w == W_POUR || w == W_STORM; }
 static float part(uint32_t id) { const int b = Timetable::stream(id); return b < 0 ? hashf(int(id), 900) : .8f * hashf(b, 904) + .2f * hashf(int(id), 900); }      // who comes out of a door together is shown together, or left out together
 static float turnTo(float a, float b, float most) { return a + clampf(std::remainder(b - a, 2 * PI), -most, most); }
