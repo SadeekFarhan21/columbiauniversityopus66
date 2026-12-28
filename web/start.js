@@ -10,7 +10,7 @@ let choosing = null, dead = false;
 export function choose() {
   return choosing ||= (async () => {
     const T = await import('./tier.js'), fell = await tries.fallen(), guess = T.guessTier() || { tier: matchMedia('(pointer:coarse)').matches ? 0 : 1, most: 0, renderer: 'unknown' }, hand = ask.get('tier') || kept(); let want = null; if (ask.has('check') && !guess.soft) plan.speed = await T.trial();      // the test tells it in any case
-    if (hand !== null && hand !== '') want = { tier: hand | 0, share: 1 }; else if (!(want = tries.good(guess.renderer))) { plan.speed ||= guess.soft ? null : await T.trial(); want = T.decide(guess, plan.speed, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio || 1 }, TIERS); }
+    if (hand !== null && hand !== '') want = { tier: hand | 0, share: 1 }; else if (!(want = tries.good(guess.renderer))) { if (!guess.soft && !plan.speed) { if (guess.tier) import('./loader.js').then(m => m.ahead(TIERS.filter(t => t))).catch(() => {}); /* the two larger worlds share half of what one waits for */ plan.speed = await T.trial(); } want = T.decide(guess, plan.speed, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio || 1 }, TIERS); }
     if (hand === null || hand === '') want.tier = Math.min(ITSELF, want.tier);
     want.tier = Math.max(TIERS[0], Math.min(TIERS.at(-1), want.tier)); const low = tries.low(); Object.assign(plan, tries.capped(want), { gpu: guess.renderer, hand: !!hand });
     if (fell || low?.told === false) { tries.told(); plan.words = low?.deaths > 2 ? 'The campus has stopped on this device several times. Closing other programs, tabs and apps that use much memory can help.' : 'The campus was a bit much for this device last time, so it now comes with a little less detail.'; }
@@ -46,11 +46,11 @@ export function browserKind(ua = navigator.userAgent, touch = navigator.maxTouch
 }
 
 // What the engine says of itself (docs/ONLINE.md); null from an engine without it
-export function numbers(engine) { const p = engine._web_numbers?.() >>> 2; if (!p) return null; const h = engine.HEAPF32; return { frames: h[p], tier: h[p + 1], shown: [h[p + 2], h[p + 3]], drawn: [h[p + 4], h[p + 5]], share: h[p + 6], work: h[p + 7], goal: h[p + 8], triangles: h[p + 9], draws: h[p + 10], ms: h[p + 11] }; }
+export function numbers(engine) { const p = engine._web_numbers?.() >>> 2; if (!p) return null; const h = engine.HEAPF32; return { frames: h[p], tier: h[p + 1], shown: [h[p + 2], h[p + 3]], drawn: [h[p + 4], h[p + 5]], share: h[p + 6], work: h[p + 7], goal: h[p + 8], triangles: h[p + 9], draws: h[p + 10], ms: h[p + 11], slower: h[p + 12] > 0, beat: h[p + 13] }; }
 // Twenty seconds in sight: it holds. From then on what it has settled at is remembered for the next visit; two minutes in which it could only just keep up, and the next visit has one tier less.
 function watch(engine) {
   let seconds = 0, hard = 0; setInterval(() => {
-    if (document.hidden || dead) return; if (++seconds !== 20 && (seconds < 20 || seconds % 30)) return; const n = numbers(engine), tier = n?.tier ?? plan.tier; if (seconds > 20) hard = n && (n.work > 1 || n.goal < 60) ? hard + 1 : 0;
+    if (document.hidden || dead) return; if (++seconds !== 20 && (seconds < 20 || seconds % 30)) return; const n = numbers(engine), tier = n?.tier ?? plan.tier; if (seconds > 20) hard = n && (n.work > 1 || n.slower) ? hard + 1 : 0;
     tries.well(hard > 3 && tier > TIERS[0] && !plan.hand ? { tier: tier - 1, share: 1 } : { tier, share: Math.max(.5, Math.round((n?.share ?? plan.share) * 100) / 100) }, plan.gpu);
   }, 1000);
 }

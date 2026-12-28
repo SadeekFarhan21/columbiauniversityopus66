@@ -23,11 +23,12 @@ struct FreePart { std::vector<Grown> locks; std::vector<Free> v[3]; std::vector<
 enum { CLOTH = 1 /* a headscarf, turban or cap, not hair */, COVERS = 2 /* nothing of the ready hair or cap goes over it */, STIFF = 4 /* does not swing */ };
 struct Head {      // a file, read
     int body = 0, ready = 255 /* the nearest ready hair, 0 to 63, 255: none is named */, form = 0, beard = 0, glasses = 0; float tall = 1, wide = 1; V3 pivot[2], tone[6] /* skin in the middle of the face, hair, brow, iris at its rim and round the pupil, skin of neck, arms and hands: linear light */; float lid[2] = {1, 1} /* how wide the eyes stand open against the mean head: for the shared shapes of the coarser range */;
-    std::vector<V3> at; /* the corners of the finest range */ std::vector<uint8_t> open; /* two for each, or none */ std::vector<int16_t> own; /* the shapes of the finest range with this head's own lids */
+    std::vector<V3> at; /* the corners of the finest range */ std::vector<uint8_t> open; /* two for each, or none */ std::vector<int16_t> own; /* the shapes of the finest range with this head's own lids */ std::vector<uint8_t> hung; /* of a light head: curtain() of the whole one */
     Pic colour, fold; FreePart hair, chin, glass;
 };
 enum Err { OK = 0, NOT_A_HEAD, CUT_SHORT, NO_CORNERS, NO_COLOUR, BAD_PICTURE, TOO_MUCH };
 Err read(const Mean& m, const uint8_t* file, size_t n, Head& h, bool pictures = true);
+std::vector<uint8_t> curtain(const Head& h);      // how much long hair hangs in front of neck and jaw: 24 rows from 1.40 m up, a centimetre each, of 24 places round the neck
 void corners(const Mean& m, const Head& h, std::vector<Skin>& out);      // of all three ranges, on the walker's body, for whom the neck was made
 // On another body: go: how far each of the 44 bones lies there from where the walker has it. base, n: which corners of the mean head these are
 void stand(const Mean& m, const V3* go, uint32_t base, Skin* v, size_t n); void stand(const V3* go, Free* v, size_t n);

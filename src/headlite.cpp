@@ -1,5 +1,5 @@
 // The light copy of a player's own head, for crowds: what is seen of it from some six metres on, in at most 50 KB instead of some 280 (docs/OWNHEADS.md, "The light head"). The door makes it out of the finished head, on the player's own device,
-// and headmath.cpp reads it as a head like any other: "HEAD" 2 with MOV1 in the place of MOVE, a small COLR, and hair of form 3, the very corners that the whole head has farther off. So both look alike there. It has no range for near by.
+// and headmath.cpp reads it as a head like any other: "HEAD" 2 with MOV1 in the place of MOVE, a small COLR, hair of form 3, the very corners that the whole head has farther off, and HUNG, the shade of that hair on the neck. So both look alike there. It has no range for near by.
 #include "headmath.h"
 #include <algorithm>
 #include <cmath>
@@ -60,6 +60,7 @@ std::vector<uint8_t> lite(const Mean& m, const uint8_t* f, size_t size, size_t m
     Head h; if (read(m, f, size, h, false) || h.at.size() != m.r[0].corners) return {}; const auto part = [&](const char* w, size_t& n) -> const uint8_t* { const int many = f[6] | f[7] << 8; for (int k = 0; k < many; k++) { const uint8_t* e = f + 8 + k * 12; uint32_t o, l; memcpy(&o, e + 4, 4); memcpy(&l, e + 8, 4); if (!memcmp(e, w, 4) && o <= size && l <= size - o) { n = l; return f + o; } } n = 0; return nullptr; };
     std::vector<Section> s; { std::vector<uint8_t> b; std::vector<int> v[3]; int was[3] = {0, 0, 0}; for (uint32_t e : m.from[1]) { const float a[3] = {h.at[e].x, h.at[e].y, h.at[e].z}; for (int c = 0; c < 3; c++) { const int q = std::max(-534, std::min(534, int(std::lround((a[c] - m.v[e].p[c]) / FINE)))); v[c].push_back(q - was[c]); was[c] = q; } } for (auto& q : v) to16(b, q); s.push_back({"MOV1", squeeze(b)}); }
     size_t n; for (const char* w : {"TONE", "KIND"}) if (const uint8_t* p = part(w, n)) { Section q; memcpy(q.name, w, 5); q.b.assign(p, p + n); s.push_back(q); }
+    if (const std::vector<uint8_t> c = curtain(h); std::any_of(c.begin(), c.end(), [](uint8_t v) { return v > 0; })) s.push_back({"HUNG", squeeze(c)});
     const V3 eyes{(h.pivot[0].x + h.pivot[1].x) * .5f, (h.pivot[0].y + h.pivot[1].y) * .5f, (h.pivot[0].z + h.pivot[1].z) * .5f}; const bool both = !h.chin.locks.empty();
     for (const char* w : {"HAIR", "BEAR", "GLAS"}) { const uint8_t* p = part(w, n); if (!p || n < 32) continue; const FreePart& g = *w == 'H' ? h.hair : *w == 'B' ? h.chin : h.glass; Section q; memcpy(q.name, w, 5); q.b.assign(p, p + 32); std::vector<uint8_t> raw, colour, cover;
         if (p[0] == 2) raw = hairs(g.locks, *w == 'B', both, eyes, g.flags), q.b[0] = 3; else if (p[0] == 1) {      // cloth and glasses: the two farther ranges as they are

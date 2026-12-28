@@ -60,6 +60,20 @@ The colour of the hair's picture, times the tint, is the colour the hair is to h
 
 For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a small wasm for its worker.
 
+### The light head
+
+What is seen of somebody from some six metres on, in at most 50 KB (twelve test heads: 34 to 46, 41 on the average) instead of some 280. The door makes it on the player's own device out of the finished file (`hm.lite(file)` in `web/ownhead/headmath.js`, `src/headlite.cpp`; 25 to 80 ms native, 55 to 190 in a browser). It is a `HEAD` 2 like any other, without a range for near by (`Head::near` is never asked for: `Place::light` in `src/ownhead.cpp`):
+
+| Part | What | Bytes |
+|---|---|---|
+| `MOV1` | in the place of `MOVE`: how far the corners of the middle range lie from the mean head; the others go with the three nearest of their kind | packed; i16 x 3 in steps of .15 mm (at most 534), folded (2v, or -2v - 1 below nought), differences, planes |
+| `HAIR`, `BEAR` | u8 3 in front: not the locks but the very corners that the whole head's middle and far range have, dressed | places in millimetres, slopes and strands in 31 x 31 steps, colours 5 bits, openness 4: `hairs()` |
+| `HUNG` | the shade that long hair throws on neck and jaw, which is reckoned from the locks: `curtain()` | packed; u8 x 576: 24 rows of a centimetre from 1.40 m up, of 24 places round the neck |
+| `COLR` | 256 wide | JPEG |
+| `TONE`, `KIND`, `GLAS` | as in the whole head; glasses and cloth without their near range | |
+
+Against the whole head from six metres on: skin .3 to .6 mm off on the average, the same number of corners of hair, the same shade (at most 2 of 255 off, on one head three corners more).
+
 ## The engine's half: from the file to the picture
 
 | File | What it does |

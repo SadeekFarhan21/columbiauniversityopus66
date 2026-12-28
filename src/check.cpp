@@ -73,13 +73,13 @@ void step(Player& me, Camera& aim, Camera& shown, Renderer& r, float dt) {
     if (const int k = set(now); k >= 0) { shown = onPlaza(*me.w, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, 90); crowd(me, r, dt, WEAR[k]); return; }
     shown = camera(now, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt);      // the walker comes along, so that cars, birds and sounds go by where the camera is
 }
-static float numbers[12];
+static float numbers[14];
 static float share(std::vector<float>& v, float k);
 // What holds a device up: at each place what the page itself worked and what the card needed, first on the way, then with nothing left out and every pixel (full), at last at the slowest place with a quarter of the pixels:
 // if that is no quicker the pixels are not what is slow, and that can be told without a clock in the card.
 struct Work { std::vector<float> ms; double page = 0, card = 0, lines = 0, draws = 0, tris = 0; int n = 0, timed = 0, left = 0, goal = 60; };
 static const float READY = 4 /* seconds at most until nothing is made anew any more after the jump */, HOLD = 2, FEW = .5f; static Work onWay[PLACES + 1], atFull[PLACES + 1] /* 0: with few pixels */; static int part = -1 /* the places, then the one with few pixels */, slowest = 1; static float in = 0, from = -1 /* when the two seconds began */; static bool measured = false; static double before = -1;
-static void add(Work& k, const Renderer& r, double worked, double d) { const hold::Look h = hold::look(r); const float c = hold::card(); if (d > 0) k.ms.push_back(float(d * 1000)); k.page += worked * 1000; if (c >= 0) k.card += c, k.timed++; k.lines += h.share; k.left = std::max(k.left, h.work); k.goal = std::min(k.goal, h.goal); k.draws += numbers[10]; k.tris += numbers[9]; k.n++; }
+static void add(Work& k, const Renderer& r, double worked, double d) { const hold::Look h = hold::look(r); const float c = hold::card(); if (d > 0) k.ms.push_back(float(d * 1000)); k.page += worked * 1000; if (c >= 0) k.card += c, k.timed++; k.lines += h.share; k.left = std::max(k.left, h.work); k.goal = k.n ? std::min(k.goal, h.goal) : h.goal; k.draws += numbers[10]; k.tris += numbers[9]; k.n++; }
 // Before the way: the camera stands at its first place until what is only made once after a jump has been made (pieces near by, the inside of the house, programs): every picture of the last second about as quick as the others. `most` seconds at the longest
 static float settling = -1, most_ = 0; static std::vector<float> lately; static void settled(double worked) { if (settling < 0 && part < 0) return; lately.push_back(float(worked * 1000)); if (lately.size() > 40) lately.erase(lately.begin()); }
 static void mine(const Renderer& r, double worked) {
@@ -98,10 +98,10 @@ bool full(Player& me, Camera& aim, Camera& shown, Renderer& r, float dt) {
     shown = camera(now, me.set.fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt); return true;
 }
 void note(const Renderer& r, double worked) {
-    const hold::Look h = hold::look(r); { static uint32_t n = 0; float* o = numbers; for (float v : {float(++n & 0xffffff), float(tierNow()), float(r.W), float(r.H), float(r.rw), float(r.rh), h.share, float(h.work), float(h.goal), float(gMeter.tris), float(gMeter.draws), float(worked * 1000)}) *o++ = v; if (!gMeter.on) gMeter.tris = gMeter.draws = 0; }
+    const hold::Look h = hold::look(r); { static uint32_t n = 0; float* o = numbers; for (float v : {float(++n & 0xffffff), float(tierNow()), float(r.W), float(r.H), float(r.rw), float(r.rh), h.share, float(h.work), float(h.goal), float(gMeter.tris), float(gMeter.draws), float(worked * 1000), h.slower ? 1.f : 0.f, h.hz}) *o++ = v; if (!gMeter.on) gMeter.tris = gMeter.draws = 0; }
     mine(r, worked);
     if (!walking) return; const double t = nowSeconds(), d = last > 0 ? t - last : 0; last = t; if (skip > 0) { skip--; return; } if (d <= 0 || d > 2) return;      // longer than that: the page was hidden
-    const int left = h.work + (h.goal < 60 ? 4 : 0), s = set(now); if (s >= 0) { if (now - LONG - float(s) * STAND < SETTLE) return; Row& q = row[PLACES + 1 + s]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); return; }
+    const int left = h.work + (h.slower ? 4 : 0), s = set(now); if (s >= 0) { if (now - LONG - float(s) * STAND < SETTLE) return; Row& q = row[PLACES + 1 + s]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); return; }
     const int p = placeAt(now); for (int k : {0, p}) { Row& q = row[k]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); if (!p) break; }
 }
 static float share(std::vector<float>& v, float k) { if (v.empty()) return 0; const size_t n = std::min(v.size() - 1, size_t(k * float(v.size()))); std::nth_element(v.begin(), v.begin() + long(n), v.end()); return v[n]; }
