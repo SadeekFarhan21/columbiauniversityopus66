@@ -48,7 +48,8 @@ bool Renderer::unsettled() const { const auto& w = weatherNow(); const vec2 q = 
 void Renderer::rainPrograms() { if (falls.soak.id) return; falls.soak = build("fs.vert", "soak.frag"); falls.drops = build("fall.vert", "fall.frag"); }
 bool stillMaking(unsigned id);      // render.cpp
 bool Renderer::soakOne() { static const bool two = getenv("SOAKTWO"); return gCan.shares && !two; }      // one target instead of two (soak); SOAKTWO=1: two there as well, for comparing
-bool Renderer::rainMade(const Prog& p) { if (!web || !gCan.parallel || !stillMaking(p.id)) return true; compiled(); return false; }
+// For whatever is asked for only in the picture that needs it: until it is made that is left out, a moment, and nothing waits. false: not yet
+bool Renderer::madeYet(const Prog& p) { if (!web || !gCan.parallel || !stillMaking(p.id)) return true; compiled(); return false; }
 void Renderer::overhead(const Camera& cam) {
     if (!unsettled()) return; prints::step(cam.p, F.fall, web, clock, accum >= 0); auto& f = falls; const int N = web ? 1024 : 2048;
     if (!f.map) { glGenTextures(1, &f.map); glBindTexture(GL_TEXTURE_2D, f.map); glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F, N, N, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
@@ -62,7 +63,7 @@ void Renderer::overhead(const Camera& cam) {
 }
 static const auto printUniforms = [](auto& p) { glUniform4f(p.u("uPrintAt"), prints::at.x, prints::at.y, prints::at.z, prints::at.w); glUniform4f(p.u("uPrintS"), prints::side.x, prints::side.y, prints::side.z, 0); };
 void Renderer::lying(const Camera& cam) {
-    auto& f = falls; if (idPass || weatherNow().depth < .06f || !f.thick) return; if (!f.lying.id) f.lying = build("lying.vert", "lying.frag"); const int n = 256; const bool trodden = prints::any() && prints::cells > 0; static Prog deep; if (trodden && !deep.id) deep = build("lying.vert", "lying.frag", "#define PRINTS\n"); glDisable(GL_CULL_FACE);
+    auto& f = falls; if (idPass || weatherNow().depth < .06f || !f.thick) return; static Prog deep; if (!f.lying.id) f.lying = build("lying.vert", "lying.frag"), deep = build("lying.vert", "lying.frag", "#define PRINTS\n"); if (!madeYet(f.lying)) return; const int n = 256; const bool trodden = prints::any() && prints::cells > 0 && madeYet(deep); glDisable(GL_CULL_FACE);
     auto net = [&](Prog& p, float s) { const float g = s * 4; glUniform4f(p.u("uNet"), std::floor(cam.p.x / g) * g, std::floor(cam.p.y / g) * g, s, s < .5f ? float(n) : -float(n)); }; auto use = [&](Prog& p) { glUseProgram(p.id); bind(0, GL_TEXTURE_2D, f.thick, p, "uThick"); bind(1, GL_TEXTURE_2D_ARRAY, prints::tex, p, "uPrint"); bind(2, GL_TEXTURE_2D, prints::mask, p, "uMask"); printUniforms(p); glUniform4f(p.u("uSiltR"), slR.x, slR.y, slR.z, slR.w); };
     use(f.lying); glBindVertexArray(vaoE); for (float s : {.15f, .60f}) { net(f.lying, s); glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 2 * (n + 1), n); gMeter.draws++; gMeter.tris += 2 * n * n; }
     if (trodden) { use(deep); net(deep, .15f); glBindVertexArray(prints::vao); glDrawArraysInstanced(GL_TRIANGLES, 0, 96, prints::cells); glBindVertexArray(vaoE); gMeter.draws++; gMeter.tris += 32 * prints::cells; } glEnable(GL_CULL_FACE);
@@ -71,7 +72,7 @@ void Renderer::rainUniforms(Prog& p, int unit) {
     auto& f = falls; bind(unit, GL_TEXTURE_2D, f.map, p, "uRain"); bind(unit + 1, GL_TEXTURE_2D, texHgt, p, "uHgt"); glUniformMatrix4fv(p.u("uRainM"), 1, 0, f.m.m); glUniform4f(p.u("uMap"), mirR.x, mirR.y, mirR.z, mirR.w); glUniform4f(p.u("uDown"), f.dir.x, f.dir.y, f.dir.z, REACH);
 }
 void Renderer::soak() {
-    const auto& w = weatherNow(); const vec2 stone = stoneWet(); falls.on = unsettled() && (w.wet > 0 || w.cover > 0 || stone.x > 0 || stone.y > 0) && rainMade(falls.soak); if (!falls.on) return; auto& f = falls;
+    const auto& w = weatherNow(); const vec2 stone = stoneWet(); falls.on = unsettled() && (w.wet > 0 || w.cover > 0 || stone.x > 0 || stone.y > 0) && madeYet(falls.soak); if (!falls.on) return; auto& f = falls;
     if (!f.a.id) { f.a = target(GL_RGBA8, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, false); f.b = target(GL_RGB10_A2, rw, rh, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, false); f.fSoak = fbo({f.a, f.b}); if (soakOne()) f.fOne = fbo({gP}); }      // Direct3D: ANGLE makes a program a second time, while everything waits, when it first draws into two pictures. So there it writes all into the one of the surfaces, which nobody reads any more (single() in render.cpp)
     Prog& p = f.soak; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(1, GL_TEXTURE_2D, g1.id, p, "uG1"); bind(2, GL_TEXTURE_2D, g2.id, p, "uG2"); bind(3, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(4, GL_TEXTURE_2D, texGz, p, "uGz"); bind(5, GL_TEXTURE_2D, texSilt, p, "uSilt"); bind(6, GL_TEXTURE_2D, f.ground, p, "uGround"); rainUniforms(p, 7); bind(9, GL_TEXTURE_2D, f.thick, p, "uThick"); bind(10, GL_TEXTURE_2D_ARRAY, prints::tex, p, "uPrint"); printUniforms(p); static const int show = getenv("SOAKSHOW") ? atoi(getenv("SOAKSHOW")) : 0; glUniform1i(p.u("uShow"), show); glUniform2f(p.u("uStone"), stone.x, stone.y); glUniform4f(p.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); glUniform4f(p.u("uSiltR"), slR.x, slR.y, slR.z, slR.w);
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); const bool one = soakOne(); pass(p, one ? f.fOne : f.fSoak, rw, rh, !one); if (one) unpackSurfaces(gP.id, f.fSoak, rw, rh), glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE); std::swap(g0, f.a); std::swap(g1, f.b);      // what comes after reads the wet ones; soaked() puts them back
@@ -83,7 +84,7 @@ void Renderer::overCopy() {
 }
 void Renderer::soaked() { if (const int k = falls.dryAt; k >= 0) { std::swap(hist[k], falls.dry); std::swap(fHist[k], falls.fDry); falls.dryAt = -1; } if (falls.on) { std::swap(g0, falls.a); std::swap(g1, falls.b); falls.on = false; } }
 void Renderer::airLight() {      // halos of the lamps, and the stroke of lightning
-    const auto& w = weatherNow(); auto& f = falls; const bool halo = F.misc.z > 0 && F.fog.x > .0012f, bolt = w.flash > .02f && w.boltDist < 3500; if (idPass || (!halo && !bolt) || (accum >= 0 && !last)) return; if (!f.glow.id) f.glow = build("glow.vert", "glow.frag");
+    const auto& w = weatherNow(); auto& f = falls; const bool halo = F.misc.z > 0 && F.fog.x > .0012f, bolt = w.flash > .02f && w.boltDist < 3500; if (idPass || (!halo && !bolt) || (accum >= 0 && !last)) return; if (!f.glow.id) f.glow = build("glow.vert", "glow.frag"); if (!madeYet(f.glow)) return;
     Prog& p = f.glow; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(1, GL_TEXTURE_2D, texLights, p, "uLights"); glUniform2f(p.u("uOutSize"), float(hw), float(hh)); glBindFramebuffer(GL_FRAMEBUFFER, fHist[hi]); glViewport(0, 0, hw, hh); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ZERO, GL_ONE); glBindVertexArray(vaoE);
     if (halo) { glUniform1i(p.u("uKind"), 0); const int n = int(world->lights.size()); glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, n); gMeter.draws++; gMeter.tris += 2 * n; }
     if (bolt) { glUniform1i(p.u("uKind"), 1); glUniform4f(p.u("uBolt"), std::cos(w.boltDir) * w.boltDist, std::sin(w.boltDir) * w.boltDist, w.flash * 14 * f.day, std::fmod(w.boltDist * 7.31f, 97.f)); glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, 64 + 5 * 24); gMeter.draws++; gMeter.tris += 2 * 184; }
@@ -99,7 +100,7 @@ void Renderer::fall(const Camera& cam, float dt) {
     static vec3 was, go; if (dt > 1e-4f) { const vec3 v = (cam.p - was) * (1 / dt); const float s = length(v); go = go + ((s < 12 ? v : vec3{0, 0, 0}) - go) * std::min(1.f, dt * 8); } if (still_) go = {0, 0, 0}; was = cam.p;
     vec3 vr[4], vs[4]; for (int c = 0; c < 4; c++) { const float mm = (const float[4]){.9f, 1.5f, 2.3f, 3.3f}[c]; vr[c] = {wx * .92f, wy * .92f, -(9.65f - 10.3f * std::exp(-.6f * mm))}; vs[c] = {wx * .95f, wy * .95f, -(.75f + .22f * c)}; f.offR[c] = f.offR[c] + vr[c] * dt; f.offS[c] = f.offS[c] + vs[c] * dt; for (auto* o : {&f.offR[c], &f.offS[c]}) { o->x = std::fmod(o->x, 5040.f); o->y = std::fmod(o->y, 5040.f); o->z = std::fmod(o->z, 5040.f); } }      // 5040 m: a whole number of boxes of every size
     if (still_ && !last) return;
-    if (!rainMade(f.drops)) return;
+    if (!madeYet(f.drops)) return;
     overCopy();      // before the textures below: the first time it makes the copy, which must not stay on one of their units
     Prog& p = f.drops; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(1, GL_TEXTURE_2D, texLights, p, "uLights"); bind(2, GL_TEXTURE_2D, texLG, p, "uLG"); rainUniforms(p, 3); bind(5, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); glUniformMatrix4fv(p.u("uRainI"), 1, 0, f.mi.m); glUniform2f(p.u("uOutSize"), float(hw), float(hh));
     glUniform3f(p.u("uGo"), go.x, go.y, go.z);
