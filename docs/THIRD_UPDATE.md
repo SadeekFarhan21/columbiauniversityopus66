@@ -35,3 +35,15 @@
 - The heads' last state is b7526e2f0 of `claude/own-heads`: 571184fbd and the line by which newcomers see who sits (`web/net.js`, test `web/test/late.mjs`). If the world's page holds only 571184fbd, merge it as well.
 - After these the list is closed (coordinator, 28 December, 21:04 UTC).
 - Last pass: GL at two places, draws at three tiers and `--multi`, two visitors with a photo, ui, seated.
+
+## First pass, on 58dd6c1ef (28 December)
+
+| What | Result |
+|---|---|
+| Native build, browser build at three tiers | good |
+| ONLINETEST, USETEST, GESTURETEST, --holdtest | pass |
+| GL error by day, Standard, real OpenGL in software | 0 at College Walk, Broadway, Revson, Avery, South Lawn on two dates |
+| Faces at 1.5 and 3.4 m, six bodies, day and night (desktop program) | good; once a fingertip through trousers (body 5, hand in the pocket) |
+| Seated on a bench, by day | good. By night they stood: the fault of `web/net.js`, mended |
+| Microsoft's compiler, with the light's part on top, against ed2abea95 | refused 0, all can be drawn with; Standard 390 s against 410, High 635 against 626. Light, ground and cars without that part: not yet |
+| Table in Butler, South Lawn under grey, Clear by hand, GL by night, time beside ed2abea95 | running |
