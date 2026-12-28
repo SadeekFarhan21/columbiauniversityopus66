@@ -172,11 +172,11 @@ void apron(World& w) {                                                    // the
 }
 // a ring of letters let into the red brick just inside the gate, two shades darker than it (film 1, 108 s: the ring and its place are measured, the words cannot be read there and are ours)
 void ringOfLetters(World& w) {
-    const Tint DK{118, 62, 52}; signProto(w, "bh_ring", {16, 45, 160}, [=](MeshBuilder& b, int l) {
-        auto hoop = [&](float r, float t) { const int n = l ? 32 : 64; b.tint = DK; for (int k = 0; k < n; k++) { const float p = 2 * PI * k / n, q = 2 * PI * (k + 1) / n; auto P = [&](float a, float d) { return vec3{std::cos(a) * d, std::sin(a) * d, .004f}; }; b.quad(P(p, r), P(p, r + t), P(q, r + t), P(q, r), M_PAINT); } };
-        hoop(1.07f, .035f); hoop(.72f, .028f); b.tint = Tint{94, 50, 42}; b.quad({-.14f, -.27f, .004f}, {.14f, -.27f, .004f}, {.14f, .27f, .004f}, {-.14f, .27f, .004f}, M_PAINT);
-        Type t; t.cap = .19f; t.ink = DK; t.m = M_PAINT; t.lod = l; t.glows = false; typeRing(b, lying(0, 0, .004f), "BARNARD COLLEGE", t, .80f, PI / 2); typeRing(b, lying(0, 0, .004f), "NEW YORK", t, .80f, -PI / 2); });
-    w.put("bh_ring", {-170.1f, .33f, w.groundZ(-170.1f, .33f)}, PI / 2, 0, 0, {}, 1);
+    const vec2 C{-170.1f, .33f}; MeshBuilder& b = w.st; const size_t v0 = b.v.size(); b.frame({0, 0, 0}); const Tint DK{150, 106, 96};
+    auto hoop = [&](float r, float t) { const int n = 64; b.tint = DK; for (int k = 0; k < n; k++) { const float p = 2 * PI * k / n, q = 2 * PI * (k + 1) / n; auto P = [&](float a, float d) { return vec3{C.x + std::cos(a) * d, C.y + std::sin(a) * d, 0}; }; b.quad(P(p, r), P(p, r + t), P(q, r + t), P(q, r), M_GRANITE); } };
+    hoop(1.07f, .035f); hoop(.72f, .028f); b.tint = {134, 96, 88}; b.quad({C.x - .27f, C.y - .14f, 0}, {C.x + .27f, C.y - .14f, 0}, {C.x + .27f, C.y + .14f, 0}, {C.x - .27f, C.y + .14f, 0}, M_GRANITE);
+    Type t; t.cap = .19f; t.ink = DK; t.m = M_GRANITE; t.glows = false; t.cut = RAISED; t.depth = .001f; typeRing(b, lying(C.x, C.y, 0, PI / 2), "BARNARD COLLEGE", t, .80f, PI / 2); typeRing(b, lying(C.x, C.y, 0, PI / 2), "NEW YORK", t, .80f, -PI / 2);
+    for (size_t k = v0; k < b.v.size(); k++) b.v[k].p.z += w.groundZ(b.v[k].p.x, b.v[k].p.y) + .004f;      // it lies on a slope
 }
 void build(World& w) { pane(w); apron(w); fenceParts(w); gate(w); ringOfLetters(w); }
 }
