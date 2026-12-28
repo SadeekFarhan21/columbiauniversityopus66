@@ -5,6 +5,7 @@ A file of the world that is larger than that is a part of its own, cut into seve
 import concurrent.futures, hashlib, io, json, os, struct, zlib
 import numpy as np
 from PIL import Image
+import crowd_fit
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.join(R, 'build-web'); O = os.path.join(W, 'site'); T = os.path.join(W, 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
 PART = 8 << 20; HEAD = b'MORNINGSIDE PACK'  # A part must not begin with a picture's first bytes: hosts sniff them and refuse the file.
 PLAIN, DEFLATED, PICTURE, PLANES, WITHALPHA = range(5)  # what loader-worker.js does with a file
@@ -100,7 +101,8 @@ def later(size):  # letters, birds and dogs, the map (key M)
 HEADS = {0: ('samira tobin jiwon kwame rosa', 512, 256, 512, 256, 512), 1: ('samira tobin jiwon kwame rosa hugo ife', 1024, 512, 1024, 512, 1024), 2: ('samira tobin jiwon kwame rosa hugo ife arjun sofia', 1024, 512, 2048, 1024, 2048)}
 def crowd(k):
     F = f'{R}/assets/person/face/'; who, col, own, pore, fine, strand = HEADS[k]; skip = 0 if k == 2 else 1; about = {l.split()[0]: l.strip() for l in open(F + 'crowd.txt') if l.strip() and l[0] != '#'}; who = who.split(); at = 'assets/person/face/'
-    def pic(n, w, q): return PICTURE, cached(('head', stamp(F + n), w, q), lambda: webp(Image.open(F + n).convert('RGB').resize((w, w), Image.LANCZOS if Image.open(F + n).size[0] < w else Image.BOX), q)), None, ONCE
+    fit = stamp(f'{R}/tools/crowd_fit.py')
+    def pic(n, w, q): return PICTURE, cached(('head', stamp(F + n), w, q, fit * n.endswith('_c.jpg')), lambda: webp((crowd_fit.fairer if n.endswith('_c.jpg') else Image.Image.copy)(Image.open(F + n).convert('RGB')).resize((w, w), Image.LANCZOS if Image.open(F + n).size[0] < w else Image.BOX), q)), None, ONCE
     def apart(p):      # what is in NAME.bin
         r = unpack(p)[0].tobytes(); at_ = 36
         for _ in range(struct.unpack_from('<I', r, 32)[0]): at_ += 1 + r[at_]
@@ -112,7 +114,7 @@ def crowd(k):
         return PLANES, b''.join(one(raw, st) for raw, st in piece if raw), None, ONCE
     order = [i for _, _, i, _ in apart(F + who[0] + '.bin')[1]]
     def skin(n):
-        top, lod = apart(F + n + '.bin'); assert [i for _, _, i, _ in lod] == order, n; o = [(b'FACE\3\0\0\0' + top, 1)]
+        top, lod = apart(F + n + '.bin'); assert [i for _, _, i, _ in lod] == order, n; top = crowd_fit.top(n, top); lod = crowd_fit.corners(n, lod); o = [(b'FACE\3\0\0\0' + top, 1)]
         for j, ((c, m, s, sh), v, _, t) in enumerate(lod): o += [(struct.pack('<4I', c, m, s, sh), 4), (v, 36), (t, 8)] if j >= skip else [(struct.pack('<4I', 0, m, s, 0), 4)]
         return pack(o)
     def hair(n):
