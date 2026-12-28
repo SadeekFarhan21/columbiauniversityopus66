@@ -262,6 +262,7 @@ A house is a part of the campus, and nothing in the picture may tell where its s
 - **The glass of the leaves** is clear as soon as the house is here (`leafPanes`, `leafAt`): dark panes are models of their own (`in_NAME_pane0a`), put away while the true hall is seen through them, and the clear ones turn with the leaf. Doors whose plan says less than .20 for `glass` stay dark. So are the panes over and beside such leaves (`Plan::light`): they kept a painted hall with another lamp until one stood under them.
 - **The camera** (`roomShare`, `raise`). `lit()` and `key()` go from the street's to the room's by seconds, about 1.5 into light and 3 into dark, and follow how much of what one looks at is room, from some 4 m before the door to 4 m behind it. An eye gets used to a hall 2.2 m before it stands in it, if it looks into it through an opening (`ahead`). Which lights and shadows a picture is made with (`deep`) changes .9 m behind the sill on the way in, and only at the sill on the way out: at .9 m it was seen on the open leaves and the papers on them. The room's own grid of light stays until .9 m before the sill as well (`roomLight`, `begin`): faded out from 2.9 m on, it left the inside of the chapel's door black just when it filled the picture.
 - **Out of a door at night** (`own`, `mine`, `quick`, `half`). How dim a lamplit room is taken to be belongs to the room and goes with it: left on the campus it made the first second outside nearly black. The eye is up to twice as quick once the room is out of the picture.
+- **A shut dark door by night** (`leafShare`, `raise`). The chapel's leaves filled the picture and the camera opened by a stop before they did, so the nave stood white in the gap. While an opaque leaf covers more than a tenth to under half of the picture the camera almost holds still, and is quicker once room is seen.
 - **The campus seen from within** keeps its fine grid of light: the room's grid takes the place of the first, and the campus's own moves into that of the coarse one until the picture is done (`begin`, `end`).
 - **Light through the door.** The day through the door's glass is in the bake. What the leaves keep out is added while they stand open (`doorDay`, `doorAt` in `shaders/inside.frag`); the sun comes in by the shadow maps. At night the hall's lamps light the step (`spill`, sent with the lamps of the cars); seen from within it is almost out, for the leaves have the light of the room already, and papers on them shone like lamps. It is a twentieth of what the size of the door would give (`spillK` .07): on the columns of Low and the chapel more of it was taken for the light of the campus, and everything behind them went black. `SPILLK`, `NOSPILL` in the environment try other values.
 - **Sound** (`heard`, `src/sound_world.cpp`): the street goes and the room begins to answer over the first 3.5 m, or as the leaf shuts.
@@ -304,22 +305,20 @@ The build of 28 December, walks of 6 m at 480 by 270 with passers-by, four house
 
 | | in, % | in, marks | out, % | out, marks |
 |---|---|---|---|---|
-| Butler, sun | 2 / 10.6 | 3 -> 7 | 2 / 6.0 | 8 -> 7 |
-| Low, sun | 3 / 23.3 | 3 -> 8 | 1 / 3.3 | 8 -> 8 |
-| Lerner, sun | 1 / 9.1 | 2 -> 8 | 2 / 8.0 | 7 -> 7 |
-| Chapel, sun | 3 / 8.6 | 6 -> 8 | 3 / 12.3 | 7 -> 8 |
-| Butler, night | 3 / 15.4 | 2 -> 9 | 4 / 12.3 | 8 -> 7 |
-| Low, night | 2 / 11.9 | 2 -> 9 | 4 / 6.6 | 7 -> 7 |
-| Lerner, night | 1 / 7.4 | 2 -> 8 | 12 / 31.2 | 6 -> 6 |
-| Chapel, night | 9 / 27.4 | 4 -> 6 | 8 / 74.1 | 8 -> 7 |
+| Butler, sun | 2 / 10.3 | 3 -> 7 | 2 / 6.5 | 6 -> 7 |
+| Low, sun | 4 / 26.4 | 3 -> 6 | 1 / 3.3 | 8 -> 7 |
+| Lerner, sun | 1 / 9.5 | 3 -> 8 | 1 / 8.4 | 7 -> 7 |
+| Chapel, sun | 3 / 12.7 | 6 -> 6 | 3 / 16.4 | 6 -> 5 |
+| Butler, night | 3 / 13.8 | 2 -> 9 | 4 / 10.9 | 6 -> 6 |
+| Low, night | 2 / 9.4 | 2 -> 8 | 1 / 6.1 | 5 -> 8 |
+| Lerner, night | 1 / 8.8 | 2 -> 8 | 12 / 29.1 | 5 -> 5 |
+| Chapel, night | 9 / 11.5 | 3 -> 6 | 7 / 56.3 | 7 -> 6 |
 
-Butler filmed over 8 m at 640 by 360 with the same build (`docs/img/threshold/*.mp4`, old left, new right): sun 2 / 10.1 in and 2 / 5.8 out, night 3 / 14.6 in and 4 / 10.6 out.
+So the ways in are far better at three houses and at the chapel by night; the ways out are about as they were, but for Low at night. Lerner's walk goes 4.2 m deep, for a screen with notices stands 4.9 m behind its door. All four at night, before over after: `docs/img/threshold/four_houses_night.jpg`; the other pictures and the two films there are of Butler, Low and Lerner as they were on 27 December.
 
-So the ways in are far better at every house, and the ways out are as good as they were, not better.
+By day the aim of 2 to 3 % in what stays in view is met but for Low's way in (4); at night it is not everywhere (Butler's and Lerner's ways out, and the chapel both ways).
 
-**Not proven:** the cost of a picture and its smoothness on a graphics card or in a real browser (the shaders do compile in Chromium's WebGL2, both tiers); how early a pack is there at a run (only calculated); sound by ear; lightning, wet prints and E at a door that opens outwards, none of them seen on the campus. **Still to be seen:** the first steps out at night are still very dark (Lerner most of all, in the old version too); a white glare in the gap as the chapel's doors open at night, and by day a burnt-out campus in it, with white strips of lit brick beside the leaves; speckle and dotted streaks on swinging leaves; ragged patches on Lerner's door posts; the panes over and beside Lerner's doors still show the painted lobby; notices on Butler's doors are blank from behind; a broken white line at Butler's sill (the carpet of the vestibule and the stone of the reveal lie at one height, `src/in_butler.cpp`). The soft dark bands in the corners of Butler's passage are gone (`shaders/gtao.frag`).
-
-So by day the aim of 2 to 3 % in what stays in view is met; at night it is not everywhere (the ways out, and the chapel both ways). Strips, every tenth picture, before over after: `docs/img/threshold/*_before_after.jpg`.
+**Not proven:** the cost of a picture and its smoothness on a graphics card or in a real browser (the shaders do compile in Chromium's WebGL2, both tiers); how early a pack is there at a run (only calculated); sound by ear; lightning, wet prints and E at a door that opens outwards, none of them seen on the campus. **Still to be seen:** the first steps out at night are very dark (Lerner most of all, in the old version too); the panes over and beside Lerner's doors do not show the hall behind them; the gap of the chapel's doors is over-bright as they open at night, and it grows darker for some steps after; by day its first view out is glaring; Low's hall is very dark at first by day; speckle and dotted streaks at the edges of swinging leaves; ragged patches on Lerner's door posts; notices on Butler's doors are blank from behind.
 
 ## Stacks
 
