@@ -301,7 +301,9 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 
 `docs/trees/haze_trial.jpg` (High, before and after), `docs/trees/haze_trial.patch` (fits this branch at 79ce79f81). Twigs thinner than a pixel fell apart into black dots, because the surface buffers can only say yes or no. In the trial `veil.frag` lays them over the lit picture, each pixel covered by the twig's share of it; `gbuffer.frag` leaves out as much as that adds. Softening alone was not enough: a stronger line changed the share of sky covered by .02 only. The finest twigs are not in the sheet at all, so the sheet is drawn once more, three times as fine, close round each shoot, by kind of tree (`MORE`). A plain soft tone instead looked like smoke.
 
-- Share of sky covered in fixed boxes that also hold open sky, so not the film's measure: plane near .27 -> .33, near row of College Walk .33 -> .42, overhead .58 -> .66 (film overhead .61).
-- **Cost, still to be cut:** software renderer at High, new pass 65 to 330 ms beside 520 to 860 for "things", which does not shrink. Next: leave the cards out of the first pass that the second draws whole.
-- Open: the lighter plants of the browser (`Plants::draw`) do not take part; WebGL and Microsoft's compiler; flicker while walking; dusk with lamps in the trees; snow; the low settings; bark darker and browner.
+**Second state, after the other side's look** (`docs/trees/haze_trial2.jpg`: Standard on the left, the lowest setting on the right): denser towards the outline of the crown, planes warm grey brown and lit by the sun, no dark tufts.
 
+- **Cost, software renderer at High, nine readings:** haze 35 to 113 ms (first state 65 to 327); "things" and haze together .97 to 1.17 of "things" before, 1.05 on average. A tree so far off that the haze draws all its twigs is left out of the first pass; the fine sheet is read only where a pixel can show it. Not measured on a card, nor at Standard.
+- Flicker on a walk towards the trees west of Low, Standard: .052 levels before, .048 now. WebGL: 40 programs linked, none refused, 14 textures at most.
+- **Open:** the browser's lighter plants are wired in (`Plants::veil`) but never seen, there is no cooked world here; Microsoft's compiler; lying snow; telephones as such; bark darker and browner under a grey sky.
+- Share of sky covered in fixed boxes that also hold open sky, so not the film's measure: plane near .27 before, .35 now; near row of College Walk .32, .37.
