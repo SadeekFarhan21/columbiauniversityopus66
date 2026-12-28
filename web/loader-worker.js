@@ -15,16 +15,10 @@ function pack(d) {
   const o = new Uint8Array(12 + d.data.length), v = new DataView(o.buffer);
   o.set([80, 88, 76, 83]); v.setInt32(4, d.width, true); v.setInt32(8, d.height, true); o.set(d.data, 12); done(d.data); return o;
 }
-async function planes(bytes) {      // each piece: how long it is packed, how long it will be, how many bytes a number has
-  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.length), piece = []; let all = 0; for (let at = 0; at < bytes.length;) { const long = v.getUint32(at, true); piece.push([at + 12, long, v.getUint32(at + 4, true), v.getUint32(at + 8, true)]); all += piece.at(-1)[2]; at += 12 + long; }
-  const o = new Uint8Array(all); let to = 0; for (const [at, long, size, step] of piece) { const t = await inflate(bytes.subarray(at, at + long)), n = size / step; for (let s = 0; s < step; s++) for (let k = 0, a = 0, i = to + s, j = s * n; k < n; k++, i += step) o[i] = a = a + t[j++] & 255; done(t); to += size; }
-  return o;
-}
 onmessage = async e => {
   const {id, kind, bytes, more} = e.data; let out, error;
   try {
     if (kind === 1) out = await inflate(bytes);
-    else if (kind === 3) out = await planes(bytes);      // numbers that lie in the file byte by byte, each as the difference to the one before (packWrite in render.cpp), several pieces one after the other
     else if (kind === 2) out = pack(await pixels(bytes));
     else if (kind === 4) {      // colours in one picture, how opaque they are in a second: a canvas would spoil the colours of clear pixels
       const [a, b] = await Promise.all([pixels(bytes), pixels(more)]);
