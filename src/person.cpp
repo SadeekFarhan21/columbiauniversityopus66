@@ -420,11 +420,12 @@ void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& 
 #ifndef __EMSCRIPTEN__      // WebGL has no such clock
     static GLuint q = 0; double t0 = 0; if (C.on) { if (!q) glGenQueries(1, &q); glFinish(); if (head) t0 = nowSeconds(); else glBeginQuery(GL_TIME_ELAPSED, q); }      // the shadows run within another clock of this kind, and two do not go together: the wall's clock there
 #endif
+    const bool front = Slabs::turned(); if (front) firstCorner(true);      // all three corners say the same
     const bool two = !f.body.empty(); for (auto& j : jobs) { if (two && (&j == &jobs[0] || (&j)[-1].body != j.body)) glBindVertexArray(f.body[size_t(j.body)]); if (C.on) { C.draws += !head; (head ? C.casts : C.tris) += int(j.count / 3 * j.n); } glVertexAttribPointer(6, 1, GL_FLOAT, 0, 4, (void*)(size_t(j.first) * 4)); glDrawElementsInstanced(GL_TRIANGLES, GLsizei(j.count), two ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT, (void*)(size_t(j.from) * (two ? 2 : 4)), GLsizei(j.n)); gMeter.draws++; gMeter.tris += int(j.count / 3 * j.n); stats[1]++; stats[2] += int(j.count / 3 * j.n); }
 #ifndef __EMSCRIPTEN__
     if (C.on && head) { glFinish(); C.shade += (nowSeconds() - t0) * 1e3; } else if (C.on) { glEndQuery(GL_TIME_ELAPSED); GLuint64 ns = 0; glGetQueryObjectui64v(q, GL_QUERY_RESULT, &ns); C.see += double(ns) * 1e-6; }
 #endif
-    glEnable(GL_CULL_FACE); glBindVertexArray(0);
+    if (front) firstCorner(false); glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 // The part of the picture in which people can stand, pixels: a ball round every joint, seen from the eye. light.frag goes over the picture a second time for them, and as a rule it is only one's own body, out of sight below the picture.
 // The balls are far wider than the clothes on them; one's own, which is near the eye, are cut closer. Balls that hold the eye itself count for the whole picture

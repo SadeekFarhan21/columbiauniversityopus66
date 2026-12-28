@@ -337,7 +337,7 @@ static bool wishes(App& a, bool gate); static bool gPutTogether = false;      //
 static void tick() {
     App& a = *A; double t = glfwGetTime();
 #ifdef __EMSCRIPTEN__
-    if (!webReady() || a.r.making() || hold::rest(t)) return; const double began = emscripten_get_now(); if (gPutTogether) wishes(a, false);
+    static double lastWork = 0; const double turn = EM_ASM_DOUBLE({ return Module.turnAt || performance.now(); }) * .001; hold::beat(turn, float(lastWork)); lastWork = 0; if (!webReady() || a.r.making() || hold::rest(turn)) return; const double began = emscripten_get_now(); if (gPutTogether) wishes(a, false);
 #endif
     float dt = float(std::min(.1, t - a.last)); a.last = t; a.fps = mixf(a.fps, dt > 0 ? 1 / dt : 60, .05f); glfwPollEvents();
 #ifdef __EMSCRIPTEN__
@@ -362,7 +362,7 @@ static void tick() {
     if (!check::on() && check::full(a.me, a.cam, a.shown, a.r, real)) {} else if (check::on()) check::step(a.me, a.cam, a.shown, a.r, real);      // a device is being tested: the camera goes its own way
     const GLuint out = hdrBegin(a.win, w, h, real); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } const bool sheet = mapview::covers(); if (!sheet) { hold::before(a.r); a.r.nearZ = photo::ready() && photo::turned() ? .12f : nearPlane(a.me.col, a.shown.p, a.shown.pitch); a.r.frame(a.shown, dt, out); photo::take(w, h, out); if (const std::string s = photo::news(); !s.empty()) { a.placeName = s; a.place = 3; } } flags::take(a.r, a.w, a.shown, a.r.day.on ? momentCode(a.r.day.m) : a.r.look.id, w, h, out); if (const std::string s = flags::news(); !s.empty()) { a.placeName = s; a.place = 3; } if ((a.hud || flags::writing() || mapview::open() || ring::open()) && !check::on() && !check::busy()) drawHud(a, w, h, real, out);
 #ifdef __EMSCRIPTEN__
-    const double worked = (emscripten_get_now() - began) * .001; if (!sheet) hold::after(a.r, real, worked); check::note(a.r, worked);
+    const double worked = (emscripten_get_now() - began) * .001; lastWork = worked * 1000; if (!sheet) hold::after(a.r, real, worked); check::note(a.r, worked);
 #else
     if (!sheet) hold::after(a.r, real); check::note(a.r, 0);
 #endif
@@ -611,7 +611,7 @@ EMSCRIPTEN_KEEPALIVE const char* web_press() { static std::string s; s = A->r.pr
 EMSCRIPTEN_KEEPALIVE const char* web_words() { return gWords; }
 static const double LINGER = .3;      // seconds that the start is held up at most for what could also follow while one walks: somebody waits by then, for before Enter all of it is done in front of the door (web_ahead). Grass and skyline are the first of it (Cook::lates)
 static bool gFirst = false;      // the programs of the first picture are made
-static int moreBit(Cook& c, bool only = false, bool programs = true);
+static int moreBit(Cook& c, bool only = false, bool programs = true); static int gLate = Cook::WALKRING;      // the block that it is at, or comes to next (Cook::lates: the ring of the ground, then the grass)
 static bool webHere(const std::string& f);
 // Blocks that only some days need (Cook::asked), and what nobody sees from the gate: asked for when it is wanted and taken in bit by bit. true: nothing that this day needs is missing. gate: only that, one is not in yet
 static bool wishes(App& a, bool gate) {
@@ -640,7 +640,7 @@ EMSCRIPTEN_KEEPALIVE int web_step() {
         if (k < 1 && wait) { folkAhead(a, 6); static char w[60]; snprintf(w, sizeof w, gCan.shares ? "Preparing the light, %d %%" : "Preparing the light", int(100 * k)); gWords = w; if (!first) moreBit(c, false, false); return 990 + int(7 * k); }
         if (wait) if (const int m = moreBit(c, false, false); m >= 0 && m < 1000) { gWords = "Opening the gate"; return 997; }      // what stands farther off, if it is here already: put together now it does not hold up the first steps
         if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, -1, 0); gWords = "Opening the gate"; last = 1; a.r.atOnce(); return 998; }      // the browser compiles beside the page
-    if (last == 1) { gPeople.readNow(); static int waited = 0; static const double since = nowSeconds(); static bool far = false; if (!far) far = Distant::ready(a.r, a.cam) || nowSeconds() - since > 60; /* these first: only so many files are brought at a time, and things near by have a coarser version until then */ const bool close = a.r.stepNearby(a.cam, 6); /* one by one, with all the asking for each, the four hundred of the first picture took half as long again */ if (!far || !close) { beforePeople(a); gPeople.fill(startMoment(a), a.cam.p, 6); } /* the passers-by who are about just now, while there is something to wait for anyway: nothing waits for them */ const bool wished = wishes(a, true); if (!far || ((!close || !wished) && ++waited < 400)) return 998; last = 2; gPeople.arrived(); beforePeople(a); gPeople.fill(startMoment(a), a.cam.p, 40); /* nobody comes into being in the first second if that can be had for some hundredths of one, still behind the loading screen */ tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // what stands round the player comes first of all; the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
+    if (last == 1) { for (int k : {int(Cook::WALKRING), int(Cook::GRASS)}) if (gLate == k || gLate == Cook::WALKRING) webHere("cooked/" + c.name(k) + ".blk"); /* unpacked while the pieces near by go in */ gPeople.readNow(); static int waited = 0; static const double since = nowSeconds(); static bool far = false; if (!far) far = Distant::ready(a.r, a.cam) || nowSeconds() - since > 60; /* these first: only so many files are brought at a time, and things near by have a coarser version until then */ const bool close = a.r.stepNearby(a.cam, 6); /* one by one, with all the asking for each, the four hundred of the first picture took half as long again */ if (!far || !close) { beforePeople(a); gPeople.fill(startMoment(a), a.cam.p, 6); } /* the passers-by who are about just now, while there is something to wait for anyway: nothing waits for them */ const bool wished = wishes(a, true); if (!far || ((!close || !wished) && ++waited < 400)) return 998; if ((gLate == Cook::WALKRING || gLate == Cook::GRASS) && moreBit(c, false, false) >= 0) return 998; /* if it is here, grass is in the first picture and does not hold up the next ones */ last = 2; gPeople.arrived(); beforePeople(a); gPeople.fill(startMoment(a), a.cam.p, 40); /* nobody comes into being in the first second if that can be had for some hundredths of one, still behind the loading screen */ tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // what stands round the player comes first of all; the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
     emscripten_set_main_loop(tick, 0, 0); gMore = gCook; gCook = nullptr; gPutTogether = true; return 1000;
 }
 // In front of the door, when all the rest is done: on Windows the programs take their time, and may go on while somebody still types a name. In hundredths; 100: there is nothing to do.
@@ -652,9 +652,11 @@ static int moreBit(Cook& c, bool only, bool programs) {      // only: is there a
     if (!only && !open && a.me.waits && !a.me.whole && want[at] != Cook::WALKRING) for (int far : {int(Cook::WALKFAR), int(Cook::WALKRING)}) if (auto w = std::find(want.begin() + long(at), want.end(), far); w != want.end() && w != want.begin() + long(at)) { std::rotate(want.begin() + long(at), w, w + 1); EM_ASM({ if (Module.soon) Module.soon(UTF8ToString($0)); }, ("cooked/" + c.name(far) + ".blk").c_str()); }      // somebody stands where the ground has not come yet: that first
     const int k = want[at]; if (!programs && (k == Cook::LETTERS || k == Cook::BIRDS)) return only ? 0 : -1;
     if (!open) { const bool ready = webHere("cooked/" + c.name(k) + ".blk") && (k != Cook::LETTERS || webHere("assets/type/*")) && (k != Cook::BIRDS || webHere("assets/birds/*,assets/dogs/*")); if (only) return ready; if (!ready) return -1; b = Ark(); b.out = false; bit = 0; open = readFile("cooked/" + c.name(k) + ".blk", b.d); if (!open) return -5; } if (only) return 1;
-    if (c.bits(b, k, bit)) return int(999 * at / want.size()); open = false; const bool good = b.good; b = Ark(); if (!good) { fprintf(stderr, "%s is damaged\n", c.name(k).c_str()); return -5; } if (k == Cook::WALKFAR) a.me.whole = true; at++; return int(999 * at / want.size());
+    if (c.bits(b, k, bit)) return int(999 * at / want.size()); open = false; const bool good = b.good; b = Ark(); if (!good) { fprintf(stderr, "%s is damaged\n", c.name(k).c_str()); return -5; } if (k == Cook::WALKFAR) a.me.whole = true; at++; gLate = at < want.size() ? want[at] : -1; return int(999 * at / want.size());
 }
-EMSCRIPTEN_KEEPALIVE int web_more() { if (!gMore) return 1000; const int m = moreBit(*gMore); if (m == 1000) gMore = nullptr, hold::anew(); return m; }
+// May blocks from afar go in between these two pictures? Not while earlier work is still being paid off (Renderer::frame), a dozen times running at most
+EMSCRIPTEN_KEEPALIVE int web_room() { static int out = 0; if (A && A->r.owed > 0 && out < 12) { out++; return 0; } out = 0; return 1; }
+EMSCRIPTEN_KEEPALIVE int web_more() { if (!gMore) return 1000; const double t = nowSeconds(); const int m = moreBit(*gMore); const float ms = float((nowSeconds() - t) * 1000); if (m >= 0) A->r.owed = std::min(40.f, A->r.owed + ms); A->r.purse = gLate == Cook::HORIZON || (gLate >= Cook::COPIES && gLate < Cook::OWN) ? 8.f : 4.f; if (m == 1000) gMore = nullptr, hold::anew(); return m; }
 // The rows of the menu for a page with controls of its own (web/day.js): panel.h says what is in them. No page and no name: what was changed is kept for the next visit.
 EMSCRIPTEN_KEEPALIVE const char* web_panel() { static std::string s; s = panel::rows(); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, float v) { if (*page) panel::press(page, name, v); else panel::save(); }
@@ -700,7 +702,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     glfwMakeContextCurrent(a.win);
     if (!mapList.empty()) { if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; return mapview::test(mapList, shotDir, W, H, a.win, penText); }
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; sumsBegin(); glfwSwapInterval(1); if (walk) load::screen(a.win, penText);
-    gCan.shares = getenv("SHARES") != nullptr;
+    gCan.shares = getenv("SHARES") != nullptr; gCan.first = getenv("FIRST") && cookTo.empty();
     if (!cookTo.empty()) setLooks("all"), setSwitch("farworld", 0); if (!cooked.empty()) setSwitch("seen", 1); looks();      // what is cooked is for the browser (looks.h)
     { const char* v = (const char*)glGetString(GL_VENDOR); if (v && strstr(v, "Apple")) { setSwitch("twin", 1); setSwitch("blockers", 1); setSwitch("runs", 1); setSwitch("strips", 1); setSwitch("farshade", 1); if (!getenv("EARLY")) a.r.early = 0; } }      // measured on an M5 on 25 December, mean of 14 places at 29.8 ms: blockers -.7, wedge (on everywhere) -.8, strips -.4, farshade -.4 ms, the pictures the same; the depth laid down first costs .2 ms since each class of materials has its own program
     if (const char* e = getenv("OFF")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 0)) fprintf(stderr, "no switch %s\n", n.c_str()); }      // OFF=wedge,strips: without these ways of saving work (switches.h); ON= likewise
