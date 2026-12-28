@@ -337,6 +337,12 @@ bool cookRead(World& w, Player& me, Renderer& r, const std::string& dir, bool to
 }
 #ifndef __EMSCRIPTEN__
 #include <filesystem>
+#ifdef __GLIBC__
+#include <gnu/libc-version.h>
+#endif
+#ifndef COOK_ARCH
+#define COOK_ARCH "not told"
+#endif
 // A piece goes to its file at once: all of them together are more than most computers have room for
 static void writePiece(const Near& N, int tier, int shelf, size_t k, Shape& s) {
     Ark a; a.tier = tier; pieceArk(a, shelf, s.v, s.e, s.i); s = {}; FILE* f = fopen((gDir + "/" + N.name(shelf, k)).c_str(), "wb"); if (!f || fwrite(a.d.data(), 1, a.d.size(), f) != a.d.size() || fclose(f)) gPieces = -1e18; gPieces += double(a.d.size());
@@ -348,6 +354,29 @@ static int writeOne(World& w, Player& me, Renderer& r, const std::string& dir, i
     if (gPieces < 0) { fprintf(stderr, "%s cannot be written to\n", dir.c_str()); return 1; } if (gPieces > 0) fprintf(stderr, "cooked: pieces   %7.2f MB, brought when somebody comes near\n", gPieces * 1e-6);
     { size_t n = 0; for (auto& f : std::filesystem::directory_iterator(cookedDir(), ec)) if (const std::string b = f.path().filename().string(); tier < 3 && !(tier < 1 && (b == "far.blk" || b.rfind("squarefar", 0) == 0 || b.rfind("squarefine", 0) == 0)) && (b == "far.blk" || b == "plants.blk" || b == (tier ? "shade1.blk" : "shade0.blk") || b.rfind("squarefar", 0) == 0 || b.rfind("squarefine", 0) == 0)) { const std::string b1 = b.rfind("shade", 0) ? b : "shade.blk"; n++; std::filesystem::create_hard_link(f.path(), dir + "/" + b1, ec); if (ec) std::filesystem::copy_file(f.path(), dir + "/" + b1, std::filesystem::copy_options::overwrite_existing, ec); if (ec) { fprintf(stderr, "%s could not be copied\n", b.c_str()); return 1; } } if (n) fprintf(stderr, "cooked: %zu files of what stands farther off go along\n", n); if (std::error_code e2; tier < 1 && std::filesystem::exists(cookedDir() + "far.blk", e2) && Distant::lighten(cookedDir().substr(0, cookedDir().size() - 1), dir)) return 1; }      // docs/FAR.md: the same for all tiers, but telephones have them without what they do not draw
     if (tier < 3 && !Sight::split(dir, {Near::GATE[0], Near::GATE[1], 0})) { fprintf(stderr, "what is seen from where could not be written\n"); return 1; }
+    if (FILE* f = fopen((dir + "/made.txt").c_str(), "wb")) {      // with what it was made: another compiler, processor or library may round the last digit otherwise, and then many files have other names (docs/COOKED_PIECES.md)
+        const char* gl = (const char*)glGetString(GL_VERSION); fprintf(f, "compiler %s\nmarch %s%s%s%s\nglibc %s\ngraphics %s\n", __VERSION__, COOK_ARCH,
+#ifdef __FMA__
+            " fma",
+#else
+            "",
+#endif
+#ifdef __AVX2__
+            " avx2",
+#else
+            "",
+#endif
+#ifdef __AVX512F__
+            " avx512",
+#else
+            "",
+#endif
+#ifdef __GLIBC__
+            gnu_get_libc_version(),
+#else
+            "none",
+#endif
+            gl ? gl : "none"); fclose(f); }
     if (FILE* f = fopen((dir + "/late.txt").c_str(), "wb")) { for (int k : c.lates()) fprintf(f, "%s\n", c.name(k).c_str()); if (std::error_code e2; std::filesystem::exists(dir + "/shade.blk", e2)) fprintf(f, "shade\n"); fclose(f); } else return 1;      // web_bundle.py: what nobody has to wait for
     for (auto& q : of) fprintf(stderr, "cooked: %-8s %7.2f MB\n", q.first.c_str(), q.second * 1e-6); for (auto& b : c.big) fprintf(stderr, "cooked: %-8s %7.2f MB on the card (%llu of %d bytes)\n", kBig[b.what], double(b.n) * b.size * 1e-6, (unsigned long long)b.n, b.size); fprintf(stderr, "cooked for tier %d: %d blocks, %.1f MB before they are packed\n", tier, c.blocks(), all * 1e-6); return 0;
 }

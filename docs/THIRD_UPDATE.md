@@ -1,0 +1,25 @@
+# The third update: what is joined, and how
+
+**It stands on the NEW world (`claude/interact-1`, f78e43755) and can only go out after that world has.** Branch `claude/third`; no block changes here. Gains marked "maker" are measured by the part's own session and not again here.
+
+| Part | Commit | Gain or cost | Clash and how it was solved | Not checked | Could go alone |
+|---|---|---|---|---|---|
+| Windows draws each triangle once; fewer drawings near by | 7831a8b85 | Windows: whole picture 20 to 39 % fewer triangles, 5 to 13 % fewer drawings (software browser, Standard). All: near still world 5 to 26 % fewer drawings at Standard, 23 to 38 % on telephones. Page thread not worse, no more than that is known | none | Microsoft's compiler; time on any real card; up to 10 far pixels a picture differ at High (accepted) | yes, engine and shaders |
+| Clouds that grow and dissolve in the shared day | 5d69ebe65 | Look. Clear, fair and overcast the same to the pixel while the clock stands (maker). Time not known here | none | Microsoft's compiler, time | yes, engine and shaders |
+| Passers-by | 97cc8d486 | Ways .70 to .30 ms, all of the timetable .80 to .45 ms in 999 of 1000 pictures, natively (maker; an earlier version of this was in the base already) | The base had earlier versions of the first four commits. `src/people.h`, `src/people_clock.cpp`, `web/test/folk.mjs`: the part's; `web/menu.js`, `web/net.js`: the base's. `gEach` and `tick` stood there twice | in the browser | yes, engine |
+| Who listens looks at who speaks, lips, brows, ways of standing and sitting, footsteps | 16ecb86e6, b101896e4, d31482744, 410e128af | Look and sound. Time not known here | `src/person.h`, `src/person.cpp`, `shaders/person.frag`: both sides kept. The voice session has looked the join over | in the browser together | only with the base: sitting needs its chairs |
+| Lawns, evergreens | aa50a4924, docs/trees/third_update.patch | Look: red to green on the eastern South Lawn .76 to 1.02-1.04, film 1.00 to 1.07 (maker) | `shaders/lawn.glsl`: the patch's own; the base's was older | in the browser | yes, shaders |
+| Weather chosen by hand is there as a whole | 98335e066 | Mends a fault | none | choosing Clear in the middle of a change | yes, engine |
+| Side A's clothes and hands (47f3daaab); who sits at a table; a guard for lists of pictures | 42c7b76e2, 12e2b8440, 1fa856260 | Look | joined by the voice session: three lines met in the four files, both sides kept | in the browser, by day and night, somebody sitting 2 m away | no: goes with the voice line |
+| Logged-out walkers reach their stops in time; necklines at Standard | claude/interact-1 6349b0b89 | Mends two faults. Pages with and without it show logged-out characters at different places: everybody has to get it at once | none | in the browser | with the page for all |
+| The grid behind walkers; tests on a real OpenGL | d377a1009, 4dcc1f651, 0e09c03e8, fc1c9786c | No grid behind who walks past; edges of standing people move 1.3 % more (maker) | none; Microsoft's compiler and leaves before the sky are through (maker) | in the browser together | yes, engine and shaders |
+| **For the next number:** pace | 89dc234fe, 5016fa0f8, c3c1f3a9d, 4ee6128cf | came after the contents were fixed (28 December, 19:27 UTC) | | | |
+| **For the next number:** pads and laptops on tables | c182ffa56 | the same | | | |
+| **For the next number:** check v 3, first corner; light on Windows; loading's engine half; pools | waiting | | | | |
+
+"Could go alone" is judged from the files each part changes, not tried.
+
+## Found
+
+- `ONLINETEST=1` failed at "never too fast", 98.8 m/s: a logged-out walker shifted 4.9 m before setting off. It came with the base, not with a part; mended in ecb308747 (`src/stroll.cpp`: a way too long for its time).
+- The kept answers to what houses hide (6bd5844ef) were in for an hour and are taken back: no gain in a browser, says their maker.
