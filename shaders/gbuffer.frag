@@ -222,11 +222,19 @@ void stoneAt(int mat, vec2 p, out vec2 id, out vec2 f, out vec2 b) {
     id = vec2(k, r); f = vec2((x - e0) / (1. + e1 - e0), y - r) * 2. - 1.; b = vec2(L * (1. + e1 - e0), H) * .5;
 }
 // The surface of a lawn. Near by it is the lower storey between the blades (grass.vert): thatch and soil in their shade. Where the blades thin out it takes over their colour, shade and gloss.
+// Tufts stand up: seen at a flat angle each still shows, as long in depth as its height is seen, where anything painted on the ground is blurred to a smear. So this pattern is drawn out along the line of sight,
+// in cells of half a metre that keep their place, each about its own middle: it turns with whoever walks by, but does not swim. v: level direction to the eye, k: how much shorter a tuft is across than in depth,
+// F: fine and coarse tufts to a metre, a: how strong each is
+float tufts(vec2 p, vec2 v, float k, vec2 F, vec2 a) {
+    float s = 0., m = 0.; for (int i = 0; i < 2; i++) { vec2 g = p * 1.9 + .5 * float(i), c = floor(g), l = (g - c - .5) / 1.9, h = hash22(c + 37. * float(i)) * 61.; float w = (.5 - abs(l.x) * 1.9) * (.5 - abs(l.y) * 1.9) + 1e-4; w *= w; l = vec2(dot(l, vec2(-v.y, v.x)), dot(l, v) * k); s += w * dot(a, vec2(vnoise(l * F.x + h), vnoise(l * F.y + h.yx)) - .5); m += w; }
+    return s / m;
+}
 vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inout vec3 N, inout float rough, inout float ao, inout float sunVis) {
-    vec2 p = vP.xy, ew = lawnEdge(p); Turf T = turf(p, ew); float de = lawnFar(dist), w = uGrass.y * smoothstep(uGrass.z * .92, uGrass.z * .30, de) * (1. - T.bare), L = clamp(c.g / .098, .2, 2.4), old = c.r / max(c.g, 1e-3) - .80, look = sat(dot(V, gN));      // the scan gives each blade's brightness, and by its redness whether it is dead
-    float px = dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(look, .06), g1 = 1. - smoothstep(.05, .30, px), g2 = 1. - smoothstep(.2, 1.2, px); float t1 = (vnoise(p * 7.3) - .5) * g1, t2 = (vnoise(p * vec2(1.9, 2.3) + 40.) - .5) * g2;
+    vec2 p = vP.xy, ew = lawnEdge(p); Turf T = turf(p, ew); float de = lawnFar(dist), w = uGrass.y * smoothstep(uGrass.z * .80, uGrass.z * .30, de) * (1. - T.bare), L = clamp(c.g / .098, .2, 2.4), old = c.r / max(c.g, 1e-3) - .80, look = sat(dot(V, gN));      // the scan gives each blade's brightness, and by its redness whether it is dead
+    float px = dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(look, .06), g1 = 1. - smoothstep(.05, .30, px), g2 = 1. - smoothstep(.2, 1.2, px); float t1 = (vnoise(p * 7.3) - .5) * g1, t2 = (vnoise(p * vec2(1.9, 2.3) + 40.) - .5) * g2, up = 0.;
+    float side = px * max(look, .06); if (w < .97 && side < .056) { const vec2 F = vec2(27., 11.); up = (1. - w) * mix(.45, 1., smoothstep(4., 14., dist)) * tufts(p, normalize(V.xy + 1e-5), look / (look + .80), F, vec2(.75, .45) * (1. - smoothstep(vec2(.30), vec2(.62), side * F))); }      // side: how wide a pixel is there, across; near by, where the blades have only just ended, no stronger than they are
     vec3 near = mix(T.live * .80, T.straw * .62, sat(T.dry * .9 + .10 + old * 1.3)) * pow(L, .85) * 1.08;
-    vec3 far = mix(T.live * 1.02, T.straw * .84, sat(T.dry * (.86 + .14 * look) + .25 * old * g1)) * pow(L, .45) * (1. + .34 * t1 + .30 * t2);
+    vec3 far = mix(T.live * 1.02, T.straw * .84, sat(T.dry * (.86 + .14 * look) + .25 * old * g1)) * pow(L, .45) * (1. + .28 * t1 + .22 * t2 + up);
     float deep = w * (1. - .92 * smoothstep(1.1, 4.6, de)) * (1. - smoothstep(5., 10., de)); vec3 a = mix(far * (1. - .05 * w), near, deep); a = mix(a, SOIL * (.55 + .5 * L) * (1. + .3 * t1), T.bare * .85); a = mix(a, SOIL * .8, .7 * smoothstep(.045, .0, ew.x));
     N = normalize(mix(N, gN, .55 * (1. - w))); rough = mix(.80, .92, w); ao *= mix(mix(.72, .95, w), .62 + .25 * T.dry, deep); sunVis *= mix(mix(.88, .56, w) * canopySun(V, gN), .34 + .35 * T.dry, deep); return a * mix(vec3(dot(tint, vec3(.3, .6, .1))), tint, .6);
 }
@@ -397,6 +405,9 @@ void main() {
             alb = leafYear(alb, pic, pow(dot(pic, vec3(.35, .5, .15)), 2.2) * (mat > 26 ? 6.6 : mat == 11 ? 3.2 : mat == 14 ? 5. : 14.), mix(own, hash12(cell + 2.9), far), mix(fract(own * 7.31 + .17), hash12(cell + 6.7), far), vIC, vL, mat > 26 ? .55 : 1.);
         }
         if (crown) alb *= leafOwn(mix(own, hash12(cell + 4.1), far), mix(fract(own * 13.7), hash12(cell + 8.3), far), vIC.w, smoothstep(12., 45., dist)) * mix(.62, 1.06, smoothstep(.10, .85, vE.z));      // no two leaves are alike, and those inside the crown see little but other leaves
+        // Evergreens in winter stood nearly black under a grey sky, a clipped block with a quarter of the film's value on top (court between Avery and Fayerweather, 872 s). Leaves pass light on to one another, so their depth is never that dark, and the tops of the broad-leaved ones
+        // are yellow-green, three times as light as the sides. Not the clipped hedges of area_hedges.cpp (vIC.w 0), which agree with the films, nor red-leaved shrubs
+        bool broad = mat == 16 || mat == 18; if (broad || ((mat == 15 || mat == 33 || mat == 34) && vIC.w != 0.)) { float on = (1. - SEASON) * smoothstep(1.05, .80, alb.r / max(alb.g, 1e-4)), top = broad ? smoothstep(.45, .90, vE.z) * smoothstep(.30, .95, vN.z) : 0.; alb *= mix(vec3(1.), vec3(1.35, 1.15, 1.10) * mix(vec3(1.), mix(vec3(3.9, 3.7, 2.1), vec3(3.5, 3.6, 2.9), smoothstep(.0, .25, uSunDir.z)) /* by day less yellow than at dusk */, top), on); ao = mix(ao, 1., .75 * on); }
         alb *= mat == 7 || mat > 10 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat == 5 ? .86 : gloss, 2. / 3.); 
         if (mat == 41) { bool petal = vUV.y > .5; if (petal) alb /= 1. + 1.9 * max(alb.r, max(alb.g, alb.b)); else if (vIC.w > 1.5) {      // the inside of a bush: no lump but old wood and shade, with gaps
                 float a = vnoise(vL.xy * 41. + vL.z * vec2(23., 37.)), b = vnoise(vL.zx * vec2(17., 90.) + vL.y * 60.), c = vnoise(vL.zy * vec2(15., 84.) + 9.); if (a * .5 + b * .25 + c * .25 > .56) discard; alb = mix(vec3(.010, .010, .006), vec3(.060, .042, .026), smoothstep(.60, .85, max(b, c))); ao *= .45; rough = .95; N = normalize(N + .9 * (vec3(a, b, c) - .5)); lets = 0.;
