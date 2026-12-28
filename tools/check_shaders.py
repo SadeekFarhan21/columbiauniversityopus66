@@ -48,15 +48,25 @@ for f, s in code.items():
             if re.match(r'(?:%s)\s*,' % '|'.join(sorted(nothing)), t) or re.search(r',\s*(?:%s)$' % '|'.join(sorted(nothing)), t) and not re.search(r'\b(?:void|const)\b', t) and '#' not in l: print('%s:%d: two calls joined by a comma, one of them without a result, which WebGL refuses: %s' % (os.path.basename(f), i, q.strip()[:120])); bad = 1
 PAIR = {')': '(', ']': '[', '}': '{'}
 for f, s in code.items():
-    if not re.search(r'^\s*#\s*(?:else|elif)', s, re.M):      # with two versions of a line in one file the count may rightly differ
-        st = []
-        for i, c in enumerate(s):
+    two = re.search(r'^\s*#\s*(?:else|elif)', s, re.M)
+    for want in (0, 1) if two else (0,):      # of two versions of a part of the file once the first counts and once the last; the lines stay, so that the numbers fit
+        keep, off = [], []
+        for l in s.split('\n'):
+            m = re.match(r'\s*#\s*(if|elif|else|endif)', l)
+            if m and m[1] == 'endif' and off: off.pop()
+            elif m and m[1].startswith('if'): off.append([len(keep), False])
+            elif m and off:
+                if want: keep[off[-1][0]:] = [''] * (len(keep) - off[-1][0])      # what came before goes
+                else: off[-1][1] = True
+            keep.append('' if m or any(o[1] for o in off) else l)
+        st = []; first = '\n'.join(keep)
+        for i, c in enumerate(first):
             if c in '([{': st.append((c, i))
             elif c in PAIR:
-                if not st or st[-1][0] != PAIR[c]: print('%s:%d: %s without its partner' % (os.path.basename(f), s.count('\n', 0, i) + 1, c)); bad = 1; st = []; break
+                if not st or st[-1][0] != PAIR[c]: print('%s:%d: %s without its partner' % (os.path.basename(f), first.count('\n', 0, i) + 1, c)); bad = 1; st = []; break
                 st.pop()
-        if st: print('%s:%d: %s is never closed' % (os.path.basename(f), s.count('\n', 0, st[-1][1]) + 1, st[-1][0])); bad = 1
-    else:
+        if st: print('%s:%d: %s is never closed' % (os.path.basename(f), first.count('\n', 0, st[-1][1]) + 1, st[-1][0])); bad = 1
+    if two:
         for i, l in enumerate(s.split('\n'), 1):      # there at least the round ones of every statement on one line
             for q in re.split(r'[{}]', re.sub(r'\bfor\s*\([^{}]*', '', l)):
                 if ';' in q and not l.lstrip().startswith('#') and q.count(')') > q.count('('): print('%s:%d: ) without its partner: %s' % (os.path.basename(f), i, q.strip()[:80])); bad = 1

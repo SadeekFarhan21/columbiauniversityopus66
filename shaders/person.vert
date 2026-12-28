@@ -4,7 +4,7 @@ uniform highp sampler2D uBones; uniform highp sampler2DArray uShape;      // uSh
 #ifdef SHADOW
 uniform mat4 uLVP;
 #else
-out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; flat out vec4 vT; out vec4 vR; flat out vec3 vF; flat out vec3 vH; flat out float vS;      // vS: which of the pictures of its cut a piece of clothing has (TopStyle; trousers: 0 denim, 1 plain), of skin 1 on the head; vR: the place on the body as it was made, and how much the joints there are bent; vF: number of the person, depth of the folds (0: the player), on heads the face of their own and one more, 0 for none; vH: the colour of the hair
+out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; flat out vec4 vT; out vec4 vR; flat out vec3 vF; flat out vec3 vH; flat out float vS; out vec3 vM; flat out vec4 vE;      // vS: which of the pictures of its cut a piece of clothing has (TopStyle; trousers: 0 denim, 1 plain), of skin 1 on the head; vR: the place on the body as it was made, and how much the joints there are bent; vF: number of the person, depth of the folds (0: the player), on heads the face of their own and one more, 0 for none; vH: the colour of the hair
 #endif
 out vec3 vUV; flat out vec2 vK;
 void main() {
@@ -21,20 +21,33 @@ void main() {
         if (P.z > 1.625) P.x = .012 + (P.x + ahead - .012) * 1.05;
         else { vec2 c = vec2(texelFetch(uBones, ivec2(273, row), 0).w, 0.), d = P.xy - c; float base = texelFetch(uBones, ivec2(274, row), 0).w, r = max(length(d), .001), back = .5 - .5 * d.x / r; P = mix(P, vec3(vec2(-.018, 0.) + d / r * (r - mix(.002, .016, back)), P.z - .022 * back), smoothstep(base - .10, base - .055, P.z)); }      // the ring only, not the end that hangs down
     } }
-    vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(P, 1.); float tint = aX.w, face = 0.; vec3 lean = vec3(0.);
+    vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(P, 1.); float tint = aX.w, face = 0.; vec3 lean = vec3(0.), nrm = aN.xyz; float deep = 0., bare = 0., open = 0.;
     if (tint > 15.5) {      // head, eyes, brows
+        vec4 life = texelFetch(uBones, ivec2(275, row), 0); vec2 look = texelFetch(uBones, ivec2(277, row), 0).xy;      // lids left and right, jaw, lips made round; where the eyes look, to the left and up (src/life.h)
+        if (aW.y == 0. && (life != vec4(0.) || look != vec2(0.))) {
+            vec4 mid = texelFetch(uBones, ivec2(276, row), 0); vec3 c = mid.xyz; c.y *= sign(aP.y);
+            if (aX.y == 3.) { p.xyz -= c; float l = cos(look.x), m = sin(look.x); mat3 q = mat3(l, m, 0., -m, l, 0., 0., 0., 1.); l = cos(look.y); m = sin(look.y); q = q * mat3(l, 0., m, 0., 1., 0., -m, 0., l); p.xyz = q * p.xyz + c; nrm = q * nrm; }
+            else {
+                float a = (aB.y - 128.) * (.8 / 127.) * (aP.y > 0. ? life.x : life.y), l = cos(a), m = sin(a); vec2 v = p.xz - c.xz; p.xz = c.xz + vec2(v.x * l - v.y * m, v.x * m + v.y * l); nrm.xz = vec2(nrm.x * l - nrm.z * m, nrm.x * m + nrm.z * l);
+                bare = min(1., abs(a) * 3.); if (bare > 0.) nrm = normalize(mix(normalize(nrm), normalize(p.xyz - c), .85 * bare));      // the skin of a shut lid lies in the open on the ball, and not in the fold any more
+                float d = (P.z - mid.w) / .020, near_ = exp(-d * d) * smoothstep(-.035, .0, P.x - c.x) * (1. - smoothstep(.026, .044, abs(P.y))) * life.w; p.y *= 1. - .30 * near_; p.x += .005 * near_ * (1. - smoothstep(.010, .030, abs(P.y)));      // o and u: narrower, and a little ahead
+                open = life.z; deep = aB.w / 255. * min(1., life.z * 4.); p.x -= .014 * step(250., aB.w) * min(1., life.z * 2.5); a = -aB.z / 255. * life.z * .16; l = cos(a); m = sin(a); vec2 h = c.xz + vec2(-.078, -.040); v = p.xz - h; p.xz = h + vec2(v.x * l - v.y * m, v.x * m + v.y * l); nrm.xz = vec2(nrm.x * l - nrm.z * m, nrm.x * m + nrm.z * l);
+            }
+        }
         tint -= 16.; face = texelFetch(uBones, ivec2(266, row), 0).w;
         if (face > .5 && aX.y > 8.5) { vec2 q = (aUV - FACE_AT.xy) / FACE_AT.z; p.xyz += textureLod(uShape, vec3(q, face * 2. - 2.), 0.).xyz * .03; lean = textureLod(uShape, vec3(q, face * 2. - 1.), 0.).xyz * 2.; }
     }
 #ifndef SHADOW
     p.z = min(p.z, texelFetch(uBones, ivec2(265, row), 0).x);      // through its own eyes a person sees no collar: it is folded away under the camera
 #endif
-    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 & 1 : aX.y == 10. ? s & 15 : s >> 4 & 15); vK.x += worn; } vUV = vec3(aUV, aX.z / 255.);
+    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 & 1 : aX.y == 10. ? s & 15 : s >> 4 & 15); vK.x += worn; } vUV = vec3(aUV, mix(aX.z / 255., 2., bare)); if (deep > 0.) vUV.z -= deep * (1. + vUV.z);      // over 1: a shut lid, under 0: inside a mouth (person.frag)
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else
     { vec4 f = texelFetch(uBones, ivec2(265, row), 0), k = texelFetch(uBones, ivec2(264, row), 0); vF = vec3(f.yz, face); vS = aX.y > 8.5 && aX.y < 9.5 && aX.w > 15.5 ? 1. : worn; float l = dot(A.xyz, A.xyz) + dot(B.xyz, B.xyz) + dot(C.xyz, C.xyz); vR = vec4(aP, clamp((1. - l / (3. * k.w * k.w)) * 5., 0., 1.)); }      // matrices that disagree add up to a shorter one: here something is bent
-    vec3 n = aN.xyz + lean; vN = vec3(dot(A.xyz, n), dot(B.xyz, n), dot(C.xyz, n)); A = B = C = vec4(0);
+    vM = vec3(0.); vE = vec4(0.); if (aX.y == 2.) open = texelFetch(uBones, ivec2(275, row), 0).z;      // hair too: long hair hangs behind the open mouth
+    if (open > 0.) { int h = 15 /* the head, PB_HEAD, three texels each */; vec4 a = texelFetch(uBones, ivec2(h, row), 0), b = texelFetch(uBones, ivec2(h + 1, row), 0), c = texelFetch(uBones, ivec2(h + 2, row), 0); vec3 t = at + vec3(a.w, b.w, c.w), v = uCam.xyz - t, e = (a.xyz * v.x + b.xyz * v.y + c.xyz * v.z) / dot(a.xyz, a.xyz); v = w - uCam.xyz; vM = (a.xyz * v.x + b.xyz * v.y + c.xyz * v.z) / dot(a.xyz, a.xyz); vE = vec4(e - vec3(texelFetch(uBones, ivec2(277, row), 0).z - .004, 0., texelFetch(uBones, ivec2(276, row), 0).w), open); }      // seen from the head: the eye of the camera, against the upper teeth, and the way from it to here. person.frag looks for the teeth between them
+    vec3 n = nrm + lean; vN = vec3(dot(A.xyz, n), dot(B.xyz, n), dot(C.xyz, n)); A = B = C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k] + 132, row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 133, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 134, row), 0) * aW[k]; }
     vH = texelFetch(uBones, ivec2(267, row), 0).rgb; vT = texelFetch(uBones, ivec2(266 + int(tint + .5), row), 0); if (int(tint + .5) == 0) vT.w = texelFetch(uBones, ivec2(267, row), 0).w; vP = w; vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + vec3(dot(A, p), dot(B, p), dot(C, p)), 1.); gl_Position = seat(w, 0.);
 #endif
