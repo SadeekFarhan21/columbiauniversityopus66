@@ -28,7 +28,7 @@ if a.over:  # the world stays the one of a version that is online (its list): on
     for s in ours['sets']:  # what is there under one name only on one side
         o, w = ({f[0]: f for f in v['sets'][s]['files']} for v in (ours, world)); gone = set(w) - set(o); fresh = set(o) - set(w)
         if gone or (fresh and s not in small and not all(f.startswith('assets/ownhead/') for f in fresh)): sys.exit(f'{s}: {sorted(gone | fresh)[:5]} differ from that version: its world does not fit')
-        if s not in small: new |= {f: (s, o[f]) for f in fresh}
+        if s not in small: new |= {f: (s, o[f]) for f in sorted(fresh)}
     for s in small: world['sets'][s] = {'files': ours['sets'][s]['files'], 'parts': [put(whole(s, q)) for q in ours['sets'][s]['parts']]}  # shaders, letters, plans
     d, files = bytearray(b'MORNINGSIDE PACK'), []
     for f, (s, e) in new.items():
