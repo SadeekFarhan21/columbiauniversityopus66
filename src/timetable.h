@@ -25,11 +25,12 @@ private:
     const Nav* nav = nullptr; std::vector<float> sum; std::vector<int> spots /* where one stands about */; struct Kept { int64_t round = INT64_MIN; bool on = false; Trip trip; }; std::vector<Kept> kept; bool make(int slot, int64_t round, double begin, const Sky& sky, Trip& r) const; int door(Rng& r) const; int far(Rng& r, vec3 from, bool doors) const;
 };
 // One way from place to place, looked for bit by bit: the same as Nav::way with the corners cut, to the last figure, however it is sliced.
+float kerbWait(const Nav& nav, vec3 p, vec2 d, double utc);      // people.cpp
 struct WaySearch {
-    void begin(const Nav& n, vec3 a, int from, int to, vec3 b, uint32_t seed, float pace, const std::vector<uint8_t>* hard = nullptr /* Timetable::hard */); bool busy() const { return stage != 0; }
+    void begin(const Nav& n, vec3 a, int from, int to, vec3 b, uint32_t seed, float pace, const std::vector<uint8_t>* hard = nullptr /* Timetable::hard */, double when = 0 /* they set out, by the shared clock: then the lights on the way are those of that time; 0: some 18 seconds at each */); bool busy() const { return stage != 0; }
     int run(int work);      // so much of it, some .04 microseconds each (natively); what is left over of `work`, or 0
     bool found = false; Timetable::Way way;      // when it is no longer busy
 private:
-    const Nav* nav = nullptr; const std::vector<uint8_t>* hard_ = nullptr; std::vector<float> g; std::vector<int> from_, touched; std::vector<std::pair<float, int>> heap; int stage = 0, a_ = -1, b_ = -1, left = 0, i = 0; uint32_t seed_ = 0; float pace_ = 1.35f; bool kerb = false; vec3 pa, pb; std::vector<vec3> raw; float far(int k) const;
+    const Nav* nav = nullptr; const std::vector<uint8_t>* hard_ = nullptr; std::vector<float> g; std::vector<int> from_, touched; std::vector<std::pair<float, int>> heap; int stage = 0, a_ = -1, b_ = -1, left = 0, i = 0; uint32_t seed_ = 0; float pace_ = 1.35f; bool kerb = false; double when_ = 0; vec3 pa, pb; std::vector<vec3> raw; float far(int k) const;
 };
 int timetableTest();      // part of ONLINETEST=1
