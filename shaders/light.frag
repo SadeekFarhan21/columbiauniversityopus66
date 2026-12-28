@@ -6,7 +6,11 @@ layout(location = 1) out vec4 oSkin;
 #ifndef PART
 #define PART 0
 #endif
+#if defined(WEB) && !defined(HEADS)      /* no browser has the heads of face.frag (7, 9, 10) yet: with them Microsoft's compiler needs 32 s for PART 2, without 13. Whoever brings them there defines HEADS */
+#define WHO(k) (PART != 1 && k < 7 && who == k)
+#else
 #define WHO(k) (PART != 1 && who == k)
+#endif
 uniform float uSkin, uShine; uniform vec4 uSkinBox;      /* how far skin is treated by scatter.frag, metres (0: not at all), and in which part of the picture, pixels; oSkin: its diffuse light by the root of its colour, and the distance; uShine: 1 for a trial that shows only what the surface of skin throws back, -1 only what comes from below it */
 uniform sampler2D uG0, uG1, uG2, uDepth, uAO, uSSR, uLights; uniform highp sampler2DArray uSM; uniform highp usampler2D uLG;
 // What this hour cannot need, known when the program is made (Renderer::lightFor)

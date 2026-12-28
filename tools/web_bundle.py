@@ -46,7 +46,13 @@ def base(low):
     yield from inside('.plan')
     for f in under('shaders') + ['assets/ui/font.json', 'assets/world/sprigs.bin', 'assets/textures/rooms/rooms.txt']: yield f, lambda f=f: deflate(f'{R}/{f}', OPEN if f.startswith('shaders') or f.startswith('assets/ui') else ONCE)
     for f in ('assets/light/open.pak', 'assets/world/nav.bin', 'assets/world/doors.txt'): yield f, lambda f=f: quarter(f'{R}/{f}') if low and f.endswith('open.pak') else deflate(f'{R}/{f}', OPEN)
+    for c in ('sedan', 'suv', 'hatch'): yield f'assets/models/car_{c}.tex', lambda c=c: carMaps(f'{R}/assets/models/car_{c}.tex', low)
     yield 'assets/ui/font.png', lambda: exact(f'{R}/assets/ui/font.png', 4096)
+def carMaps(p, low):  # the maps of the cars (src/autos.cpp): normals in half floats, 1024 square, then four bytes a dot, 2048 x 1024; telephones get both half as fine
+    def make():
+        raw, st = unpack(p); n = 1024 * 1024 * 4; f = lambda v: (v[::2, ::2] + v[1::2, ::2] + v[::2, 1::2] + v[1::2, 1::2]) / 4
+        a = f(np.frombuffer(raw[:n].tobytes(), np.float16).reshape(1024, 1024, 2).astype(np.float32)).astype(np.float16); b = np.round(f(raw[n:].reshape(-1, 2048, 4).astype(np.float32))).astype(np.uint8); return repack(np.frombuffer(a.tobytes() + b.tobytes(), np.uint8), st)
+    return PLAIN, cached(('cars', stamp(p)), make) if low else again(p), None, ONCE
 def pictures(size):
     d = 'assets/textures'
     for f in sorted(os.listdir(f'{R}/{d}')):
@@ -57,7 +63,7 @@ def pictures(size):
         if f.endswith('.txt'): continue
         yield f'{d}/rooms/{f}', lambda f=f, p=p: (exact(p, half if Image.open(p).size[0] > 512 else half // 2) if f.endswith('.png') else picture(p, half if Image.open(p).size[0] > 512 else half // 2, 72))
     for f in under('assets/person'):
-        if '/first/' in f: continue      # for the desktop alone (src/looks.h)
+        if '/first/' in f or '/face/' in f: continue      # for the desktop alone (src/looks.h); the heads of passers-by (src/face.cpp), whom the browser does not have yet: some thirty megabytes that would come before one enters
         if f.endswith(('.jpg', '.png')): yield f, lambda f=f: picture(f'{R}/{f}', min(1024, size), 74)
 def halved(p):  # the light of the campus with probes every four metres instead of two (render.cpp: saveVolume): for telephones, a quarter of the size
     def make():
@@ -77,7 +83,8 @@ def cooked(tier):  # names of the blocks: those one waits for, those that follow
     return [f for f in all if f[:-4] not in late and f not in near], [f'{n}.blk' for n in late], near
 def blocks(tier, names, tight=False):
     for f in names: yield f'cooked/{f}', lambda f=f: deflate(f'{W}/cooked{tier}/{f}', ONCE, tight)
-def later(size):  # letters, birds and dogs
+def later(size):  # letters, birds and dogs, the map (key M)
+    yield 'assets/world/map.bin', lambda: deflate(f'{R}/assets/world/map.bin', ONCE)
     for f in ('assets/birds/birds.bin', 'assets/dogs/dogs.bin'): yield f, lambda f=f: deflate(f'{R}/{f}', ONCE)
     for f in sorted(os.listdir(f'{R}/assets/birds')):
         if f.endswith(('.jpg', '.png')): yield f'assets/birds/{f}', lambda f=f: (*picture(f'{R}/assets/birds/{f}', 4096 if f == 'wings.png' else 512, 74)[:3], OPEN if f.endswith('_h.jpg') else ONCE)      # _h: the plumages of one bird share a mask (render.cpp: loadLayers) and read it one after the other; those that came too late glittered all over
