@@ -272,6 +272,17 @@ Viewers say "wider" of ten in twelve. Measured on photograph and drawing with on
 
 So four guesses were tested on pictures, and none explains the word. What is left is the fitted shape itself, person by person, and the tilt of the head. The next to test is the fit with Google's own points.
 
+## Where the engine's half rests (26 December 2026)
+
+- Proven, up to a9bcc7ab: hair farther off in groups of guides (outline and cover as near by), waves on their crests, near and middle range handing over without a snap, the finest strands to 4 m for heads near by (not on the lightest tier), long hair over collars, no scalp at the crown, a soft ground under the locks (`dressHair`, `src/headgrow.cpp`), all strands in the portrait at the door.
+- NOT proven and taken out again on 28 December (584ba549 and fb406fcf hold it): beards (`tools/ownhead/src/grow_beard.cpp`). No hairs round the eyes and on the nose any more, short beards closed instead of in tufts, a beard on both sides of the jaw is believed in hard light too.
+- Looked at from the front at the door on five heads only, before the last two changes: the threshold for short beards (.48 to .90) and the jaw in hard light were compiled for the tests on this machine at an earlier state, never in their last one.
+- Still to do for beards: `own.wasm` and `own.js` anew (`tools/ownhead/build.sh page web/ownhead`); all pictures with and without beard before and after, above all clean-shaven people in light from one side, who must not get one.
+- Scalp seen from five sides, mean of seven heads: 7.7 % before the ground, 1.1 % now; on ordinary cards 21 % and 2.6 %. The heads with ropes and tight coils do not get the ground.
+- Known faults: locs from behind are darker farther off than near by; far off (from 8 m) locs show up to a fifth of the scalp; the change at 8 m is still a switch at once; small light specks of the winter jacket's collar shine through hair at the neck.
+- Costs of the ground, the larger number of strands on ordinary cards and the portrait's 105,000 corners were not timed on a true card or telephone.
+- The branch has not got the latest commits of `claude/own-heads` and `claude/own-heads-hair`; both sides changed `src/headgrow.cpp`, so that merge needs eyes.
+
 ### The third try: everything joined, against what is online
 
 Eyes and brows, the neck, grown hair with the photograph's own light and dark, all eight kinds of hair, and the hair farther off. The same twelve made-up people, from the front, one metre, blind, four fresh viewers each:
