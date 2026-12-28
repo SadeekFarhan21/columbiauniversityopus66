@@ -61,13 +61,13 @@ template <class C> void pictureEven(C* v, size_t n, const uint32_t* t, size_t co
     for (size_t k = 0; k < n; k++) for (size_t e = 0; e < 2; e++) v[k].uv[e] = uint16_t(std::lround(std::clamp(uv[at[k]][e], 0.f, 65535.f)));
 }
 
-// How far a place of a T-shirt or pullover is from the opening for the neck: person.frag sews the ribbed band along it. It goes, up to 5 cm, into the number of the fourth bone, which gives up its weight there: 255 at the rim, 55 at 5 cm
+// How far a place of a T-shirt or pullover is from the opening for the neck: person.frag sews the ribbed band along it. It goes, up to 12 cm (a corner cut off sooner bends the seam in the long triangles over the shoulder), into the number of the fourth bone, which gives up its weight there: 255 at the rim, 55 at 12 cm
 template <class C> void neckBand(C* v, size_t n, const uint32_t* t, size_t count, size_t base) {
     std::map<std::array<int, 3>, uint32_t> place; std::vector<uint32_t> w(n); std::vector<vec3> P(n); for (size_t k = 0; k < n; k++) { P[k] = {v[k].p[0], v[k].p[1], v[k].p[2]}; w[k] = place.emplace(std::array<int, 3>{int(std::lround(P[k].x * 4000)), int(std::lround(P[k].y * 4000)), int(std::lround(P[k].z * 4000))}, uint32_t(k)).first->second; }
     std::map<std::pair<uint32_t, uint32_t>, int> seen; for (size_t j = 0; j + 2 < count; j += 3) for (size_t e = 0; e < 3; e++) { const uint32_t a = w[t[j + e] - base], b = w[t[j + (e + 1) % 3] - base]; if (a != b && std::min(P[a].z, P[b].z) > 1.36f && std::max(std::fabs(P[a].y), std::fabs(P[b].y)) < .13f) seen[std::minmax(a, b)]++; }
     std::vector<std::pair<vec3, vec3>> rim; for (auto& [q, c] : seen) if (c == 1) rim.push_back({P[q.first], P[q.second]}); if (rim.size() < 20) return;
-    for (size_t k = 0; k < n; k++) { if (P[k].z < 1.28f || std::fabs(P[k].y) > .20f) continue; float d = 9; for (auto& [a, b] : rim) { const vec3 e = b - a, q = P[k] - a; d = std::min(d, length(q - e * std::clamp(dot(q, e) / std::max(dot(e, e), 1e-12f), 0.f, 1.f))); } if (d >= .05f) continue;
-        int least = 0, most = 0; for (int e = 1; e < 4; e++) { if (v[k].w[e] < v[k].w[least]) least = e; if (v[k].w[e] > v[k].w[most]) most = e; } if (most == least) continue; v[k].w[most] = uint8_t(v[k].w[most] + v[k].w[least]); v[k].w[least] = v[k].w[3]; v[k].b[least] = v[k].b[3]; v[k].w[3] = 0; v[k].b[3] = uint8_t(std::lround(255 - 200 * d / .05f)); }
+    for (size_t k = 0; k < n; k++) { if (P[k].z < 1.22f || std::fabs(P[k].y) > .26f) continue; float d = 9; for (auto& [a, b] : rim) { const vec3 e = b - a, q = P[k] - a; d = std::min(d, length(q - e * std::clamp(dot(q, e) / std::max(dot(e, e), 1e-12f), 0.f, 1.f))); } if (d >= .12f) continue;
+        int least = 0, most = 0; for (int e = 1; e < 4; e++) { if (v[k].w[e] < v[k].w[least]) least = e; if (v[k].w[e] > v[k].w[most]) most = e; } if (most == least) continue; v[k].w[most] = uint8_t(v[k].w[most] + v[k].w[least]); v[k].w[least] = v[k].w[3]; v[k].b[least] = v[k].b[3]; v[k].w[3] = 0; v[k].b[3] = uint8_t(std::lround(255 - 200 * d / .12f)); }
 }
 
 // The laid-over collars of shirts stood 3 cm off the neck, rose to a horn over each shoulder and ended square in front. Now they are highest at the nape, lie closer at the sides, less so on women, whose tops are cut narrower, and have a point on each side.
