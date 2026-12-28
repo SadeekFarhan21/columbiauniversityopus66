@@ -12,10 +12,10 @@
 | Weather chosen by hand is there as a whole | 98335e066 | Mends a fault | none | choosing Clear in the middle of a change | yes, engine |
 | Side A's clothes and hands (47f3daaab); who sits at a table; a guard for lists of pictures | 42c7b76e2, 12e2b8440, 1fa856260 | Look | joined by the voice session: three lines met in the four files, both sides kept | in the browser, by day and night, somebody sitting 2 m away | no: goes with the voice line |
 | Logged-out walkers reach their stops in time; necklines at Standard | claude/interact-1 6349b0b89 | Mends two faults. Pages with and without it show logged-out characters at different places: everybody has to get it at once | none | in the browser | with the page for all |
-| Light on Windows | waiting for the commit on the new base | | `src/lampshade.cpp` clashes in a trial | | |
-| The grid behind walkers; tests on a real OpenGL | d377a1009, 4dcc1f651, 0e09c03e8, fc1c9786c | No grid behind who walks past; edges of standing people move 1.3 % more (maker) | none | browser, Microsoft's compiler on `taa.frag`, leaves before the sky | yes, engine and shaders |
-| Pace, check v 3, first corner | waiting | | | | |
-| Loading's helpers | waiting | | | | |
+| The grid behind walkers; tests on a real OpenGL | d377a1009, 4dcc1f651, 0e09c03e8, fc1c9786c | No grid behind who walks past; edges of standing people move 1.3 % more (maker) | none; Microsoft's compiler and leaves before the sky are through (maker) | in the browser together | yes, engine and shaders |
+| **For the next number:** pace | 89dc234fe, 5016fa0f8, c3c1f3a9d, 4ee6128cf | came after the contents were fixed (28 December, 19:27 UTC) | | | |
+| **For the next number:** pads and laptops on tables | c182ffa56 | the same | | | |
+| **For the next number:** check v 3, first corner; light on Windows; loading's engine half; pools | waiting | | | | |
 
 "Could go alone" is judged from the files each part changes, not tried.
 
