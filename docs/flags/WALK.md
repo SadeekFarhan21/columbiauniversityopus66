@@ -24,3 +24,9 @@ Not on the list:
 - A pattern of dots on pillars, cars and pavement in shadow (tier 1) shows in the first frames of a view and is gone when one stands still (60 frames). Whether one sees it while walking needs a film.
 - The pictures of `--shots` hold no people, so nothing is said here about the crowd.
 - What looks like twigs on the trunks of College Walk are the strings of lights.
+
+## What became of it
+
+- **3, the booths:** clear panes with an inside (`src/gate.cpp`): worktop, small screen, telephone, cup, stool, heater, coat. A guess.
+- **1, the shops:** I was wrong about the hardware shop: `src/shops.cpp` builds a whole room for every shop, and from close by it is full. In sunshine the street in the glass hides it, which is set from photographs (`shopByDay()` in `shaders/facade.glsl`) and stays. Only the bookshop in Lerner Hall had black glass; it now has books and clothes from the same kit (`src/lerner_west.inl`), a guess.
+- **5, Broadway's asphalt,** against three photographs of the same stretch (Wikimedia Commons, buses 9854 and 9867 and a cab, 16 June 2024, about 11:50, full sun), ours at the same date and hour. Brightness .26 to .40 there, .19 to .34 here: it fits. Red to blue beside the white paint .90 there; here 1.04 to 1.28, now .97 to 1.20. Spread over metres .02 to .04 of the mean there, .05 to .06 here: the real road is more even than ours, without strong wheel tracks or patches, so none were added and the blots are halved.
