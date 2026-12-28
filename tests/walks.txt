@@ -383,11 +383,12 @@ route schermerhorn_501_down  91.0 105.4 49.4  87.9 100.4 47.1  238:5.9
 # Fayerweather: both doors, both stairs, the corridor between and room 310 (src/in_fayerweather.cpp)
 route fayerweather_in  97.4 50.5 46.3  103.4 50.5 46.36  0:6
 route fayerweather_out  103.4 50.5 46.36  97.4 50.5 46.3  180:6
-route fayerweather_south_in  97.4 30.29 46.3  103.4 30.29 46.36  0:6
+route fayerweather_south_in  95.4 30.6 46.17  103.4 30.29 46.75  0:8
+route fayerweather_ramp  98.72 22.0 46.1  98.72 30.4 46.73  90:8.4
 route fayerweather_stair  104 51.9 46.36  107.2 49.05 52.6  0:12.2 270:2.85 180:9
 route fayerweather_stair_down  107.2 49.05 52.6  104 51.9 46.36  0:9 90:2.85 180:12.2
-route fayerweather_stair_south  104 28.9 46.36  107.2 31.7 52.6  0:12.2 90:2.8 180:9
-route fayerweather_corridor  109.15 49.6 46.36  109.15 30.3 46.36  270:19.3
+route fayerweather_stair_south  104 28.9 46.75  107.2 31.7 52.6  0:12.2 90:2.8 180:9
+route fayerweather_corridor  109.15 49.6 46.36  109.15 30.3 46.75  270:19.3
 route fayerweather_310  103.6 50.5 46.36  103.6 56 46.36  90:5.5
 route fayerweather_310_back  103.6 56 46.36  103.6 50.5 46.36  270:5.5
 route hartley_in  97.6 -166.0 40.06  107.8 -159.0 40.06  0:10.2 90:7.0
