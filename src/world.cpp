@@ -12,7 +12,7 @@ const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // the copper layer holds masks, not colours: shaders/metal.glsl colours all aged metals, and the multipliers here only give the light bake their mean albedo
 const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linearised scan to the measured albedo of the real surface
     {M_BRICK_HALL, 1.770f, 1, 0, 1, 1.611f, 2.552f, 2.73f, 1}, {M_BRICK_RED, 1.6256f, 1, 0, 1, 0.7263f, 1.814f, 2.335f, 1}, {M_BRICK_BUFF, 2.365f, 1, 0, 1, 0.9231f, 1.083f, 1.321f, 1}, {M_BRICK_MIXED, 2.365f, 1, 0, 1, 1.103f, 1.357f, 1.44f, 1},
-    {M_LIMESTONE, 1.6f, 1, 0, 1, 0.7299f, 0.8309f, .978f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, 0.9700f, 1.012f, 1.145f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, 0.7269f, 0.9815f, 1.345f, 9}, {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.512f, 0.415f, 0.306f, 9}, {M_HEX, 1.4245f, 1, 0, .8f, .290f, .295f, .305f, 40},
+    {M_LIMESTONE, 1.6f, 1, 0, 1, 0.7299f, 0.8309f, .978f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, 0.9700f, 1.012f, 1.145f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, 0.7269f, 0.9815f, 1.345f, 9}, {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.512f, 0.415f, 0.306f, 9}, {M_HEX, 1.4245f, 1, 0, .8f, .435f, .4425f, .4575f, 40},
     {M_ASPHALT, 2.6f, 1, 0, .7f, 1.0224f, 0.9712f, 0.9048f, 40}, {M_SIDEWALK, 1.8f, 1, 0, 1, 0.4216f, 0.4092f, 0.4063f, 40}, {M_COPPER, 1.6f, 1, 0, 1, 0.6195f, 2.255f, 0.7008f, 1}, {M_SLATE, 2.4f, 1, 0, 1, 1.38f, 1.42f, 1.55f, 1},
     {M_BARK_PLANE, 1.2f, 1, 0, 1, 1.726f, 1.676f, 1.674f, 0}, {M_BARK_ROUGH, 1.2f, 1, 0, 1, 1.36f, 1.30f, 1.14f, 0}, {M_BARK_SMOOTH, 1.2f, 1, 0, 1, 1, 1, 1, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.457f, 1.363f, 1.49f, 7}, {M_IVY, 1.5f, 1.15f, 0, .8f, 2.698f, 2.565f, 1.892f, 7}, {M_LITTER, 2.f, 1, 0, 1, 2.538f, 3.1f, 2.52f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
@@ -61,6 +61,7 @@ bool parkKerb(float x, float y);      // area_riverside.cpp: the brown old kerb 
 static bool readAny(const char* stem, std::vector<uint8_t>& d) { return readFile(assetPath(std::string("assets/world/") + stem + ".bin"), d); }
 static bool readWorld(const char* stem, std::vector<uint8_t>& d) { std::string p = assetPath(std::string("assets/world/") + stem); return readFile(p + ".bin", d) || packRead(p + ".pak", d); }      // the web bundle ships these packed
 bool leafSlope(const SurfTri& t);      // area_p4edges.cpp
+void kerbJoins(World& w);      // area_kerbjoins.cpp
 void northHeights(World& w); void driveGround(World& w); void driveLevel(World& w);      // area_north.cpp, area_drive.cpp, area_drivelevel.cpp
 bool loadWorld(World& w) {
     Reader r;
@@ -89,7 +90,9 @@ bool loadWorld(World& w) {
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; if (std::fabs(p->x + 54.7f) < .02f && p->y > 101.f && p->y < 122.45f && p->z < 46.5f) p->x = -54.80f; if (std::fabs(p->y - 8) < .01f && p->x > 72.85f && p->x < 102.05f && p->z > 45.2f && p->z < 46.2f) p->y = 7.55f; }      // (the floor of the chapel stood out ten centimetres before its north wall, with a face of brick; before that: the edge of the campus floor stood out of the set-back foot of Computer Science)
     riversideLoad(w); morningsideLoad(w); grantGround(w); sakuraGround(w); zebraGround(w);
     r = Reader(); if (!getenv("NOMEND") && readAny("mend", r.d)) for (int n = r.get<int>(); n-- > 0;) { auto& g = w.ground[r.str()]; for (int k = r.get<int>(); k-- > 0;) { SurfTri q; for (vec3* p : {&q.a, &q.b, &q.c}) *p = r.get<vec3>(); g.push_back(q); } }      // patches where two cooks leave a gap (tools/street_corners.py)
+    kerbJoins(w);
     if (const char* f = getenv("GROUNDDUMP")) if (FILE* o = fopen(f, "wb")) { for (auto& kv : w.ground) { fprintf(o, "%s %d\n", kv.first.c_str(), int(kv.second.size())); for (auto& t : kv.second) for (vec3 p : {t.a, t.b, t.c}) { const float v[3] = {p.x, p.y, p.z}; fwrite(v, 4, 3, o); } } fclose(o); }      // the finished ground of all cooks together, for tools/street_corners.py
+    if (const char* f = getenv("CURBDUMP")) if (FILE* o = fopen(f, "wb")) { fwrite(w.curbFaces.data(), 12, w.curbFaces.size(), o); fclose(o); }
     w.buildGroundIndex(); riversideStairs(w); morningsideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
     barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); { void groveGround(World&); groveGround(w); } muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); unionGround(w); dodgeGymGround(w); northGround(w); driveGround(w); viaductGround(w); gardenGround(w); seminaryGround(w); benchGround(w); driveLevel(w); w.buildGroundIndex(); northGaps(w); w.buildGroundIndex(); return true;
