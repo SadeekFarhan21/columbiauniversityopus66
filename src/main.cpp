@@ -332,7 +332,7 @@ static void goThere(App& a, const mapview::Goal& g) {
     if (best > 1e8f) { a.placeName = "Nowhere to stand there"; a.place = 3; return; } const float dx = g.at.x - to.x, dy = g.at.y - to.y; const bool fly = a.me.s.flying; if (fly) a.me.fly(false); teleport(a, to.x, to.y, best > 2 ? std::atan2(dy, dx) * 180 / PI : a.cam.yaw * 180 / PI); a.placeName = g.name == "This place" ? "" : g.name; a.place = a.placeName.empty() ? 0.f : 4.f;
 }
 #ifdef __EMSCRIPTEN__
-struct Cook; static bool wishes(App& a, bool gate); extern bool gPutTogether;      // below, with the start of a page
+static bool wishes(App& a, bool gate); static bool gPutTogether = false;      // below, with the start of a page; everything is there that one enters with
 #endif
 static void tick() {
     App& a = *A; double t = glfwGetTime();
@@ -599,7 +599,7 @@ bool soundReady();      // sound_world.cpp
 int askedLeft();      // render.cpp: programs that the driver has not finished
 extern "C" {
 // The page (web/loader.js) calls web_start once and then web_step until it says 1000. tier: 0 telephones, 1 ordinary computers, 2 strong ones. Below zero: what is missing.
-static Cook *gCook = nullptr, *gMore = nullptr /* the same when one is in: more is on its way */; static const char* gWords = "Reading the maps";
+static Cook *gCook = nullptr, *gWish = nullptr /* the same for good */, *gMore = nullptr /* the same when one is in: more is on its way */; static const char* gWords = "Reading the maps";
 EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tier) {
     static App app; A = &app; App& a = app; setAssetRoot(""); if (!glfwInit()) return -1; glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API); glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_ALPHA_BITS, 0); glfwWindowHint(GLFW_DEPTH_BITS, 0); glfwWindowHint(GLFW_STENCIL_BITS, 0); a.win = glfwCreateWindow(W, H, "Morningside", nullptr, nullptr); if (!a.win) return -2; glfwMakeContextCurrent(a.win);
     auto ctx = emscripten_webgl_get_current_context(); a.r.web = true; gShort = EM_ASM_INT({ return Module.day === 30 ? 1 : 0; }) != 0; if (gShort) a.r.sunSetsOut(); a.me.whole = false; if (!webCan()) return -3; tier = gCan.float32 ? std::max(0, std::min(2, tier)) : 0; a.r.webTier = tier; quality(a.r, tier); if (int pw = 0, ph = 0; webSize(0, pw, ph)) glfwSetWindowSize(a.win, pw, ph);      // how much of everything goes by the tier: quality.h
@@ -612,12 +612,12 @@ EMSCRIPTEN_KEEPALIVE const char* web_words() { return gWords; }
 static const double LINGER = .3;      // seconds that the start is held up at most for what could also follow while one walks: somebody waits by then, for before Enter all of it is done in front of the door (web_ahead). Grass and skyline are the first of it (Cook::lates)
 static bool gFirst = false;      // the programs of the first picture are made
 static int moreBit(Cook& c, bool only = false, bool programs = true);
-bool gPutTogether = false; static Cook* gWish = nullptr; static bool webHere(const std::string& f);
+static bool webHere(const std::string& f);
 // Blocks that only some days need (Cook::asked), and what nobody sees from the gate: asked for when it is wanted and taken in bit by bit. true: nothing that this day needs is missing. gate: only that, one is not in yet
 static bool wishes(App& a, bool gate) {
     static bool have[Cook::OWN] = {}, cars = false; static int open = -1; static int bit = 0; static Ark b; if (!gWish) return true; Cook& c = *gWish; bool all = true;
     for (int k = Cook::CROWNS; k <= Cook::SNOWMAP; k++) { if (have[k] || !c.wished(k)) continue; const std::string f = "cooked/" + c.name(k) + ".blk"; if (open < 0) { if (!webHere(f)) { all = false; continue; } b = Ark(); b.out = false; bit = 0; if (!readFile(f, b.d)) { have[k] = true; continue; } open = k; } all = false; if (open != k) continue; if (!c.bits(b, k, bit)) { if (!b.good) fprintf(stderr, "%s is damaged\n", f.c_str()); have[k] = true; open = -1; b = Ark(); } break; }
-    if (!gate && !cars) { bool here = true; for (const char* n : {"sedan", "suv", "hatch"}) here &= webHere(std::string("assets/models/car_") + n + ".tex"); if (here) cars = true, a.r.loadAutos(); }
+    if (!gate && !cars) { bool here = true; for (const char* n : {"sedan", "suv", "hatch"}) here &= webHere(std::string("assets/models/car_") + n + ".tex"); if (here) cars = true, a.r.carMaps(); }
     return all;
 }
 // One step of the start: a block of the world if the next one has come, else something that this device does for itself and for which all is there. The share that is done, in thousandths; where neither is ready the same number again.
