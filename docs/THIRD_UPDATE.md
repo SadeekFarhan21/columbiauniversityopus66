@@ -1,6 +1,6 @@
 # The third update: what is joined, and how
 
-**It stands on the NEW world (`claude/interact-1`, f78e43755) and can only go out after that world has.** Branch `claude/third`; no block changes here. Gains marked "maker" are measured by the part's own session and not again here.
+**It stands on a new world and can only go out with one or after it. Changed on 28 December, 21:40 UTC: the world of 118047543 (page f78e43755) does not go online; the one of `claude/interact-1-next` takes its place.** Branch `claude/third`; no block changes here. Gains marked "maker" are measured by the part's own session and not again here.
 
 | Part | Commit | Gain or cost | Clash and how it was solved | Not checked | Could go alone |
 |---|---|---|---|---|---|
@@ -26,12 +26,11 @@
 
 ## For the last merge
 
-- One merge of `claude/interact-1`'s number that the coordinator names (photo heads, page mends, the backpack 7724f7e71), and c182ffa56 with it. Then the line in `dress()` of `src/interact.cpp` that begins `if (desk && d.bag && d.bagDown)` has to go, or the backpack is lowered twice and stands under the floor. Pattern: `src/interact.cpp` at the tip of `claude/voice`.
+- One merge of `claude/interact-1-next`'s page, once its session names it (photo heads 571184fbd, page mends, puddles, the door on wet days, the backpack 7724f7e71), and c182ffa56 with it. Then the line in `dress()` of `src/interact.cpp` that begins `if (desk && d.bag && d.bagDown)` has to go, or the backpack is lowered twice and stands under the floor. Pattern: `src/interact.cpp` at the tip of `claude/voice`.
 - Loading: c0587cb40 (tip of `claude/fast-load`), laid on f310cf7f9: the far city in time on slow devices, no false lack of memory at the door, the purse that grows with the picture. Merges without a clash in a trial. Not run by its maker: the engine on the new world, ui, two visitors.
 - Puddles after rain without snow: missing in the browser since 223990a7d (`src/cook.cpp`, `Cook::wished`: the map of heights came only with snow). Mended on `claude/interact-1`, comes with that merge.
 - If they go in without a clash: 20052730a and 1ab673ccc (hands).
 - The pools, 66aa856d5 (`shaders/soak.frag`), if Microsoft's compiler lets the shader through. In the last pass one view of a pool on Low Plaza at 19:30.
-- From `claude/interact-1` with that merge: the puddles, and loading's mend for the door on wet days.
 - With the coordinator: who comes in later sees people who sit standing on their bench (`web/net.js:65`, in the live page too). Remedy proven: `sent = null;` in `in(m)`.
 - After these the list is closed (coordinator, 28 December, 21:04 UTC).
 - Last pass: GL at two places, draws at three tiers and `--multi`, two visitors with a photo, ui, seated.
