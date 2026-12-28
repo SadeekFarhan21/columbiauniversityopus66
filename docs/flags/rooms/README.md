@@ -51,3 +51,20 @@ Red over blue, Butler's lobby: photograph (Commons, "Butler Library Lobby.jpg", 
 ## 1, torn glass: the cause
 
 In Lerner it is not `ssr.frag` but the rooms' own `shaders/clear.frag`: a ray that passes far behind a bar counts as a hit, and where the screen knows nothing the pane falls back on a picture of the room of 64 by 64, so that sharp and blurred lie side by side with a torn border. Testing the hit more strictly only moved the tears (tried, taken back).
+
+### The remedy, built but switched off (`PANES=1` turns it on)
+
+`InsideArt::reflect` draws the room once more, mirrored in the plane in which most glass is seen, at half the size, plainly (`shaders/pane.frag`: colour and baked light, no grain, small things left out). Panes in that plane take their picture from it, others search as before. Pair: `docs/img/rooms/panes_pair.jpg`.
+
+- Only in the evening (sun below 2 degrees), in a house, from the middle quality upwards. A view by day is the same to the pixel.
+- Memory: 12 bytes for each point of the half picture: 6 MB at 1920 by 1080, 25 MB at 3840 by 2160. Nothing to download, no new bake.
+- Work: Lerner 327 000 triangles in 53 calls, Butler 209 528 000 in 142, John Jay 512 000 in 46 (each house drawn alone). Time on a real card has not been measured: here there is none.
+- Still to be seen: people are not in the mirror, lamps are a little soft, only one plane at a time (the change from one to the next is sudden). Butler 301 (tall panes) goes through the shared `glass.frag` and stays as it is.
+
+## The woven sheen of floors: `docs/flags/rooms/sheen.patch`, not applied
+
+Cause: every point of a glossy floor asks for one ray only, at half size, in a regular order of the noise; blown up, that order is a weave. `light.frag` already puts the finds of nine neighbours together, but only on wet ground. The patch lets surfaces in rooms do the same. Pair: `docs/img/rooms/sheen_pair.jpg`. Low Plaza in the wet, four views: the same to the pixel. Cost: up to nine more readings of two pictures for each glossy point in a room.
+
+## Pink smears and blue blotches on the wet plaza: `docs/flags/rooms/wet_sky.patch`, not applied
+
+Cause: not `ssr.frag` (without it they stay) but `light.frag`: wet ground mirrors the sky as if it were nearly smooth. Its roughness would spread the sky over many degrees, yet it reads the sky picture only one to two degrees wide, so one pink cloud or one gap of blue stands on the bricks as a blotch. Metal has had the wide reading for the same reason. The patch gives it to wet rough ground; puddles stay sharp. Pair: `docs/img/rooms/wet_sky_pair.jpg` (20 October, 18:15 and noon, from -6 -78). No cost.

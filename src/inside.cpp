@@ -398,6 +398,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void on_inside(const char* name, const uint8_t* 
 namespace inside {
 #include "stacks.inl"
 }
+struct MirrorPane { Renderer::Tex tex, dep; GLuint fbo = 0; vec4 at{0, 0, 0, 0}; bool on = false; };
 struct InsideArt {      // what may look into the renderer
     typedef inside::Site Site; typedef inside::Seen Seen; static Renderer::Prog prog[3][2], some[4 /* SHARES */]; static vec3 day, lamp, sunB; static float sunW[inside::SUNP], glow;
     static Renderer::Prog& use(Renderer& r, int k) { Renderer::Prog& p = prog[k & 1][r.idPass]; if (!p.id) p = r.build("inside.vert", "inside.frag", defs() + (k ? "#define THING\n" : "") + (r.idPass ? "#define MATID\n" : "")); glUseProgram(p.id); return p; }
@@ -423,7 +424,7 @@ struct InsideArt {      // what may look into the renderer
         if (on) { glDisable(GL_SCISSOR_TEST); glDisable(GL_BLEND); glDepthMask(GL_TRUE); glBindVertexArray(0); }
     }
     static bool made(Renderer& r) {
-        static bool asked = false, all = false; if (all || r.idPass) return true; if (!asked) { asked = true; if (inShares(r)) for (int g = 0; g < SHARES; g++) share(r, g); else use(r, 0), use(r, 1); shade(r, 0); shade(r, 1); clear(r); spot(r); }
+        static bool asked = false, all = false; if (all || r.idPass) return true; if (!asked) { asked = true; if (inShares(r)) for (int g = 0; g < SHARES; g++) share(r, g); else use(r, 0), use(r, 1); shade(r, 0); shade(r, 1); clear(r); spot(r); paned(r, 0); paned(r, 1); }
 #ifdef __EMSCRIPTEN__
         if (gCan.shares) { r.compiled(); for (GLuint id : {some[0].id, some[1].id, some[2].id, some[3].id, shade(r, 0).id, shade(r, 1).id, clear(r).id, spot(r).id}) if (stillMaking(id)) return false; }
 #endif
@@ -644,7 +645,8 @@ struct InsideArt {      // what may look into the renderer
         done();
     }
     static Renderer::Prog& spot(Renderer& r) { static Renderer::Prog p; if (!p.id) p = r.build("spot.vert", "spot.frag", ""); return p; }
-    static void spots(Renderer& r);
+    static void spots(Renderer& r); static bool reflect(Renderer& r); static inline MirrorPane pane;
+    static Renderer::Prog& paned(Renderer& r, int k) { static Renderer::Prog p[2]; if (!p[k].id) p[k] = r.build("inside.vert", "pane.frag", defs() + "#define MIRRORED\n" + (k ? "#define THING\n" : "")); glUseProgram(p[k].id); return p[k]; }
     static inline float dimmed = 0; static inline vec3 envLo{0, 0, 0};
     static void things(Renderer& r, const Site& s, Renderer::Prog& p, bool shadow, uint8_t shares = 255) {
         using namespace inside; if (list.empty() || !s.things.vao) return; glBindVertexArray(s.things.vao); glBindBuffer(GL_ARRAY_BUFFER, s.dyn); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(items.size() * sizeof(Item)), items.data(), GL_STREAM_DRAW); glUniform3f(p.u("uAt"), 0, 0, 0); int last = -1;
@@ -720,6 +722,20 @@ void InsideArt::sheets(Site& s, const inside::Plan& p) {
     if (v.empty()) return; GLuint b; glGenVertexArrays(1, &s.sheets); glGenBuffers(1, &b); glBindVertexArray(s.sheets); glBindBuffer(GL_ARRAY_BUFFER, b); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * sizeof(GVtx)), v.data(), GL_STATIC_DRAW); layout(0); glBindVertexArray(0); s.sheetBuf = b;
 }
 // Clear panes, over the lit picture: once to darken what is behind them, once to add what they mirror and the light their dirt throws back. Neither order nor depth is written, so they need no sorting. The depth is compared in the shader, which also looks for mirrored things in it.
+// By night a wall of glass is a mirror. What it shows lies mostly beside or behind the picture: a search on the screen (clear.frag) finds scraps of it. So the room is drawn once more, mirrored in the plane in which most glass is seen, at half
+// the size, its things in a plain version and the small ones left out. Only in the evening: by day the light outside drowns it
+bool InsideArt::reflect(Renderer& r) {
+    using namespace inside; static const char* e = getenv("PANES"); if (!e || !atoi(e) /* waits for a yes: twelve bytes for each point of the half picture and the room drawn a second time */ || !gCan.float32 || gCur < 0 || endless(size_t(gCur)) || r.look.el > 2) return false; const Show* me = nullptr; for (auto& sh : gShow) if (sh.site == gCur) me = &sh; if (!me) return false; auto& s = *gSites[size_t(gCur)]; auto& P = gPlans[size_t(gCur)]; if (!s.sheets && s.sheet.empty()) return false;
+    std::vector<std::pair<vec4, float>> all; vec4 pl[6]; frustum(r.F.curVP, pl); for (auto& q : s.sheet) { auto& G = P.gate[size_t(q.gate)]; if (!me->room[size_t(q.room)].any() || G.from(gEye).y <= G.in || !::seen(pl, q.lo, q.hi)) continue; const vec3 n{-std::sin(G.yaw), std::cos(G.yaw), 0}, at = G.to(0, G.in - .012f, G.h / 2); const vec3 d = at - gEye; const float l2 = std::max(dot(d, d), 1.f), a = G.w * G.h * std::fabs(dot(d, n)) / (l2 * std::sqrt(l2)), w = dot(n, at); bool in = false; for (auto& k : all) if (dot(vec3{k.first.x, k.first.y, k.first.z}, n) > .9995f && std::fabs(k.first.w - w) < .03f) k.second += a, in = true; if (!in) all.push_back({{n.x, n.y, n.z, w}, a}); }
+    size_t best = 0; for (size_t k = 0; k < all.size(); k++) { if (pane.on && length(vec3{all[k].first.x - pane.at.x, all[k].first.y - pane.at.y, 0}) < .01f && std::fabs(all[k].first.w - pane.at.w) < .03f) all[k].second *= 1.5f; /* the last one, if it is not much smaller */ if (all[k].second > all[best].second) best = k; } if (all.empty() || all[best].second < .02f) return false; const vec4 Q = pane.at = all[best].first; const vec3 n{Q.x, Q.y, Q.z};
+    Toll toll("mirrored", 2); const int w = std::max(16, r.rw / 2), h = std::max(16, r.rh / 2); if (w != pane.tex.w || h != pane.tex.h) { if (pane.fbo) glDeleteTextures(1, &pane.tex.id), glDeleteTextures(1, &pane.dep.id), glDeleteFramebuffers(1, &pane.fbo); pane.tex = r.target(GL_RGBA16F, w, h, GL_RGBA, GL_HALF_FLOAT, true); pane.dep = r.target(GL_DEPTH_COMPONENT24, w, h, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, false); pane.fbo = r.fbo({pane.tex}, pane.dep.id); }
+    glBindFramebuffer(GL_FRAMEBUFFER, pane.fbo); glViewport(0, 0, w, h); glDisable(GL_SCISSOR_TEST); glDisable(GL_BLEND); glDisable(GL_CULL_FACE); glEnable(GL_DEPTH_TEST); glDepthMask(GL_TRUE); glColorMask(1, 1, 1, 1); { const float no[4] = {0, 0, 0, 0}, far_ = 1; glClearBufferfv(GL_COLOR, 0, no); glClearBufferfv(GL_DEPTH, 0, &far_); }
+    mat4 M; for (int a = 0; a < 4; a++) for (int b = 0; b < 4; b++) M.m[b * 4 + a] = a == b ? 1.f : 0.f; const float N[3] = {n.x, n.y, n.z}; for (int a = 0; a < 3; a++) { for (int b = 0; b < 3; b++) M.m[b * 4 + a] -= 2 * N[a] * N[b]; M.m[12 + a] = 2 * Q.w * N[a]; } frustum(r.F.curVP * M, pl); const vec3 eye = gEye - n * (2 * (dot(gEye, n) - Q.w)); hour(r, s);
+    for (int k = 0; k < 2; k++) { auto& p = paned(r, k); glUniform4f(p.u("uPl"), Q.x, Q.y, Q.z, Q.w); if (k) r.bind(3, GL_TEXTURE_2D, s.putL, p, "uPutL"); glUniform4f(p.u("uGlow"), glow, 0, 1, 0); glUniform1f(p.u("uUp"), 0); glUniform4f(p.u("uDimA"), 0, 0, 0, 0); { const float K = s.pk.sunK > 0 ? s.pk.sunK : inside::SUNK; glUniform3f(p.u("uSunB"), sunB.x * K, sunB.y * K, sunB.z * K); glUniform1f(p.u("uSunP"), s.pk.sunK > 0 ? 1.f : 0.f); } glUniform4f(p.u("uSunW0"), 0, 0, 0, 0); glUniform2f(p.u("uSunW1"), 0, 0); glUniform3f(p.u("uDay"), day.x, day.y, day.z); glUniform3f(p.u("uLamp"), lamp.x, lamp.y, lamp.z);
+        if (!k) for (auto& d : s.part) { if (!d.n || length(vmax(d.lo, vmin(d.hi, eye)) - eye) > 60 || !::seen(pl, d.lo, d.hi)) continue; glUniform3f(p.u("uAt"), d.at.x, d.at.y, d.at.z); glUniform1f(p.u("uUnit"), d.unit); glBindVertexArray(d.vao); walls(d, pl, 6, true, 255, nullptr, d.more > 0); }
+        else { gather(s, -1, pl, eye, false, .22f, .30f); things(r, s, p, false); } }
+    glDisable(GL_DEPTH_TEST); glBindVertexArray(0); return true;
+}
 void InsideArt::spots(Renderer& r) {
     using namespace inside; static const bool off = getenv("NOSPOTS"); if (off) return; struct Spot { vec3 p; float yaw, hx, hy, round, dark; }; static std::vector<Spot> l; static GLuint vao = 0, vbo = 0; const float FAR = 18; Renderer::Prog& p = spot(r); bool on = false;
     for (auto& sh : gShow) { auto& s = *gSites[size_t(sh.site)]; if (s.feetOf.size() != s.pk.thing.size() || (gCur == sh.site && endless(size_t(sh.site)))) continue; for (size_t q = 0; q < sh.room.size(); q++) { const Seen& w = sh.room[q]; if (!w.any()) continue; vec4 pl[6]; frustum(r.F.curVP, pl); narrow(r, w, pl); l.clear();
@@ -729,9 +745,9 @@ void InsideArt::spots(Renderer& r) {
     if (on) { glDisable(GL_SCISSOR_TEST); glDisable(GL_BLEND); glDepthMask(GL_TRUE); glBindVertexArray(0); }
 }
 void InsideArt::glass(Renderer& r) {
-    using namespace inside; if (r.idPass || gShow.empty()) return; spots(r); Toll toll("clear", 2); bool on = false; Renderer::Prog& p = clear(r);
+    using namespace inside; if (r.idPass || gShow.empty()) return; spots(r); pane.on = reflect(r); Toll toll("clear", 2); bool on = false; Renderer::Prog& p = clear(r);
     for (auto& sh : gShow) { auto& s = *gSites[size_t(sh.site)]; bool mine = false; auto one = [&](int room, vec3 lo, vec3 hi, GLuint vao, vec3 at, float unit, GLint first, GLsizei n, const Site::Draw* indexed) { const Seen& w = sh.room[size_t(room)]; vec4 pl[6]; if (!n || !vao || !w.any()) return; frustum(r.F.curVP, pl); narrow(r, w, pl); if (!::seen(pl, lo, hi)) return;
-            if (!on) { on = true; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, r.fLit); glViewport(0, 0, r.rw, r.rh); glDisable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glEnable(GL_SCISSOR_TEST); r.bind(0, GL_TEXTURE_2D, r.depth.id, p, "uDepth"); r.bind(1, GL_TEXTURE_2D, r.hist[r.hi].id, p, "uPrev"); glUniform1f(p.u("uHave"), r.haveLast && inside::afford().look ? 1.f : 0.f); }
+            if (!on) { on = true; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, r.fLit); glViewport(0, 0, r.rw, r.rh); glDisable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glEnable(GL_SCISSOR_TEST); r.bind(0, GL_TEXTURE_2D, r.depth.id, p, "uDepth"); r.bind(1, GL_TEXTURE_2D, r.hist[r.hi].id, p, "uPrev"); glUniform1f(p.u("uHave"), r.haveLast && inside::afford().look ? 1.f : 0.f); r.bind(3, GL_TEXTURE_2D, pane.on ? pane.tex.id : r.depth.id, p, "uPane"); glUniform1f(p.u("uMir"), pane.on ? 1.f : 0.f); glUniform4f(p.u("uPl"), pane.at.x, pane.at.y, pane.at.z, pane.at.w); }
             if (!mine) { mine = true; hour(r, s); r.bind(2, GL_TEXTURE_2D_ARRAY, s.env, p, "uEnv"); glUniform3f(p.u("uDay"), day.x, day.y, day.z); glUniform3f(p.u("uLamp"), lamp.x, lamp.y, lamp.z); { const float K = s.pk.sunK > 0 ? s.pk.sunK : inside::SUNK; glUniform3f(p.u("uSunB"), sunB.x * K, sunB.y * K, sunB.z * K); glUniform1f(p.u("uSunP"), s.pk.sunK > 0 ? 1.f : 0.f); } glUniform4f(p.u("uSunW0"), sunW[0], sunW[1], sunW[2], sunW[3]); glUniform2f(p.u("uSunW1"), sunW[4], sunW[5]); glUniform1f(p.u("uDim2"), abroad(r)); }
             // a pane between two rooms mirrors the one from which it is seen: the room of its own if the eye is on that side, else the eye's
             { const auto w = sunIn(size_t(sh.site), room); glUniform4f(p.u("uSunW0"), w[0], w[1], w[2], w[3]); glUniform2f(p.u("uSunW1"), w[4], w[5]); }
