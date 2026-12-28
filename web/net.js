@@ -55,11 +55,14 @@ export function createNet() {
   let engine = null, decode = null; const given = new Map(), broken = new Set(); let fetching = 0, rest = -Infinity;
   const bare = id => { given.delete(id); engine?._on_face(id, 0, 0); };
   const words = (f, id, look) => engine.ccall(f, null, ['number', 'string'], [id, JSON.stringify(look)]);
+  // who leaves or comes back may have other clothes on from then on (looks.js): not before somebody's eyes, only once they are 40 m away or out of the picture
+  const worn = new Map(), waits = new Set(), close = id => net.near?.()?.get(id) < 40, dress = p => { const l = lookOf(p), j = JSON.stringify(l), was = worn.get(p.id); if (was && was !== j && close(p.id) && was === JSON.stringify(lookOf({ ...p, online: !p.online }))) return void waits.add(p.id); waits.delete(p.id); worn.set(p.id, j); words('on_person', p.id, l); };
+  setInterval(() => { for (const id of waits) { const p = people.get(id); if (!p) waits.delete(id); else if (engine && !close(id)) dress(p); } }, 1000);
   const put = p => {      // one other person into the world, with all that is known
-    if (!engine || p.id === net.me?.id) return; words('on_person', p.id, lookOf(p));
+    if (!engine || p.id === net.me?.id) return; dress(p);
     if (p.online) engine._on_move(p.id, net.now(), 0, 0, 0, p.h || 0, p.h || 0, p.x, p.y, p.z); else engine._on_away(p.id, p.since || net.now(), p.x, p.y, p.z, p.h || 0);
   };
-  loaded.then(() => { if (engine) for (const p of people.values()) if (!p.online && p.id !== net.me?.id && lookOf(p) !== p.look) words('on_person', p.id, lookOf(p)); }).catch(() => {});      // the table of outfits came after the people
+  loaded.then(() => { if (engine) for (const p of people.values()) if (!p.online && p.id !== net.me?.id && lookOf(p) !== p.look) dress(p); }).catch(() => {});      // the table of outfits came after the people
   net.giveFace = (id, f) => {      // f: {rgba, shape} of avatar.js
     if (!engine) return; const a = engine._malloc(f.rgba.length) >>> 0, b = engine._malloc(f.shape.length) >>> 0;
     if (a && b) { engine.HEAPU8.set(f.rgba, a); engine.HEAPU8.set(new Uint8Array(f.shape.buffer, f.shape.byteOffset, f.shape.length), b); engine._on_face(id, a, b); }
@@ -95,7 +98,7 @@ export function createNet() {
   let full = ''; Object.defineProperty(net, 'full', { get: () => full });      // the server's words while there is no room
   let ws = null, want = false, tries = 0, again = 0, heardAt = 0, asked = 0, others = 0, byHand = true; const seat = Math.random().toString(36).slice(2, 12);      // seat: this window; byHand: the player has just asked to come in, it is not the page that connects again
   net.on('people', () => { others = 0; for (const p of people.values()) if (p.online) others++; });
-  const gone = id => { people.delete(id); given.delete(id); engine?._on_gone(id); };
+  const gone = id => { people.delete(id); given.delete(id); worn.delete(id); engine?._on_gone(id); };
   const learn = p => { if (p.id === net.me?.id) return mine({ ...net.me, ...p }); const old = people.get(p.id); if (old && old.look?.face !== p.look?.face) bare(p.id); people.set(p.id, p); put(p); };
   const on = {
     hi(m) {
@@ -103,7 +106,7 @@ export function createNet() {
       for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; net.use = m.use === 1; net.out = net.use && m.out === 1; net.talks = m.chat === 1; net.hears = m.voice === 1; early = []; setState('on'); if (engine) move(true); server(); tell('people'); ping(); setTimeout(ping, 1500);
     },
     in(m) { learn(m.p); tell('people'); }, out(m) { learn(m.p); tell('people'); },
-    look(m) { const p = m.p; if (p.id === net.me?.id) return void mine({ ...net.me, ...p }); const old = people.get(p.id); if (old?.look?.face !== p.look?.face) bare(p.id); people.set(p.id, { ...old, ...p }); if (engine) words('on_person', p.id, lookOf({ ...old, ...p })); tell('people'); },
+    look(m) { const p = m.p; if (p.id === net.me?.id) return void mine({ ...net.me, ...p }); const old = people.get(p.id); if (old?.look?.face !== p.look?.face) bare(p.id); people.set(p.id, { ...old, ...p }); if (engine) dress({ ...old, ...p }); tell('people'); },
     find(m) { const p = people.get(m.id); if (!p) return; if (m.on) p.find = true; else delete p.find; tell('people'); },
     gone(m) { gone(m.id); tell('people'); },
     past(m) { tell('chat', m); }, line(m) { tell('chat', m); }, dm(m) { tell('chat', m); }, told(m) { tell('chat', m); }, unsay(m) { tell('chat', m); }, voice(m) { tell('voice', m); }, voices(m) { tell('voice', m); }, voiced(m) { tell('voice', m); },
