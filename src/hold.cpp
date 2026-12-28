@@ -108,7 +108,10 @@ void after(Renderer& r, double interval, double worked) {
     // more people than the tier has: only after two minutes in which half of the time for a picture was left over, on the page and, as far as that is known, on the card, and nothing had to be left out; then within a minute and a half. They are the first to go when it gets tight, before any detail does
     { static float busy = 30, idle = 0; const float s = clampf(float(interval), 0, .1f), own = float(worked * 1000), all = 1000.f / float(pilot.goal); busy += (own - busy) * std::min(1.f, s * 1.5f); const bool tight = pilot.work > 0 || pilot.pix > 0 || pilot.goal < 60 || busy > .72f * all || last > .72f * all, spare = !tight && busy < .55f * all && last < .55f * all;
         if (r.paused || lock > 0 || tierNow() == 0 || want < 3) idle = 0, gFolkMore = lock > 0 || r.paused ? gFolkMore : 0; else if (tight) idle = 0, gFolkMore = std::max(0.f, gFolkMore - s / 5); else if (spare) { idle += s; if (idle > 120) gFolkMore = std::min(1.f, gFolkMore + s / 90); } else idle = std::min(idle, 120.f); }
-    if (r.paused || lock > 0) { pilot.n = 0; return; } if (!pilot.next(float(worked * 1000), last, float(interval * 1000))) return; ease(r, pilot.work);
+    // The light near by on the heads of the crowd goes before the first pixel does, within half a second, and comes back after twenty seconds in which nothing was lacking; each time that was too much, twice as long
+    static bool lit = true; static float good = 0, since = 0, patience = 20; const float s_ = clampf(float(interval), 0, .1f); since += s_; if (r.paused) pilot.n = 0; else gCrowdLight = lit ? std::min(1.f, gCrowdLight + s_ / 2) : std::max(0.f, gCrowdLight - s_ * 2); if (!lit && !r.paused) { good = pilot.pix > 0 || pilot.goal < pilot.top ? 0 : good + s_; if (good > patience) lit = true, since = 0; }
+    if (r.paused || lock > 0) { pilot.n = 0; return; } const int had = pilot.pix; if (!pilot.next(float(worked * 1000), last, float(interval * 1000))) return;
+    if (lit && gCrowdLit && pilot.pix > std::max(0, had)) { lit = false; good = 0; patience = since < 30 ? std::min(240.f, patience * 2) : 20; pilot.pix = had; pilot.took = 0; pilot.n = 0; } ease(r, pilot.work);
     lower(r);
 }
 #else
