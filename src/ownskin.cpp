@@ -5,10 +5,11 @@
 #include <cmath>
 #include <cstdlib>
 #include <algorithm>
+#include <string>
 bool stillMaking(unsigned id);      // render.cpp
 struct OwnArt { using Prog = Renderer::Prog; };
 static OwnArt::Prog gLight, gFirst, gLast, gSoft;
-void Renderer::ownSkinMake() { if (tierNow() < 1 || gLight.id) return; gLight = build("fs.vert", "light.frag", "#define SKIN\n"), gFirst = build("fs.vert", "ownscatter.frag", "#define FIRST\n"), gLast = build("fs.vert", "ownscatter.frag"), gSoft = build("fs.vert", "ownsoft.frag"); }
+void Renderer::ownSkinMake() { static std::string made; const std::string more = lightDef(); /* it reads the same shadow maps as the light of the picture, so it is told the same of them: how deep each is, and whether there are two of the near ones */ if (tierNow() < 1 || (gLight.id && made == more)) return; const bool again = gLight.id; made = more; gLight.loc.clear(); gLight = build("fs.vert", "light.frag", "#define SKIN\n" + more, gLight.id); if (!again) gFirst = build("fs.vert", "ownscatter.frag", "#define FIRST\n"), gLast = build("fs.vert", "ownscatter.frag"), gSoft = build("fs.vert", "ownsoft.frag"); }
 bool Renderer::ownNear() {
     static const bool off = getenv("NOSCATTER") != nullptr; ownSkin.close = ownSkin.near && !off; const bool on = (ownSkin.close || ownSkin.hair) && tierNow() > 0; ownSkin.near = false; if (!on) return false;
     ownSkinMake(); for (const Prog* p : {&gLight, &gFirst, &gLast, &gSoft}) if (stillMaking(p->id)) { compiled(); return false; }      // until then the plain light has to do

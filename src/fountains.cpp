@@ -8,6 +8,7 @@
 #include "cascade.h"
 #include "lists.h"
 #include "meter.h"
+#include "quality.h"
 namespace {
 const float STEP = 1 / 60.f, WAVE = 1 / 60.f, G = 9.81f, NEAR = 62, FAR = 230;      // seconds; metres up to which the waves are reckoned and up to which drops are drawn
 struct Rng { uint32_t s = 2463534242u; uint32_t next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; } float f() { return float(next() >> 8) / 16777216.f; } float r(float a, float b) { return a + (b - a) * f(); } float n() { return (f() + f() + f() + f() - 2) * 1.73f; } };
@@ -129,7 +130,7 @@ void Waters::surface(Renderer& R) {
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 void Waters::drops(Renderer& R, bool last) {
-    if (D.s.empty() || last == (R.accum >= 0)) return; static Renderer::Prog P; if (!P.id) P = R.build("drops.vert", "drops.frag");
+    if (D.s.empty() || last == (R.accum >= 0)) return; static Renderer::Prog P; if (!P.id) P = R.build("drops.vert", "drops.frag", gCan.half ? "#define HALFMAPS\n" : "");
     if (!D.vao) { glGenVertexArrays(1, &D.vao); glGenBuffers(1, &D.vbo); glBindVertexArray(D.vao); glBindBuffer(GL_ARRAY_BUFFER, D.vbo); for (GLuint k = 0; k < 2; k++) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, 4, GL_FLOAT, 0, sizeof(Shot), (void*)(size_t(k) * 16)); glVertexAttribDivisor(k, 1); } }
     const int w = last ? R.hw : R.rw, h = last ? R.hh : R.rh; glBindFramebuffer(GL_FRAMEBUFFER, last ? R.fHist[R.hi] : R.fLit); glViewport(0, 0, w, h); glBindVertexArray(D.vao); glBindBuffer(GL_ARRAY_BUFFER, D.vbo); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(D.s.size() * sizeof(Shot)), D.s.data(), GL_STREAM_DRAW);
     glUseProgram(P.id); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) R.bind(k, GL_TEXTURE_3D, R.vol[k], P, vn[k]); R.bind(6, GL_TEXTURE_2D, R.day.on ? R.day.tex() : R.texSky, P, "uSky"); R.bind(7, GL_TEXTURE_2D, R.depth.id, P, "uDepth"); R.bind(8, GL_TEXTURE_2D_ARRAY, R.shadowTex, P, "uSM"); R.bind(9, GL_TEXTURE_2D, R.texLights, P, "uLights"); R.bind(10, GL_TEXTURE_2D, R.texLG, P, "uLG");
