@@ -30,4 +30,8 @@
 - Loading: c0587cb40 (tip of `claude/fast-load`), laid on f310cf7f9: the far city in time on slow devices, no false lack of memory at the door, the purse that grows with the picture. Merges without a clash in a trial. Not run by its maker: the engine on the new world, ui, two visitors.
 - Puddles after rain without snow: missing in the browser since 223990a7d (`src/cook.cpp`, `Cook::wished`: the map of heights came only with snow). Mended on `claude/interact-1`, comes with that merge.
 - If they go in without a clash: 20052730a and 1ab673ccc (hands).
+- The pools, 66aa856d5 (`shaders/soak.frag`), if Microsoft's compiler lets the shader through. In the last pass one view of a pool on Low Plaza at 19:30.
+- From `claude/interact-1` with that merge: the puddles, and loading's mend for the door on wet days.
+- With the coordinator: who comes in later sees people who sit standing on their bench (`web/net.js:65`, in the live page too). Remedy proven: `sent = null;` in `in(m)`.
+- After these the list is closed (coordinator, 28 December, 21:04 UTC).
 - Last pass: GL at two places, draws at three tiers and `--multi`, two visitors with a photo, ui, seated.
