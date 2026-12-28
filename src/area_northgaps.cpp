@@ -41,6 +41,7 @@ void faces(World& w) {
     // the court towards the Vandewater: floor between the planter and the walls behind it and beside it
     m.tint = {206, 203, 196}; m.quad({-50.25f, 403.9f, 32.58f}, {-49.6f, 403.9f, 32.62f}, {-49.6f, 411.5f, 32.86f}, {-50.25f, 411.5f, 32.84f}, M_SLAB); m.quad({-50.25f, 411.5f, 32.84f}, {-48.4f, 411.5f, 32.955f}, {-48.4f, 413.05f, 32.965f}, {-50.25f, 413.05f, 32.86f}, M_SLAB);
     m.tint = {122, 108, 92}; m.quad({319.5f, -142.8f, 29.36f}, {321.f, -142.8f, 29.36f}, {321.f, -141.7f, 29.36f}, {319.5f, -141.7f, 29.36f}, M_SOIL);      // earth between two rocks of Morningside Park
+    face({464.74f, -64.25f}, {464.74f, -63.5f}, 7.9f, 9.955f, 9.955f, {186, 182, 175}, M_CONCRETE);      // the wall of the sunk yard goes on to the house
     // slits at steps: the end of the slot between the steps and the wall with the tablet north of Pupin; beside the stairs before Dodge Hall; at a tree pit on 110th Street
     m.tint = {}; m.box({27.19f, 156.08f, 46.1f}, {27.25f, 156.38f, 47.17f}, M_JURA); m.tint = {150, 146, 138}; m.box({-83.93f, -61.4f, 45.3f}, {-83.62f, -60.9f, 46.05f}, M_CONCRETE); m.tint = {122, 108, 92}; m.quad({359.95f, -477.75f, 29.88f}, {360.4f, -477.75f, 29.88f}, {360.4f, -477.05f, 29.88f}, {359.95f, -477.05f, 29.88f}, M_SOIL);
     // the edge between that gravel (a sheet that rises .0132 a metre, area_southeast.cpp) and the pavement of Broadway, whichever lies higher there
