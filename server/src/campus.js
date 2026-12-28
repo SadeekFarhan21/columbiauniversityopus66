@@ -4,7 +4,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { fits, locked } from "./key.js";
-import { HEAD_MOST, Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, isHead, readMove, withoutMove, writeMoves } from "./check.js";
+import { HEAD_MOST, LITE_MOST, Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, isHead, liteOf, readMove, withoutMove, writeMoves } from "./check.js";
 import { readOut, writeOuts } from "./out.js";
 import { PERSON, placeOf, PLATE, readHands, readUse, SEAT, writeHands, writeUses } from "./use.js";
 import { PLATES } from "./things.js";
@@ -14,7 +14,7 @@ import { KIND as VOICE } from "../../web/packet.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
 const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
-const BODY_MOST = HEAD_MOST * 4 / 3 + 8192 /* a whole head in base64 */, TEXT_MOST = 2048, ANY_MOST = 65536;
+const BODY_MOST = (HEAD_MOST + LITE_MOST) * 4 / 3 + 8192 /* a whole head and its light copy in base64 */, TEXT_MOST = 2048, ANY_MOST = 65536;
 const START = [0, -98, 41.6, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
 const ROOM = 4.5e9;                   // bytes; the free plan has 5 GB in all
 const REACH = 4, APART = .5, OPENS = 10000, WAITS = 5000, FROM_ME = 300, SEEN = 250;      // metres: from how far a thing may be used, and how near to each other two may sit; ms: how long a door button holds its door, and a raised hand waits for the other one
@@ -26,6 +26,7 @@ CREATE INDEX IF NOT EXISTS people_online ON people(id) WHERE online = 1;
 CREATE INDEX IF NOT EXISTS people_since ON people(since);
 CREATE INDEX IF NOT EXISTS people_never ON people(since) WHERE x IS NULL;
 CREATE TABLE IF NOT EXISTS faces(person INTEGER PRIMARY KEY, hash TEXT NOT NULL, data BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS lites(person INTEGER PRIMARY KEY, hash TEXT NOT NULL, data BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, person INTEGER NOT NULL, made REAL NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS tokens_person ON tokens(person);
 CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY, person INTEGER NOT NULL, until REAL NOT NULL) WITHOUT ROWID;
@@ -39,7 +40,7 @@ CREATE TABLE IF NOT EXISTS faults(id INTEGER PRIMARY KEY AUTOINCREMENT, day INTE
 const sha = text => createHash("sha256").update(text).digest("hex");
 export const same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 const json = (status, body, headers) => Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
-const oldFace = (id, face) => face ? { "X-Old-Face": `/api/face/${id}/${face}` } : undefined;      // for src/index.js, which takes it out of the caches
+const oldFace = (id, { face, lite }, now = {}) => { const gone = [face && face !== now.face && `/api/face/${id}/${face}`, lite && lite !== now.lite && `/api/lite/${id}/${lite}`].filter(Boolean); return gone.length ? { "X-Old-Face": gone.join(" ") } : undefined; };      // for src/index.js, which takes them out of the caches
 const round = v => Math.round(v * 1000) / 1000, seconds = () => Date.now() / 1000;
 // The part of an address that says whose it is: one household has a whole /64 of the newer kind.
 export function household(ip) { if (!ip.includes(":")) return ip; const [a, b] = ip.split("::"), head = a.split(":"); if (b !== undefined) while (head.length < 4) head.push("0"); return head.slice(0, 4).join(":"); }
@@ -110,12 +111,13 @@ export class Campus extends DurableObject {
         this.sql.exec("DELETE FROM tokens WHERE person = ?1 AND hash NOT IN (SELECT hash FROM tokens WHERE person = ?1 ORDER BY made DESC LIMIT 10)", id);      // ten devices are enough
         return token;
     }
-    keepFace(id, face) {
+    keepFace(id, face, lite) {      // the light copy (table lites) comes and goes with the face, never without it
+        if (face && lite) this.sql.exec("INSERT OR REPLACE INTO lites(person, hash, data) VALUES(?, ?, ?)", id, lite.hash, lite.data); else this.sql.exec("DELETE FROM lites WHERE person = ?", id);
         if (face) this.sql.exec("INSERT OR REPLACE INTO faces(person, hash, data) VALUES(?, ?, ?)", id, face.hash, face.data); else this.sql.exec("DELETE FROM faces WHERE person = ?", id);
     }
     remove(id) {
         this.ctx.storage.transactionSync(() => {
-            for (const t of ["tokens", "codes", "faces", "joins"]) this.sql.exec(`DELETE FROM ${t} WHERE person = ?`, id);
+            for (const t of ["tokens", "codes", "faces", "lites", "joins"]) this.sql.exec(`DELETE FROM ${t} WHERE person = ?`, id);
             if (this.sql.exec("DELETE FROM people WHERE id = ? RETURNING id", id).toArray().length) this.count(-1); this.sql.exec("DELETE FROM gates WHERE k IN (?, ?, ?)", "me:" + id, "pair:" + id, "report:" + id); this.chat.remove(id);
         });
         const s = this.here.get(id); this.here.delete(id); this.people.delete(id); this.moved.delete(id);
@@ -180,8 +182,8 @@ export class Campus extends DurableObject {
             case "GET /api/lines": this.admin(request); return json(200, { lines: this.chat.kept() });
             case "GET /api/people": this.admin(request); return json(200, { online: this.here.size, people: this.everybody() });
         }
-        if (request.method === "GET" && (m = /^\/api\/face\/(\d{1,12})\/([0-9a-f]{16})$/.exec(path))) {
-            const [row] = this.sql.exec("SELECT data FROM faces WHERE person = ? AND hash = ?", +m[1], m[2]).toArray();
+        if (request.method === "GET" && (m = /^\/api\/(face|lite)\/(\d{1,12})\/([0-9a-f]{16})$/.exec(path))) {
+            const [row] = this.sql.exec(`SELECT data FROM ${m[1]}s WHERE person = ? AND hash = ?`, +m[2], m[3]).toArray();
             if (!row) throw new Refusal(404, "There is no such picture.");
             return new Response(row.data, { headers: { "Content-Type": "application/octet-stream" } });
         }
@@ -194,7 +196,7 @@ export class Campus extends DurableObject {
         }
         throw new Refusal(404, "There is nothing here.");
     }
-    delete({ id, look }) { this.remove(id); return json(200, { gone: id }, oldFace(id, look.face)); }
+    delete({ id, look }) { this.remove(id); return json(200, { gone: id }, oldFace(id, look)); }
     admin(request) { const key = this.env.ADMIN_KEY || ""; if (key.length < 16 || !same(bearer(request), key)) throw new Refusal(403, "That is not allowed."); }
     // How it ran on somebody's device, or what went wrong there: only what checkResult and checkFault let through, and the day. Nothing says who sent it. Each has a table of its own, so that many of the one never push out the other.
     received(table) { return this.sql.exec(`SELECT id, day, data FROM ${table} ORDER BY id DESC`).toArray().map(r => ({ id: r.id, day: new Date(r.day * 86400000).toISOString().slice(0, 10), ...JSON.parse(r.data) })); }
@@ -219,10 +221,10 @@ export class Campus extends DurableObject {
         this.gate("join:" + from, 150, 15, "Many people have just joined from where you are. Please try again in a minute.");      // a lecture hall shares one address
         this.gate("joins:" + from, 600, this.day / 400, "Very many people have joined from where you are today. Please try again tomorrow.");
         if (this.sql.databaseSize > this.room) this.forget(); if (this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new people at the moment.");
-        const face = b.face == null ? null : this.lookThrough(b.face, look.body, from); if (face) look.face = face.hash;
+        const face = b.face == null ? null : this.lookThrough(b.face, look.body, from), lite = liteOf(b.lite, face); if (face) look.face = face.hash; if (lite) look.lite = lite.hash;
         const { id, token } = this.ctx.storage.transactionSync(() => {
             const { id } = this.sql.exec("INSERT INTO people(name, school, look, since) VALUES(?, ?, ?, ?) RETURNING id", name, school, JSON.stringify(look), seconds()).one();
-            if (face) this.keepFace(id, face); if (once) this.sql.exec("INSERT INTO joins(once, person, at) VALUES(?, ?, ?)", once, id, seconds());
+            if (face) this.keepFace(id, face, lite); if (once) this.sql.exec("INSERT INTO joins(once, person, at) VALUES(?, ?, ?)", once, id, seconds());
             return { id, token: this.newToken(id) };
         }); this.count(1); this.chat.joined(id, b.mark);
         return json(201, { token, person: this.person(id) });
@@ -234,16 +236,16 @@ export class Campus extends DurableObject {
         const name = "name" in b && b.name !== p.name ? checkName(b.name) : p.name /* one they have already stays theirs, whatever the rules are today */, school = "school" in b ? checkSchool(b.school) : p.school, look = "look" in b ? checkLook(b.look) : { ...p.look };
         this.gate("me:" + id, 30, 20, "That was a lot of changes. Please wait a moment.");
         if (b.face != null && this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new pictures at the moment.");
-        const face = b.face == null ? null : this.lookThrough(b.face, look.body, this.from(request));
+        const face = b.face == null ? null : this.lookThrough(b.face, look.body, this.from(request)), lite = liteOf(b.lite, face);
         // An old face fits one body only: with another body and no new face it goes. A whole head sits on all of them.
         const keep = !("face" in b) && (look.body === p.look.body || !!p.look.face && this.sql.exec("SELECT substr(data, 1, 5) AS kind FROM faces WHERE person = ?", id).toArray().some(r => isHead(r.kind)));
-        const old = p.look.face; look.face = face ? face.hash : keep ? old : null;
+        const old = p.look; look.face = face ? face.hash : keep ? old.face : null; delete look.lite; const has = face ? lite?.hash : keep ? old.lite : null; if (has) look.lite = has;
         this.ctx.storage.transactionSync(() => {
-            if (!keep) this.keepFace(id, face);
+            if (!keep) this.keepFace(id, face, lite);
             this.sql.exec("UPDATE people SET name = ?, school = ?, look = ? WHERE id = ?", name, school, JSON.stringify(look), id);
         });
         Object.assign(p, { name, school, look }); this.tell({ t: "look", p }, id);
-        return json(200, { person: p }, old !== look.face ? oldFace(id, old) : undefined);
+        return json(200, { person: p }, oldFace(id, old, look));
     }
     pair(request) {
         const { id } = this.me(request); this.gate("pair:" + id, 10, 60, "Please wait a minute before you ask for another code.");

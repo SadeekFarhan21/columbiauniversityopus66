@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
 import { judge } from "./words.js";
 import schools from "../../web/schools.json";
-import { HEAD_MOST, checkHead } from "./head.js";
+import { HEAD_MOST, LITE_MOST, checkHead, checkLite } from "./head.js";
 
 // Thrown with a status and words for the player; becomes {"error": words}.
 export class Refusal extends Error { constructor(status, words, headers) { super(words); this.status = status; this.headers = headers; } }
@@ -81,7 +81,7 @@ export function checkLook(look) {
 
 // ---- faces ----
 
-export { HEAD_MOST };
+export { HEAD_MOST, LITE_MOST };
 export const FACE_MOST = 160 * 1024;
 const SCAN = Buffer.from([0xff, 0xda]), SHAPE = 48 * 48 * 3, HEAD = 12, FACE_WORDS = "That picture could not be used. Please try another one.";
 
@@ -110,7 +110,13 @@ export function checkFace(text, body) {
     let b = Buffer.from(text, "base64"); const kind = b.toString("latin1", 0, 5);
     if (b.length > (kind === "HEAD\x02" ? HEAD_MOST : FACE_MOST)) refuse("That picture is too large.");
     if (kind === "HEAD\x02") try { b = checkHead(b); } catch { refuse(FACE_WORDS); } else if (checkOld(b) !== body) refuse("That picture was made for another figure. Please take it again.");
-    return { hash: createHash("sha1").update(b).digest("hex").slice(0, 16), data: new Uint8Array(b).buffer };
+    return named(b);
+}
+const named = b => ({ hash: createHash("sha1").update(b).digest("hex").slice(0, 16), data: new Uint8Array(b).buffer });
+// The light copy that came with a whole head -> the same, or null: nobody is turned away for it, the whole head does its work
+export function liteOf(text, face) {
+    if (!face || !isHead(face.data) || typeof text !== "string" || text.length > Math.ceil(LITE_MOST / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) return null;
+    try { return named(checkLite(Buffer.from(text, "base64"))); } catch { return null; }
 }
 function checkOld(b) {
     if (b.length < HEAD + SHAPE + 20 || b.toString("latin1", 0, 4) !== "FACE" || b[4] !== 1 || b[6] || b[7]) refuse(FACE_WORDS);

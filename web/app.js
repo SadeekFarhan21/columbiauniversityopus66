@@ -1,5 +1,5 @@
 // The page: the door first, the world behind it. menu.js is the door, net.js the way to the others, hud.js what lies over the picture, day.js the settings for thumbs, touch.js the thumbs, loader.js brings the engine.
-import { headCook, headBytes } from './headcook.js';
+import { cooker, headCook, headBytes } from './headcook.js';
 import { HEADS, LOCAL, SERVER, TIERS } from './config.js';
 import { loadSchools } from './schools.js';
 import { base64, createNet, store } from './net.js';
@@ -78,6 +78,8 @@ document.addEventListener('pointerlockerror', lookSoon); document.addEventListen
 
 // ---- what I look like
 let worn = '', wornFace = null, myFace = null;      // wornFace: what the engine has, undefined: not known; myFace: the bytes, when the character was made on this device
+// Beside a new head goes its light copy (docs/OWNHEADS.md), 40 KB instead of 300, for all who are more than some metres off. It is made here, on the device, in a tenth of a second; where that does not work or takes long the head goes alone
+const withLite = async what => { if (!('face' in what)) return what; let lite = null; if (HEADS && what.face && headBytes(what.face)) lite = await Promise.race([cooker().lite(what.face), wait(3000)]).catch(e => { console.warn('no light head:', e.message); return null; }) || null; return { ...what, lite }; };
 const decode = async b => { const h = headBytes(b); if (h && !HEADS) throw new Error('whole heads are switched off'); return h || (await faces()).decodeFace(b); };      // the engine reads a whole head by itself; where they are off its owner is shown by their look
 async function dress() {
   const look = (net.me || waiting)?.look; if (!engine || !look) return; const j = JSON.stringify(look); if (j !== worn) { worn = j; engine.ccall('on_me', null, ['string'], [j]); }
@@ -94,11 +96,12 @@ async function register() {      // a new character whose server did not answer:
 }
 const menu = await loadSchools().then(() => createMenu(net, {
   async onEnter(what) {
-    await possible(); myFace = what.face || null; wornFace = undefined;
+    await possible(); what = await withLite(what); myFace = what.face || null; wornFace = undefined;
     try { await net.join(what); waiting = null; fresh = true; } catch (e) { if (e.status) throw e; waiting = what; }
     await enter();
   },
   async onSave(what) {
+    what = await withLite(what);
     if (waiting) { waiting = { ...waiting, ...what }; myFace = what.face || null; wornFace = undefined; } else { await net.change(what); if ('face' in what) { myFace = what.face; wornFace = undefined; } }
     store.set('me', JSON.stringify(waiting ? { name: waiting.name, school: waiting.school, look: waiting.look } : net.me)); if (engine && stage === 'edit') { if (!broken) await dress(); await enter(); } else door('back');
   },
