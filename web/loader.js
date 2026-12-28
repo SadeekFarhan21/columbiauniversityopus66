@@ -153,7 +153,7 @@ class Files {
   async until(list) { while (!this.has(list)) { if (this.fault) throw this.fault; await this.news(); } }
   file(n) { const o = this.open.get(n); if (o) return o; const f = this.raw.get(n); return f && !f.kind ? f.bytes : null; }
   shut(n) { const o = this.open.get(n); if (o) this.open.delete(n), spent(o); }
-  drop(n) { this.shut(n); const f = this.raw.get(n); if (!f) return; this.raw.delete(n); this.names = null; const b = f.bytes.buffer, k = this.users.get(b) - 1; if (k > 0) this.users.set(b, k); else { this.users.delete(b); spent(f.bytes); } }
+  drop(n) { this.shut(n); const f = this.raw.get(n); if (!f) return; this.raw.delete(n); this.names = null; for (const q of f.cut || [f.bytes]) { const b = q.buffer, k = this.users.get(b) - 1; if (k > 0) this.users.set(b, k); else { this.users.delete(b); spent(q); } } }
   forget(list) { for (const [n] of list) this.drop(n); }
   taken(n) { const f = this.raw.get(n); if (!f) this.shut(n); else if (!f.keep) this.drop(n); else if (f && f.keep === 1) this.shut(n); }
 }
