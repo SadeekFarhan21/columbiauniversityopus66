@@ -141,7 +141,7 @@ void forgetProg(GLuint id) { dropProg(id); } bool instMap();      // lists.cpp
 // In a browser all programs are handed to the driver first and asked about later (KHR_parallel_shader_compile): it then compiles several beside each other and beside the page. Whoever needs one before that waits for this one alone.
 #define COMPLETION_STATUS 0x91B1
 struct Asked { GLuint id, sh[2]; std::string name, text[2]; int takes = 0; bool later = false /* the door does not wait for it */, sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gLaterToo = false /* the door has all it needs: now those that nobody waits for */, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
-static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : "") + lookDefs(); }
+static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : "") + (gCan.once ? "#define ONCE\n" : "") + lookDefs(); }
 static std::vector<GLuint> gBad; bool progBad(GLuint id) { return std::find(gBad.begin(), gBad.end(), id) != gBad.end(); }      // those that draw nothing
 bool oneHour = false;      // for comparing: the program that knows every hour draws them all
 static void told(const Asked& a) {      // the driver has finished with it

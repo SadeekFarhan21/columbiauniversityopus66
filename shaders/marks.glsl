@@ -64,7 +64,12 @@ void streetMarks(vec2 p, vec2 ex, vec2 ey, float g, vec3 gN, inout vec3 alb, ino
                 float n = C.z * (vnoise(p * 2.3 + B.w) - .5) * 2. + C.z * .5 * (vnoise(p * 9.1) - .5); vec2 e = abs(q) - B.xy + n; float o = max(e.x, e.y), in_ = clamp(.5 - o / (max(f.x, f.y) + .004), 0., 1.), tar = line(o, C.y * (.5 + vnoise(p * 6.1 + 9.)), max(f.x, f.y)) * step(.001, C.y);
                 vec3 fill = base * C.x * (1. + .14 * (vnoise(p * 31.) - .5)); base = mix(base, fill, in_); alb = mix(alb, C.w > .5 ? fill : base, in_); alb = mix(alb, vec3(.022), tar * .85); rough = mix(rough, .50, tar); H += tar * .002; continue;
             }
-            float left = 0.; for (int n = under > 0. ? 0 : 1; n < (cov < .002 ? 1 : 2); n++) { left = paintLeft(n < 1 ? p + 3.3 : p + B.w * .37, n < 1 ? .80 : clamp(w, 0., 1.), g, n < 1 ? 0. : rim, px); if (n < 1) alb = mix(alb, vec3(.30, .295, .28), under * left * .8); }      // paintLeft() at one place: Microsoft's compiler writes it out for each
+            float left = 0.;
+#ifdef ONCE
+            for (int n = under > 0. ? 0 : 1; n < (cov < .002 ? 1 : 2); n++) { left = paintLeft(n < 1 ? p + 3.3 : p + B.w * .37, n < 1 ? .80 : clamp(w, 0., 1.), g, n < 1 ? 0. : rim, px); if (n < 1) alb = mix(alb, vec3(.30, .295, .28), under * left * .8); }      // paintLeft() at one place: Microsoft's compiler writes it out for each
+#else
+            if (under > 0.) alb = mix(alb, vec3(.30, .295, .28), under * paintLeft(p + 3.3, .80, g, 0., px) * .8); if (cov >= .002) left = paintLeft(p + B.w * .37, clamp(w, 0., 1.), g, rim, px);
+#endif
             if (cov < .002) continue;
             // paint: white from a dull warm grey (0) over a clean white (.6) to the greenish grey of the plastic laid last (1), yellow, green of the bicycle lanes; dulled by rubber, broken by the cracks of the asphalt under it
             left *= 1. - iron; if (tone > 2.5) left *= mix(.45, smoothstep(.42, .60, vnoise(p * 83.) * .6 + vnoise(p * 37. + 5.) * .4), clamp(1.6 - px * 60., 0., 1.)); vec3 col = tone < .6 ? mix(vec3(.320, .310, .288), vec3(.475, .465, .455), tone / .6) : tone < 1. ? mix(vec3(.475, .465, .455), vec3(.392, .412, .362), tone * 2.5 - 1.5) : tone < 2. ? mix(vec3(.345, .188, .040), vec3(.465, .243, .028), tone - 1.) : tone < 3. ? vec3(.11, .24, .13) : vec3(.078, .100, .085);      // and last the bleached green line of a park walk

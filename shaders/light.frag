@@ -327,6 +327,7 @@ void main() {
     if (deep > 0. && LAMPS > 0.) { if (uHour.w > .5) dif += alb * (floods(P, N) + lampsFar(P, N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI); dif += lampLight(P, N, V, alb, T, vec3(0.), 1., 0., cls, false, ao, rnd); alb = vec3(0.); }      // below only their gleam is added
     bool lacquer = coat && uHour.w > .5;      // the paint of a car: under lamps it was left out with the panes, and a dark car was a hole in the street
     if (LAMPS > 0. && !room && uHour.w > .5 && (!pane || lacquer) && metal < .5) col += (cls == 2 ? alb * lampLeaf(alb) : alb) * (floods(P, water ? vec3(0, 0, 1) : N) + lampsFar(P, water ? vec3(0, 0, 1) : N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI);
+#ifdef ONCE
     // The lamps are asked for up to three times, in one loop, because Microsoft's compiler writes a function out anew for each place that calls it (this one took it ten seconds each): 0 the stone under water, which lies level while only the mirror goes up and down, 1 what is seen,
     // 2 what the paint of a car mirrors of the lit street: the road where the ray comes down, by its lamps and head lamps, or a front across the way
     bool mir = TIER > 0 && LAMPS > 0. && lacquer; const vec3 up = vec3(0., 0., 1.); vec3 M = up, Q = P, q = vec3(0.); float far = 14.;
@@ -338,6 +339,15 @@ void main() {
         if (n < 2) col = sum; else q = sum * mix(.3, 1., smoothstep(.3, 2.5, far));
     }
     if (mir) col += q * (.045 + .955 * pow(1. - nv, 5.)) * smoothstep(.75, .35, M.z) * ao;
+#else
+    if (LAMPS > 0. && !room && (!pane || lacquer)) { if (water) col += lampLight(P, vec3(0, 0, 1), V, alb, T, vec3(0), 1., 0., cls, false, ao, rnd), alb = vec3(0); col += lampLight(P, N, V, alb, T, f0, max(a, glint), metal, cls, crown, ao, rnd); if (uBeams > 0) { col += carLight(P, N, V, alb, T, f0, a, metal, cls, ao); if (TIER > 0 && cls == 0 && a < .40 && N.z > .7) col += carStreaks(P, N, V, f0, a); } }      // the stone under water lies level, only the mirror goes up and down
+    if (TIER > 0 && LAMPS > 0. && lacquer) {      // and what it mirrors of the lit street: the road where the ray comes down, by its lamps and head lamps, or a front across the way
+        vec3 M = normalize(R + (vec3(rnd, fract(rnd * 17.3), fract(rnd * 31.7)) - .5) * .05); const vec3 up = vec3(0., 0., 1.);
+        float hgt = .75, far = M.z < -.02 ? min(hgt / -M.z, 14.) : 14.; vec3 Q = P + M * far, n = M.z < -.02 ? up : normalize(vec3(-M.xy, .2)); vec3 q = lampsFar(Q, n) * (LAMPS * (M.z < -.02 ? .12 : .25) / PI);
+        if (M.z < -.02) { q += lampLight(Q, up, up, vec3(.12), vec3(0.), vec3(0.), 1., 0., 0, false, 1., rnd); if (uBeams > 0) q += carLight(Q, up, up, vec3(.12), vec3(0.), vec3(0.), 1., 0., 0, 1.); q *= mix(.3, 1., smoothstep(.3, 2.5, far)); }
+        col += q * (.045 + .955 * pow(1. - nv, 5.)) * smoothstep(.75, .35, M.z) * ao;
+    }
+#endif
     if (pane && !coat) g2.rgb *= mix(vec3(1), E * aob.r * .80 / (uMisc2.w * mix(vec3(.58, .86, 1.32), vec3(.95, 1., 1.05), smoothstep(1.1, 1.6, uMisc2.w)) * .32), shadeShare(rough));      // a drawn shade is as bright as the daylight on its own wall (facade.glsl)
     if (room) g2.rgb *= (1. - glass_) * mix(1., aob.r, .72) + glass_ * (1. - ssr.a) * mix(1., aob.r, .5 + .4 * rough);      // things near by shade it; where the picture itself shows what is mirrored, that counts
     col += g2.rgb + DUST * dirt * E * aob.r;

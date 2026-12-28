@@ -75,6 +75,7 @@ int plateChar(int i, int style, int st, float seed) {      // style 1 for hire, 
     float h = hash12(vec2(seed * 917., float(i) * 3.7 + 1.)); int d = int(h * 9.99), l = 10 + int(h * 25.99); if (l == 18 || l == 24 || l == 26) l++;
     if (style == 1) return i == 0 ? 29 : i == 7 ? 12 : d; if (style == 2) return i < 5 ? d : i == 5 ? -1 : l; if (style == 3) return i == 2 ? 7 : i == 3 ? 20 : i == 4 ? 4 : i == 5 ? 2 : -1;
     if (st == 2) return i == 0 ? l : i < 3 ? d : i == 3 ? 37 : i < 7 ? l : -1; if (st == 3) return i < 2 ? l : i == 2 ? -1 : i < 8 ? d : -1; return i < 3 ? (i == 0 ? 17 + int(h * 4.99) : l) : i == 3 ? 36 : d; }
+#ifdef ONCE
 // All that is written on a plate at this place: 0 its signs, 1 and 2 the same a little to the right and higher up, for the pressing (distances); 3 the small print above, 4 below, 5 that on the frame (how much ink). In one loop, so that sign_() is
 // called at one place only: Microsoft's compiler writes a function out anew for each, and this one took it ten seconds.
 void plateText(vec2 b, vec2 q, int style, int st, float seed, float px, int head, int foot, int frame, out float L[6]) {
@@ -86,6 +87,14 @@ void plateText(vec2 b, vec2 q, int style, int st, float seed, float px, int head
         float s = sign_(g, u); L[j] = j < 3 ? s : mix(smoothstep(px / h * .8 + .02, -px / h * .8 - .02, s), .32 * step(y, h * .5), smoothstep(.10, .30, px / h));
     }
 }
+#else
+float small_(int id, vec2 q, float h, float px) { int a = TO[id], n = TO[id + 1] - a; float w = h * .70, i = floor(q.x / w + float(n) * .5); if (i < 0. || i >= float(n) || abs(q.y) > h * .65) return 0.; float s = sign_(TX[a + int(i)], vec2(q.x - (i + .5 - float(n) * .5) * w, q.y) / h); return mix(smoothstep(px / h * .8 + .02, -px / h * .8 - .02, s), .32 * step(abs(q.y), h * .5), smoothstep(.10, .30, px / h)); }
+float plateSign(vec2 q, int style, int st, float seed) { float pitch = .0330, n = st == 2 && style == 0 ? 7. : 8., i = floor(q.x / pitch + n * .5); if (i < 0. || i >= n) return .13; return sign_(plateChar(int(i), style, st, seed), vec2((q.x - (i + .5 - n * .5) * pitch) * 1.27, q.y) / .069); }
+void plateText(vec2 b, vec2 q, int style, int st, float seed, float px, int head, int foot, int frame, out float L[6]) {      // the same without a loop
+    L[0] = L[1] = L[2] = plateSign(b, style, st, seed); if (px < .004) { L[1] = plateSign(b + vec2(.0012, 0.), style, st, seed); L[2] = plateSign(b + vec2(0., .0012), style, st, seed); }
+    L[3] = small_(head, q - vec2(0., .0600), .0135, px); L[4] = small_(foot, q + vec2(0., .0610), .0098, px); L[5] = frame < 0 ? 0. : small_(frame, vec2(q.x, abs(q.y) - .0719), .0062, px);
+}
+#endif
 vec3 plate(vec3 n, int k, float seed, float px, vec2 q, float film, float day, inout vec3 N, inout float rough) {
     int style = int(CN[k].w); float h = hash11(seed * 23.7), old = hash11(seed * 47.1); int st = style > 0 ? 1 : h < .44 ? 0 : h < .80 ? 1 : h < .93 ? 2 : 3;
     vec3 navy = vec3(.010, .017, .070), c = st == 0 ? vec3(.80, .36, .020) : st == 1 ? vec3(.72, .73, .74) : st == 2 ? mix(vec3(.80, .74, .42), vec3(.78, .66, .13), smoothstep(.05, -.06, q.y)) : mix(vec3(.74, .77, .80), vec3(.24, .42, .66), smoothstep(-.01, .07, q.y)), ink = st == 2 ? vec3(.012) : navy; vec2 b = q * 1.09 - vec2(0., -.004);      // clear of the frame
@@ -139,7 +148,13 @@ bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, 
         bool coat = sc < .4 && f * 1.25 + rn * .35 < .35 + .65 * ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)); rough = coat ? (flake ? FLAKES : SOLID) + mix(.002 * hash11(seed * 19.7), .012, sat(f * 1.6)) : .42; return coat;
     }
     if (IS(TAILLT)) {      // ribbed red lens over a dark tray; light guides glow when switched on
-        float px = dist * 1.4 / PIXH, tq = .028 / max(.3, -dot(dl, n)), e0 = -1., e1 = -1.; vec2 qt = vec2(dl.x * (p.x < 0. ? -1. : 1.), dl.z) * tq; if (CT[k * 6].x > -8.) { vec2 q0 = vec2(abs(p.x), p.z); for (int j = 0; j < (dist < 1e6 ? 2 : 0); j++) { e0 = e1; e1 = lampEdge(q0 + qt * float(j), k * 6, true); } } float bar;
+        float px = dist * 1.4 / PIXH, tq = .028 / max(.3, -dot(dl, n)), e0 = -1., e1 = -1.; vec2 qt = vec2(dl.x * (p.x < 0. ? -1. : 1.), dl.z) * tq; if (CT[k * 6].x > -8.) { vec2 q0 = vec2(abs(p.x), p.z);
+#ifdef ONCE
+            for (int j = 0; j < (dist < 1e6 ? 2 : 0); j++) { e0 = e1; e1 = lampEdge(q0 + qt * float(j), k * 6, true); }
+#else
+            e0 = lampEdge(q0, k * 6, true); e1 = lampEdge(q0 + qt, k * 6, true);
+#endif
+        } float bar;
         if (e1 > -.9 || CT[k * 6].x > -8.) alb = tailTray(vec2(abs(p.x), p.z) + qt, e1, k, px, bar) * mix(1., .25, smoothstep(-.012, .0, e1));
         else { bar = smoothstep(.30, .42, abs(fract(p.z * 21.) - .5) * 2. + .02); bar = mix(bar, .6, sat(px * 60.)); alb = vec3(.40, .010, .014) * (.27 + .62 * bar); }
         alb = mix(alb, vec3(.010), smoothstep(-.010 - px, -.005, e0)); emit = vec3(1., .022, .016) * (.15 + 1.05 * bar) * (brake ? day * 1.1 + LAMPS * 34. : on ? day * .20 + LAMPS * 12. : 0.); emit *= 1. - smoothstep(-.010 - px, -.005, e0); if ((sw & (p.x > 0. ? 32 : 64)) != 0 && abs(p.x) > CF[k].z * .72) { alb = vec3(.5, .2, .02); emit = vec3(1., .30, .012) * (.4 + .9 * bar) * (day * 1.5 + LAMPS * 36.); }      // turn signal
@@ -149,7 +164,12 @@ bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, 
         rough = .073; float ahead = sat(-dl.y * sign(p.y)); ahead *= ahead * ahead; vec3 glow = vec3(1., .95, .87) * (day * 3. + LAMPS * (uHour.w > .5 ? 90. + 1100. * ahead * ahead : 70.));      /* they dazzle whoever stands before the car, not beside it */ if (vC.r > .5) { alb = vec3(.17, .175, .18); emit = on ? glow * .5 : vec3(0); return true; }
         // seen into: under the clear cover (which mirrors, mirror.frag) a black stepped housing, in it two barrels with a lens each, and the light guide every kind draws its own line with. Old cars: bright bowls with a bulb
         float dn = 1. / max(.30, -dot(dl, n)), sx = p.x < 0. ? -1. : 1., px = dist * 1.4 / PIXH, r = CR[k].x, mark = 0., in_ = 0., bez = 0., wall = 0.; vec3 o = vec3(abs(p.x), p.y, p.z), d = vec3(dl.x * sx, dl.y, dl.z); bool old = k == 12 || k == 13, poly = CH[k * 6].x > -8.; vec4 e = CE[k];
-        vec3 b = o + d * .034 * dn; vec2 g = (o + d * .010 * dn).xz; float L[7]; L[0] = L[1] = -.05; for (int j = 0; j < (!poly ? 0 : old ? 2 : 7); j++) L[j] = lampEdge(j < 1 ? o.xz : j < 2 ? b.xz : g + vec2(j < 5 ? 0. : j < 6 ? -.028 : .028, j == 3 ? -.028 : j == 4 ? .028 : 0.), k * 6, false);      // the outline at the cover, in the housing, and a little under it: there, below, above, inside, outside; called at one place only, because Microsoft's compiler writes it out for each
+        vec3 b = o + d * .034 * dn; vec2 g = (o + d * .010 * dn).xz; float L[7]; L[0] = L[1] = -.05;
+#ifdef ONCE
+        for (int j = 0; j < (!poly ? 0 : old ? 2 : 7); j++) L[j] = lampEdge(j < 1 ? o.xz : j < 2 ? b.xz : g + vec2(j < 5 ? 0. : j < 6 ? -.028 : .028, j == 3 ? -.028 : j == 4 ? .028 : 0.), k * 6, false);      // the outline at the cover, in the housing, and a little under it: there, below, above, inside, outside; called at one place only, because Microsoft's compiler writes it out for each
+#else
+        if (poly) { L[0] = lampEdge(o.xz, k * 6, false); L[1] = lampEdge(b.xz, k * 6, false); } if (poly && !old) { L[2] = lampEdge(g, k * 6, false); L[3] = lampEdge(g - vec2(0., .028), k * 6, false); L[4] = lampEdge(g + vec2(0., .028), k * 6, false); L[5] = lampEdge(g - vec2(.028, 0.), k * 6, false); L[6] = lampEdge(g + vec2(.028, 0.), k * 6, false); }
+#endif
         float e0 = L[0], seal = smoothstep(-.008 - px, -.004, e0), eb = L[1], near = smoothstep(.007, .002, px);
         if (old) { bool a = length(b.xz - e.xy) < length(b.xz - e.zw); vec2 c = a ? e.xy : e.zw, q = b.xz - c; float w = a ? .085 : .070; vec3 m = normalize(vec3(-q.x / w + .16 * near * sin(b.x * 620.), -1., -q.y / w)); alb = lampSky(reflect(d, m)) * (a ? .95 : .75); alb = mix(alb, vec3(.018), smoothstep(.004 + px, .0, abs(length(b.xz - e.xy) - length(b.xz - e.zw)) * .5) * .8);
             float bu = length(q); alb = mix(alb, vec3(.55, .53, .46) * (.55 + .45 * smoothstep(.010, -.006, q.y)), smoothstep(.0125 + px, .0125 - px, bu)); alb = mix(alb, vec3(.05), smoothstep(.0055 + px, .0055 - px, bu)); in_ = smoothstep(w * .8, w * .2, bu); }
