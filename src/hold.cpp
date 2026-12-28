@@ -101,9 +101,17 @@ bool Auto::next(float c, float g, float w) {
     if (C > .6f * want || (G >= 0 ? !room || since < 3 : since < std::max(8.f, wait))) return false;      // more than the tier has: only with time to spare, as far as that can be known, and at leisure
     if (pix > -morePix) { pix--; lent = 1; return turn(1); } if (work > -moreWork) { work--; return turn(2); } return false;
 }
+// In the first minutes pieces of the world are put in between the pictures (Renderer::frame, web_more). That passes, and no pixel, no detail and no slower pace makes it quicker: so it is taken off what the pace goes by. c: the page's work on this picture, in: how much of it was putting in; w: the time since the picture
+// before, gone: what was put in during that time. With a bound: where it takes more than a third of the time for five seconds on end the device is drowning in it, and it counts like everything else until it has become less
+struct Putting {
+    float share = 0, full = 0, before = 0;
+    void take(float& c, float& w, float in, float between, float due, float beat) {
+        const float gone = before + between; before = in; if (w > 400) return; const float k = std::min(1.f, w * .002f); share += (std::min(1.f, gone / std::max(w, 1.f)) - share) * k; full = share > 1 / 3.f ? full + w * .001f : 0; if (full > 5) return;
+        c = std::max(0.f, c - in); if (gone < 1 || w <= due * 1.02f) return; const float rest = std::max(due, w - gone); w = rest <= due + beat ? std::min(w, due) : rest; }      // late by no more than the beat into which it pushed the picture: that one would have been in time
+};
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
-static Auto pilot; static GLuint q[4]; static int put = 0, got = 0; static bool open = false, begun = false; static float last = -1, lock = 0 /* share of the lines while full() is in force */; static bool again = false; static double drawn = 0; static const GLenum ELAPSED = 0x88BF;
+static Putting putting; static Auto pilot; static GLuint q[4]; static int put = 0, got = 0; static bool open = false, begun = false; static float last = -1, lock = 0 /* share of the lines while full() is in force */; static bool again = false; static double drawn = 0; static const GLenum ELAPSED = 0x88BF;
 bool rest(double now) { if (!want || pilot.beats[size_t(pilot.rung)] < 2 || lock > 0) return false; if (now - drawn < (pilot.due() - .5f * pilot.beat) * .001) return true; drawn = now; return false; }
 static float low = .5f;
 static void lower(Renderer& r) { const float s = pilot.pix ? clampf(std::round(most * std::exp(-.067f * float(pilot.pix)) * 100) / 100, low, std::max(1.f, most)) : most; if (std::fabs(s - cur) > .004f) { r.rescale(s); cur = r.scale; } }
@@ -127,7 +135,7 @@ void after(Renderer& r, double interval, double worked) {
     // more people than the tier has: only after two minutes in which half of the time for a picture was left over, on the page and, as far as that is known, on the card, and nothing had to be left out; then within a minute and a half. They are the first to go when it gets tight, before any detail does
     { static float busy = 30, idle = 0; const float s = clampf(float(interval), 0, .1f), own = float(worked * 1000), all = pilot.due(); busy += (own - busy) * std::min(1.f, s * 1.5f); const bool tight = pilot.work > 0 || pilot.pix > 0 || pilot.rung > pilot.first || busy > .72f * all || last > .72f * all, spare = !tight && busy < .55f * all && last < .55f * all;
         if (r.paused || lock > 0 || tierNow() == 0 || want < 3) idle = 0, gFolkMore = lock > 0 || r.paused ? gFolkMore : 0; else if (tight) idle = 0, gFolkMore = std::max(0.f, gFolkMore - s / 5); else if (spare) { idle += s; if (idle > 120) gFolkMore = std::min(1.f, gFolkMore + s / 90); } else idle = std::min(idle, 120.f); }
-    if (r.paused || lock > 0) { pilot.n = 0; return; } if (!pilot.next(float(worked * 1000), last, float(interval * 1000))) return; ease(r, pilot.work);
+    if (r.paused || lock > 0) { pilot.n = 0; return; } float c = float(worked * 1000), w = float(interval * 1000); putting.take(c, w, r.putIn, r.putBetween, pilot.due(), pilot.beat); r.putBetween = 0; if (!pilot.next(c, last, w)) return; ease(r, pilot.work);
     lower(r);
 }
 #else
@@ -197,6 +205,10 @@ int test() {
     // a page that works longer than a beat for a minute, before screens of 60 and 120, and clocks that tell whole milliseconds: the beat stays what it was; then from one screen to a slower one with such a clock
     for (int whole = 0; whole < 2; whole++) for (float hz : {60.f, 120.f}) for (float page : {10.f, 20.f, 31.f, 38.f}) { shortest = 0; turns_ = 0; double t = 7000; const auto tell = [&](double x) { return whole ? std::floor(x * 1000) * .001 : x; }; for (int k = 0; k < 300; k++) beat(tell(t += 1 / hz), 3); for (double end = t + 60; t < end;) beat(tell(t += std::ceil(page * .001 * hz) / hz), page); const bool ok = std::fabs(shortest * hz * .001f - 1) < .02f; bad += !ok; if (!ok) printf("a page of %.0f ms at %.0f a second%s: %.1f ms  BAD\n", page, hz, whole ? ", whole ms" : "", shortest); }
     for (float from : {144.f, 165.f, 240.f, 120.f}) for (float to : {120.f, 100.f, 75.f, 60.f}) if (to < from) { shortest = 0; turns_ = 0; double t = 9000; for (int k = 0; k < 600; k++) beat(std::floor((t += 1 / from) * 1000) * .001, 2); for (double end = t + 45; t < end;) beat(std::floor((t += 1 / to) * 1000) * .001, 2); const bool ok = std::fabs(shortest * to * .001f - 1) < .02f; bad += !ok; if (!ok) printf("from %.0f to %.0f: %.1f ms  BAD\n", from, to, shortest); }
+    // things are put in for the first forty seconds, 12 ms in every third picture and 30 now and then: a device that keeps 60 without them keeps it with them, and one that does not is still found out. The last puts in so much that it must count
+    struct Put { const char* n; float cpu, g; float in, big; int goal; float at; } puts[] = {{"put in, strong", 5, 7, 12, 30, 60, 20000}, {"put in, page 11", 11, 7, 12, 30, 60, 20000}, {"put in, page 27", 27, 7, 12, 30, 30, 20000}, {"put in, drowning", 8, 7, 40, 60, 30, 20000}};
+    for (auto& d : puts) { Auto a; a.most = 5; Putting p; float t = 0, was = 0; int n = 0, low = 0, all = 0; while (t < 40000) { z = z * 1664525 + 1013904223; const float u = float(z >> 16) / 65535, noise = .95f + .1f * u, in = d.in > 30 ? d.in : n % 60 == 7 ? d.big : n % 3 ? 0 : d.in; n++; float c = d.cpu * noise + in, w = std::ceil(std::max(c, d.g * noise) / 16.667f) * 16.667f; if (a.goal() < 60) w = std::max(w, 33.33f); t += w; float told = was; was = w; if (n < 2) continue; p.take(c, told, in, 0, a.due(), a.beat); a.next(c, -1, told); if (t > d.at) all++, low += a.goal() < 60; }
+        const bool ok = d.goal == 60 ? low * 10 < all : low * 10 > all * 9; bad += !ok; printf("%-26s an even 30 in %d of %d pictures after %.0f s%s\n", d.n, low, all, d.at * .001f, ok ? "" : "  BAD"); }
     shortest = 0; turns_ = 0;
     { Auto a; for (int k = 0; k < 900; k++) a.next(6, k >= 302 && k < 304 ? 150.f : 12.f, k >= 300 && k < 302 ? 150.f : 16.7f); const bool ok = a.liar <= 0; bad += !ok; printf("one hitch, told late: the clock is still believed%s\n", ok ? "" : "  BAD"); }
     printf(bad ? "hold test: %d BAD\n" : "hold test passed\n", bad); return bad != 0;
