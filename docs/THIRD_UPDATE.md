@@ -31,6 +31,6 @@
 - Puddles after rain without snow: missing in the browser since 223990a7d (`src/cook.cpp`, `Cook::wished`: the map of heights came only with snow). Mended on `claude/interact-1`, comes with that merge.
 - If they go in without a clash: 20052730a and 1ab673ccc (hands).
 - The pools, 66aa856d5 (`shaders/soak.frag`), if Microsoft's compiler lets the shader through. In the last pass one view of a pool on Low Plaza at 19:30.
-- With the coordinator: who comes in later sees people who sit standing on their bench (`web/net.js:65`, in the live page too). Remedy proven: `sent = null;` in `in(m)`.
+- The heads' last state is b7526e2f0 of `claude/own-heads`: 571184fbd and the line by which newcomers see who sits (`web/net.js`, test `web/test/late.mjs`). If the world's page holds only 571184fbd, merge it as well.
 - After these the list is closed (coordinator, 28 December, 21:04 UTC).
 - Last pass: GL at two places, draws at three tiers and `--multi`, two visitors with a photo, ui, seated.
