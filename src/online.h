@@ -38,6 +38,7 @@ struct Others {
     void sound(int id, const float* b, double here);       // the four numbers for the lips, as often as the page has them
     float own = 0, ownBands[4] = {0}; double ownAt = -9, ownBandsAt = -9; Lips ownLips; vec3 mine{0, 0, -99}; /* the eyes of the player */                     // the player's own voice
     float behind() const { return std::max(.04f, std::min(.40f, late - took)); } /* so long after a message has come what it says is shown: out.h draws things of the same moment */ static Now between(const Guest& g, double t); Now shownNow(const Guest& g) const { return between(g, now - late); }
+    const std::vector<int>& drawn() const { return drawnAs; }
 private:
     bool timed = false; double off_ = 0, aim_ = 0; float lateTo = .16f, jitter = .03f, took = .03f /* from the server's word to here, on the average */; int turn = 0; std::string navFile; std::unique_ptr<Nav> own_; const Nav* nav = nullptr; std::vector<Figure> figs; std::vector<int> owner; std::vector<std::pair<float, Guest*>> order; std::vector<float> out; std::vector<int> drawnAs; struct Slot { int id = -1; }; std::vector<Slot> slots;
     void drive(Guest& g, const Now& n, float dt, bool first); void walkOn(Guest& g, bool plan, int& budget, float dt); bool free_(vec3 eye, vec3 p) const;
