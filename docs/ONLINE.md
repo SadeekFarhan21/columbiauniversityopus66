@@ -98,7 +98,8 @@ Whoever builds a thing takes its number from here and writes new ones in. Messag
 | 5 snowball | 6 a pad, 7 a laptop: on the table before who sits there | 5 to 15 free | |
 | 8 cup | 9 camera | | |
 | 10 book | 11 umbrella | | |
-| 12 to 15 free | | | |
+| 12 a tray with a meal | 13 one with a sandwich: carried, or on the table before who sits there | | |
+| 14, 15 free | | | |
 
 A page sends something in the hand only to a server that says `"out":1`; one of before throws out who does.
 
