@@ -633,6 +633,7 @@ void Renderer::surface(Prog& p, const Camera& cam) {      // what every program 
     grassUniforms(p, cam, 5, false); if (texNoise) bind(12, GL_TEXTURE_2D, texNoise, p, "uNoise"); edgeUniforms(p, 13); bind(7, GL_TEXTURE_2D, texMarks, p, "uMarks"); glUniform4f(p.u("uMarksR"), mkR.x, mkR.y, mkR.z, mkR.w); static const bool noSilt = getenv("NOSILT"); bind(9, GL_TEXTURE_2D, texSilt, p, "uSilt"); glUniform4f(p.u("uSiltR"), slR.x, slR.y, noSilt ? 0 : slR.z, slR.w); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); bind(1, GL_TEXTURE_2D_ARRAY, texNrm, p, "uNrm"); bind(2, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); bind(3, GL_TEXTURE_2D, texMat, p, "uMat"); bind(10, GL_TEXTURE_2D_ARRAY, texRooms, p, "uRooms"); glUniform1i(p.u("uRoomRow"), roomRow); bind(4, GL_TEXTURE_2D, texGz, p, "uGz"); bind(6, GL_TEXTURE_2D, texEdge, p, "uEdge"); glUniform4f(p.u("uEdgeR"), edR.x, edR.y, edR.z, edR.w); glUniform4f(p.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); if (p.u("uCarN") >= 0) autoMaps(p); if (gPacked) glUniform1i(p.u("uTable"), Slabs::TABLE), glUniform1i(p.u("uSides"), Slabs::TABLE + 1);
 }
 void cardStats();      // cardstats.cpp
+void paneFor(Renderer& r, void* prog);      // inside.cpp
 void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
     if (nearby.reach > 0) lacks = !stepNearby(cam, accum >= 0 ? 1000 : 1);
     tick(nullptr);
@@ -687,7 +688,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
     tick("mirror");
     drawStrings(pl, cam); inside::glass(*this);
     if (nGlass && !(skip & SKIP_GLASS)) {   // clear glass: darken what is behind it, then add what it reflects
-        for (int q = 0; q < (gCan.shares ? 5 : 1); q++) { Prog& p = gCan.shares ? pPane[q] : pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); mirrorMaps(p, 7); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x);
+        for (int q = 0; q < (gCan.shares ? 5 : 1); q++) { Prog& p = gCan.shares ? pPane[q] : pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); mirrorMaps(p, 7); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x); paneFor(*this, &p);
         glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = gCan.shares && q ? 1 : 0; k < (gCan.shares && !q ? 1 : 2); k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glBindVertexArray(vaoG); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); inside::windows(); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST); }
     }
     if (!(skip & SKIP_GLASS)) carGlass();
