@@ -9,7 +9,7 @@ layout(location = 1) out vec4 oSkin;
 #ifndef PART
 #define PART 0
 #endif
-#if defined(WEB) && WEB == 1 && !defined(HEADS)      /* no browser has the heads of face.frag (7, 9, 10) yet: with them Microsoft's compiler needs 32 s for PART 2, without 13. Whoever brings them there defines HEADS */
+#if WEB == 1 && !defined(HEADS)      /* no browser has the heads of face.frag (7, 9, 10) yet: with them Microsoft's compiler needs 32 s for PART 2, without 13. Whoever brings them there defines HEADS */
 #define WHO(k) (PART != 1 && k < 7 && who == k)
 #else
 #define WHO(k) (PART != 1 && who == k)
