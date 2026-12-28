@@ -3,6 +3,7 @@
 // 1528, 1532, 1610 to 1622 and 1662 to 1670 seconds; those of the Amsterdam Avenue end and of the 114th Street side in a photograph of
 // the corner (Library of Congress 23616, January 2026). The middle of the 114th Street front with its door is a guess.
 #include "halls_kit.h"
+#include "weather.h"
 #include "halls_roof.h"
 #include "doorkit.h"
 void airSpot(World& w, vec3 p, float yaw, float wide, float out);      // aircon.cpp
@@ -307,6 +308,12 @@ void build(World& w) {
     std::vector<vec2> p{B4, B5, A7, A0, A5, A6, B0}; ring(w, p, false, MOULD, 45.78f, L, TD); ring(w, p, false, LEDGE, ZL, L, {190, 187, 180});
     // the frieze: sunk panels under the tower, stained by the run-off from the ledge
     auto frieze = [&](vec2 a, vec2 c, float x0, float x1, int n) { Face f = mk(a, c, 0); MeshBuilder& m = w.st; float d = (x1 - x0) / n; bar(w, f, x0, x1, -.05f, 46.18f, 46.26f, L, T, 8); bar(w, f, x0, x1, -.05f, 46.74f, 46.86f, L, T, 8); for (int k = 0; k <= n; k++) bar(w, f, x0 + k * d - (k ? .10f : 0), x0 + k * d + (k < n ? .10f : 0), -.05f, 46.26f, 46.74f, L, T, 8 | 16 | 32); m.frame({f.o.x, f.o.y, 0}, f.yaw); m.tint = {152, 154, 144}; m.quad({x0, -.008f, 46.24f}, {x1, -.008f, 46.24f}, {x1, -.008f, 46.76f}, {x0, -.008f, 46.76f}, L); m.tint = {}; m.frame({0, 0, 0}); };
+    // soot that ran down in strings from ledge and rail, in long stretches with cleaner stone between them (February film, 1426 to 1446 s): on the frieze to its foot, on the foot and the rail of the balustrade in patches
+    auto soot = [&](vec2 a0, vec2 a1, int seed, float much) { const Face g = mk(a0, a1, 0); Rng r(uint64_t(seed) * 7 + 3); auto wave = [&](float x, int k) { const float i = std::floor(x), f = x - i, u = f * f * (3 - 2 * f); auto h = [&](float q) { return float(hash2(int(q) + 500, k) & 1023) / 1023; }; return mixf(h(i), h(i + 1), u); }; const Tint DK{118, 110, 108}, DP{150, 142, 138}; for (float x = .3f; x < g.len - .4f;) { const float hw = r.range(.35f, .85f), o = wave(x * .23f, seed); x += hw; if (x + hw > g.len - .05f) break; const float k = clampf((o - .28f) * 2.2f, 0, 1) * much;
+            if (k > .08f) { stain(w, fp(g, x, -.004f, 46.905f), g.yaw, hw * 1.15f, r.range(.55f, .95f), STAIN_DRIPS, k * r.range(.8f, 1.f), DK, r.i(255), 0, .72f); stain(w, fp(g, x + r.range(-.2f, .2f), -.004f, 46.905f), g.yaw, hw * 1.3f, r.range(.5f, .9f), STAIN_WASH, k * .85f, DP, r.i(255), 0, .72f); }
+            const float q = clampf((wave(x * .31f, seed + 20) - .35f) * 2.f, 0, 1) * much; if (q > .08f) { stain(w, fp(g, x, -.074f, 48.075f), g.yaw, hw * 1.2f, .26f, STAIN_DRIPS, q, DK, r.i(255), 0, .165f); stain(w, fp(g, x, -.074f, 48.075f), g.yaw, hw * 1.3f, .30f, STAIN_WASH, q * .8f, DP, r.i(255), 0, .165f); stain(w, fp(g, x, -.044f, 47.265f), g.yaw, hw * 1.2f, .32f, STAIN_WASH, q * .9f, DP, r.i(255), 0, .235f); }
+            x += hw * r.range(.5f, 1.f); } };
+    soot(B4, B5, 1, 1); soot(B5, A7, 2, .9f); soot(A6, B0, 3, .9f); soot(A5, B0, 4, .7f); soot(A0, A5, 5, .6f);
     frieze(A7, A0, 0, 16.87f, 10); frieze(A5, A6, 0, 16.87f, 10); frieze(A0, A1, 0, 10.3f, 6); frieze(A4, A5, 0, 11.74f, 7);
     // link between the block and Wallach: a plain door with a small lit window over it
     { Face f = mk(B0, B1, ZB); f.o = fp(f, 18.7f, 0, ZB); f.len -= 18.7f; const float X0 = f.o.x, xw = X0 - 96.33f, xd = X0 - 96.26f; FacadeSpec S; S.sash = WH; S.seedBase = 5; S.centers = {xw}; S.rows = levels(ZB, {{39.78f, R(L, T)}, {42.9f, R(L, T, "", 1.56f, 2.68f, 39.96f, nullptr, false, .30f)}, {45.75f, R(L, T, "", 1.16f, 1.57f, 44.09f, nullptr, false, .20f)}, {ZL, R(L, T)}}); S.mod = [&](const Face&, int, int, int, Row&) {}; MeshBuilder& b = w.st; size_t v0 = b.v.size(); facade(w, f, S); ashlar(b, v0, .60f, 40.5f); b.frame({f.o.x, f.o.y, 0}, f.yaw);
