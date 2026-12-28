@@ -1,6 +1,6 @@
 # The third update: what is joined, and how
 
-Branch `claude/third`, begun from `claude/interact-1` f78e43755 (its world belongs to it; no block changes here). Gains marked "maker" are measured by the part's own session and not again here.
+**It stands on the NEW world (`claude/interact-1`, f78e43755) and can only go out after that world has.** Branch `claude/third`; no block changes here. Gains marked "maker" are measured by the part's own session and not again here.
 
 | Part | Commit | Gain or cost | Clash and how it was solved | Not checked | Could go alone |
 |---|---|---|---|---|---|
