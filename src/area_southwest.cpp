@@ -79,7 +79,7 @@ void lowWall(World& w, float xa, float xb, bool east) {
 }
 // ---- the walk south, the cycle stand and the row before Journalism ----------------------------------------------
 void flagpole(World& w, float x, float y, float h) {      // white tapering pole standing in the hedge, a camera near its top (its flag: area_flags.cpp)
-    MeshBuilder& b = w.st; const float z = w.groundZ(x, y); b.frame({x, y, z}); b.tint = {158, 161, 166}; b.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.092f, .12f}, {.088f, h * .35f}, {.05f, h - .16f}, {.065f, h - .14f}, {.03f, h - .10f}}, 16, {0, 0, 0}, M_PAINT); b.sphere({0, 0, h - .04f}, {.085f, .085f, .085f}, 12, M_PAINT); b.tint = {}; b.frame({0, 0, 0});
+    MeshBuilder& b = w.st; const float z = w.groundZ(x, y); b.frame({x, y, z}); b.tint = {158, 161, 166}; b.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.092f, .12f}, {.088f, h * .35f}, {.05f, h - .19f}, {.030f, h - .188f}, {.030f, h - .168f}, {.097f, h - .167f}, {.099f, h - .16f}, {.099f, h + .028f}, {.092f, h + .038f}, {0, h + .044f}}, 18, {0, 0, 0}, M_PAINT); b.tint = {}; b.frame({0, 0, 0});
     b.tint = {214, 216, 218}; b.box({x + .06f, y - .22f, z + h - 2.05f}, {x + .20f, y - .06f, z + h - 1.93f}, M_PAINT); b.tint = {}; 
 }
 void walk(World& w) {

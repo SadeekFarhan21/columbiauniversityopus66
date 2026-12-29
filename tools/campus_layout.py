@@ -952,6 +952,7 @@ for x in WALKX: y1 = -119.92 if -24 < x < 23.05 else -119.45; EDGING.append(dict
 for x0, x1 in CROSS:
     q = [x for x in WALKX if x0 <= x <= x1]
     for a, b in zip(q, q[1:]): band(a + .3325, WALKY - .2655, b - .3325, WALKY - .2655, "Ss", at=-1)
+band(-49.3, -138.3, -42.55, -138.3, "S")      # one row across the walk before Journalism, from the corner of the bed to the hedge (sept 98 to 104)
 band(-24.0, -119.86, 23.0, -119.86, "sSs", at=1)      # along the stone at the head of the steps; the round lights sit in its soldiers (sept 62)
 for x in (-25.6, -14.32, -13.50): band(x, 37.3, x, 43.4, "sSs")                    # the walk north of Low (tour 394, 402)
 for x in (-26.4, 26.35): iron("slot", x, 40.65, .12, 3.9)      # a slot drain across it at either end of the terrace (tour 402, drone2 390)

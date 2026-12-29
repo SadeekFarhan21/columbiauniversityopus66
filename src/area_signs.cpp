@@ -24,7 +24,7 @@ void lattice(MeshBuilder& b, float hw, float zp, float dy, int lod) {
     const int T = int(std::round(zp / .41f)); const float h = (zp - .05f) / T; for (int t = 0; t < T; t++) { const float z = .05f + h * t; rbox(b, {-hw, -.016f, z - .020f}, {hw, .016f, z + .020f}, .003f, M_PAINT, lod, 3); if (lod > 1) continue; for (float x0 : {-hw, .0f}) { const float x1 = x0 + hw; b.tube({{x0 + .02f, -.0060f, z + .012f}, {x1 - .02f, -.0060f, z + h - .012f}}, .0130f, 4, M_PAINT); b.tube({{x1 - .02f, .0060f, z + .012f}, {x0 + .02f, .0060f, z + h - .012f}}, .0130f, 4, M_PAINT); } } if (lod < 2) rbox(b, {-.018f, -.016f, .04f}, {.018f, .016f, zp}, .003f, M_PAINT, lod, 48); (void)dy;
 }
 namespace {
-const Tint BLACK{18, 19, 22}, COAL{36, 36, 40}, TAUPE{62, 55, 53}, SLATE{60, 78, 92}, BIRD{208, 207, 198}, DIRT{52, 48, 42}, WHITE{236, 238, 238}, STEEL{120, 122, 126};
+const Tint BLACK{18, 19, 22}, COAL{42, 48, 62}, TAUPE{62, 55, 53}, SLATE{60, 78, 92}, BIRD{208, 207, 198}, DIRT{52, 48, 42}, WHITE{236, 238, 238}, STEEL{120, 122, 126};
 // what the weather leaves on a board: dirt along the edges, a trace of rain, droppings from the top
 void wear(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, float dirt = .5f, float runs = .3f) { Coat c; c.k = K_GRIME; c.t = DIRT; c.a = dirt; c.r = .009f; c.w = runs; coat(b, x0, x1, z0, z1, y, c); }
 void birds(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, int amount, int seed) { Coat c; c.k = K_DROPS; c.t = BIRD; c.a = .34f; c.wear = amount; c.seed = seed; c.far = 34; coat(b, x0, x1, z0, z1, y, c); }
