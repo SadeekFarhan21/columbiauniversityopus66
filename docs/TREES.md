@@ -446,7 +446,6 @@ Until now the Walk had two rows of tall trees that were lindens in July and cher
 - **Under them**: periwinkle in place of pachysandra, its blue flowers in April, green all winter (measured on 19 November in the shade 48 61 46 beside a drive of 91 100 111), a broad band of white daffodils along the drive, bare mulch round each foot.
 - **Evergreens** in pairs either side of each bench bay, a low clipped hedge between the pairs (`area_walktoday.cpp`), round the bays of `bays.h`. Eight tall lindens by the two gates only.
 - **Strings of light** follow the new trees by themselves, from the foot to the ends of the twigs. Warmer than before, no two limbs wound equally close, lamps at uneven distances with gaps between them (`treelamps.cpp`, `treelamps.vert`).
-- **Film of the hedge** (`hedge_walk.mp4`), a fresh viewer asked what moves that should not: in both halves the near hedge's right end still changes shape at 6.5 to 7.1 s, a little less abruptly in the new one, and an edge behind the gate frays for a moment at 9.8 s. So the change is milder, not gone.
 - **What it costs**, old and new by turns, one world at a time, two rounds, software renderer, 640 x 360, Standard: from the Amsterdam side in April 1555 ms before and 1063 now, from the plaza in July 1122 and 771, in December 764 and 621: a third to a fifth less (measured before the benches came in from `main`).
 - **What is not proved**: one of the four corner trees, south-west, stands by symmetry; the other three and the missing oak at (49.5, -96) are confirmed by side A from the photograph of 4 December. The four smaller cherries of the south row next to the plaza are taken to be those of the eastern bed. The evergreens' kind is a guess. No photograph of July or of the turning before 19 November is known: the dark green and the first turning are what one would expect of the kind.
 
@@ -456,6 +455,24 @@ Until now the Walk had two rows of tall trees that were lindens in July and cher
 
 - Big trees have some two thirds of their leaf at first, three quarters on 10 May, and close at the end of the month; the young leaf is lighter and yellower (`seasons.cpp`). No picture proves these steps, they are general knowledge. An elm's leaf has the dull skin of the linden's.
 - The bed has two broad clipped mounds at its southern end, anemones behind them, a tall white rose of Sharon, a shrub with yellow margins, and greener lilyturf hanging over the kerb (the undated autumn film, 98 to 106). In winter it is the bed that stood there before.
+
+## Hedges: ends, outline and tone (29 December, needs a cook)
+
+`docs/trees/hedge_ends.jpg`, before and after: a hedge 8 m away in July (middle version), its end by the gate of the southern lawn from two sides, and a hedge under October clouds. `docs/trees/hedge_walk.mp4`: the state on `main` and now.
+
+- **Ends**: the step that takes plants off the paving took away or moved the ends of hedges, for an end is placed by its outer face, over the kerb. A bare black body was left, and the pictures of the last length stuck out past it as a round knob. The ends are kept now (`check_beds.cpp`), the lengths stop before them (`area_hedges.cpp`).
+- **Outline**: found by drawing each version alone from the same place. The change some 12 m away was the middle version giving way to the nearest: its pieces hung over the shaded flank as scallops. On the edge it has small pieces now, as the farthest version since this morning.
+- **Tone**: under cloud the two farther versions were twice as light on their sides as the nearest (.28 of the top; the nearest .14, the film .11 to .14), so a hedge grew dark as one came near. They agree within a tenth now, and the clumps with dark rims are flat.
+- **Autumn clouds**: yew hedges were nearly black from September to November; a third of the lift they have in the sun. One bright ball of box in the south beds is still too green.
+- A fresh viewer on the film, asked what moves that should not: the hedge's outline holds, only its top edge darkens, "barely noticeable". Weak bands on the receding top for some seconds.
+
+## April and October, single trees (29 December, the magnolias need a cook)
+
+`docs/trees/april_october.jpg`, before and after: the tubs by Journalism on 8 April, elms on 12 April, the Yoshino cherry on 28 October (the last pair from two places).
+
+- The bare shrubs in the tubs are small magnolias of the library and flower before their leaves; from the end of April the summer planting stands there as before.
+- Elms wear a thin haze of pale green for some weeks before the leaf (their winged seeds). General knowledge, no picture proves it. A first form with flowers looked like an orchard in blossom and was thrown away.
+- Yoshino cherries were one even salmon pink at the end of October and looked like blossom; now yellow, green and salmon mixed and half bare about 6 November (dated photographs of 2026, by side A's description).
 
 ## What rested on the undated autumn film as "the newest": a list, nothing changed (29 December)
 
