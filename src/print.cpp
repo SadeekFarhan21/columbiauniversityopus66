@@ -1,4 +1,5 @@
 #include <cstring>
+#include <map>
 #include "cook.h"
 #include "kept.h"
 #include "load.h"
@@ -116,10 +117,22 @@ void Renderer::printArk(Ark& a, std::vector<Ink>& ink, std::vector<PrintGroup>& 
         for (size_t k = 0; k < turn.size(); k++) { PrintGroup q = g[turn[k]]; if (!all.empty() && (all.size() + q.count > 3000 || cell(turn[k]) != cell(turn[k - 1]))) close(); const uint32_t at = uint32_t(all.size()); all.insert(all.end(), ink.begin() + std::ptrdiff_t(q.first), ink.begin() + std::ptrdiff_t(q.first + q.count)); q.first = at; o.push_back(q); } close(); g.swap(o); }
     uint32_t n = uint32_t(file.size()); a(g, part, n); if (!a.out) { if (a.at + n > a.d.size()) { a.good = false; return; } file.resize(n); } a.raw(file.data(), n); }
 // Unpacks the parts whose letters can be read from here or soon; all of them go into one buffer, and those that were left behind fall out of it on that occasion
+// Only what is new is read, and goes into a gap in the buffer; what is there stays where it lies. All of it was read and sent anew for each new part before, 8 to 13 ms at a stretch in a browser. What can be read already comes at once, the rest some 2 ms in a picture
 void Renderer::nearPrint(vec3 eye) {
-    auto& P = print; static vec3 was{1e9f, 0, 0}; if (P.part.empty() || length(eye - was) < 2) return; was = eye; bool more = false; for (auto& p : P.part) more |= p.base < 0 && boxDist(eye, p.lo, p.hi) < p.far + 6; if (!more) return;
-    std::vector<Ink> all, one; for (auto& p : P.part) { p.base = -1; if (boxDist(eye, p.lo, p.hi) > p.far + 22 || size_t(p.at) + p.size > P.file.size()) continue; Ark a; a.out = false; a.d.assign(P.file.begin() + std::ptrdiff_t(p.at), P.file.begin() + std::ptrdiff_t(p.at + p.size)); one.resize(p.n); a.row(one.data(), p.n, sizeof(Ink)); if (!a.good) continue; p.base = int32_t(all.size()); all.insert(all.end(), one.begin(), one.end()); }
-    if (!P.vbo) glGenBuffers(1, &P.vbo); glBindBuffer(GL_ARRAY_BUFFER, P.vbo); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(all.size() * sizeof(Ink)), all.data(), GL_STATIC_DRAW); }
+    auto& P = print; static vec3 was{1e9f, 0, 0}; static bool rest = false; if (P.part.empty() || (!rest && length(eye - was) < 2)) return; was = eye; rest = false; const double begun = nowSeconds();
+    static const void* whose = nullptr; static uint32_t room = 0; static std::map<uint32_t, uint32_t> gap; /* first, how many: letters */ if (whose != P.part.data() || !P.vbo) { whose = P.part.data(); room = 0; gap.clear(); for (auto& p : P.part) p.base = -1; }
+    const auto give = [&](uint32_t at, uint32_t n) { auto g = gap.emplace(at, n).first; if (auto next = std::next(g); next != gap.end() && g->first + g->second == next->first) g->second += next->second, gap.erase(next); if (g != gap.begin()) if (auto prev = std::prev(g); prev->first + prev->second == g->first) prev->second += g->second, gap.erase(g); };
+    const auto take = [&](uint32_t n) { auto best = gap.end(); for (auto g = gap.begin(); g != gap.end(); ++g) if (g->second >= n && (best == gap.end() || g->second < best->second)) best = g; if (best == gap.end()) return -1; const uint32_t at = best->first, left = best->second - n; gap.erase(best); if (left) gap.emplace(at + n, left); return int32_t(at); };
+    static std::vector<std::pair<float, uint32_t>> want; want.clear(); for (size_t k = 0; k < P.part.size(); k++) { auto& p = P.part[k]; const float d = boxDist(eye, p.lo, p.hi) - p.far; if (p.base >= 0 && d > 22) give(uint32_t(p.base), p.n), p.base = -1; else if (p.base < 0 && d < 6 && p.n && size_t(p.at) + p.size <= P.file.size()) want.push_back({d, uint32_t(k)}); }
+    if (want.empty()) return; std::sort(want.begin(), want.end()); static std::vector<Ink> one; bool some = false;
+    for (auto& w : want) {
+        auto& p = P.part[w.second]; if (some && w.first > 0 && nowSeconds() - begun > .002) { rest = true; break; } some = true; Ark a; a.out = false; a.d.assign(P.file.begin() + std::ptrdiff_t(p.at), P.file.begin() + std::ptrdiff_t(p.at + p.size)); one.resize(p.n); a.row(one.data(), p.n, sizeof(Ink)); if (!a.good) { p.size = 0, p.n = 0; continue; }
+        int32_t at = take(p.n); if (at < 0) {      // larger by half, with room for all that is wanted now; what is there is copied by the card
+            uint32_t need = 0; for (auto& q : want) if (P.part[q.second].base < 0) need += P.part[q.second].n; const uint32_t old = room; room = std::max(old + old / 2, old + need + need / 4 + 1024); GLuint t = 0; if (!P.vbo) glGenBuffers(1, &P.vbo); if (old) { glGenBuffers(1, &t); glBindBuffer(GL_COPY_READ_BUFFER, P.vbo); glBindBuffer(GL_COPY_WRITE_BUFFER, t); glBufferData(GL_COPY_WRITE_BUFFER, GLsizeiptr(old * sizeof(Ink)), nullptr, GL_STREAM_COPY); glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, GLsizeiptr(old * sizeof(Ink))); }
+            glBindBuffer(GL_ARRAY_BUFFER, P.vbo); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(room * sizeof(Ink)), nullptr, GL_STATIC_DRAW); if (old) { glBindBuffer(GL_COPY_READ_BUFFER, t); glBindBuffer(GL_COPY_WRITE_BUFFER, P.vbo); glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, GLsizeiptr(old * sizeof(Ink))); glBindBuffer(GL_COPY_READ_BUFFER, 0); glBindBuffer(GL_COPY_WRITE_BUFFER, 0); glDeleteBuffers(1, &t); }
+            give(old, room - old); at = take(p.n); if (at < 0) return; }
+        p.base = at; glBindBuffer(GL_ARRAY_BUFFER, P.vbo); glBufferSubData(GL_ARRAY_BUFFER, GLsizeiptr(size_t(at) * sizeof(Ink)), GLsizeiptr(p.n * sizeof(Ink)), one.data()); }
+}
 // Letters blend, so they cannot go into one target as all else does on Direct3D (single in render.cpp), and ANGLE makes a program that writes three a second time when it is first drawn with: two seconds in which everything stands still. So one letter
 // without any size is drawn as soon as the program is there. That is behind the gate, where it is asked for too (cookRead).
 void Renderer::lettersFirst() {
