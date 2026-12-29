@@ -282,3 +282,9 @@ ham_seal_l
 ham_seal_m
 ham_seal_r
 ham_shaft
+phw_band
+phw_band_l
+phw_fan
+phw_key
+phw_mid
+phw_strip

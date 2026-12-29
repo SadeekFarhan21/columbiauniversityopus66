@@ -54,6 +54,11 @@ def cap(tris):
     G.rough(.0011, 55, 3); return G.mesh("cap", m, tris)
 def shaft(lod):
     b = Build(); b.mat(mat("LIMESTONE", LS)); r0, r1 = .560, .505; pr, zb = columns.attic(r0, lod); b.lathe([(r, z) for r, z in pr], (72, 32, 14)[lod]); columns.shaft(b, r0, r1, zb, 9.17, True, lod); return b.obj("shaft", 40)
+def rust(P, N, ao):
+    """ochre rain runs in the flutes, every flute its own, here and there one nearly black brown; the fillets stay pale (winter film 1352 s)"""
+    t = np.degrees(np.arctan2(P[:, 1], P[:, 0])) / 15.; i = np.mod(np.round(t), 24).astype(int); z = P[:, 2]; r = np.hypot(P[:, 0], P[:, 1]); R = .560 - .055 * np.clip(((z - .3) / 8.87 - .25) / .75, 0, 1) ** 1.55; d = np.clip((R - r) / .016, 0, 1) * ((z > .42) & (z < 9.1))
+    g = np.random.RandomState(11); a, b, h, q = g.uniform(.15, 1., 24), g.uniform(0, 1, 24), g.uniform(0, 6, 24), g.uniform(0, 1, 24); a = np.where(q > .55, a * .55 + .45, a * .6)[i]; k = a * (.72 + .28 * np.sin(z * .9 + h[i])) * d; o = (b[i] > .80) * d * (.45 + .4 * np.sin(z * .55 + h[i]) ** 2); f = (.10 * np.sin(z * 1.7 + 3 * h[i]) + .06) * (1 - d) * (z > .42)
+    c = 1 - k[:, None] * (1 - A([.90, .775, .575])); c = c * (1 - o[:, None] * (1 - A([.66, .56, .46]))); c = c * (1 - np.clip(f, 0, 1)[:, None] * A([.6, 1., 1.6])); low = np.clip((.42 - z) / .1, 0, 1)[:, None]; return c * (1 - low * (.5 + .5 * np.sin(t * 2.3 + 1) * np.sin(t * .9))[:, None] * A([.05, .10, .20]))
 def curls(G, pts, r, k=.004, y=-.05):
     for i, (x, z, t, s) in enumerate(pts): a = np.linspace(0, 1, 7) * t; q = r * (1 - .10 * a); G.tube([(x + s * b * math.sin(g), y - .010 * math.sin(g), z - b * math.cos(g)) for b, g in zip(q, a)], [.019, .020, .020, .018, .016, .013, .008], k, sp=3, flat=(Y, 1.1))
 def mask(tris, flip=False):
@@ -209,13 +214,13 @@ def crust(k0, k1, hollow=.35, up=.12):
     """black crust in the hollows and on undersides, paler where rain runs over; k0, k1: how dark the deepest and the freest places are"""
     def f(P, N, ao): a = np.asarray(ao, float).reshape(-1) if np.ndim(ao) else np.ones(len(P)); n = noise(P, 7.); k = k0 + (k1 - k0) * np.clip((a - hollow) / (1 - hollow), 0, 1) ** 1.3 * (.80 + .35 * n) + up * np.clip(N[:, 2], 0, 1) - .10 * np.clip(-N[:, 2], 0, 1); return np.clip(k, .16, 1.05)[:, None] * A([1., .985, .96])
     return f
-M = {"ham_cap": (lambda: cap([15000, 3600, 800]), (17, 55, 400), dict(ao=.8, paint=crust(.24, .80, .30, .20))), "ham_shaft": (lambda: [shaft(i) for i in range(3)], (33, 113, 1e9), dict(ao=.8)),
+M = {"ham_cap": (lambda: cap([15000, 3600, 800]), (17, 55, 400), dict(ao=.8, paint=crust(.24, .80, .30, .20))), "ham_shaft": (lambda: [shaft(i) for i in range(3)], (33, 113, 1e9), dict(ao=.8, paint=rust)),
      "ham_mask": (lambda: mask([9000, 2200, 420]), (17, 50, 400), dict(ao=.3, paint=crust(.30, .62))), "ham_mask_l": (lambda: mask([9000, 2200, 420], True), (17, 50, 400), dict(ao=.3, paint=crust(.30, .62))), "ham_roundel": (lambda: roundel([8000, 1900, 380]), (17, 50, 400), dict(ao=.3, paint=None)), "ham_rose": (lambda: rosette([1200, 350, 60]), (13, 34, 200), dict(ao=.4)),
      "ham_leaves": (lambda: leaves([2400, 600, 90]), (15, 40, 200), dict(ao=.5)), "ham_eggs": (lambda: eggs([1800, 460, 80]), (15, 40, 200), dict(ao=.7)), "ham_crest2": (lambda: crest([9000, 2100, 420]), (16, 45, 300), dict(ao=.6)),
-     "ham_seal_l": (lambda: seal([15000, 3600, 700], "IN AMERICA", "SIGILLVM · COLLEGII · REGALIS"), (15, 45, 350), dict(ao=.45, paint=crust(.34, .97))), "ham_seal_r": (lambda: seal([15000, 3600, 700], "NOVI   EBORACI", "SIGILLVM · COLLEGII · COLVMBIAE"), (15, 45, 350), dict(ao=.45, paint=crust(.34, .97))), "ham_seal_m": (lambda: oval([16000, 3900, 800]), (15, 45, 350), dict(ao=.45, paint=None))}
+     "ham_seal_l": (lambda: seal([15000, 3600, 700], "IN AMERICA", "SIGILLVM · COLLEGII · REGALIS"), (15, 45, 350), dict(ao=.45, paint=crust(.50, 1.05))), "ham_seal_r": (lambda: seal([15000, 3600, 700], "NOVI   EBORACI", "SIGILLVM · COLLEGII · COLVMBIAE"), (15, 45, 350), dict(ao=.45, paint=crust(.50, 1.05))), "ham_seal_m": (lambda: oval([16000, 3900, 800]), (15, 45, 350), dict(ao=.45, paint=None))}
 def leafy(P, N, ao): q = np.hypot(P[:, 0], P[:, 2]); c = crust(.26, .50)(P, N, ao); return np.where((q < .33)[:, None], np.where((q < .125)[:, None], c * 1.1, A([.95, .93, .90])), np.where((np.abs(P[:, 1] + .009) < .004)[:, None], c * 1.35, c))
 def ovaled(P, N, ao):
-    q = np.sqrt((P[:, 0] / .35) ** 2 + (P[:, 2] / .53) ** 2); c = crust(.24, .52)(P, N, ao); d = crust(.40, .95)(P, N, ao); return np.where((q < 1.)[:, None], d, np.where((np.abs(P[:, 0]) > .455)[:, None], d * .85, c))
+    q = np.sqrt((P[:, 0] / .35) ** 2 + (P[:, 2] / .53) ** 2); c = crust(.40, .75)(P, N, ao); d = crust(.50, 1.05)(P, N, ao); return np.where((q < 1.)[:, None], d, np.where((np.abs(P[:, 0]) > .455)[:, None], d * .85, c))
 M["ham_roundel"][2]["paint"] = leafy; M["ham_seal_m"][2]["paint"] = ovaled
 if __name__ == "__main__":
     want, shot = args()
