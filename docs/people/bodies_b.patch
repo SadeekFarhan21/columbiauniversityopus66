@@ -46,7 +46,7 @@ index 3d7f45a63..81fa7da62 100644
      std::vector<uint32_t> last;      // who was drawn in the last picture, for tests
      int due(uint32_t id) const;      // for tests: does this device show that one? -1: not out now
 diff --git a/src/platform.cpp b/src/platform.cpp
-index 847a5d1eb..f39e81d84 100644
+index 847a5d1eb..bd31e39a8 100644
 --- a/src/platform.cpp
 +++ b/src/platform.cpp
 @@ -3,9 +3,11 @@
@@ -75,7 +75,7 @@ index 847a5d1eb..f39e81d84 100644
                  q.p.y += tr.y * side; add(id, side, q); }
          } }
 -    const size_t most = std::min<size_t>(46, to.size() < 80 ? 80 - to.size() : 0); if (o.size() > most) { std::nth_element(o.begin(), o.begin() + long(most), o.end(), [](const One& a, const One& b) { return a.far < b.far; }); o.resize(most); }
-+    const size_t most = std::min<size_t>(tierNow() ? 46 : 10 /* a telephone: as many as it draws passers-by */, to.size() < 80 ? 80 - to.size() : 0); if (o.size() > most) { std::nth_element(o.begin(), o.begin() + long(most), o.end(), [](const One& a, const One& b) { return a.far < b.far; }); o.resize(most); }
++    const size_t most = std::min<size_t>(tierNow() ? 46 : 10 /* a telephone: as many as it draws passers-by */, to.size() < 80 ? 80 - to.size() : 0); if (o.size() > most) { for (auto& q : o) if (const auto i = last.find(q.id); i != last.end() && i->second.seen == turn - 1) q.far -= 5; /* whoever is drawn stays until another is 5 m nearer: with ten on a telephone they came and went */ std::nth_element(o.begin(), o.begin() + long(most), o.end(), [](const One& a, const One& b) { return a.far < b.far; }); o.resize(most); }
      static int CL[6], SIT[4], PHONE = -1; static bool named = false; if (!named) { named = true; personLoad(); const char* A[6] = {"wait", "wait_lean", "wait_pockets", "wait_pocket", "wait_hip", "wait_clasp"}; const char* S[4] = {"sit_bench_a", "sit_bench_b", "sit_bench_c", "sit_bench_d"}; for (int k = 0; k < 6; k++) CL[k] = personClip(A[k]); for (int k = 0; k < 4; k++) SIT[k] = personClip(S[k]); PHONE = personClip("arm_phone"); }
      const float clock = float(std::fmod(train::clock(), 3600.)); for (auto& q : o) {
 -        const uint32_t id = q.id; Who& w = q.w; PersonDraw d; dress(d, id, wm, false); if (w.light) d.bag = d.tote = false; PersonIn in; in.build = d.build; const float wide = personStep(id), v = w.v; in.speed = v / wide; const float len = 2 * (.36f * wide + .26f * std::max(1.2f, .3f)); in.phase = w.gone / len; in.phase -= std::floor(in.phase); in.time = clock * (.92f + .16f * hashf(int(id), 6)) + id % 97 * 1.7f;
