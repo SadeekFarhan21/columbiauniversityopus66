@@ -39,7 +39,7 @@ static bool readFaces() {
 }
 int faceShape(const char* n) { readFaces(); for (size_t k = 0; k < FC.name.size(); k++) if (FC.name[k] == n) return int(k); return -1; }
 int faceOf(const char* who, vec3* skin) { readFaces(); for (size_t k = 1; k < FC.head.size(); k++) if (FC.head[k].who == who) { if (skin) *skin = FC.head[k].skin; return int(k) + 1; } return 0; }
-int faceFor(bool woman, bool old, uint32_t id, vec3* skin) {
+int faceFor(bool woman, bool old, uint32_t id, vec3* skin) { static const bool OLD = getenv("OLDHEADS"); if (OLD) return 0; /* for pictures: as in a browser before the first head has come */
 #ifdef __EMSCRIPTEN__
     return 0;      // there they come one at a time, while somebody walks already: headLater
 #endif
