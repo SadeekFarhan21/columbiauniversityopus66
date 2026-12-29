@@ -424,7 +424,7 @@ struct InsideArt {      // what may look into the renderer
         if (on) { glDisable(GL_SCISSOR_TEST); glDisable(GL_BLEND); glDepthMask(GL_TRUE); glBindVertexArray(0); }
     }
     static bool made(Renderer& r) {
-        static bool asked = false, all = false; if (all || r.idPass) return true; if (!asked) { asked = true; if (inShares(r)) for (int g = 0; g < SHARES; g++) share(r, g); else use(r, 0), use(r, 1); shade(r, 0); shade(r, 1); clear(r); spot(r); paned(r, 0); paned(r, 1); }
+        static bool asked = false, all = false; if (all || r.idPass) return true; if (!asked) { asked = true; if (inShares(r)) for (int g = 0; g < SHARES; g++) share(r, g); else use(r, 0), use(r, 1); shade(r, 0); shade(r, 1); clear(r); spot(r); paned(r, 0); paned(r, 1); folkPane(r, 0); folkPane(r, 1); }
 #ifdef __EMSCRIPTEN__
         if (gCan.shares) { r.compiled(); for (GLuint id : {some[0].id, some[1].id, some[2].id, some[3].id, shade(r, 0).id, shade(r, 1).id, clear(r).id, spot(r).id}) if (stillMaking(id)) return false; }
 #endif
@@ -646,7 +646,7 @@ struct InsideArt {      // what may look into the renderer
         done();
     }
     static Renderer::Prog& spot(Renderer& r) { static Renderer::Prog p; if (!p.id) p = r.build("spot.vert", "spot.frag", ""); return p; }
-    static void spots(Renderer& r); static bool reflect(Renderer& r); static inline MirrorPane pane; static void paneFor(Renderer& r, void* prog);
+    static void spots(Renderer& r); static bool reflect(Renderer& r); static void mirrored(Renderer& r, const mat4& M, const vec4& Q, const vec4 pl[6]); static Renderer::Prog& folkPane(Renderer& r, int k); static inline MirrorPane pane; static void paneFor(Renderer& r, void* prog);
     static Renderer::Prog& paned(Renderer& r, int k) { static Renderer::Prog p[2]; if (!p[k].id) p[k] = r.build("inside.vert", "pane.frag", defs() + "#define MIRRORED\n" + (k ? "#define THING\n" : "")); glUseProgram(p[k].id); return p[k]; }
     static inline float dimmed = 0; static inline vec3 envLo{0, 0, 0};
     static void things(Renderer& r, const Site& s, Renderer::Prog& p, bool shadow, uint8_t shares = 255) {
@@ -725,6 +725,17 @@ void InsideArt::sheets(Site& s, const inside::Plan& p) {
 // Clear panes, over the lit picture: once to darken what is behind them, once to add what they mirror and the light their dirt throws back. Neither order nor depth is written, so they need no sorting. The depth is compared in the shader, which also looks for mirrored things in it.
 // By night a wall of glass is a mirror. What it shows lies mostly beside or behind the picture: a search on the screen (clear.frag) finds scraps of it. So the room is drawn once more, mirrored in the plane in which most glass is seen, at half
 // the size, its things in a plain version and the small ones left out. Only in the evening: by day the light outside drowns it
+Renderer::Prog& InsideArt::folkPane(Renderer& r, int k) { static Renderer::Prog p[2]; if (!p[k].id) p[k] = k ? r.build("face.vert", "person_pane.frag", "#define SHADOW\n#define ONLYHEAD\n") : r.build("person.vert", "person_pane.frag", faceWindow() + "#define SHADOW\n"); return p[k]; }
+// Who stands in the room stands in the glass too, oneself above all: the six nearest, one after the other, for each has colours of their own
+void InsideArt::mirrored(Renderer& r, const mat4& M, const vec4& Q, const vec4 pl[6]) {
+    using namespace inside; static const char* e = getenv("PANEFOLK"); if ((e && !atoi(e)) || !r.folk.n) return; const vec3 n{Q.x, Q.y, Q.z}; const auto& P = gPlans[size_t(gCur)]; std::vector<std::pair<float, int>> who;
+    for (int k = 0; k < r.folk.n; k++) { const PersonDraw& d = r.people[size_t(k)]; const float off = dot(d.at, n) - Q.w; if (off < .1f || off > 14 || length(d.at - gEye) > 20 || !::seen(pl, d.at - vec3{.5f, .5f, .1f}, d.at + vec3{.5f, .5f, 2.f}) || roomAt(P, d.at + vec3{0, 0, .9f}) == OUT) continue; who.push_back({length(d.at - gEye), k}); }
+    if (who.empty()) return; std::sort(who.begin(), who.end()); if (who.size() > 6) who.resize(6); const mat4 T = r.F.curVP * M, back = ::inverse(r.F.curVP);
+    for (int g = 0; g < 2; g++) { Renderer::Prog& p = folkPane(r, g); glUseProgram(p.id); glUniformMatrix4fv(p.u("uLVP"), 1, 0, T.m); glUniformMatrix4fv(p.u("uBack"), 1, 0, back.m); glUniform4f(p.u("uPl"), Q.x, Q.y, Q.z, Q.w); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) r.bind(7 + k, GL_TEXTURE_3D, r.vol[k], p, vn[k]); r.bind(13, GL_TEXTURE_2D, r.texSky, p, "uSky");
+        for (auto& [z, k] : who) { const PersonDraw& d = r.people[size_t(k)]; if (g && !d.face) continue; const vec3 c[9] = {d.skin, d.hairC, d.top, d.legs, d.shoes, d.bagC, d.cap, d.jacket ? d.skirt : d.top, d.skirt}, top = personTop(d); glUniform3fv(p.u("uWear"), 9, &c[0].x); glUniform4f(p.u("uCrown"), top.x, top.y, top.z, d.folds); glUniform2f(p.u("uAhead"), std::cos(d.yaw), std::sin(d.yaw)); glUniform1i(p.u("uWho"), k); const float far = z; const PersonDraw* one = &d;
+            if (g) r.drawFaces(p, [one, far](const PersonDraw& q) { return &q != one ? -1 : far < 6 ? 5 : 10; }, true); else r.drawPeople(p, [one, far](const PersonDraw& q) { return &q != one ? -1 : far < 6 ? 1 : 2; }, true); } }
+    glDisable(GL_CULL_FACE);
+}
 bool InsideArt::reflect(Renderer& r) {
     using namespace inside; static const char* e = getenv("PANES"); if ((e ? !atoi(e) : tierNow() < 1) || !gCan.float32 || gCur < 0 || endless(size_t(gCur)) || r.look.el > 2) return false; const Show* me = nullptr; for (auto& sh : gShow) if (sh.site == gCur) me = &sh; if (!me) return false; auto& s = *gSites[size_t(gCur)]; auto& P = gPlans[size_t(gCur)];
     struct Plane { vec4 at; float a; Seen on; std::vector<int> room; }; std::vector<Plane> all; vec4 pl[6]; for (auto& G : P.gate) { if (G.kind != 'w' || G.a != OUT || G.b < 0 || G.glass < .35f) continue; const Seen& w = me->room[size_t(G.b)]; if (!w.any() || G.from(gEye).y <= G.in) continue; const Seen on = screen(r, G, gEye).cut(w); if (!on.any()) continue;
@@ -738,6 +749,7 @@ bool InsideArt::reflect(Renderer& r) {
     for (int k = 0; k < 2; k++) { auto& p = paned(r, k); glUniform4f(p.u("uPl"), Q.x, Q.y, Q.z, Q.w); if (k) r.bind(3, GL_TEXTURE_2D, s.putL, p, "uPutL"); r.bind(4, GL_TEXTURE_2D, r.black, p, "uDim"); /* not read, but a sampler left at its first unit may stand on what is drawn into */ glUniform4f(p.u("uGlow"), glow, 0, 1, 0); glUniform1f(p.u("uUp"), 0); glUniform4f(p.u("uDimA"), 0, 0, 0, 0); { const float K = s.pk.sunK > 0 ? s.pk.sunK : inside::SUNK; glUniform3f(p.u("uSunB"), sunB.x * K, sunB.y * K, sunB.z * K); glUniform1f(p.u("uSunP"), s.pk.sunK > 0 ? 1.f : 0.f); } glUniform4f(p.u("uSunW0"), 0, 0, 0, 0); glUniform2f(p.u("uSunW1"), 0, 0); glUniform3f(p.u("uDay"), day.x, day.y, day.z); glUniform3f(p.u("uLamp"), lamp.x, lamp.y, lamp.z);
         if (!k) for (auto& d : s.part) { if (!d.n || !room[size_t(d.room)] || length(vmax(d.lo, vmin(d.hi, eye)) - eye) > 60 || !::seen(pl, d.lo, d.hi)) continue; glUniform3f(p.u("uAt"), d.at.x, d.at.y, d.at.z); glUniform1f(p.u("uUnit"), d.unit); glBindVertexArray(d.vao); walls(d, pl, 6, true, 255, nullptr, d.more > 0); }
         else for (size_t q = 0; q < room.size(); q++) if (room[q]) { gather(s, int(q), pl, eye, false, .10f, .30f); things(r, s, p, false); } }
+    mirrored(r, M, Q, pl);
     glDisable(GL_SCISSOR_TEST); glDisable(GL_DEPTH_TEST); glBindVertexArray(0); return true;
 }
 // for the panes that belong to the one sheet of all glass (glass.frag): the same picture serves them
