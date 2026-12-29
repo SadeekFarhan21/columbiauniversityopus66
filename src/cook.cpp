@@ -42,12 +42,17 @@ void Ark::row(void* p, size_t n, size_t size) {
 }
 // Corners as whole numbers: places and picture places in steps so small that nobody sees them, slopes in 8 or 10 bits a side. That packs to a third of what floats need. steps: how many to the metre, 0: as they are
 struct Whole { int32_t p[3]; uint32_t n; int32_t uv[2]; uint8_t c[4], e[4]; }; static_assert(sizeof(Whole) == 32, "a packed corner");
+static void opened(const Whole& o, Vtx& s, float kp, float ku, int how) { s.p = {float(o.p[0]) * kp, float(o.p[1]) * kp, float(o.p[2]) * kp}; s.u = float(o.uv[0]) * ku; s.v = float(o.uv[1]) * ku; memcpy(s.c, o.c, 4); memcpy(s.ex, o.e, 4); s.n = o.n; if (how == 2) { auto b = [&](int j) { return float(int8_t(o.n >> (8 * j))); }; vec3 a{b(0), b(1), b(2)}; const float l = length(a); a = l > 0 ? a * (1 / l) : vec3{0, 0, 1}; s.n = (packN(a) & 0x3fffffffu) | (o.n >> 24) << 30; } }
 void Ark::corners(Vtx* v, size_t n, float steps, float uvSteps, bool fine) {
     uint8_t how = 0; if (out && steps > 0) { how = fine ? 1 : 2; for (size_t k = 0; k < n; k++) if (std::max({std::fabs(v[k].p.x), std::fabs(v[k].p.y), std::fabs(v[k].p.z)}) * steps > 1e9f || std::max(std::fabs(v[k].u), std::fabs(v[k].v)) * uvSteps > 1e9f) how = 0; } raw(&how, 1); raw(&steps, 4); raw(&uvSteps, 4); if (!how) { row(v, n, sizeof(Vtx)); return; }
     std::vector<Whole> w(std::min<size_t>(n, 16384)); for (size_t from = 0; from < n; from += w.size()) { const size_t m = std::min(w.size(), n - from); Vtx* q = v + from;
         if (out) for (size_t k = 0; k < m; k++) { Whole& o = w[k]; const Vtx& s = q[k]; for (int j = 0; j < 3; j++) o.p[j] = int32_t(std::lround((&s.p.x)[j] * steps)); o.uv[0] = int32_t(std::lround(s.u * uvSteps)); o.uv[1] = int32_t(std::lround(s.v * uvSteps)); memcpy(o.c, s.c, 4); memcpy(o.e, s.ex, 4); o.n = s.n; if (how == 2) { const vec3 a = unpackN(s.n); auto b = [&](float f) { return uint32_t(uint8_t(int8_t(std::lround(f * 127)))); }; o.n = b(a.x) | b(a.y) << 8 | b(a.z) << 16 | (s.n >> 30) << 24; } }
         row(w.data(), m, sizeof(Whole)); if (out) continue; const float kp = 1 / steps, ku = 1 / uvSteps;
-        for (size_t k = 0; k < m; k++) { const Whole& o = w[k]; Vtx& s = q[k]; s.p = {float(o.p[0]) * kp, float(o.p[1]) * kp, float(o.p[2]) * kp}; s.u = float(o.uv[0]) * ku; s.v = float(o.uv[1]) * ku; memcpy(s.c, o.c, 4); memcpy(s.ex, o.e, 4); s.n = o.n; if (how == 2) { auto b = [&](int j) { return float(int8_t(o.n >> (8 * j))); }; vec3 a{b(0), b(1), b(2)}; const float l = length(a); a = l > 0 ? a * (1 / l) : vec3{0, 0, 1}; s.n = (packN(a) & 0x3fffffffu) | (o.n >> 24) << 30; } } }
+        for (size_t k = 0; k < m; k++) opened(w[k], q[k], kp, ku, how); }
+}
+void Ark::corners(Vtx* v, size_t n, Some& s) {      // as above
+    if (!s.from) { raw(&s.how, 1); raw(&s.steps, 4); raw(&s.uvSteps, 4); if (!s.how) { row(v, n, sizeof(Vtx)); s.from = n; return; } } static std::vector<Whole> w; w.resize(16384); const size_t m = std::min(w.size(), n - s.from); Vtx* q = v + s.from; row(w.data(), m, sizeof(Whole)); s.from += m; const float kp = 1 / s.steps, ku = 1 / s.uvSteps; const int how = s.how;
+    for (size_t k = 0; k < m; k++) opened(w[k], q[k], kp, ku, how);
 }
 // Copies: all their floats in steps, too
 void Ark::copies(std::vector<Inst>& v) {
@@ -203,6 +208,12 @@ static std::vector<uint8_t> gData[KINDS];      // while writing: the meshes as t
 void pieceArk(Ark& a, int shelf, std::vector<Vtx>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i) {
     uint32_t nv = uint32_t(v.size()), ne = uint32_t(e.size()); a(nv, ne); if (!a.out) v.assign(nv, {}), e.assign(ne, 0); a.corners(v.data(), nv, shelf ? 4096 : 2048, 4096, a.tier == 2); if (ne) a.row(e.data(), ne, 8); a.triangles(i);
 }
+void squaresNew();      // nearby.cpp
+bool pieceBit(Ark& a, PieceIn& p, std::vector<Vtx>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i) {      // pieceArk of a square, read
+    if (!p.step) { a(p.nv, p.ne); if (!a.good || double(p.nv) * sizeof(Vtx) > 1e9 || double(p.ne) * 8 > 1e9) { a.good = false; return false; } v.assign(p.nv, {}); e.assign(p.ne, 0); p.step = p.nv ? 1 : 2; return true; }
+    if (p.step == 1) { a.corners(v.data(), p.nv, p.some); if (p.some.from >= p.nv) p.step = 2; return a.good; }
+    if (p.step == 2) { if (p.ne) a.row(e.data(), p.ne, 8); p.step = 3; return a.good; } a.triangles(i); return false;
+}
 void Cook::near(const std::string& dir) { r.nearby.dir = dir; }
 bool Cook::thing(int k) const { if (k < OWN) return false; const int q = big[size_t(slice[size_t(k - OWN)].big)].what; return q == THING_V || q == THING_I; }
 bool Cook::late(int k) const { if (k < OWN) return k == CHAPEL || (k >= WALKFAR && k != TURF); const Slice& s = slice[size_t(k - OWN)]; return s.from && s.from >= big[size_t(s.big)].need; }      // the first slice of a mesh makes the buffer, for the pieces that come near by too: it is there from the start even if nobody needs what it holds
@@ -297,7 +308,7 @@ void Cook::arrays() {
     Renderer& R = r; id.resize(big.size(), 0);    // all there that one needs at the gate: the vertex arrays that look into them
     GLuint of[KINDS] = {}; for (size_t j = 0; j < big.size(); j++) of[big[j].what] = id[j]; R.vboS = of[STILL_V]; R.iboS = of[STILL_I]; R.vboE = of[STILL_E]; R.vboP = of[THING_V]; R.iboP = of[THING_I]; glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     if (tier < 3) {      // the world lies in files of its own, square by square and pack by pack (nearby.cpp)
-        R.squares = tier > 1 ? std::make_unique<Slabs>(Slabs::SQUARES, 262144, 589824, 57344, true) : std::make_unique<Slabs>(Slabs::SQUARES, 65536, 147456, 14336); /* small ones have shorter numbers for their triangles and stand less empty, a third less in all, for some forty calls more */ R.squares->sides = tier > 0; R.stock = std::make_unique<Slabs>(Slabs::THINGS, 65536, 196608, 0); R.meshes = R.stock.get(); glGenBuffers(8, R.dyn.buf); }
+        squaresNew(); R.squares = tier > 1 ? std::make_unique<Slabs>(Slabs::SQUARES, 262144, 589824, 57344, true) : std::make_unique<Slabs>(Slabs::SQUARES, 65536, 147456, 14336); /* small ones have shorter numbers for their triangles and stand less empty, a third less in all, for some forty calls more */ R.squares->sides = tier > 0; R.stock = std::make_unique<Slabs>(Slabs::THINGS, 65536, 196608, 0); R.meshes = R.stock.get(); glGenBuffers(8, R.dyn.buf); }
     else {
     glGenVertexArrays(1, &R.vaoS); glBindVertexArray(R.vaoS); glBindBuffer(GL_ARRAY_BUFFER, R.vboS); vtxLayout(); if (of[STILL_E]) { glBindBuffer(GL_ARRAY_BUFFER, of[STILL_E]); glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); } else glVertexAttrib4f(5, 0, 0, 0, 0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, R.iboS);
     glGenVertexArrays(1, &R.vaoP); glBindVertexArray(R.vaoP); glBindBuffer(GL_ARRAY_BUFFER, R.vboP); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, R.iboP); glGenBuffers(8, R.dyn.buf); for (GLuint j = 5; j < 9; j++) { glEnableVertexAttribArray(j); glVertexAttribDivisor(j, 1); }
