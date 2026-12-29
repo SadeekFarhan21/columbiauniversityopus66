@@ -51,6 +51,13 @@ void main() {
 #ifdef F_GLOW
         if (int(aM.x + .5) == F_GLOW) tint *= sqrt(b);
 #endif
-    } vN = n; vUV = aUV / 512.; vC = tint; vM = vec4(aM, floor(aC.a * 255. + .5), floor(aS1.w * 255. + .5)); gl_Position = seat(vP, 0.);
+    } vN = n; vUV = aUV / 512.;
+#if defined(THING) && defined(F_WOOD)
+#ifdef RSHARE
+    if (uThing > .5)
+#endif
+    if (int(aM.x + .5) == F_WOOD) vUV += 1.25 * fract(vec2(dot(iP.xy, vec2(1.37, .73)), dot(iP.xy, vec2(.59, 1.91))));      // every copy is cut from another place of the board: a hundred seats had one and the same figure
+#endif
+    vC = tint; vM = vec4(aM, floor(aC.a * 255. + .5), floor(aS1.w * 255. + .5)); gl_Position = seat(vP, 0.);
 }
 #endif
