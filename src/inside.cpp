@@ -312,10 +312,18 @@ static void ask(size_t k) {
     s.st = Site::READING; const std::string f = assetPath("assets/inside/" + gPlans[k].name + ".pak"); s.told = 0; s.hand = std::thread([&s, f] { if (!readFile(f, s.un.d)) s.un.bad = true; while (!s.un.bad && s.un.step()) {} if (!s.un.bad) { s.pk = std::move(s.un.p); s.un = Unpack(); solidOf(s.pk, s.col); s.told = 1; } else s.told = -1; });
 #endif
 }
+static vec3 gGoes{0, 0, 0};      // the way of the walker, metres a second, evened out over a quarter of a second
+#ifdef __EMSCRIPTEN__
+// The page's time for a house that comes in, in seconds a picture: as much as it takes to have it whole when somebody who walks or runs up to it is there, 3 ms at least and 10 at most, 18 for whoever stands before it already (a jump, a start near a door). What is still to do is judged by the bytes that are left and by how long the ones before took
+static float gPerByte = 1.2e-7f; static double gReadFor = 0; static size_t gReadBytes = 0; static double perPicture(size_t k, const Site& s) {
+    static double was = 0; static float each = 1 / 60.f; const double t = nowSeconds(); if (t - was < .4 && t - was > .002) each += (float(t - was) - each) * .1f; was = t;
+    const float d = dist(gPlans[k], gFeet) - 5 /* dist() begins 4 m before the walls */, v = std::max(3.5f, std::hypot(gGoes.x, gGoes.y)), time = std::max(.3f, d / v), work = float(s.reading ? s.un.left() : 0) * gPerByte * 1.5f + .02f;      // the half more: what goes to the card, and what one bumps into
+    return clampf(work / (time / each), .003f, d < 9 ? .018f : .010f); }
+#endif
 static void progress(size_t k, bool wait) {
     auto& s = *gSites[k]; if (s.st != Site::READING) return;
 #ifdef __EMSCRIPTEN__
-    const double t0 = nowSeconds(); if (s.reading) { bool more = true; while (more && (wait || (nowSeconds() - t0 < .003 && (!gGpu || s.un.parts() <= s.upPart)))) more = s.un.step(); s.spent(nowSeconds() - t0, "reading"); if (more) return;      /* one room after the other goes to the graphics card and is let go of here */
+    const double t0 = nowSeconds(), most = perPicture(k, s); if (s.reading) { const size_t left = s.un.left(); bool more = true; while (more && (wait || (nowSeconds() - t0 < most && (!gGpu || s.un.parts() <= s.upPart)))) more = s.un.step(); s.spent(nowSeconds() - t0, "reading"); gReadFor += nowSeconds() - t0; gReadBytes += left - s.un.left(); if (gReadBytes > 300000) gPerByte = clampf(float(gReadFor / double(gReadBytes)), 2e-8f, 1e-6f); if (more) return;      /* one room after the other goes to the graphics card and is let go of here */
         s.reading = false; if (s.un.bad) s.told = -1; else s.pk = std::move(s.un.p); s.un = Unpack(); if (!wait && s.told >= 0) return; }
     if (s.told >= 0) { const double t1 = nowSeconds(); bool more = true; do more = solidBit(s); while (more && wait); s.spent(nowSeconds() - t1, "what one bumps into"); if (more) return; s.told = 1; }
 #else
@@ -329,7 +337,6 @@ static float wayTo(const Plan& p, const Site& s, vec3 q) {
     if (p.name == "stacks" || q.z < -100) { if (p.name != "stacks") q.z += stacks::DEEP; else if (q.z > -100) return length(q - vec3{stacks::OX + stacks::DOORX, stacks::OY + stacks::DARKY, stacks::FL + stacks::DEEP + 1}); } float d = dist(p, q); if (d > 150 || d <= 0) return d; d = 1e9f; vec3 to{0, 0, 0}; for (auto& r : p.room) for (auto& b : r.hull) { const float under = q.z - b.hi.z, over = b.lo.z - q.z - 4; const vec3 a = under > 0 ? vec3{q.x, q.y, b.hi.z + under * 5} : over > 0 ? vec3{q.x, q.y, b.lo.z - 4 - over * 5} : q; const float e = boxDist(a, b.lo, b.hi); if (e < d) d = e, to = {clampf(q.x, b.lo.x, b.hi.x) - q.x, clampf(q.y, b.lo.y, b.hi.y) - q.y, 0}; }
     const float l = std::hypot(to.x, to.y); if (l > .5f) d *= 1 + .15f * smoothstep(1.f, 6.f, l) * (1 - (to.x * gDir.x + to.y * gDir.y) / l); return s.st == Site::NONE ? d : d * .85f;
 }
-static vec3 gGoes{0, 0, 0};      // the way of the walker, metres a second, evened out over a quarter of a second
 constexpr float SOON = 4;      // so many seconds ahead packs are asked for: who runs up to a door has less time than who strolls (docs/INTERIORS.md, "The threshold")
 static float wayTo(const Plan& p, const Site& s, vec3 q, float in) { float d = wayTo(p, s, q); const float v = std::hypot(gGoes.x, gGoes.y); if (d <= in * .25f || v < .5f || d > in + v * SOON * 1.3f) return d; for (float t : {.5f, 1.f}) d = std::min(d, wayTo(p, s, q + gGoes * (t * SOON)) + .2f * v * t * SOON); return d; }
 static void policy(vec3 at, bool wait) {      // the nearest first, one at a time; given back when far. A browser keeps one, else three
