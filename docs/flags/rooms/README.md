@@ -63,10 +63,15 @@ The room is drawn once more, mirrored in the plane in which most glass is seen, 
 - In a browser (Chromium, middle quality, Butler 301): no error of WebGL.
 - Still to be seen: people are not in the mirror; lamps are a little soft; one plane at a time, the change from one to the next is sudden.
 
-## The woven sheen of floors: `docs/flags/rooms/sheen.patch`, not applied
+## The woven sheen of floors: applied on 29 December, after a yes from both sides
 
 Cause: every point of a glossy floor asks for one ray only, at half size, in a regular order of the noise; blown up, that order is a weave. `light.frag` already puts the finds of nine neighbours together, but only on wet ground. The patch lets surfaces in rooms do the same. Pair: `docs/img/rooms/sheen_pair.jpg`. Low Plaza in the wet, four views: the same to the pixel. Cost: up to nine more readings of two pictures for each glossy point in a room.
 
-## Pink smears and blue blotches on the wet plaza: `docs/flags/rooms/wet_sky.patch`, not applied
+## Pink smears and blue blotches on the wet plaza: applied on 29 December, after a look at a new pool (1 -81.5, 19:30 on 20 October)
 
 Cause: not `ssr.frag` (without it they stay) but `light.frag`: wet ground mirrors the sky as if it were nearly smooth. Its roughness would spread the sky over many degrees, yet it reads the sky picture only one to two degrees wide, so one pink cloud or one gap of blue stands on the bricks as a blotch. Metal has had the wide reading for the same reason. The patch gives it to wet rough ground; puddles stay sharp: seen with the pools of `claude/day-cycle` (66aa856d5). Pair: `docs/img/rooms/wet_sky_pair.jpg` (20 October, 18:15, noon and 19:30, from -6 -78). No cost.
+
+## 8, bare walls of corridors: `Kit::lived()` (`src/in_lived.cpp`)
+
+One call after a house is built. It finds where the wall is free (bare plaster, paint or block beside a floor one can stand on, clear of all that hangs or stands there) and hangs by rules: switches beside doors, fire alarms with their horns some 19 m apart, extinguishers with a sign some 21 m apart, thermostats, sockets, notices with tape at their corners, now and then tape alone, scuffs at the height of bags and trolleys. The list of houses and rooms stands at its head. The same house comes out the same every time. `NOLIVED=1` before a bake leaves it out. Pictures: `docs/img/rooms/corridors.jpg`. Scuffs are little shapes, not paint in `inside.frag`, and end at 11 m.
+Seventeen houses baked anew. Butler's corridors are stone and stay bare. Also mended: a notice board in Milbank hung across the frame of a door.
