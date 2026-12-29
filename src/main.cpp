@@ -317,7 +317,7 @@ static void drawHud(App& a, int w, int h, float dt, GLuint out = 0) {
     if (a.place > 0) { a.place -= dt; float al = std::min(1.f, a.place); float px = 34 * k; float tw = text(v, 0, 0, px, a.placeName, c, true); T(w * .5f - tw / 2, h * .16f, px, a.placeName, al); } drone::draw(v, w, h, penText); panel::draw(v, w, h, penText); ring::larger(online::thumbs() ? 1.42f : clampf(760.f / h, 1, 1.38f), online::thumbs()); ring::draw(v, w, h, dt, penText); v.insert(v.end(), over.begin(), over.end()); a.r.drawHud(v, w, h);
 }
 // People at the tables of the room one is in (sitters.h): with the passers-by, in their switch
-static void sitAbout(App& a, const Camera& c, float dt, bool now) { if (now) inside::settle(c.p); const Moment m = startMoment(a); sitters::step(peopleClock(), m.hour, m.day, c, use::keeps, gPeople.clocked() && (now || gPeople.level() != People::OFF), now); sitters::draw(peopleClock(), dt, a.r.people); desk::show(); /* what they have before them */ }
+static void sitAbout(App& a, const Camera& c, float dt, bool now) { if (now) inside::settle(c.p); const Moment m = startMoment(a); sitters::step(peopleClock(), m.hour, m.day, c, use::keeps, gPeople.clocked() && (now || gPeople.level() != People::OFF), now); sitters::draw(peopleClock(), dt, c, a.r.look.sun.x > .05f ? sunDirOf(a.r.look) : vec3{0, 0, 0}, a.r.people); desk::show(); /* what they have before them */ }
 // The passers-by of the online game go by the clock of all, and round everybody who is there over the internet
 static void beforePeople(App& a) {
     if (!gPeople.clocked()) return; gPeople.time(peopleClock(), a.shared); gPeople.look(a.shown); if (a.shared) trafficLights(peopleClock()); auto& o = gPeople.others; o.clear(); if (gPeople.level() == People::OFF) return;
