@@ -373,3 +373,11 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - `docs/trees/court_avery.jpg` (tour 834, needs a cook): the round yews before Avery 33 39 22 in the middle (film 38 43 35, before 14 20 10), and a juniper that leans over the front corner of the planter.
 - Still off: the October maple is yellower than the film, and lit leaves at the rim of the dogwood are too warm.
 
+## The old trees round Hamilton Lawn and John Jay (29 December, needs a cook)
+
+`docs/trees/hamilton_july.jpg`, before and after: the July film at 2318 and 2300, under the trees, and the same in December.
+
+- Thirteen trees whose limbs were traced (`closedCrown()` in `treegrow.h`): no gaps in the crown, a skirt a sixth wider that hangs to some three metres, larger sprays, a leaf without yellow. The other old trees keep the gaps the film shows elsewhere (894, 1058, 1924).
+- Small trees with thin leaves stand pale beside them in the sun of July (one line in `gbuffer.frag`): the dogwood by John Jay 92 100 52 in the middle, 76 86 45 before; the film has 146 175 81, but there even the stone is burnt out.
+- What it costs, triangles of the instanced things at Standard: 3.72 to 3.78 million (2318), 2.13 to 2.09 (2300), 1.60 to 1.59 (under the trees), 1.52 to 1.60 (the same in December). No new model, one more draw call at most; models 2324 to 2328 MB unpacked. Leaf cards of one tree within 26 m up by 0 to 14 % (one 41 %), beyond that down by half. Time was not measured: two worlds cannot be compared by turns.
+
