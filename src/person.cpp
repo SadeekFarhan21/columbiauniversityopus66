@@ -8,6 +8,7 @@
 #include "meshoptimizer/meshoptimizer.h"
 #include "load.h"
 #include "person.h"
+#include "switches.h"
 #include "life.h"
 #include "render.h"
 #include "player.h"
@@ -499,7 +500,7 @@ void Renderer::seePeople(const Camera& cam, const vec4 pl[6]) {
 }
 void Renderer::castPeople(const mat4& m, int map) {      // into the part of a shadow map that is being drawn; the farthest of the four maps has nothing of them
     if (!folk.n || map > (casting ? 3 : 2)) return; glUseProgram(folk.sh.id); glUniformMatrix4fv(folk.sh.u("uLVP"), 1, 0, m.m); const float r = 2.f * std::sqrt(m.m[0] * m.m[0] + m.m[4] * m.m[4] + m.m[8] * m.m[8]) + 1;
-    drawPeople(folk.sh, [&](const PersonDraw& d) { const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + .9f, 1}; return std::fabs(q.x) < r && std::fabs(q.y) < r && !needless(q, r - 1) ? map || dot(d.at - sentFrom, d.at - sentFrom) > 9 * 9 ? 3 : 1 /* the coarsest one stands out of the finest by half a centimetre at the arms and by two at the clothes, and drew brown scabs on bare elbows */ : -1; }, true); castFaces(m, map); headsCast(m, map);
+    drawPeople(folk.sh, [&](const PersonDraw& d) { if (d.dark && sw(SW_SITS) & 1) return -1; const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + .9f, 1}; return std::fabs(q.x) < r && std::fabs(q.y) < r && !needless(q, r - 1) ? map || dot(d.at - sentFrom, d.at - sentFrom) > 9 * 9 ? 3 : 1 /* the coarsest one stands out of the finest by half a centimetre at the arms and by two at the clothes, and drew brown scabs on bare elbows */ : -1; }, true); castFaces(m, map); headsCast(m, map);
 }
 // Everybody as the files have them, for the browser: places to an eighth of a millimetre, and for telephones without the finest of the three meshes, which is for whoever stands within arm's reach.
 void personArk(Ark& a) {
