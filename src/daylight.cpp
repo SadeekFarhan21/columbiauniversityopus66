@@ -217,7 +217,7 @@ bool Daylight::course(Renderer& R, float dt) {
     } else if (C.stage == 2 && tickNo - C.tick >= 3 && passed(tickNo - C.tick)) {
         std::vector<float> px(SMW * (SMH + 1) * 4); if (fetchBack(pbo[0], px)) { hold(); readback(R, px.data(), 1); look(R); auto& v = C.row[C.n]; row(R, v.data(), false); if (basis) for (int c = 0; c < 3; c++) v[size_t(THROWN + c)] = R.bounce.wanted(c); hold(); C.stage = 3; drawn = 0; }
     } else if (C.stage == 3) {
-        const double left = std::max(1., ((C.a == C.b ? C.t[C.n] - C.every /* the first: until it is there the clouds stand, and then they need this long to go over into it */ : C.t[C.b]) - C.ran) / real - 2); const int most = std::max(C.many, C.many * 4), many = std::clamp(int(std::ceil((PIECES - drawn) / left)), 1, most) /* evenly until it is needed: two in each picture and then nothing for as long again was work that comes and goes */, tw = wHi / 16, th = wHi / 32; hold(); gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
+        const double left = std::max(1., (C.t[C.b] - C.ran) / real - 2); const int most = std::max(C.many, C.many * 4), many = C.a == C.b ? std::max(3, C.many) /* the first: until it is there clouds and light stand */ : std::clamp(int(std::ceil((PIECES - drawn) / left)), 1, most) /* evenly until it is needed: two in each picture and then nothing for as long again was work that comes and goes */, tw = wHi / 16, th = wHi / 32; hold(); gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
         for (int k = 0; k < many && drawn < PIECES; k++, drawn++) { const int t = drawn % 128 * 37 % 128, turn = drawn / 128; glScissor(t % 16 * tw, t / 16 * th, tw, th); clouds(R, C.fb[C.n], wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
         glDisable(GL_SCISSOR_TEST); gScissor = 0; hold(); if (drawn >= PIECES) C.stage = 4;
     }
@@ -252,7 +252,7 @@ void Daylight::work(Renderer& R, float dt) {
     for (int k = 0; k < 3; k++) if (asked[k] >= 0 && tickNo - asked[k] >= 3) { std::vector<float> px(SMW * (SMH + 1) * 4); asked[k] = -1; if (fetchBack(pbo[k], px)) { readback(R, px.data(), dirty ? .5f : 1.f); look(R); } }
     const bool idle = drawn >= PIECES && faded >= FADES, keeps = slowly && (fine || drawn > 0);      // the hour that all share moves on in small steps: the sky that is there stays until the next is whole, and what comes meanwhile waits
     if (dirty && (idle || !keeps)) {
-        dirty = false; look(R); air(R); if (!keeps) { clouds(R, fLo, wLo, wLo / 4, 1, 0, false); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tLo); glGenerateMipmap(GL_TEXTURE_2D); fine = false; R.sky.w = wLo; } drawn = -3; faded = 0; early = false; const int k = tickNo % 3; if (asked[k] < 0) { clouds(R, fSm, SMW, SMH + 1, 1, 0, true); glBindFramebuffer(GL_FRAMEBUFFER, fSm); glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[k]); glReadPixels(0, 0, SMW, SMH + 1, GL_RGBA, GL_FLOAT, nullptr); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); asked[k] = tickNo; }
+        dirty = false; look(R); air(R); if (!keeps) { clouds(R, fLo, wLo, wLo / 4, 1, 0, false); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tLo); glGenerateMipmap(GL_TEXTURE_2D); fine = false; R.sky.w = wLo; } drawn = -3; faded = 0; const int k = tickNo % 3; if (asked[k] < 0) { clouds(R, fSm, SMW, SMH + 1, 1, 0, true); glBindFramebuffer(GL_FRAMEBUFFER, fSm); glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[k]); glReadPixels(0, 0, SMW, SMH + 1, GL_RGBA, GL_FLOAT, nullptr); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); asked[k] = tickNo; }
         return;
     }
     // Single clouds sail on while the clock stands: one tile of 256 x 128 of the panorama anew in every frame, row by row. What stands high goes by fastest and is drawn every 84 frames,
@@ -266,16 +266,15 @@ void Daylight::work(Renderer& R, float dt) {
     if (idle) return; if (drawn < 0) { drawn++; return; }
     // The full sky, four times over, each time with other dither, in 128 tiles: some of them in every frame, from all heights, into a picture that nobody sees yet. (One pixel in sixteen of the whole costs a graphics card nearly as much as
     // all of them: it works in groups of neighbours.) The state of the sky is held from the first tile to the last, or their edges would show.
-    // With the clock that all share this is the first sky of whoever comes in: three tiles a picture instead of eight, and it is shown after its second round (after one, small clouds were a grid); the others are laid over it when they are whole.
-    const bool enters = R.web && future; if (drawn < PIECES && !(enters && !early && drawn == PIECES / 2)) {
-        if (!drawn) { held = {m, wx, drift, city, blue, gain, night, down, phone, slowly ? visTo : visible}; } hold(); const int many = slowly ? gQ.sky > 2048 ? 4 : 2 : !enters ? 8 : !early ? 3 : dt > .025f ? 4 : 2, tw = wHi / 16, th = wHi / 32; gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
-        for (int k = 0; k < many && drawn < PIECES; k++, drawn++) { const int t = drawn % 128 * 37 % 128, turn = drawn / 128; if (enters && !early && turn > 1) break; glScissor(t % 16 * tw, t / 16 * th, tw, th); clouds(R, fNew, wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
-        glDisable(GL_SCISSOR_TEST); gScissor = 0; hold(); return;
+    // With the clock that all share this is the first sky of whoever comes in: three tiles a picture instead of eight, and two rounds are enough (after one, small clouds were a grid): the next sky, whole, goes over it as soon as it is there.
+    const bool enters = R.web && future; const int whole = enters ? PIECES / 2 : PIECES; if (drawn < whole) {
+        if (!drawn) { held = {m, wx, drift, city, blue, gain, night, down, phone, slowly ? visTo : visible}; } hold(); const int many = slowly ? gQ.sky > 2048 ? 4 : 2 : enters ? 3 : 8, tw = wHi / 16, th = wHi / 32; gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
+        for (int k = 0; k < many && drawn < whole; k++, drawn++) { const int t = drawn % 128 * 37 % 128, turn = drawn / 128; glScissor(t % 16 * tw, t / 16 * th, tw, th); clouds(R, fNew, wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
+        glDisable(GL_SCISSOR_TEST); gScissor = 0; hold(); if (drawn >= whole) drawn = PIECES; return;
     }
     // When it is whole it comes up over the old one, within a second.
     if (!fine) { glBindFramebuffer(GL_READ_FRAMEBUFFER, fLo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fHi); glBlitFramebuffer(0, 0, wLo, wLo / 4, 0, 0, wHi, wHi / 4, GL_COLOR_BUFFER_BIT, GL_LINEAR); fine = true; R.sky.w = wHi; }
     if (++faded < FADES) { auto& p = R.pClouds; glUseProgram(p.id); R.bind(0, GL_TEXTURE_2D, tNew, p, "uAir"); glUniform4f(p.u("uPick"), -2, 0, 0, 0); glEnable(GL_BLEND); glBlendColor(0, 0, 0, 1.f / float(FADES - faded + 1)); glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA); R.pass(p, fHi, wHi, wHi / 4); glDisable(GL_BLEND); }
     else { glBindFramebuffer(GL_READ_FRAMEBUFFER, fNew); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fHi); glBlitFramebuffer(0, 0, wHi, wHi / 4, 0, 0, wHi, wHi / 4, GL_COLOR_BUFFER_BIT, GL_NEAREST); }
     glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tHi); glGenerateMipmap(GL_TEXTURE_2D);
-    if (faded >= FADES && drawn < PIECES) early = true, faded = 0;
 }
