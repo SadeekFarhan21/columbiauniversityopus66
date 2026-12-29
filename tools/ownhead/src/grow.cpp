@@ -57,7 +57,7 @@ struct May {      // where hair may be: the photograph shows bare skin or what i
     double off(double r, double c) const { return side.at(clamp((int)(c / NA * FW), 0, FW - 1), clamp((int)(r / (NR - 1) * FH), 0, FH - 1)) * (double)NA / FW; }
 };
 // Black hair in warm light, and hair in a picture that has no colours. In 30 people with black hair and 29 with brown the yellow in it (green against blue) says nothing, red against green does: black .40 and less, brown .45 and more; very dark skin and a red light move that up
-static V3 ofItsOwn(const Person& s, V3 T, double& black) {
+V3 ofItsOwn(const Person& s, V3 T, double& black) {
     const double l = .2126 * T.x + .7152 * T.y + .0722 * T.z; if (l < 1e-6) return T; auto hue = [&](double rg, double gb) { V3 h(std::exp(rg), 1, std::exp(-gb)); return h * (l / (.2126 * h.x + .7152 * h.y + .0722 * h.z)); };
     if (s.colourless) { const double a = std::log(l), brown = smooth(std::log(.012), std::log(.035), a), fair = smooth(std::log(.07), std::log(.16), a), grey = smooth(std::log(.22), std::log(.38), a); tell("colour: none in the picture, by its lightness %.3f", l); return hue(mix(mix(mix(.11, .55, brown), .36, fair), .04, grey), mix(mix(mix(.11, .55, brown), .62, fair), .06, grey)); }
     const double x = std::log(std::max(1e-5, T.x) / std::max(1e-5, T.y)) - std::max(0., s.gain.y - s.gain.x - .05) * smooth(.40, .55, s.toneSure), skin = .25 * s.tone.x + .65 * s.tone.y + .10 * s.tone.z, at = .42 + .08 * smooth(-1.7, -2.3, skin), k = smooth(at, at - .10, x) * smooth(-.20, -.08, x) * smooth(.055, .030, l) * smooth(-.05, .05, std::log(std::max(1e-5, T.y) / std::max(1e-5, T.z)));
