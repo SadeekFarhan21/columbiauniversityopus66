@@ -424,12 +424,13 @@ The new leaf pictures were taken out again: a small gain, and they use up the ro
 - In a crown the gain is small: the sprays overlap so much that one sees it only close by.
 - Every tree with "Elm" in its campus name wears the green of those by Hamilton in July (`ELMSGREEN=0` for the old one). Against the sun they still shine through.
 
-## Proposed for `shaders/gbuffer.frag`, not in (29 December)
+## White specks in the lindens, hedges black in the shade, and what the closed rows cost (29 December)
 
-`docs/trees/proposal_gloss_hedge.jpg`, before and after.
+`docs/trees/proposal_gloss_hedge.jpg` (the first form, before and after), `docs/trees/hedge_shade.jpg` (as it is now).
 
-- **White specks in the lindens of College Walk:** leaves that face the sun shine like the dogwood's did. The same dull leaf: `if (crown && (kind == 22 || kind == 18)) o1.y = .97;`.
-- **Hedges black in the shade** (September 458). Two causes of about equal weight: on sunny days the leaf is made a third darker everywhere, the shaded side too (`vec3(.64, .62, .74), uHour.w * SUNNY`), and the shade between the leaves is laid on top of it. Without the first and with half of the second the shaded flank goes from 6 7 5 to 11 13 8 at 458 and from 15 17 11 to 28 33 20 at College Walk; light through leaves plays no part. Sunny flanks get lighter too, 34 39 28 to 50 59 41 in the bright tenth.
+- **White specks in the lindens of College Walk:** leaves that faced the sun shone like the dogwood's; they have the same dull leaf now.
+- **Hedges in the shade** (September 458): two causes of equal weight, a leaf made a third darker everywhere on sunny days, and the shade between the leaves laid on top. The first is gone, the second halved; from September on, in sunshine, further. Shaded flank against sunlit brick in the same picture (linear): middle .5 per cent before, 1.9 now (film 2.8 in the middle of its values; a telephone lifts its blacks), left .5 and 2.1 (film 3.0). In July the film's shaded hedge is black, there only the first form counts.
+- **Time, main and this branch by turns** (one world at a time, software renderer, 640 x 360): the closed rows made the picture inside College Walk 10 per cent slower in July, though triangles said +1.5. Of 140 ms more, 110 went into the shadow maps, where the large boughs were drawn seven times. They throw no shade of their own now (`season.glsl` knows them by their wind, .735), and those deep inside the crown are gone: +2 per cent. December the same as before.
 
 ## The other old trees of July: the list these came from (29 December)
 
