@@ -24,3 +24,9 @@ On `claude/own-heads-hair`; how strands work stands in [OWNHEADS.md](OWNHEADS.md
 - **Checked**: readers of page and engine alike; 57 heads made, damaged memory and indices with the address checker, none.
 - **Not proven**: telephones, a real graphics card (frame times were compared on a software renderer: the same with four long-haired heads at 1.5 m), night and rain, hoods. Seen in a browser: six people at noon, before the last mending of black hair.
 - **Known not to work**: strands read as cords without shine; jagged hairlines and upper edges of beards; short beards stop before the ear; bare temples: +4 % at the height of the eyes (median of eleven, +9 before), long straight hair still +11; pale flakes on the crown of grey curls; beads; long fair hair is stringy; pink tint on Background Color 42; locs of Expression x Sex 31 much too short; webcam pictures not worked on.
+
+## The whorl, the cheek nobody sees, fair hair in shade
+
+- **Whorl.** All combed strands leave the whorl, so two centimetres of scalp lay bare there, pink under fair hair. 150 short strands from just ahead of it are combed back over it (`grow.cpp`, after `comb`).
+- **The far cheek.** Where a face is turned away, the photograph only grazes that cheek, and the hair *behind* its outline was laid *onto* it: black cords from eye to mouth. `May` now asks the other cheek wherever the picture sees a place at a worse slant than its mirror place, and a strand ends where it would lie on bare skin (`May::hidden`; smooth long hair alone, 47 of 163 heads).
+- **Fair hair in shade** was as light as a white jacket (1.00 and .92 of it, in the sun .69 and .58): the sky was let into the head from all sides at once. From a reflectance of .16 to .42 up to 55 % of the sheen and 30 % of the fill are held back (`skinlight.glsl`). Now .63 and .73 in shade. Dark, red and brown hair is under the threshold.
