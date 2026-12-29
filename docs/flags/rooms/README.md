@@ -76,3 +76,7 @@ Cause: not `ssr.frag` (without it they stay) but `light.frag`: wet ground mirror
 
 One call after a house is built. It finds where the wall is free (bare plaster, paint or block beside a floor one can stand on, clear of all that hangs or stands there) and hangs by rules: switches beside doors, fire alarms with their horns some 19 m apart, extinguishers with a sign some 21 m apart, thermostats, sockets, notices with tape at their corners, now and then tape alone, scuffs at the height of bags and trolleys. The list of houses and rooms stands at its head. The same house comes out the same every time. `NOLIVED=1` before a bake leaves it out. Pictures: `docs/img/rooms/corridors.jpg`. Scuffs are little shapes, not paint in `inside.frag`, and end at 11 m.
 Seventeen houses baked anew. Butler's corridors are stone and stay bare. Also mended: a notice board in Milbank hung across the frame of a door.
+
+## Sun under the ceiling of Butler 209 (mended on 29 December, `docs/img/rooms/sun_209_pair.jpg`)
+
+In October at 13:00 bright arches lay on the mouldings of the north wall. The storey above has windows, but no floor, and the ceiling of the room is a thin sheet: what hangs just under it lay within the tolerance of the shadow map. In the maps a ceiling now lies .25 m higher (.45 and .60 m in the coarser ones; `uLid`, `uLift` in `inside.vert`). Left over: single specks at the far end, some 27 m off, gone from near by.
