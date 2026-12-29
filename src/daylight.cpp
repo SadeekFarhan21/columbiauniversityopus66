@@ -217,7 +217,7 @@ bool Daylight::course(Renderer& R, float dt) {
     } else if (C.stage == 2 && tickNo - C.tick >= 3 && passed(tickNo - C.tick)) {
         std::vector<float> px(SMW * (SMH + 1) * 4); if (fetchBack(pbo[0], px)) { hold(); readback(R, px.data(), 1); look(R); auto& v = C.row[C.n]; row(R, v.data(), false); if (basis) for (int c = 0; c < 3; c++) v[size_t(THROWN + c)] = R.bounce.wanted(c); hold(); C.stage = 3; drawn = 0; }
     } else if (C.stage == 3) {
-        const double left = std::max(1., (C.t[C.a == C.b ? C.n : C.b] - C.ran) / real - 2); const int most = std::max(C.many, C.many * 4), many = std::clamp(int(std::ceil((PIECES - drawn) / left)), 1, most) /* evenly until it is needed: two in each picture and then nothing for as long again was work that comes and goes */, tw = wHi / 16, th = wHi / 32; hold(); gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
+        const double left = std::max(1., ((C.a == C.b ? C.t[C.n] - C.every /* the first: until it is there the clouds stand, and then they need this long to go over into it */ : C.t[C.b]) - C.ran) / real - 2); const int most = std::max(C.many, C.many * 4), many = std::clamp(int(std::ceil((PIECES - drawn) / left)), 1, most) /* evenly until it is needed: two in each picture and then nothing for as long again was work that comes and goes */, tw = wHi / 16, th = wHi / 32; hold(); gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
         for (int k = 0; k < many && drawn < PIECES; k++, drawn++) { const int t = drawn % 128 * 37 % 128, turn = drawn / 128; glScissor(t % 16 * tw, t / 16 * th, tw, th); clouds(R, C.fb[C.n], wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
         glDisable(GL_SCISSOR_TEST); gScissor = 0; hold(); if (drawn >= PIECES) C.stage = 4;
     }
