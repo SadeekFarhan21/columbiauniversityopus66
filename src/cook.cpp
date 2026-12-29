@@ -98,7 +98,7 @@ static void edgesArk(Ark& a, GLuint& id) {
 }
 // ---- what is written ---------------------------------------------------------------------------------------------------------------------------------
 static void protoArk(Ark& a, Proto& p) {      // all of them by name, as in kept.cpp: a new member does not build before it is thought of here (without `snowy` the snow on the hedges lay there in every weather)
-    auto& [name, ink, lod, dist, radius, body, tree, foliage, shadow, collide, day, eve, snowy, fair, veil, leafy, nlod, vehicle, farAs, shadeAs, shadowLod, wideLod] = p; (void)ink; (void)lod; a(name, dist, radius, body, tree, foliage, shadow, collide, day, eve, snowy, fair, veil, leafy, nlod, vehicle, farAs, shadeAs, shadowLod, wideLod); }
+    auto& [name, ink, lod, dist, radius, body, tree, foliage, shadow, collide, day, eve, snowy, fair, veil, leafy, clear, nlod, vehicle, farAs, shadeAs, shadowLod, wideLod] = p; (void)ink; (void)lod; a(name, dist, radius, body, tree, foliage, shadow, collide, day, eve, snowy, fair, veil, leafy, clear, nlod, vehicle, farAs, shadeAs, shadowLod, wideLod); }
 // the laid ground as corners, to a millimetre, and triangles; its squares are found again on the device
 void indexGround(World& w);
 static void groundArk(Ark& a, World& w) {
