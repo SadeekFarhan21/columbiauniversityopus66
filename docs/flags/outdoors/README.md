@@ -29,6 +29,11 @@ Single things: keystones of another stone (04), a white cooling unit without pip
 
 **The sky was not named once, signs not once.**
 
+## Corrections, the same evening
+
+- **Row 9 counts for little.** The eight pictures "in walking" (01, 02, 09, 13, 16, 19, 20, 23) were drawn a third of a second after the one before, and the exposure still stood where that one had left it: the wall in 16 reads 28 of 255 there and about 80 once it has settled. A smaller fault was real: `docs/img/shade/`. Whoever draws `views.txt` again lets each view settle for three seconds first.
+- **The state was older than said:** 581287a8 is `claude/voice` of the early morning, not the page of the fourth. What was mended during the day still counts as a fault here.
+
 ## What these numbers cannot say
 
 - The viewers are language models that look at pictures, not people, and each saw 24 of one kind in a row: whoever has found the lawn wrong once looks for it again. They were asked for faults; "nobody took one for a photograph" is to be read with that in mind.
