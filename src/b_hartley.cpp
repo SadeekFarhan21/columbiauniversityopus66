@@ -378,7 +378,7 @@ void leafCard(Mesh& m, vec3 base, vec3 dir, vec3 side, float len, float wid, int
     for (uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u}) m.i.push_back(b + i);
 }
 void hedgeRow(World& w, vec2 a, vec2 c, float wd, float h) {
-    MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {74, 84, 62}; vec2 d = normalize(c - a), s{-d.y, d.x}; float L = length(c - a), hw = wd / 2 - .12f; int n = std::max(1, int(L / 1.5f)); auto V = [&](float t, float o, float z) { vec2 q = a + d * t + s * o; return vec3{q.x, q.y, w.groundZ(q.x, q.y) + z}; };
+    MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {74, 84, 62}; vec2 d = normalize(c - a), s{-d.y, d.x}; float L = length(c - a), hw = wd / 2 - .12f; int n = std::max(1, int(L / 1.5f)); /* the dark inside stands back at both ends too: it showed as a flat green lid */ const float in = std::min(.16f, L * .1f); auto V = [&](float t, float o, float z) { vec2 q = a + d * (in + t * (L - 2 * in) / L) + s * o; return vec3{q.x, q.y, w.groundZ(q.x, q.y) + z}; };
     for (int i = 0; i < n; i++) { float t0 = L * i / n, t1 = L * (i + 1) / n, H = h - .12f; m.quad(V(t0, -hw, -.1f), V(t1, -hw, -.1f), V(t1, -hw, H), V(t0, -hw, H), M_IVY); m.quad(V(t1, hw, -.1f), V(t0, hw, -.1f), V(t0, hw, H), V(t1, hw, H), M_IVY); m.quad(V(t0, -hw, H), V(t1, -hw, H), V(t1, hw, H), V(t0, hw, H), M_IVY); if (!i) m.quad(V(t0, hw, -.1f), V(t0, -hw, -.1f), V(t0, -hw, H), V(t0, hw, H), M_IVY); if (i == n - 1) m.quad(V(t1, -hw, -.1f), V(t1, hw, -.1f), V(t1, hw, H), V(t1, -hw, H), M_IVY); }
     m.tint = {};
     ::hedgeRow(a, d, L, wd, h);
