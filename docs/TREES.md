@@ -403,6 +403,10 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - The tall honey locust was thin and lemon yellow; the film has a dark, irregular, dense tree with leaves over the upper two thirds. It is now one of the closed crowns (`closedCrown`), has 104 boughs that hang in summer only, and a dark leaf: 27 36 25 in the middle at five o'clock (film 38 45 31 in the sun, before 44 47 35).
 - Triangles +0.1 per cent.
 
+## The old elms before Furnald in July (29 December, colour only)
+
+`docs/trees/furnald_elms_july.jpg`, before and after, from Butler: the elm that looked bronze has the green of the maple beside it. The July film shows small round trees there and not these; they stay as the newer films have them.
+
 ## The other old trees of July: a list, nothing built (29 December)
 
 `docs/trees/july_list.jpg`, ours on 8 July at one o'clock, Standard. The films are not on this machine, so what is said here is what ours does beside the finds of 2300 and 2318; whether the film does the same is for those who have it.
