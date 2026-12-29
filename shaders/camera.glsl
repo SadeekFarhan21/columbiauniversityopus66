@@ -33,11 +33,10 @@ vec3 film(vec3 c) {
 }
 // how much the light is brightened at this place of the picture
 float exposure(vec3 c, vec2 uv) {
-    float lm = texelFetch(uLum, ivec2(0), 0).r, ev = exp2(-lm + uPost.x) * .27; if (uDim > 0.) { float k = log2(1.03 - 2. / (2. + log2(1. + exp2(lm - uDim) * 1000.) * .30103)) + .667; ev *= exp2(max(k, -2.4)); } if (uHalf.x > 0.) ev *= exp2(clamp(uHalf.x * (lm - uHalf.y), -1.2, .7));      // at night the eye does not make up for everything (uDim: stops of the common gain, daylight.cpp)
+    vec2 met = texelFetch(uLum, ivec2(0), 0).rg; float lm = met.x, face = uFaces > 0. ? met.y : 0., ev = exp2(-lm + uPost.x) * .27; if (uDim > 0.) { float k = log2(1.03 - 2. / (2. + log2(1. + exp2(lm - uDim) * 1000.) * .30103)) + .667; ev *= exp2(max(k, -2.4)); } if (uHalf.x > 0.) ev *= exp2(clamp(uHalf.x * (lm - uHalf.y), -1.2, .7));      // at night the eye does not make up for everything (uDim: stops of the common gain, daylight.cpp)
     if (uFall.z > 0. && uNight < 1.) {      // lying snow: a meter makes grey of it. Whoever photographs snow opens up until it is white again: in the sun as far as snow in this very sun needs, under a grey sky by two thirds of a stop
         float k = .65; if (uSunCol.w > 0.) k = log2(max(1.25 * exp2(uPost.x) / max(SNOW_SUN * dot(uSunCol.rgb, vec3(.2126, .7152, .0722)) * (max(uSunDir.z, 0.) + .15) * ev, 1e-6), 1.)); ev *= exp2(min(k, 1.7) * uFall.z * (1. - max(uNight, 0.)) * (1. - min(1., uHalf.x * 4.)) /* not for an eye in a room */); }
-    float face = uFaces > 0. ? texelFetch(uLum, ivec2(0), 0).g : 0.;
-    if (uEven.y < 1.) { vec2 e = texture(uEye, uv).rg; float l = e.x * log2(max(dot(c, vec3(.2126, .7152, .0722)), 1e-5)) + e.y; l -= lm; if (face > 0.) face *= 1. - .55 * smoothstep(.2, 1.8, l) /* the bright wall behind them is held back, as a telephone does */; ev *= exp2(((l > 0. ? uEven.x : uEven.y) - 1.) * l); }
+    if (uEven.y < 1.) { vec2 e = texture(uEye, uv).rg; float l = e.x * log2(max(dot(c, vec3(.2126, .7152, .0722)), 1e-5)) + e.y; l -= lm; if (face > 0.) face -= min(max(face - .35, 0.), .54 * max(l + .4, 0.)) /* the bright wall behind them is held back, as a telephone does; slowly, half a stop for each: faster, and the lines of the steps behind went out */; ev *= exp2(((l > 0. ? uEven.x : uEven.y) - 1.) * l); }
     if (face > 0.) ev *= exp2(face);
     if (uShade.y > 0.) { inShade = 1. - smoothstep(uShade.x, uShade.y, dot(c, vec3(.2126, .7152, .0722))); ev *= exp2(-uShade.z * inShade); }
     return ev;
