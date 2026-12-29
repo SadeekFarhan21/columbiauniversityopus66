@@ -8,7 +8,7 @@
 // The engine lies beside this file, everything else at the address DATA of config.js. The list of it all (world.json) says for each part [name, bytes], and for some a third thing: a list of [name, bytes] when the part is cut into several files, or the place where it begins when it lies in a larger one.
 import {guessTier} from './tier.js';
 import {SPACE, WORLD, big, SHORT_DAY} from './config.js';
-const here = new URL('.', import.meta.url), CACHE = SPACE.slice(0, -1), FEW = 5, MANY = 16, UNDERWAY = 8e6, TRIES = 6, STALL = 25000;
+const here = new URL('.', import.meta.url), CACHE = SPACE.slice(0, -1), FEW = 5, MANY = 48, UNDERWAY = 8e6, TRIES = 6, STALL = 25000;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // lets the browser draw and listen; unlike a timer it is not held back in a window behind others
 const breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
@@ -28,7 +28,7 @@ function check() {
 
 let brought = 0;      // bytes that came over the net
 // How much is on its way at a time: what this line brings in two seconds, by the best second there has been (what it brought lately would say less and less where less was asked for), 4 MB at least and UNDERWAY at most and until it is known
-const pace = {at: 0, sum: 0, best: 0, most: UNDERWAY}, came = n => { const now = performance.now(); if (now - pace.at > 2000) pace.at = now, pace.sum = 0; pace.sum += n; const s = (now - pace.at) / 1000; if (s >= 1) pace.best = Math.max(pace.best, pace.sum / s), pace.most = Math.max(4e6, Math.min(UNDERWAY, pace.best * 2)), pace.at = now, pace.sum = 0; };
+const flow = {at: 0, sum: 0, best: 0, most: UNDERWAY}, came = n => { const now = performance.now(); if (now - flow.at > 2000) flow.at = now, flow.sum = 0; flow.sum += n; const s = (now - flow.at) / 1000; if (s >= 1) flow.best = Math.max(flow.best, flow.sum / s), flow.most = Math.max(4e6, Math.min(UNDERWAY, flow.best * 2)), flow.at = now, flow.sum = 0; };
 let store;      // what was downloaded before; names say what is in a file, so an entry never goes stale
 async function cache() { if (store === undefined) { try { store = await caches.open(CACHE); } catch { store = null; } } return store; }
 const GONE = 'The campus has been renewed since this page was opened. Please load the page again.';
@@ -80,13 +80,13 @@ const fits = (...a) => (fits.walks ? far : piece)(...a);
 
 // What is wanted before one enters stands in one line, each part with its turn (the lower the sooner), so that nothing halts between two sets. Most of its files are small, and one that has to wait for an answer keeps no other waiting:
 // so many as MANY are asked for at a time while fewer than UNDERWAY bytes of them are still to come, but always FEW, or large files would leave a quick line idle
-const MUST = 5, LIST = 21, REST = 21.5, LATER = 22, NEARBY = 24;      // turns in the line. MUST: the engine misses it while the door is shut; LIST: the cook's list of the first picture; REST: other pieces near by; LATER: from this turn on it is for after the door; NEARBY: so many pieces that the engine asks for are on their way at a time
+const MUST = 5, LIST = 21, REST = 21.5, LATER = 22, NEARBY = 64;      // turns in the line. MUST: the engine misses it while the door is shut; LIST: the cook's list of the first picture; REST: other pieces near by; LATER: from this turn on it is for after the door; NEARBY: so many pieces that the engine asks for are on their way at a time
 const tag = p => p[2] >= 0 ? p[0] + '@' + p[2] : p[0];      // several parts may lie in one file
 export class Line {
   constructor() { this.q = []; this.n = 0; this.bytes = 0; this.few = FEW; this.asked = new Map(); this.live = new Set(); this.gate = null; this.hushed = false; }
   take(size, turn, name, job) { return new Promise((yes, no) => { this.q.push({size, turn, name, job, yes, no}); this.go(); }); }
   go() {
-    while (this.q.length && (this.gate && this.q.some(e => e.turn < 0) || this.n < this.few || this.n < MANY && this.bytes < pace.most)) {
+    while (this.q.length && (this.gate && this.q.some(e => e.turn < 0) || this.n < this.few || this.n < MANY && this.bytes < flow.most)) {
       let k = 0; for (let i = 1; i < this.q.length; i++) if (this.q[i].turn < this.q[k].turn) k = i; if (this.hushed && this.q[k].turn >= LATER) return; const [e] = this.q.splice(k, 1); let left = e.size; this.n++; this.bytes += left; this.live.add(e);
       e.job(n => { left -= n; this.bytes -= n; }, () => e.turn < 0 ? null : this.gate).then(e.yes, e.no).finally(() => { this.n--; this.bytes -= left; this.live.delete(e); this.clear(); this.go(); });
     }
@@ -246,7 +246,7 @@ export async function boot({canvas, tier, share = 1, go = null, quiet = () => fa
   // squares and things in full, each in a file of its own, are brought when the engine asks for them (nearby.cpp); true: it can be read
   // The engine asks for all that it misses in every step, the most needed first of each kind: the squares, then the packs of things, and the squares farther off. So each kind has a row of its own and they take turns, or hundreds of squares keep every place, and the one pack that the door waits for never gets one (measured: 29 s for 225 KB).
   // The rows are looked at when the engine's step is through, and again whenever something has come. Before one is in, as many are under way as the line takes, and what comes after the door begins nothing new; while one walks eight, so that nothing else has to wait
-  const rows = new Rows(n => { const b = partsOf(pieces.get(n)).reduce((a, k) => a + near.parts[k][1], 0); under.add(n); weight += b; fetchPiece(n).finally(() => { weight -= b; fill(); }); return b; }), fill = () => rows.fill(n => files.raw.has(n) || under.has(n) || onWay.has(n), () => under.size < (walking ? 8 : NEARBY) && (weight < pace.most || under.size < FEW)); let weight = 0;
+  const rows = new Rows(n => { const b = partsOf(pieces.get(n)).reduce((a, k) => a + near.parts[k][1], 0); under.add(n); weight += b; fetchPiece(n).finally(() => { weight -= b; fill(); }); return b; }), fill = () => rows.fill(n => files.raw.has(n) || under.has(n) || onWay.has(n), () => under.size < (walking ? 8 : NEARBY) && (weight < flow.most || under.size < FEW)); let weight = 0;
   const musts = new Set();      // what the door has waited for, for tests: engine.musts
   // What the door waits for overtakes what was asked for earlier, also where it has stood in the line for something less since before the door; the maps of a wet day are waited for as well, and are known long before
   const presses = n => !walking && (Module.door || Rows.kind(n) === 'other');
