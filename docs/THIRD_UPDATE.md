@@ -24,30 +24,12 @@
 - `ONLINETEST=1` failed at "never too fast", 98.8 m/s: a logged-out walker shifted 4.9 m before setting off. It came with the base, not with a part; mended in ecb308747 (`src/stroll.cpp`: a way too long for its time).
 - The kept answers to what houses hide (6bd5844ef) were in for an hour and are taken back: no gain in a browser, says their maker.
 
-## For the last merge
+## The last merge (28 December, 23:25 UTC)
 
-- One merge of `claude/interact-1-next`'s page, once its session names it (photo heads 571184fbd, page mends, puddles, the door on wet days, the backpack 7724f7e71), and c182ffa56 with it. Then the line in `dress()` of `src/interact.cpp` that begins `if (desk && d.bag && d.bagDown)` has to go, or the backpack is lowered twice and stands under the floor. Pattern: `src/interact.cpp` at the tip of `claude/voice`.
-- Loading: c2f3143c7 (tip of `claude/fast-load`), the LAST of all merges and one by itself, so that `git revert -m 1` takes it out: near pieces in rows, the door opens when the engine has what it needs (first visit on the live world at 50 Mbit 70.1 to 34.0 s, by its maker). Condition of the coordinator, who measures it on the finished page of the new world and takes pictures with the line cut at the door. If that is bad: c0587cb40 instead.
-- Light on people in rooms, 49c3a3b13b (`light.frag`): in since 28 December, 22:50 UTC, side A has said yes. With it the list is closed for good.
-- Puddles after rain without snow: missing in the browser since 223990a7d (`src/cook.cpp`, `Cook::wished`: the map of heights came only with snow). Mended in 8d43da75 (`claude/day-cycle`): if the world's page does not hold it by the last merge, cherry-pick it. From there also 66aa856d5, the pools, and not the head of that branch. On wet days 3.1 MB more at Standard, 10.3 at High (measured by its maker).
-- If they go in without a clash: 20052730a and 1ab673ccc (hands).
-- Light on Windows, d6bcec9a3 of `claude/fast-light` (coordinator, 28 December, 22:18 UTC, for the standstills on Windows: 7 s when rain begins). One merge by itself, so that it can be taken out again. With it the pools, 66aa856d5 (`shaders/soak.frag`): 7.1 s to compile against 6.2, asked for before the first rain. In the last pass a pool on Low Plaza at 19:30.
-- The heads' last state is b7526e2f0 of `claude/own-heads`: 571184fbd and the line by which newcomers see who sits (`web/net.js`, test `web/test/late.mjs`). If the world's page holds only 571184fbd, merge it as well.
-- After these the list is closed (coordinator, 28 December, 21:04 UTC).
+In this order: `claude/interact-1-next` c0a6898bb (the new world, heads b7526e2f0, puddles, the backpack 7724f7e71, the door 1d5b3534c as one merge); light on Windows d6bcec9a3 as one merge; pools 66aa856d5; tables c182ffa56, without its line on `d.bagDown`; hands 20052730a and 1ab673ccc; grain sheets never on all helpers 26df3fdd7. To take one of the two merges out again: `git revert -m 1`.
+
+- Grain sheets from the first moment and pictures unpacked ahead: c8b9b5630 (loading session, `web/loader.js` alone, joined with the heads' files in parts, without the six helpers 708ef02d5). By its maker, new world, Standard, 50 Mbit, the same logic: first visit 26.1 s, second 17.6, against 70.6 and 25.7.
 - Last pass: GL at two places, a player indoors by day in Lerner (light on people, checked by its maker in Butler only), draws at three tiers and `--multi`, two visitors with a photo, ui, seated, late; rain beginning in the browser by day and by night; the light's 45 views to the byte and Microsoft's compiler once more (both the light's session).
-
-## First pass, on 58dd6c1ef (28 December)
-
-| What | Result |
-|---|---|
-| Native build, browser build at three tiers | good |
-| ONLINETEST, USETEST, GESTURETEST, --holdtest | pass |
-| GL error by day, Standard, real OpenGL in software | 0 at College Walk, Broadway, Revson, Avery, South Lawn on two dates |
-| Faces at 1.5 and 3.4 m, six bodies, day and night (desktop program) | good; once a fingertip through trousers (body 5, hand in the pocket) |
-| Seated on a bench, by day | good. By night they stood: the fault of `web/net.js`, mended |
-| Microsoft's compiler, with the light's part on top, against ed2abea95 | refused 0, all can be drawn with; Standard 390 s against 410, High 635 against 626. Light, ground and cars without that part: not yet |
-| Seated at a table in Butler 209, day and night | good: arms on the table, later the chin on the hand (`docs/life/seated_browser.jpg`). By day he was near white; with 49c3a3b13b skin and clothes have the light of the room |
-| South Lawn under grey, Clear by hand, GL by night, time beside ed2abea95 | running |
 
 ## Clashes with `claude/interact-1-next` (tried by the light's session at 034e6f758)
 
