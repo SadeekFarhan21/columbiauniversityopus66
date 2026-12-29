@@ -19,7 +19,7 @@ const float SET = .30f, PP = .14f;                                    // the cen
 const float Z_T = 40.73f, Z_DOOR = 41.15f, Z_SC = 47.42f, Z_O = 47.62f;       // paving, door sill, sill course, foot of the order
 const float J0 = 45.29f, CH = .62f, J6 = J0 - 6 * CH, Z_ST0 = 45.76f, Z_ST1 = 46.28f, Z_DH = 45.60f;       // top channel joint, course, top of the plinth, string, heads of the doors: counted and measured at 1352, 1358, 1360, 1380 and 1382 s, .41 m higher than the stills had it
 const float Z_S0 = 54.40f, Z_S1 = 54.80f, Z_A0 = 57.95f, Z_A1 = 58.55f, Z_F1 = 59.55f, Z_U = 60.10f, Z_B0 = 63.85f, Z_B1 = 64.30f, Z_AT = 66.05f, Z_CO = 66.62f, Z_G = 67.95f;
-const Tint LT{228, 231, 226}, LP{242, 246, 243}, LB{236, 234, 218}, LE{190, 189, 176}, ST{142, 139, 133}, SW{208, 205, 196}, BK{180, 163, 158}, BKD{156, 139, 138}, OAK{128, 86, 66};      // trim, pilasters, base, sooty entablature, stained pier, sashes, brick, brick in shade, doors
+const Tint LT{228, 231, 226}, LP{242, 246, 243}, LB{236, 234, 218}, LE{190, 189, 176}, ST{126, 115, 97}, SW{208, 205, 196}, BK{180, 163, 158}, BKD{156, 139, 138}, OAK{128, 86, 66};      // trim, pilasters, base, sooty entablature, stained pier, sashes, brick, brick in shade, doors
 struct Op { float x, hw, z0, z1; bool arch; float rv; bool stone = false; };      // stone: the reveal is lined with limestone whatever the wall is made of
 // ---- mesh helpers ----------------------------------------------------------------------------------------------------
 const mas::Slot SL{.019f, .021f, .060f, 1.f, .96f, .85f};      // channels of the stone storey: crisp above, the stone below rolled back over 5 to 6 cm (straightened crops of 1358 and 1386 s)
@@ -283,6 +283,12 @@ void portico(World& w, const Side& s) {
     text3d(w, w.proto("txt_hamilton_frieze") >= 0 ? "txt_hamilton_frieze" : "txt_hamilton", c.at(0, EF - .002f, ZC + .915f), s.yaw, {120, 112, 98}); text3d(w, "txt_hamilton_small", c.at(-6.45f, FR - .004f, 43.20f), s.yaw, W0);
     // the pier beside each outer column: gabled plinth and a lozenge on the shaft
     for (int q = -1; q <= 1; q += 2) { Tint t = q > 0 ? ST : LP; float yp = SET - .22f; c.put("ham_lozenge", q * 8.81f, yp, 52.70f, 0, 0, t); c.put("ham_gable", q * 8.81f, yp + .22f, Z_O, 0, 0, LT); c.in(t); for (float e : {-.555f, .555f}) b.box({q * 8.81f + e - .045f, yp - .014f, Z_O + .5f}, {q * 8.81f + e + .045f, yp + .02f, Z_A0 - .42f}, M_LIMESTONE, 8 | 16 | 32); b.tint = {}; (void)t; }
+    // the brown pier east of the porch: fine cracks filled with pale lime, thick above the lozenge, few below it (February film, 1352)
+    { Rng g(1352); c.in({176, 165, 142}); const float yv = SET - .22f - .0025f, X0 = 8.81f - .505f, X1 = 8.81f + .505f, Z1 = Z_A0 - .50f;
+      struct Vein { float x, z, a, len, w; int deep; }; std::vector<Vein> V; for (int k = 0; k < 9; k++) V.push_back({g.range(X0, X1), k < 7 ? g.range(53.6f, Z1 - .3f) : g.range(48.8f, 51.6f), g.range(-PI, PI), g.range(.9f, 1.9f), g.range(.0018f, .0034f), 0});
+      for (size_t i = 0; i < V.size() && V.size() < 60; i++) { Vein v = V[i]; float x = v.x, z = v.z, a = v.a; for (float l = 0; l < v.len;) { const float d = g.range(.035f, .085f); const float na = a + g.gauss() * .42f, x2 = x + std::cos(na) * d, z2 = z + std::sin(na) * d; if (x2 < X0 || x2 > X1 || z2 < Z_O + .6f || z2 > Z1 || (std::fabs(z2 - 52.70f) < .85f && std::fabs(x2 - 8.81f) < .50f)) break;
+            const float w0 = v.w * (1 - .75f * l / v.len), w1 = v.w * (1 - .75f * (l + d) / v.len), nx = -std::sin(na), nz = std::cos(na); b.quad({x - nx * w0, yv, z - nz * w0}, {x2 - nx * w1, yv, z2 - nz * w1}, {x2 + nx * w1, yv, z2 + nz * w1}, {x + nx * w0, yv, z + nz * w0}, M_LIMESTONE);
+            if (v.deep < 2 && g.f() < .13f) V.push_back({x2, z2, na + (g.f() < .5f ? -1.f : 1.f) * g.range(.6f, 1.3f), v.len * g.range(.3f, .6f), v.w * .75f, v.deep + 1}); x = x2; z = z2; a = na; l += d; } } b.tint = {}; }
 }
 void roof(World& w, const Side* S) {
     auto& b = w.st; Path walls = ringPath(S, true), eave = ringPath(S, false);
