@@ -438,16 +438,23 @@ The new leaf pictures were taken out again: a small gain, and they use up the ro
 
 ## College Walk of today (29 December, needs a cook)
 
-`docs/trees/walk_today.jpg`, before and after at Standard: from Low Plaza and from the Broadway end of the eastern beds on 16 and 25 April, 16 July, 1 and 19 November and 4 December, and the strings of light in the evening of 4 December.
+`docs/trees/walk_today.jpg`, before and after at Standard: from Low Plaza and from the Amsterdam gate on 16 and 25 April, 16 July, 1 and 19 November and 4 December, and the strings of light in the evening of 4 December; last, only as it is now, a bed with its bench bay in April and in July.
 
 Until now the Walk had two rows of tall trees that were lindens in July and cherries in April. The dated photographs of 22 September 2025, 16 April, 19 November and 4 December 2026 show small double cherries, so these stand now, all the year. `kWalkCherries` in `seasons.h`; `WALKCHERRIES=0` in the environment brings the lindens back.
 
 - **Cherries**: 40 in two rows, 6.35 m apart, and one in each corner by the plaza. Vase form, stem free to 1.85 m, some 5.5 m across and 6 m high. Pink in April with bronze first leaves, dark dull green in July; the southern row turns some days after the northern one; bare on 4 December.
 - **Under them**: periwinkle in place of pachysandra, its blue flowers in April, green all winter (measured on 19 November in the shade 48 61 46 beside a drive of 91 100 111), a broad band of white daffodils along the drive, bare mulch round each foot.
-- **Evergreens** in pairs either side of each bench bay, a low clipped hedge between the pairs (`area_walktoday.cpp`). Eight tall lindens by the two gates only.
+- **Evergreens** in pairs either side of each bench bay, a low clipped hedge between the pairs (`area_walktoday.cpp`), round the bays of `bays.h`. Eight tall lindens by the two gates only.
 - **Strings of light** follow the new trees by themselves, from the foot to the ends of the twigs.
-- **What it costs**, old and new by turns, one world at a time, two rounds, software renderer, 640 x 360, Standard: @TIMES@
+- **What it costs**, old and new by turns, one world at a time, two rounds, software renderer, 640 x 360, Standard: from the Amsterdam side in April 1555 ms before and 1063 now, from the plaza in July 1122 and 771, in December 764 and 621: a third to a fifth less (measured before the benches came in from `main`).
 - **What is not proved**: two of the four corner trees stand by symmetry. The great oak by the plaza at (49.5, -96) is left out on the reading of one photograph (19 November). The evergreens' kind is a guess. No photograph of July or of the turning before 19 November is known: the dark green and the first turning are what one would expect of the kind.
+
+## Spring in steps, and the bed south of Journalism (29 December, the bed needs a cook)
+
+`docs/trees/spring_and_bed.jpg`, as it is now, no picture of before: the bed on 25 September from two sides; Hamilton Lawn on 29 April, 10 May and 2 June; the elm before Earl Hall on 10 May.
+
+- Big trees have some two thirds of their leaf at first, three quarters on 10 May, and close at the end of the month; the young leaf is lighter and yellower (`seasons.cpp`). No picture proves these steps, they are general knowledge. An elm's leaf has the dull skin of the linden's.
+- The bed has two broad clipped mounds at its southern end, anemones behind them, a tall white rose of Sharon, a shrub with yellow margins, and greener lilyturf hanging over the kerb (the undated autumn film, 98 to 106). In winter it is the bed that stood there before.
 
 ## What rested on the undated autumn film as "the newest": a list, nothing changed (29 December)
 
