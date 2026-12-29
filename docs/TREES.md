@@ -411,8 +411,23 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 
 `docs/trees/arch_thinker.jpg`, before and after: September, December, February.
 
-- Either side of the arch stood cones down to the paving. Now clipped broad-leaved hollies on short bare stems, 4.3 and 4.5 m high, in dark mulch with the stone edge drawn round them (tour 1504). The tufts in the other beds along Hartley are less bright.
-- The three old trees round the Thinker have grey, nearly black bark instead of brown (feb21 1054, 1062). Which one the film means could not be told from here, so all three.
+- Either side of the arch stood cones down to the paving. Now clipped broad-leaved hollies (`hollyclip`), eggs widest at two fifths of their height, 4.7 m to the top, their leaves ending some 30 cm over dark mulch, with the stone edge drawn round them (tour 1504). The tufts in the other beds along Hartley are less bright.
+- The old tree before Philosophy's steps, (92.4, -27.8), has nearly black bark; the great tree in the lawn and the third one keep their grey brown (feb21 1054, 1062).
+
+## Linden leaves turned every way, all old elms green (29 December, needs a cook)
+
+`docs/trees/linden_leaves.jpg`, before above, after below: the pictures themselves; then boughs of College Walk, before and after.
+
+- In the linden's spray and in the two boughs that most crowns wear farther off, the leaves lay flat, all facing one way. Now each is turned by its own chance (`tilt` .40 to .85 and .45 to .90 in `tools/cook_tree_leaves.py`), and the share of the picture they cover stayed the same (.316 and .320, .285 and .280, .268 and .269). Nothing more to do per picture; near the eye, where the sprays stand leaf by leaf, 68 leaves for 64: +0.5 to +1.5 per cent of triangles.
+- In a crown the gain is small: the sprays overlap so much that one sees it only close by.
+- Every tree with "Elm" in its campus name wears the green of those by Hamilton in July (`ELMSGREEN=0` for the old one). Against the sun they still shine through.
+
+## Proposed for `shaders/gbuffer.frag`, not in (29 December)
+
+`docs/trees/proposal_gloss_hedge.jpg`, before and after.
+
+- **White specks in the lindens of College Walk:** leaves that face the sun shine like the dogwood's did. The same dull leaf: `if (crown && (kind == 22 || kind == 18)) o1.y = .97;`.
+- **Hedges black in the shade** (September 458). Two causes of about equal weight: on sunny days the leaf is made a third darker everywhere, the shaded side too (`vec3(.64, .62, .74), uHour.w * SUNNY`), and the shade between the leaves is laid on top of it. Without the first and with half of the second the shaded flank goes from 6 7 5 to 11 13 8 at 458 and from 15 17 11 to 28 33 20 at College Walk; light through leaves plays no part. Sunny flanks get lighter too, 34 39 28 to 50 59 41 in the bright tenth.
 
 ## The other old trees of July: the list these came from (29 December)
 
