@@ -42,7 +42,7 @@ void floraLawns(World& w) {
     for (float y : {-207.75f, -208.35f, -208.95f}) warmShrub(w, "hedge", 3 + int(y * -10) % 2, 1, 1, G(50.0f, y), 1.0f, 1.03f, PI / 2, {232, 226, 210}); drift(w, "euonymus", 44.5f, -212.5f, 49.3f, -204.0f, .52f, true, .34f, .34f);
     // broad dark domes beside the urns at the head of Low's lower stairs, where a narrow holly stands in the older films (570)
     for (float s : {-1.f, 1.f}) { colder(w, {s * 23.25f, -51.95f}, .8f, {"shrub_holly_0", "shrub_holly_1", "shrub_hollydome_0", "shrub_hollymound_0"}); warmShrub(w, "hollydome", 0, 1.95f, 4.7f, G(s * 23.1f, -51.7f), 2.05f, 4.8f, s, {200, 210, 200}); }
-    // the two beds at the ends of Low's stairs: big soft leaves behind the clipped box all the way (September 2026, 626 to 632 and 1716 to 1722); the box itself stands all year: area_lowgrounds.cpp
+    // the two beds at the ends of Low's stairs: big soft leaves behind the clipped box all the way (autumn film, 626 to 632 and 1716 to 1722); the box itself stands all year: area_lowgrounds.cpp
     for (int e = 0; e < 2; e++) { auto X = [&](float x) { return e ? -.3f - x : x; };
         for (vec4 q : {vec4{16.3f, -41.6f, 1.0f, .72f}, vec4{16.5f, -40.4f, 1.1f, .76f}, vec4{17.9f, -40.2f, 1.05f, .74f}, vec4{21.2f, -40.3f, 1.1f, .76f}, vec4{21.85f, -40.9f, 1.0f, .72f}, vec4{22.2f, -40.0f, 1.05f, .74f}}) flora(w, "hosta", X(q.x), q.y, q.z * .72f, q.w * .95f, {236, 244, 190}); const float a = std::min(X(15.9f), X(22.6f)), b = std::max(X(15.9f), X(22.6f)); drift(w, "hosta", a, -40.5f, b, -38.6f, .62f, false); }
     // the court before Lewisohn: behind each bench one broad mass of azalea, level on top, small glossy leaves that turn white against the sun and yellow-green with it (1550, 1564, 1576)

@@ -290,7 +290,7 @@ add("leafbed", "upper", curved(BEDS_E[5], .35).intersection(R(18, 19, 25, 32.3))
 LOWPATH = unary_union([R(-31.7, -18.9, 31.4, 18.9), R(-19.2, -31.6, 19.0, 32.4), Polygon([(19.0, 22.2), (22.3, 18.9), (19, 18.5), (18.5, 19)]), Polygon([(-19.2, 22.2), (-22.5, 18.9), (-19, 18.5), (-18.5, 19)])]).difference(R(-20, -50, 20, -29.7))
 add("concrete", "lowpath", LOWPATH)
 # the front ends of the two beds beside the great steps, rebuilt since the tour: a pale granite kerb .30 high, set back round the bench, which stands on the brick; round the corner one stone of full height and
-# one that slopes down to the old low kerb (September 2026, 626 to 632 and 1716 to 1722; the places from the 2024 aerial, which has the recess already)
+# one that slopes down to the old low kerb (autumn film, 626 to 632 and 1716 to 1722; the places from the 2024 aerial, which has the recess already)
 LSREC = R(17.95, -44, 20.75, -41.75); LSFRONT = R(15.3, -43.3, 23.75, -39.2).difference(LSREC); LSKERB = [[(15.05, -43.3), (17.95, -43.3), (17.95, -41.75), (20.75, -41.75), (20.75, -43.3), (23.75, -43.3), (23.75, -42.4)], [(23.75, -42.4), (23.75, -41.2)]]
 for f in (lambda q: q, west):
     g = Polygon(f(list(LSREC.exterior.coords)[:-1])); add("brick", "upper", g); add("leafbed", "lsbed", Polygon(f(list(LSFRONT.exterior.coords)[:-1])))
@@ -996,6 +996,9 @@ def tidy(p):      # a kerb whose line has hooks at its ends or a notch on its wa
     return [list(q) for q in p]
 def last_look():
     mid = lambda e, x, y: abs((e["p"][0] + e["p"][2]) / 2 - x) < .06 and abs((e["p"][1] + e["p"][3]) / 2 - y) < .06
+    for e in EDGING:      # before Havemeyer the pale border follows the narrower steps round their corners (sept 1370)
+        if e["k"] == "strip" and mid(e, -86.35, 72.57): e.update(p=[-91.51, 72.9, -81.0, 72.9], w=.7)
+    for q, w in (((-91.185, 73.25, -91.185, 75.04), .65), ((-81.325, 73.25, -81.325, 75.04), .65), ((-92.32, 74.72, -91.51, 74.72), .64), ((-81.0, 74.72, -80.38, 74.72), .64)): strip(*q, w, 1.0)
     for e in EDGING:
         if e["k"] == "kerb":
             if e.get("closed"):
