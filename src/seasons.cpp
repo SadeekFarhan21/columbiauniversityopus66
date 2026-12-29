@@ -10,7 +10,7 @@ float twigsLie(float day);      // twigs.cpp
 // Colours are those of a sunlit leaf in sRGB. young: just unfolded; early and full, full2: the way through autumn, every tree lies somewhere between full and full2; petal tints the picture of the flower.
 struct Kind { const char* name; float bloom0, bloom1, bloom2, bloom3, leaf0, leaf1, turn0, turn1, fall0, fall1; vec3 young, early, full, full2, petal; int flower /* 0..3 of leaf27, 4 dogwood */, sprout /* 0 lobed 1 simple 2 feathered */; float share /* of the sprays that carry flowers */, patchy /* how unevenly a crown turns */, thick = 1 /* how much of a flowering spray is flowers: the rest is bare twig and air */; };
 static const vec3 LIME{.56f, .61f, .28f}, FRESH{.51f, .59f, .28f}, OLIVE{.60f, .60f, .27f};
-static const Kind kKinds[] = {      // gbuffer.frag knows by the number of the row which kinds have thick leaves: put new ones at the end
+static Kind kKinds[] = {      // gbuffer.frag knows by the number of the row which kinds have thick leaves: put new ones at the end
     {"none", 0, 0, 0, 0, 0, 1, 900, 901, 900, 901, FRESH, OLIVE, OLIVE, OLIVE, {1, 1, 1}, 0, 1, 0, 1},
     {"plane", 0, 0, 0, 0, 110, 136, 250, 318, 292, 330, LIME, {.60f, .55f, .22f}, {.68f, .53f, .22f}, {.58f, .42f, .24f}, {1, 1, 1}, 0, 0, 0, .7f},      // olive and nearly closed on 25 September (beside Low: red as much as green, 80 per cent of the sky covered)
     {"late plane", 0, 0, 0, 0, 102, 132, 220, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
@@ -53,6 +53,8 @@ static const Kind kKinds[] = {      // gbuffer.frag knows by the number of the r
     {"white azalea", 108, 116, 126, 136, 800, 801, 900, 901, -2, -1, FRESH, OLIVE, OLIVE, OLIVE, {1.12f, 1.62f, 1.42f}, 0, 1, .92f, 1},
     {"pink azalea", 106, 114, 126, 136, 800, 801, 900, 901, -2, -1, FRESH, OLIVE, OLIVE, OLIVE, {1, .74f, .92f}, 0, 1, .80f, 1},
 };
+// College Walk of today: Kwanzan, one of the last cherries to flower, in the last third of April, bronze leaves beside the flowers, dense in summer, orange to copper late in October, bare in December
+static const bool kWalkSet = [] { if (walkCherries()) for (auto& k : kKinds) if (!strcmp(k.name, "walk cherry")) k = {"walk cherry", 105, 113, 121, 130, 106, 128, 290, 308, 306, 330, {.58f, .40f, .24f}, {.72f, .50f, .20f}, {.80f, .42f, .16f}, {.72f, .34f, .15f}, {.86f, .74f, .80f}, 0, 1, .88f, .9f, .80f}; return true; }();
 constexpr int kKindCount = int(sizeof(kKinds) / sizeof(kKinds[0]));      static_assert(kKindCount * 5 <= 200, "uLeafT in season.glsl is too short");
 static int kindOf(const char* n) { for (int k = 0; k < kKindCount; k++) if (!strcmp(kKinds[k].name, n)) return k; return 0; }
 static const int JMAPLE = kindOf("japanese maple");      // the red ones before Avery: wine red late in December, hardly thinned, bare on 21 February
@@ -72,7 +74,7 @@ Foliage foliageOn(int kind, float day, float seed) {
     if (day == kSummerDay) return kind > 0 && kind < kKindCount && kKinds[kind].leaf0 > 400 ? Foliage{0, 0, 0, 0} : Foliage{}; if (day == kWinterDay) return {0, 0, 1, 0}; if (kind <= 0 || kind >= kKindCount) return {day > 112 && day < 320 ? 1.f : 0.f, 0, 0, 0};
     const Kind& k = kKinds[kind]; const float a = std::fmod(seed * 13.7f, 1.f) * 2 - 1, b = std::fmod(seed * 29.3f + .41f, 1.f) * 2 - 1, d = day - a * 2.5f, e = day - b * 5; Foliage f;      // spring within a week for all, autumn more loosely
     f.leaf = day < 200 ? smoothstep(k.leaf0, k.leaf0 + (k.leaf1 - k.leaf0) * .75f, d) : 1 - std::pow(clampf((e - k.fall0) / (k.fall1 - k.fall0), 0, 1), 1.25f); f.young = day < 200 ? 1 - smoothstep(k.leaf0 + (k.leaf1 - k.leaf0) * .30f, k.leaf1 + 4, d) : 0;
-    if (day < 200 && ((kind > 0 && kind < 10) || (kind > 10 && kind < 14) || kind == 18)) {      // the big trees: some two thirds of the leaf by the end of its first weeks, three quarters on 10 May, closed at the end of the month; until then every third spray still has small leaves (general knowledge, no picture proves it)
+    if (day < 200 && ((kind > 0 && kind < 10) || (kind > 10 && kind < 14) || (kind == 18 && !walkCherries()))) {      // the big trees: some two thirds of the leaf by the end of its first weeks, three quarters on 10 May, closed at the end of the month; until then every third spray still has small leaves (general knowledge, no picture proves it)
         const float full = smoothstep(k.leaf1 - 6, 151, d); f.leaf *= .62f + .38f * full; f.young = std::max(f.young, .38f * (1 - full) * smoothstep(k.leaf0, k.leaf0 + 6, d)); }
     f.turned = day < 200 ? 0 : clampf((e - k.turn0) / (k.turn1 - k.turn0), 0, 1); f.turned *= f.turned * (3 - 2 * f.turned) * .35f + .65f; if (kind == 1 || kind == 2) f.leaf *= 1 - .12f * smoothstep(240, 266, day) * (1 - smoothstep(290, 322, day));      /* planes drop leaves singly from the end of August */ f.bloom = k.share <= 0 ? 0 : k.share * smoothstep(k.bloom0, k.bloom1, d) * (1 - smoothstep(k.bloom2, k.bloom3, d)); return f;
 }

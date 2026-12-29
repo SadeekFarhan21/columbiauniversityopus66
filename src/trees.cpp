@@ -85,7 +85,13 @@ static const Correct kCorrect[] = {
     {{48.7f, 18.6f}, {48.7f, 18.6f}, 6, "Dogwood|h5.2"},       // a low one beside the hornbeam in lidar and film (1084, 1130), none of 13 m; foot crossed from 1064 and 1070
     {{53.6f, -196.5f}, {54.8f, -195.6f}, 18, "Lawn Maple|h11 =Red Maple"}, {{58.5f, -211.f}, {53.5f, -211.4f}, 10, "Dogwood|h5.1"}, {{-73.f, -151.4f}, {-71.4f, -150.9f}, 9, "Yoshino Cherry|h4.7"},      // sept 294 to 300; 112 to 148
     {{-87.4f, 12.f}, {-86.4f, 12.f}, 7, "Columnar Pear|h6.6 =Chanticleer Pear"}, {{-90.9f, 12.f}, {-90.6f, 12.f}, 7, "Columnar Pear|h6.6 =Chanticleer Pear"}, {{-93.2f, 12.f}, {-93.8f, 12.f}, 6, "Columnar Pear|h5.5 =Chanticleer Pear"}, {{-94.9f, 12.f}, {-95.2f, 12.f}, 6, "Columnar Pear|h5.2 =Chanticleer Pear"}};      // feet and tops crossed from sept 1456 and 1460
+// The Walk since 2025 (see walkCherries): cherries of one age in every plot, the old lindens only at its end by the gate; four trees before Pulitzer Hall have made way for benches (area_benches.cpp)
+static void walkToday(std::vector<Tree>& T) {
+    if (!walkCherries()) return; auto walk = [](const Tree& t) { return t.species.find("Walk tree") != std::string::npos; };
+    T.erase(std::remove_if(T.begin(), T.end(), [&](const Tree& t) { return walk(t) && t.p.y < -112 && t.p.x > -67 && t.p.x < -50; }), T.end()); for (auto& t : T) if (walk(t) && (t.p.x < -104 || t.p.x > 103.5f)) t.species = "Gnarled Linden|=Linden";
+}
 void correctTrees(std::vector<Tree>& T) {
+    walkToday(T);
     // A correction is done already when the register took it over; when nothing stands at either place it has gone quiet, and that is said aloud.
     auto near = [&](vec2 q) { for (auto& t : T) if (std::fabs(t.p.x - q.x) < .3f && std::fabs(t.p.y - q.y) < .3f) return true; return false; };
     for (auto& c : kCorrect) { if (c.at.x > 8e3f) { T.push_back({{c.to.x, c.to.y, c.at.y}, c.in * .0254f, c.sp}); continue; }

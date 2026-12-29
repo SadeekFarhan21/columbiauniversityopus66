@@ -2,6 +2,7 @@
 // Procedural: scaffold limbs with elbows, side branches filling a crown outline, girths from the pipe model (a limb is as thick as the twigs it feeds).
 #pragma once
 #include "world.h"
+#include "seasons.h"
 #include "tree_shapes.h"
 struct Habit {
     const char* id; Mat bark; int leaf; Tint lt; float height, dbh;     // bark, leaf card and tint; size of the prototype in metres
@@ -13,9 +14,8 @@ struct Habit {
     float haze, bare; Tint bt, tt;                      // how much sky the fine twigs hide: layers of twig over the crown outline; share of the inner crown that has lost its side branches; bark tint, twig tint
 };
 // The rows of College Walk. The films show tall old lindens there; the dated photographs of 22 September 2025, 16 April, 19 November and 4 December 2026 show small double pink cherries of one age.
-// The tall ones stay until the owner has decided: set kWalkCherries to true for the small ones (or start the program with WALKCHERRIES=1).
-constexpr bool kWalkCherries = false;
-static bool walkCherries() { static const bool on = kWalkCherries || getenv("WALKCHERRIES"); return on; }
+// The lindens were taken out about 2025, in February seven trees by Kent and Pulitzer; since then cherries are the trees of the Walk, lindens stand only at the ends of the plots by the gates (the university's own pages, read as summaries).
+// The tall ones stay until the owner has decided: walkCherries() in seasons.h, walkToday() in trees.cpp.
 static const Habit H[] = {
     {"plane", M_BARK_PLANE, 0, {224, 240, 208}, 18.5f, .84f, 2.9f, .60f, 12, 3, 82, 36, 10.0f, 2.2f, .46f, .0f, .92f, .74f, .13f, .08f, .53f, .30f, .175f, .48f, .0027f, .26f, .55f, {216, 206, 168}, {140, 131, 122}},
     {"elm", M_BARK_ROUGH, 1, {244, 246, 206}, 19, .62f, 3.6f, .40f, 6, 4, 50, 22, 8.4f, 3.4f, .68f, .0f, .34f, .20f, .30f, .34f, .56f, .21f, .20f, .52f, .0021f, .44f, .20f, {150, 148, 144}, {86, 74, 68}},
@@ -141,7 +141,7 @@ static bool closedCrown(const char* id) { for (const char* q : {"haE", "haL", "h
 static Habit shapeHabit(const Shape& f) { Habit h = H[H_PLANE]; for (auto& q : H) if (!strcmp(q.id, f.habit)) h = q; h.id = f.id; h.height = f.height; h.R = f.R; h.base = f.base; h.dbh = f.dbh; h.bole = std::max(h.bole, .5f); if (closedCrown(f.id)) { h.base = std::max(1.9f, f.base - 1.4f); h.R = f.R * 1.16f; h.droop = std::max(h.droop, .62f); h.wide = std::min(h.wide, .46f); h.haze *= .72f; /* a wider crown needs no more twigs in winter */ } if (!strcmp(f.id, "sfC")) { h.base = .45f; h.bole = .7f; h.droop = .5f; } /* the dogwood by the lamp: dense to the ground */ if (!strcmp(f.id, "waM")) h.lt = {250, 255, 232};      /* the old maple behind it is the pale tree of July (kid 2300) */ if (!strcmp(f.habit, "maple") && f.height > 10) { h.s1 = .27f; h.s2 = .135f; h.s3 = .088f; if (!strcmp(f.id, "waM")) { h.bole = 2.3f; h.lead = .42f; h.limbs = 9; h.stems = 6; h.a0 = 66; h.a1 = 18; } } /* the big old maples are closed domes; the one before Wallach forks at head height into rising limbs */ if (!strcmp(f.id, "buM")) { h.stems = 5; h.s1 = .36f; h.s2 = .24f; h.s3 = .15f; } /* a thin airy one */ if (!strcmp(f.id, "loO")) h.bt = {108, 98, 92}; if (!strcmp(f.id, "buB")) h.bt = {94, 99, 106}; /* the one before Philosophy's steps is nearly black, a third as light as the great tree in the lawn (feb21 1054, 1062) */ return h; }
 static bool averyMaple(const Tree& t) { return std::fabs(t.p.x - 48.7f) < 1.5f && t.p.y > 10 && t.p.y < 62; }      // the wide old maples of 2021 are gone: on the film of September small bronze ones of 3 m stand along Avery
 static Stand stand(const Tree& t) {
-    Stand q; Rng g(uint64_t(hash2(int(std::floor(t.p.x * 8)), int(std::floor(t.p.y * 8)))) + 77); q.s = species(t.species); q.v = g.i(variants(q.s)); const Habit& h = H[q.s]; float dbh = clampf(t.dbh, .08f, 1.2f); q.k = clampf(std::pow(dbh / h.dbh, .62f), .36f, 1.30f) * g.range(.94f, 1.06f); q.yaw = g.f() * 6.283f; q.seed = g.f(); if (q.s == H_WALK) { q.k = .98f + (hash2(int(t.p.x * 8), int(t.p.y * 8)) % 100 - 50) * .0024f; } /* planted in one year */ if (q.s == H_JMAPLE && averyMaple(t)) { q.s = H_DMAPLE; q.v = 0; q.k = 1.08f; }
+    Stand q; Rng g(uint64_t(hash2(int(std::floor(t.p.x * 8)), int(std::floor(t.p.y * 8)))) + 77); q.s = species(t.species); q.v = g.i(variants(q.s)); const Habit& h = H[q.s]; float dbh = clampf(t.dbh, .08f, 1.2f); q.k = clampf(std::pow(dbh / h.dbh, .62f), .36f, 1.30f) * g.range(.94f, 1.06f); q.yaw = g.f() * 6.283f; q.seed = g.f(); if (q.s == H_WALK) { q.k = 1.14f + (hash2(int(t.p.x * 8), int(t.p.y * 8)) % 100 - 50) * .0024f; } /* planted in one year */ if (q.s == H_JMAPLE && averyMaple(t)) { q.s = H_DMAPLE; q.v = 0; q.k = 1.08f; }
     if (size_t o = t.species.find('|'); o != std::string::npos) for (const char* c = t.species.c_str() + o + 1; *c;) { char a = *c++; if (a == ' ') continue; char* e; float f = std::strtof(c, &e); if (e == c) break; c = e; if (a == 'v') q.v = int(f) % variants(q.s); else if (a == 'y') q.yaw = f * PI / 180; else if (a == 'k') q.k = f; else if (a == 'h') q.k = f / h.height; }
     q.name = std::string(H[q.s].id) + char('0' + q.v); if (q.s != H_WALK) for (auto& f : kShapes) if (std::fabs(f.x - t.p.x) < .8f && std::fabs(f.y - t.p.y) < .8f) { q.shape = &f; q.k = 1; q.yaw = 0; q.name = std::string(f.id) + "0"; } return q;
 }
