@@ -65,8 +65,8 @@ void court(World& w) {
     F("box", 80.0f, 24.45f, 1.0f, 1.08f, OLIVE); F("box", 79.35f, 25.6f, .75f, .85f, OLIVE); F("box", 79.6f, 26.9f, .9f, 1.05f, OLIVE); F("azalea", 79.9f, 28.0f, .8f, 1.3f, {240, 225, 205}); F("box", 79.6f, 29.7f, .8f, .8f, DEEP); F("juniper", 79.9f, 31.2f, .8f, .50f, SPREAD);
     F("juniper", 92.8f, 24.8f, 1.6f, .92f, SPREAD); F("juniper", 92.1f, 24.4f, 1.1f, .74f, SPREAD); F("juniper", 93.1f, 27.5f, 1.1f, .66f, SPREAD); F("juniper", 92.8f, 29.2f, .9f, .56f, SPREAD); F("yew", 93.0f, 31.0f, .75f, .65f, DEEP);
     for (int s = -1; s <= 1; s += 2) { auto Y = [&](float y) { return s > 0 ? y : 2 * YC - y; };
-        for (int e = -1; e <= 1; e += 2) { auto X = [&](float d) { return 86.3f + e * d; }; const float ye = s > 0 ? PI : 0, yi = e > 0 ? -PI / 2 : PI / 2;      // lights in the ends and the inner sides of the long blocks and in the ends of the arms
-            stepLight(w, {X(4.25f), Y(55.0f)}, 46.86f, ye); stepLight(w, {X(3.15f), Y(54.1f)}, 46.95f, yi); stepLight(w, {X(3.15f), Y(52.9f)}, 47.10f, yi); for (float d : {1.45f, 2.6f}) stepLight(w, {X(d), Y(52.0f)}, 47.16f, ye); stepLight(w, {X(4.3f), Y(45.25f)}, 47.12f, s > 0 ? 0 : PI); }
+        for (int e = -1; e <= 1; e += 2) { auto X = [&](float d) { return 86.3f + e * d; }; const float ye = s > 0 ? PI : 0, yi = e > 0 ? -PI / 2 : PI / 2;      // lights in the outer ends and the inner sides of the long blocks and in the ends of the arms
+            stepLight(w, {X(4.25f), Y(55.0f)}, 46.86f, ye); stepLight(w, {X(3.15f), Y(54.1f)}, 46.95f, yi); stepLight(w, {X(3.15f), Y(52.9f)}, 47.10f, yi); for (float d : {1.45f, 2.6f}) stepLight(w, {X(d), Y(52.0f)}, 47.16f, ye); }      // none in the ends towards the court (842 to 852)
         // tables in the bays
         /* tables: area_tables.cpp */ /* tables: area_tables.cpp */ lamp(w, 96.5f, Y(48.1f)); lamp(w, 96.5f, Y(52.6f));
         // brick faces of the broad steps, of the landings before Avery's doors and of the raised court beside them
