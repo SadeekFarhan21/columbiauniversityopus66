@@ -12,7 +12,7 @@ static bool hallLike(const Plan& p, int room) {
 }
 static bool recess(float day) { return day >= 357 || day < 19; }      // 23 December to the day before the spring term, 19 January in 2027 (calendars of Teachers College and the medical campus)
 int burns(size_t k, int room, float hour, float el, float day) {
-    if (k >= gPlans.size() || room < 0 || size_t(room) >= gPlans[k].room.size()) return -1; const Plan& p = gPlans[k]; if (p.name == "diana" || p.name == "milstein" || p.name == "law" || p.name == "stacks") return -1;
+    if (k >= gPlans.size() || room < 0 || size_t(room) >= gPlans[k].room.size()) return -1; const Plan& p = gPlans[k]; if (p.name == "diana" || p.name == "milstein" || p.name == "law" || p.name == "stacks" || p.name == "subway" /* never shuts */) return -1;
     static std::vector<std::vector<uint8_t>> hall; if (hall.size() != gPlans.size()) { hall.clear(); for (auto& q : gPlans) { hall.emplace_back(); for (size_t i = 0; i < q.room.size(); i++) hall.back().push_back(hallLike(q, int(i))); } }
     uint32_t h = 2166136261u; for (char c : p.name) h = (h ^ uint8_t(c)) * 16777619u; h = (h ^ uint32_t(room + 1)) * 16777619u; h ^= h >> 15; h *= 0x85ebca6bu; h ^= h >> 13; h *= 0xc2b2ae35u; h ^= h >> 16; const float own = float(h & 0xffff) / 65536, late = float(h >> 16) / 65536;      // the same on every machine
     if (el > 4 - 4 * own) return -1; const bool butler = p.name == "butler", away = recess(day); if (hall[k][size_t(room)] || (butler && !away)) return 1;
