@@ -20,12 +20,15 @@ vec3 beads(vec2 p, float px) {
     float w = .085, x = p.x / w, c = floor(x); vec2 h = hash22(vec2(c, 5.)); float head = 3.4 * (1. - fract(T * (.05 + .07 * h.x) + h.y)), dx = (fract(x) - .3 - .4 * h.x + .10 * sin(p.y * 9. + h.y * 40.)) * w, up = p.y - head; vec2 q = vec2(dx / .0042, up / .007); float m = max(smoothstep(1.1, .75, length(q)), .55 * smoothstep(1., .5, abs(dx) / .0019) * step(0., up) * smoothstep(.55, .0, up)); if (m > b.z) b = vec3(clamp(q, -1., 1.), m);
     return vec3(b.xy, b.z * f); }
 #ifdef ONLYCLEAR
+// a flat pane is a mirror: between the 64 points of the room's picture its lamps were bursts of rays. Four looks along a cubic curve; what is round needs none
+vec3 flatEnv(vec2 p, float layer) { vec2 q = p * 64. - .5, i = floor(q), f = q - i, g = 1. - f, a = g * g * g / 6., d = f * f * f / 6., s0 = a + 2. / 3. - f * f * (1. - .5 * f), s1 = 1. - s0, p0 = clamp((i + .5 - a / s0) / 64., .5 / 64., 1. - .5 / 64.), p1 = clamp((i + 1.5 + d / s1) / 64., .5 / 64., 1. - .5 / 64.);
+    return s0.y * (s0.x * textureLod(uEnv, vec3(p0, layer), 0.).rgb + s1.x * textureLod(uEnv, vec3(p1.x, p0.y, layer), 0.).rgb) + s1.y * (s0.x * textureLod(uEnv, vec3(p0.x, p1.y, layer), 0.).rgb + s1.x * textureLod(uEnv, vec3(p1, layer), 0.).rgb); }
 // Goblets, jars, bottles, panes of cases: the same glass without what only a window needs (rain, hands, frost, the search on the screen), for it covers half the picture when one stands before a case
 void main() {
-    float zb = texelFetch(uDepth, ivec2(gl_FragCoord.xy), 0).r; if (gl_FragCoord.z > zb) discard; vec3 V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); float nv = abs(dot(N, V)), g = 1. - nv, g2 = g * g, F = .043 + .957 * g2 * g2 * g, R2 = 2. * F / (1. + F), dirt = min(.5, min(vM.y, 100.) * .0006 / max(nv, .30));
+    vec3 bend = fwidth(vN); float zb = texelFetch(uDepth, ivec2(gl_FragCoord.xy), 0).r; if (gl_FragCoord.z > zb) discard; vec3 V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); float nv = abs(dot(N, V)), g = 1. - nv, g2 = g * g, F = .043 + .957 * g2 * g2 * g, R2 = 2. * F / (1. + F), dirt = min(.5, min(vM.y, 100.) * .0006 / max(nv, .30));
 vec3 t = vC * vC * (1. + .25 * g * (vC * vC - 1.)); if (uOne > .5) t *= t; float thru = max(t.r, max(t.g, t.b)); if (uPass == 0) { o = vec4(t / thru, 1.); return; }      // its colour alone; how much it lets through goes with what it mirrors, in one blending
     thru *= (uOne > .5 ? (1. - R2) * (1. - R2) : 1. - R2) * (1. - dirt * .7);
-    vec3 R = reflect(-V, N), q = max((uOwn[0].xyz - vP) / (R + 1e-6), (uOwn[1].xyz - vP) / (R + 1e-6)); vec3 c = textureLod(uEnv, vec3(clamp(octEnc(normalize(vP + R * max(min(q.x, min(q.y, q.z)), 0.) - uOwn[2].xyz)), .5 / 64., 1. - .5 / 64.), uOwn[2].w), 0.).rgb * uDim2 * .72 /* small and round: part of what its far wall gives back is lost in the near one */;
+    vec3 R = reflect(-V, N), q = max((uOwn[0].xyz - vP) / (R + 1e-6), (uOwn[1].xyz - vP) / (R + 1e-6)); vec2 at = octEnc(normalize(vP + R * max(min(q.x, min(q.y, q.z)), 0.) - uOwn[2].xyz)); vec3 c; if (bend.x + bend.y + bend.z < 1e-4) c = flatEnv(at, uOwn[2].w); else c = textureLod(uEnv, vec3(clamp(at, .5 / 64., 1. - .5 / 64.), uOwn[2].w), 0.).rgb; c *= uDim2 * .72 /* small and round: part of what its far wall gives back is lost in the near one */;
     if (!gl_FrontFacing) c *= 1. - smoothstep(uFade - 1.8, uFade - .3, dist);
     o = vec4(c * R2 * (1. - dirt) + vE * uDim2 * dirt * .55, thru);
 }
