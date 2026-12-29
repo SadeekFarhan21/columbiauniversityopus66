@@ -190,9 +190,11 @@ void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
     [[maybe_unused]] const double t1 = nowSeconds(); static double part[4] = {}; static double was = 0; was = t1; auto took = [&](int k) { const double t = nowSeconds(); part[k] += t - was; was = t; }; const double t0 = gMeter.on ? nowSeconds() : 0, c0 = gMeter.on ? cpuSeconds() : 0; if (occOn) occ.look(cam.p); front.look(F.curVP, cam.p, float(rw) / rh, cam.fov, cam.fov / 62.f * lodPx / (instRange * gQ.detail)); const bool things = !(gMeter.skip & SKIP_INST);
     if (keptDue) keptLists(cam); took(0);
     // The picture, and what the square of each map holds: each asked in shares, so that the picture's long list does not keep one processor busy while the others wait.
-    lookHood(cam.p, std::min(1.f, cam.fov / 62.f)); if (auto& e = hood.bandEye; hood.ok && (e.x != occ.eye.x || e.y != occ.eye.y || e.z != occ.eye.z)) { e = occ.eye; for (size_t k = 0; k < hood.cells.size(); k++) hood.band[k].store(0, std::memory_order_relaxed); }
     if (told.size() != pg.size()) told.resize(pg.size());
     lookSight(cam.p, std::min(1.f, cam.fov / 62.f));
+    // The near squares: a picture that knows what can be seen from here has no need of them, only the lists for a lamp and for maps that are chosen whole
+    bool near = !Sight::known() || !sightServes(cam.p, cam.fov / 62.f); for (size_t c = 0; c < nCast; c++) near |= !casts[c].ready;
+    if (near) { lookHood(cam.p, std::min(1.f, cam.fov / 62.f)); if (auto& e = hood.bandEye; hood.ok && (e.x != occ.eye.x || e.y != occ.eye.y || e.z != occ.eye.z)) { e = occ.eye; for (size_t k = 0; k < hood.cells.size(); k++) hood.band[k].store(0, std::memory_order_relaxed); } }
     struct Share { int c, part, parts; }; static std::vector<Share> share; static std::vector<std::vector<Pick>> found; share.clear(); int first[6] = {}; vec4 square[4][6]; static const std::vector<vec4> none; static const float from[4] = {0, 11, 37, 127} /* where the map before it ends */;
 #ifdef __EMSCRIPTEN__
     const int inView = 1, inMap = 1;
