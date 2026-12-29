@@ -64,7 +64,7 @@ Turf turf(vec2 p, vec2 ew) {
     // The end of the year before the hard frost, after dated photographs of 2026. Under a grey sky beside white paving a lawn stands at .077 of it on 23 November, still green, and at .071 on 10 December, duller and a little brown, with thin yellowish places
     // since the first days of the month, but no straw (ours stood at .12 to .16 and as pure as in May); in the sun of 17 November it is lighter than ours was. Not all at once: what is thin and trodden goes first.
     if (uHour.w > .5 && DAY > 284.) { float own = vnoise(p * .19 + 83.) * .5 + vnoise(q * .9 + 37.) * .5, late = smoothstep(290., 318., DAY) * GRASSY, wane = smoothstep(320., 344., DAY + 20. * (own - .5) + 8. * w), l = dot(t.live, vec3(.2126, .7152, .0722));
-        t.live = mix(t.live, l * mix(vec3(.84, 1.12, .27), vec3(1.02, 1.05, .52), wane) * .67, late * (1. - SUNNY)); t.live = mix(t.live, mix(t.live, l * vec3(.94, 1.08, .30), .5 * wane) * vec3(1.30, 1.32, 1.10), late * SUNNY); t.straw *= mix(1., .72, late * (1. - SUNNY)); t.dry = max(t.dry, .22 * late * wane * smoothstep(.45, .75, own)); }
+        t.live = mix(t.live, l * mix(vec3(.84, 1.12, .27), vec3(.93, 1.085, .40), wane) * .67, late * (1. - SUNNY)); t.live = mix(t.live, mix(t.live, l * vec3(.94, 1.08, .30), .5 * wane) * vec3(1.30, 1.32, 1.10), late * SUNNY); t.straw *= mix(1., .72, late * (1. - SUNNY)); t.dry = max(t.dry, .22 * late * wane * smoothstep(.45, .75, own)); }
     float o = beyond(p); if (o > 0.) wintered(t, p, ew, o); return t;      // fit: measured on 21 frames of the film
 }
 // how much of the full stand of blades is drawn at a distance: in each patch the blades with a rank below this are, and they widen to make up for the others
