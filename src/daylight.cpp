@@ -266,10 +266,10 @@ void Daylight::work(Renderer& R, float dt) {
     if (idle) return; if (drawn < 0) { drawn++; return; }
     // The full sky, four times over, each time with other dither, in 128 tiles: some of them in every frame, from all heights, into a picture that nobody sees yet. (One pixel in sixteen of the whole costs a graphics card nearly as much as
     // all of them: it works in groups of neighbours.) The state of the sky is held from the first tile to the last, or their edges would show.
-    // With the clock that all share this is the first sky of whoever comes in: two tiles a picture instead of eight, and it is shown after its first round, as soon as the four were; the others are laid over it when they are whole.
-    const bool enters = R.web && future; if (drawn < PIECES && !(enters && !early && drawn == PIECES / 4)) {
-        if (!drawn) { held = {m, wx, drift, city, blue, gain, night, down, phone, slowly ? visTo : visible}; } hold(); const int many = slowly ? gQ.sky > 2048 ? 4 : 2 : !enters ? 8 : early && dt > .025f ? 4 : 2, tw = wHi / 16, th = wHi / 32; gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
-        for (int k = 0; k < many && drawn < PIECES; k++, drawn++) { const int t = drawn % 128 * 37 % 128, turn = drawn / 128; if (enters && !early && turn) break; glScissor(t % 16 * tw, t / 16 * th, tw, th); clouds(R, fNew, wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
+    // With the clock that all share this is the first sky of whoever comes in: three tiles a picture instead of eight, and it is shown after its second round (after one, small clouds were a grid); the others are laid over it when they are whole.
+    const bool enters = R.web && future; if (drawn < PIECES && !(enters && !early && drawn == PIECES / 2)) {
+        if (!drawn) { held = {m, wx, drift, city, blue, gain, night, down, phone, slowly ? visTo : visible}; } hold(); const int many = slowly ? gQ.sky > 2048 ? 4 : 2 : !enters ? 8 : !early ? 3 : dt > .025f ? 4 : 2, tw = wHi / 16, th = wHi / 32; gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
+        for (int k = 0; k < many && drawn < PIECES; k++, drawn++) { const int t = drawn % 128 * 37 % 128, turn = drawn / 128; if (enters && !early && turn > 1) break; glScissor(t % 16 * tw, t / 16 * th, tw, th); clouds(R, fNew, wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
         glDisable(GL_SCISSOR_TEST); gScissor = 0; hold(); return;
     }
     // When it is whole it comes up over the old one, within a second.
