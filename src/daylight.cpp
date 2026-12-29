@@ -217,7 +217,7 @@ bool Daylight::course(Renderer& R, float dt) {
     } else if (C.stage == 2 && tickNo - C.tick >= 3 && passed(tickNo - C.tick)) {
         std::vector<float> px(SMW * (SMH + 1) * 4); if (fetchBack(pbo[0], px)) { hold(); readback(R, px.data(), 1); look(R); auto& v = C.row[C.n]; row(R, v.data(), false); if (basis) for (int c = 0; c < 3; c++) v[size_t(THROWN + c)] = R.bounce.wanted(c); hold(); C.stage = 3; drawn = 0; }
     } else if (C.stage == 3) {
-        const double left = std::max(1., (C.t[C.a == C.b ? C.n : C.b] - C.ran) / real - 2); const int most = std::max(C.many, C.many * 4), many = std::min(most, std::max(C.many, int(std::ceil((PIECES - drawn) / left)))), tw = wHi / 16, th = wHi / 32; hold(); gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
+        const double left = std::max(1., (C.t[C.a == C.b ? C.n : C.b] - C.ran) / real - 2); const int most = std::max(C.many, C.many * 4), many = std::clamp(int(std::ceil((PIECES - drawn) / left)), 1, most) /* evenly until it is needed: two in each picture and then nothing for as long again was work that comes and goes */, tw = wHi / 16, th = wHi / 32; hold(); gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
         for (int k = 0; k < many && drawn < PIECES; k++, drawn++) { const int t = drawn % 128 * 37 % 128, turn = drawn / 128; glScissor(t % 16 * tw, t / 16 * th, tw, th); clouds(R, C.fb[C.n], wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
         glDisable(GL_SCISSOR_TEST); gScissor = 0; hold(); if (drawn >= PIECES) C.stage = 4;
     }
@@ -248,7 +248,7 @@ void Daylight::work(Renderer& R, float dt) {
     if (slowly) { since += dt; near = since >= 6 ? .16f : 0; if (near > 0) since = 0; }      // or by a sixth of what is left every six seconds: between two of these the sky gets sharp again, and nobody sees the step
     if (near > 0) for (int k = 0; k < AIRS; k++) if (wx.v[k] != wxTo.v[k]) { wx.v[k] = std::fabs(wx.v[k] - wxTo.v[k]) < .01f * std::fabs(wxTo.v[k]) + 1e-5f ? wxTo.v[k] : mixf(wx.v[k], wxTo.v[k], near); dirty = true; }
     if (slowly && std::fabs(visible - visTo) > .002f) { visible = mixf(visible, visTo, 1 - std::exp(-dt / 1.8f)); if (!dirty) look(R); }      // a cloud takes some seconds to draw before the sun
-    if (!slowly || !fine || drawn >= PIECES) R.bounce.step(R, 10);
+    if (!slowly || !fine || drawn >= PIECES) R.bounce.step(R, 2 /* ten made some six pictures in a row that were several times as long as the others; so it is there half a second later */);
     for (int k = 0; k < 3; k++) if (asked[k] >= 0 && tickNo - asked[k] >= 3) { std::vector<float> px(SMW * (SMH + 1) * 4); asked[k] = -1; if (fetchBack(pbo[k], px)) { readback(R, px.data(), dirty ? .5f : 1.f); look(R); } }
     const bool idle = drawn >= PIECES && faded >= FADES, keeps = slowly && (fine || drawn > 0);      // the hour that all share moves on in small steps: the sky that is there stays until the next is whole, and what comes meanwhile waits
     if (dirty && (idle || !keeps)) {
