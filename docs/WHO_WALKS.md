@@ -49,7 +49,7 @@ The last column is reckoned from numbers that a search engine showed of the Comm
 1. **Shares of age** (free): most of the difference from life is there. Side A decides, both sides land it together.
 2. **Six of side A's finished heads more at Standard** (wei, ravi, felix, clara, ama, nadia): 14 of 60 with a head of their own; about 2.6 MB more after the gate, nothing before, some 20 MB more on the card. To be weighed on a real card; one after the other as today, so a weak line simply has fewer.
 3. **The same head on two people**, if they are more than 40 m apart and differ in hair colour, clothes and later glasses: nearly doubles it and costs nothing. Not where both are in one look.
-4. **Glasses** for one in four, then beards.
+4. **Glasses** for one in four: done, five frames, per person and not per head ([picture](glasses.jpg)). Then beards.
 5. Headscarves and shaved heads.
 6. Children and wheelchairs: a decision of the owner's, as each is a piece of work of its own.
 
