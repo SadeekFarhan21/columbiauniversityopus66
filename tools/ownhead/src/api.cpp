@@ -17,7 +17,12 @@ static Vec<u8> raw; OUT void own_begin(int N, const u8* rgba, double x0, double 
     delete P; P = new Person; hair_ = beard_ = glasses_ = Thing(); P->N = N; P->code = Img(N, N, 3); P->ins = Img(N, N); for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { P->ins.at(x, y) = (float)(clamp(std::min(x + 1., x1) - std::max<double>(x, x0), 0., 1.) * clamp(std::min(y + 1., y1) - std::max<double>(y, y0), 0., 1.)); }
     raw.assign(rgba, rgba + (size_t)N * N * 4);
 }
-OUT void own_points(const double* p) { memcpy(P->p, p, sizeof P->p); const int N = P->N; quieten(raw, N, P->ins, P->p); P->lin = srgbToLinear(raw.data(), N, N, 4); for (size_t i = 0; i < P->code.n(); i++) for (int k = 0; k < 3; k++) P->code.a[i * 3 + k] = raw[i * 4 + k] / 255.f; raw = Vec<u8>(); }
+// Whether the picture has no colours: round the face everything of one lightness has one hue, a brown one in old photographs (at most 1.5 of 255 off it; coloured ones have 1.6 to 40)
+static bool noColours(const Person& s, const Vec<unsigned char>& raw) {
+    const int N = s.N; double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (int i = 0; i < 468; i++) x0 = std::min(x0, s.p[i][0]), x1 = std::max(x1, s.p[i][0]), y0 = std::min(y0, s.p[i][1]), y1 = std::max(y1, s.p[i][1]); const double w = std::max(x1 - x0, y1 - y0) * .25; Vec<float> v[16][2]; for (int y = std::max(0, (int)(y0 - w)); y < std::min<double>(N, y1 + w); y += 3) for (int x = std::max(0, (int)(x0 - w)); x < std::min<double>(N, x1 + w); x += 3) { const unsigned char* q = &raw[((size_t)y * N + x) * 4]; const int b = (q[0] + q[1] + q[2]) / 48; if (b < 1 || b > 14) continue; v[b][0].push_back((float)q[0] - q[1]); v[b][1].push_back((float)q[1] - q[2]); }
+    double off = 0, n = 0; for (auto& b : v) for (auto& c : b) { if (c.size() < 30) continue; const double m = middle(c); for (float d : c) off += std::abs(d - m), n++; } return n > 500 && off / n < 1.55;
+}
+OUT void own_points(const double* p) { memcpy(P->p, p, sizeof P->p); const int N = P->N; quieten(raw, N, P->ins, P->p); P->lin = srgbToLinear(raw.data(), N, N, 4); for (size_t i = 0; i < P->code.n(); i++) for (int k = 0; k < 3; k++) P->code.a[i * 3 + k] = raw[i * 4 + k] / 255.f; P->colourless = noColours(*P, raw); raw = Vec<u8>(); }
 static Img imgOf(const float* a, int w, int h, int c) { Img o(w, h, c); memcpy(o.a.data(), a, o.a.size() * 4); return o; }
 // what the segmenter saw in the whole frame and in the head alone (x0, y0 to x1, y1): 6 numbers a place
 OUT void own_masks(const float* m1, int w1, int h1, const float* m2, int w2, int h2, int x0, int y0, int x1, int y1) { segments(*P, imgOf(m1, w1, h1, 6), imgOf(m2, w2, h2, 6), x0, y0, x1, y1); }
