@@ -5,8 +5,12 @@ uniform sampler2D uDepth, uPrev; uniform highp sampler2DArray uEnv; uniform vec4
 #include "roompane.glsl"
 vec3 envSpot(vec2 p, float layer) { const float e = .5 / 64., lod = 0.; vec2 c = clamp(p, e, 1. - e), w = .5 * clamp((abs(p - .5) - .5 + e) / e, 0., 1.); vec3 a = textureLod(uEnv, vec3(c, layer), lod).rgb; if (w.x > 0.) a = mix(a, textureLod(uEnv, vec3(c.x, 1. - c.y, layer), lod).rgb, w.x); if (w.y > 0.) { vec3 b = textureLod(uEnv, vec3(1. - c.x, c.y, layer), lod).rgb; if (w.x > 0.) b = mix(b, textureLod(uEnv, vec3(1. - c, layer), lod).rgb, w.x); a = mix(a, b, w.y); } return a; }
 // the room's picture is coarse (64 by 64): smoothed by a cubic curve, so that its lamps are round spots and no stars
+#ifdef ONLYCLEAR
+vec3 clearEnv(vec3 R, float layer) { return envSpot(octEnc(R), layer); }      // so small and round that nobody sees the points of the picture
+#else
 vec3 clearEnv(vec3 R, float layer) { vec2 q = octEnc(R) * 64. - .5, i = floor(q), f = q - i, g = 1. - f, a = g * g * g / 6., d = f * f * f / 6., b = 2. / 3. - f * f * (1. - .5 * f), c = 1. - a - b - d, s0 = a + b, s1 = c + d, p0 = (i - .5 + b / s0) / 64., p1 = (i + 1.5 + d / s1) / 64.;
     return s0.y * (s0.x * envSpot(p0, layer) + s1.x * envSpot(vec2(p1.x, p0.y), layer)) + s1.y * (s0.x * envSpot(vec2(p0.x, p1.y), layer) + s1.x * envSpot(p1, layer)); }
+#endif
 vec3 roomSeen(vec3 P, vec3 R, vec4 lo, vec4 hi, vec4 at) { vec3 q = max((lo.xyz - P) / (R + 1e-6), (hi.xyz - P) / (R + 1e-6)) + (step(P, lo.xyz - .03) + step(hi.xyz + .03, P)) * 1e4; float t = min(q.x, min(q.y, q.z)); return clearEnv(normalize(P + R * max(t, 0.) - at.xyz), at.w); }
 // strokes of the cloth it was wiped with, prints of hands where hands reach, drops that dried: share of the light held back
 float smear(vec2 p, float px) {
@@ -23,9 +27,19 @@ void main() {
     vec2 fw = fwidth(vUV);      // before the discard: after it undefined
     vec2 at = gl_FragCoord.xy * uRes.zw; float zb = textureLod(uDepth, at, 0.).r; if (gl_FragCoord.z > zb) discard; vec3 V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V));
     // two faces: each gives back F, and light goes to and fro between them; the way through the sheet is longer aslant
-    float F = .043 + .957 * pow(1. - nv, 5.), R2 = 2. * F / (1. + F), way = 1. / sqrt(1. - (1. - nv * nv) * .433); vec3 tint = pow(vC * vC, vec3(way)); float dirt = min(.5, smear(vUV, max(fw.x, fw.y)) * min(vM.y, 100.) * .04 / max(nv, .30)), frost = sat((vM.y - 100.) * .01) * (.88 + .24 * vnoise(vUV * vec2(2.3, 1.1)));      // cloudy glass: what comes from outside is spread, and the pane shines with the day
+    float F = .043 + .957 * pow(1. - nv, 5.), R2 = 2. * F / (1. + F), way = 1. / sqrt(1. - (1. - nv * nv) * .433); vec3 tint = pow(vC * vC, vec3(way)); float 
+#ifdef ONLYCLEAR
+        dirt = min(.5, min(vM.y, 100.) * .0006 / max(nv, .30))
+#else
+        dirt = min(.5, smear(vUV, max(fw.x, fw.y)) * min(vM.y, 100.) * .04 / max(nv, .30))
+#endif
+        , frost = sat((vM.y - 100.) * .01) * (.88 + .24 * vnoise(vUV * vec2(2.3, 1.1)));      // cloudy glass: what comes from outside is spread, and the pane shines with the day
     vec3 wet = vM.z > .5 && vM.z < 1.5 ? beads(vUV, max(fw.x, fw.y)) : vec3(0.); if (uPass == 0) { o = vec4(tint * (1. - R2) * (1. - dirt * .7) * (1. - .80 * frost) * (1. - .85 * wet.z), 1.); return; }
-    vec3 R = reflect(-V, N), T = normalize(vec3(-N.y, N.x, 1e-4)); R = normalize(R + T * (vnoise(vUV * 1.1 + 3.) - .5) * .006 + vec3(0., 0., 1.) * (vnoise(vUV * 1.3 + 9.) - .5) * .004);
+    vec3 R = reflect(-V, N), T = normalize(vec3(-N.y, N.x, 1e-4)); 
+#ifndef ONLYCLEAR
+    R = normalize(R + T * (vnoise(vUV * 1.1 + 3.) - .5) * .006 + vec3(0., 0., 1.) * (vnoise(vUV * 1.3 + 9.) - .5) * .004);
+#endif
+   
     vec3 near = vP + N * .12; bool own = all(greaterThan(near, uOwn[0].xyz)) && all(lessThan(near, uOwn[1].xyz)); vec3 c = own ? roomSeen(vP, R, uOwn[0], uOwn[1], uOwn[2]) : roomSeen(vP, R, uEye[0], uEye[1], uEye[2]);
 #ifdef ONLYCLEAR
     c *= .72;      // small and round: half of what its far wall gives back is lost in the near one
