@@ -33,6 +33,16 @@ Two or more kinds can lie in one look, so the column adds up to more than 72. Al
 
 The first ten, three cut-outs each, top to bottom: [indoors_ten.jpg](img/giveaways/indoors_ten.jpg).
 
+## Mended since
+
+29 December, evening: wood, parquet and brick (kinds 6 and 7), the gates of East Campus (5): [before and after](img/giveaways/surfaces.jpg). All in a few lines of `shaders/inside.frag` and `inside.vert` that every house shares:
+
+- **Wood:** one board, scanned 1.25 m wide, of bold figure, set too strong; every copy of a chair was cut from the same place of it. Now calmer (powers of .54 instead of .80), and each copy from its own place. The quiet kind (`a1` 2) was drawn out 4.5 times along the grain, a smear close by; now 2.1 times. Parquet: the same, and blocks from .79 to 1.21 of the tone instead of .70 to 1.30.
+- **Brick:** the campus sheet has glazed green headers; set against its mean and laid on a brown wall they were yellow-green. Toned together. The arches of the Seminary had rings of single bricks, each with a whole wall on it and red and green drawn apart: a strip of the wall's own brick now, its courses running out from the middle.
+- **Marble 6** (Seminary, Riverside): finer, straighter veins.
+- **Gates of East Campus:** their panes were of `GLOBE`, the stuff of lamps; clear glass now.
+- Uris, Butler 209, parquet and panels keep their tone within 3 %. Looked at and left: the chapel's brick, Fayerweather's tiles. Not mended: rails of the panelling in Teachers College have their grain aslant (their texture coordinates, not the wood).
+
 ## The pictures
 
 | | Where | Light | Tier | What was named, most first |
