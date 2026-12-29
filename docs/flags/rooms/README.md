@@ -86,3 +86,9 @@ A second and larger cause, in the browser and in the window (`docs/img/rooms/sun
 ## Walk through the corridors of 17 houses (29 December)
 
 Both ends of each corridor at eye height, 56 views of houses drawn alone, and 16 of them once more in the whole campus on 16 October at 13:00. Bright stripes along floors and walls belong to a house drawn alone (`--inside`): its shell is not there, and the sun falls between the rooms. In the campus there are none. Left over: single specks of sun on the edge of a door frame in Dodge's west corridor; they were there before and come from the thin wall behind.
+
+## Kent Hall's doors, seen from inside (29 December, `docs/img/rooms/kent_doors_pair.jpg`)
+
+- The papers on the glass were flat patches with pale steps on them from behind, and at times also from outside. Their backs now stand a hair behind the fronts everywhere, paler, with the print shining through line by line, no words (`src/flyers.cpp`; for all single sheets on doors).
+- Before the east door stood a dark wall in place of the campus: the strip under the portico counted as solid house, and its dark core (`src/cores.cpp`) was drawn behind the door. Cores now keep three metres away from the doors and windows of every house one can walk into.
+- The lamps painted behind the panes for those outside (`glint`, `src/b_kent.cpp`) belong to the lit set now and are gone from within.
