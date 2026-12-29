@@ -5,7 +5,7 @@
 #include "bays.h"
 void hedgeRow(vec2 a, vec2 d, float L, float wd, float h, int ends);      // area_hedges.cpp
 namespace {
-constexpr float BAY = 2 * walkbay::HALF, STEP = 11.7f, OUT = 1.1f;      // length of a bay, from bay to bay, how far an evergreen stands from its end
+const float BAY = 2 * walkbay::HALF, STEP = 11.7f, OUT = 1.1f;      // length of a bay, from bay to bay, how far an evergreen stands from its end
 void build(World& w) {
     if (!walkCherries()) return; Rng g(1911);
     for (int north = 0; north < 2; north++) for (int east = 0; east < 2; east++) {
