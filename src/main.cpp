@@ -179,7 +179,7 @@ static void campusTime(App& a, float dt) {
     if (!a.shared) { a.r.day.future = nullptr; return; }
     if (!gShort) {      // by itself every three minutes, every minute while the sun is low and every quarter of a minute while it goes down; the renderer blends from one to the next
         static float left = 0; if ((left -= dt) > 0) return; left = 1; gCampus = campusClock(); const Moment m = campusNow(), is = startMoment(a); const float low = std::fabs(std::asin(sunAt(m).z)) * 180 / PI, off = std::fabs((m.day - is.day) * 24 + m.hour - is.hour); if (!a.r.day.on || m.weather != is.weather || off > (low < 2.5f ? .25f : low < 9 ? 1.f : 3.f) / 60) giveMoment(a, m, true); return; }
-    const double p = campusPace(); if (gByHand) gCampus += p * dt; else { gCampus += p * dt; const double off = campusClock() - gCampus; if (std::fabs(off) > std::max(2., 3 * p)) { gCampus += off; a.r.day.future = nullptr; giveMoment(a, campusMoment(gCampus)); fallBefore(gCampus); return; } gCampus += off * std::min(1.f, dt); }      // a page that slept wakes up in another hour
+    const double p = campusPace(); if (gByHand) gCampus += p * dt; else { gCampus += p * dt; const double off = campusClock() - gCampus; if (std::fabs(off) > std::max(2., 3 * p)) { gCampus += off; a.r.day.future = nullptr; a.r.day.leaps = true; giveMoment(a, campusMoment(gCampus)); fallBefore(gCampus); return; } gCampus += off * std::min(1.f, dt); }      // a page that slept wakes up in another hour
     if (!a.r.day.on) { giveMoment(a, campusMoment(gCampus)); return; } if (p <= 0) return; a.r.sunSetsOut(); a.r.day.future = campusAhead; fallChoose(campusMoment(gCampus), false); hourAhead(campusAhead);
 }
 #ifdef __EMSCRIPTEN__
