@@ -379,11 +379,10 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 
 - Thirteen trees whose limbs were traced (`closedCrown()` in `treegrow.h`): no gaps in the crown, a skirt a sixth wider that hangs to some three metres, larger sprays, a leaf without yellow. The other old trees keep the gaps the film shows elsewhere (894, 1058, 1924).
 - The five before John Jay (soA, soB, noN, noO, noQ) stand lighter and yellower than those along Hamilton: red and blue of the sunny leaves .73 and .30 of the green (film .74 and .25; .69 and .32 in the first form), a quarter lighter than in the first form.
-- The dogwood by the lamp is the darkest tree of the picture and dense to the ground: 57 per cent of it under green .03 (in the film nearly all), the middle .022 (.095 in the first form). In May it blossoms as white as before. The old maple behind it is the light one now. The small trees with thin leaves elsewhere stay pale in July, dogwoods no longer.
+- The dogwood by the lamp is the darkest tree of the picture and dense to the ground: 68 per cent of it under green .03 (in the film nearly all), its sunny leaves a dark green, red .69 and blue .31 of it. A dogwood's leaf is dull now (`gbuffer.frag`, all dogwoods): with the common gloss the dark leaf looked dusted with ash. In May it blossoms as white as before. The old maple behind it is the light one now. The small trees with thin leaves elsewhere stay pale in July, dogwoods no longer.
 - New: a low, wide, dark red laceleaf maple behind the hedge, left of the lamp. As everything of `flora.cpp` it stands in the warm half of the year only.
 - Bare crowns: a quarter less haze of fine twigs and every fourth of the last twigs not drawn, in these thirteen only. The first trial set the twigs further apart while the tree grows; that changed the crowns in July and was thrown away.
 - What it costs, millions of triangles of the instanced things at Standard, before and after: July 3.72 and 3.78 (2318), 2.13 and 2.10 (2300); December 1.519 and 1.543 (+1.6 per cent), 1.963 and 1.834, 2.683 and 2.687. One draw call more at most; models 2324 and 2322 MB unpacked. Time was not measured: two worlds cannot be compared by turns.
-- Still off: the lit leaves of the dogwood are a little chalky, their sheen stays when the leaf is dark.
 - The round tree before Butler in September went one small step to blue green: 63 84 49 (film 61 87 69).
 
 ## The other old trees of July: a list, nothing built (29 December)
@@ -397,7 +396,7 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 | C | the same row north-east of the lawn, seen from the lawn | gaps in which the hall behind shows; olive beside blue green within one crown |
 | D | the row before Dodge | browner than the row in C at the same hour, airy, single dark boughs below |
 | E | two maples before Lerner and Furnald, from afar | brown green; the one on the left has a thin tail of boughs at its foot |
-| F | the same two from Butler | two maples of one kind (`October Maple`), yet the left one is green and closed, the right one yellow with bronze, October's colour in July |
+| F | the west side of the lawn, from Butler | the green one is the maple; the one that looks bronze is the old American elm before Furnald (93 101 43 in the middle, red .84 of the green). No wrong season: its calendar is still in full summer. It is the yellow green all our old elms wear and those by Hamilton wore until now (.86; the film there has .64 to .74) |
 | G | the tall tree (honey locust in leaf) at Butler's east corner | thin, lemon yellow, foliage only at the top |
 | H | a linden bough close by | the form is right; every leaf has the same green and lies the same way; their size is to be measured against a photograph |
 
