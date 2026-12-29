@@ -407,7 +407,14 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 
 `docs/trees/furnald_elms_july.jpg`, before and after, from Butler: the elm that looked bronze has the green of the maple beside it. The July film shows small round trees there and not these; they stay as the newer films have them.
 
-## The other old trees of July: a list, nothing built (29 December)
+## The arch between Hartley and Wallach, and the elms by the Thinker (29 December, needs a cook)
+
+`docs/trees/arch_thinker.jpg`, before and after: September, December, February.
+
+- Either side of the arch stood cones down to the paving. Now clipped broad-leaved hollies on short bare stems, 4.3 and 4.5 m high, in dark mulch with the stone edge drawn round them (tour 1504). The tufts in the other beds along Hartley are less bright.
+- The three old trees round the Thinker have grey, nearly black bark instead of brown (feb21 1054, 1062). Which one the film means could not be told from here, so all three.
+
+## The other old trees of July: the list these came from (29 December)
 
 `docs/trees/july_list.jpg`, ours on 8 July at one o'clock, Standard. The films are not on this machine, so what is said here is what ours does beside the finds of 2300 and 2318; whether the film does the same is for those who have it.
 
