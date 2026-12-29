@@ -325,3 +325,12 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - **Trees of College Walk, July:** a little more red and less blue in the leaf, and the inside of every summer crown darker (the darkest tenth from green 40 to 27; the film has 11 in another tree). Before, the shade in a crown was as green as its sunny side, which made it look poisonous.
 - **The same trees late in September:** half as light, until they turn in the last days of October.
 - The flank of the hedge is still a third darker than the film in its middle tone.
+
+## Beds for the next cook (29 December)
+
+`docs/trees/beds_next_cook.jpg`: the hydrangeas by the lift house before and after; the same in July and November; ivy on the tubs of Revson Plaza before and after; box balls before Butler before and after.
+
+- Oak-leaved hydrangeas: leaves are opaque now (material class, `ivyLeaf(…, pale)`), or the shader made all pale winter leaves straw and let green light through the red ones. A third of the leaves is wine-red; film 99 94 81 in the middle, 50 37 36 in the dark.
+- Ivy of the tubs and rims: olive instead of mint (film, in the sun, 119 125 86; ours had 132 173 112).
+- `SHRUBWALLS=1` lists shrubs nearer to a wall than half their radius: 173 of 14391. When the world is built 110 of them are moved free, 40 cm at most, and the earth test runs after that (1035 plants moved to earth, 1033 before; 188 taken out, as before). 121 stay on the list: low carpets, plants cut to a wall on purpose, and some that have a wall on either side.
+
