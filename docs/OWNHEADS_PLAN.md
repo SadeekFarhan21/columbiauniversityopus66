@@ -1,6 +1,6 @@
 # Heads that look like the uploaded picture: the plan
 
-## Where it stands (28 December 2026, 23:00 UTC)
+## Where it stands (29 December 2026, 03:15 UTC)
 
 Version one: a player's own head out of one photograph, joined with side A's world and with the first round of speed. Everything below this chapter is older.
 
@@ -16,6 +16,9 @@ Version one: a player's own head out of one photograph, joined with side A's wor
 - **Online since 20:38 UTC, 28 December** (031c60dc3); since 22:32 571184fbd: no beard for long hair that falls round the chin, mends of the loader. In work: "small 2" (who comes in later sees who sits; the faster door), then the next version of heads: page, hair and engine joined, light heads.
 - **Skin on campus, measured beside a grey card** (seven heads, `docs/heads/README.md`): under cloud .8 to 1.0, in the sun .9 to 1.4 of the photograph, dark and light alike; in the shade of a sunny noon .10 to .14 for everybody, and the card is as dark: that is the camera's exposure.
 - **Light heads**: engine `src/headlite.cpp`, page `withLite` in `web/app.js` and `faces()` in `web/net.js`, server `checkLite`, columns `lite` and `liteHash` of the table `faces` (docs/ONLINE.md). The server's part goes out only after the owner's word.
+- **The next version of heads** (this commit, on 00d160eed, which is online): the page's maker proves its own file and says when it doubts a beard; no beards from shade; long hair combed, ends that hang together, tousled hair left as it is; black hair black; light heads; heads for more of the crowd; one line at the door for people with an older head. The engine is that of b7ab20ce4, before the third update.
+- **Judged blind** (the same twelve made-up people, 560 lines, 1.7 m from the front and 3.2 m from behind, seven fresh viewers, control rows; to be kept so that rounds can be compared), against what is online: side by side more real 19 to 2, 15 without a difference, more the person 19 to 2; alone the same person 6.5 (online 6.3) and real 4.75 (4.65), inside the noise. Named first are the grain and the ends of long and light hair; beaded locs get 3.5. The two votes against were a lock across a forehead, mended since.
+- **Black hair is still too light**, against the forehead, middle of the hair (tools/ownhead/matte.py, the camera's own change between the two pictures taken out): long black hair in the photograph .014, on campus .074 under cloud, .029 in the sun, .165 in noon shade.
 - **Every sheet is drawn at the size of a game**: 62 degrees, 252, 560 and 1080 lines, 1.7 m from the front and 3.2 m from behind, and once in the browser with straight short, straight long, curly and rope-like hair.
 - **Every blind sheet needs three things**: what is online, made by its own page (a wrong baseline cost us one false result), a control pair of the same person, and both questions, side by side and one alone.
 
