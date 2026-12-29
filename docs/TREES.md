@@ -448,7 +448,7 @@ Until now the Walk had two rows of tall trees that were lindens in July and cher
 - **Strings of light** follow the new trees by themselves, from the foot to the ends of the twigs. Warmer than before, no two limbs wound equally close, lamps at uneven distances with gaps between them (`treelamps.cpp`, `treelamps.vert`).
 - **Film of the hedge** (`hedge_walk.mp4`), a fresh viewer asked what moves that should not: in both halves the near hedge's right end still changes shape at 6.5 to 7.1 s, a little less abruptly in the new one, and an edge behind the gate frays for a moment at 9.8 s. So the change is milder, not gone.
 - **What it costs**, old and new by turns, one world at a time, two rounds, software renderer, 640 x 360, Standard: from the Amsterdam side in April 1555 ms before and 1063 now, from the plaza in July 1122 and 771, in December 764 and 621: a third to a fifth less (measured before the benches came in from `main`).
-- **What is not proved**: two of the four corner trees stand by symmetry. The great oak by the plaza at (49.5, -96) is left out on the reading of one photograph (19 November). The evergreens' kind is a guess. No photograph of July or of the turning before 19 November is known: the dark green and the first turning are what one would expect of the kind.
+- **What is not proved**: one of the four corner trees, south-west, stands by symmetry; the other three and the missing oak at (49.5, -96) are confirmed by side A from the photograph of 4 December. The four smaller cherries of the south row next to the plaza are taken to be those of the eastern bed. The evergreens' kind is a guess. No photograph of July or of the turning before 19 November is known: the dark green and the first turning are what one would expect of the kind.
 
 ## Spring in steps, and the bed south of Journalism (29 December, the bed needs a cook)
 
@@ -464,7 +464,7 @@ That film is from 2024 at the latest. Only what a dated picture or dated news sp
 | What | Rests on | Against it |
 |---|---|---|
 | College Walk: tall closed rows, linden leaf, brown trunks, pachysandra | that film and the July film of 2021 | contradicted by four dated photographs; replaced above. The sections on its July rows and white specks hold only with `WALKCHERRIES=0` |
-| the oak by the plaza at (49.5, -96) | the film, 456 and 464 | the photograph of 19 November has none; left out |
+| the oak by the plaza at (49.5, -96) | the film, 456 and 464 | the photographs of 19 November and 4 December have none; left out |
 | tall trees and planting beside Pulitzer and Kent, towards the Walk | the film, 98 to 106 | in doubt: the university's news of February 2025 (read in search summaries only) names four trees by Pulitzer and three by Kent taken out, and benches beside Pulitzer. A dated picture of the two fronts is needed; the bed before Journalism's east windows is the nearest of ours |
 | all "late September" colours, and the days on which planes, elms and small trees turn | the film's date, worked out from the sun alone | not contradicted, but the year is not 2026 and the day may be some days off. The photograph of 22 September 2025 could test them |
 | box balls and lilyturf before Mathematics and Lewisohn, pachysandra round the great plane, the rims round the Van Amringe memorial, yew at Earl Hall | the film, 356 to 398 and 1404 to 1586, called "autumn 2026" in the sources | nothing known against them; only the year in the comments is wrong |
