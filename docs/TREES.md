@@ -355,3 +355,21 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 ## Bark under a grey sky
 
 `docs/trees/bark_grey.jpg`. Trunks of College Walk were slate; the film of the walk has them brown (46 s, linear .027 .023 .021). One line in `bark.glsl`, by day and without sun only: .030 .032 .033 before, .028 .023 .022 now. Planes are left out. In the sun nothing changes.
+
+## Colours of late September and December (29 December)
+
+`docs/trees/colours_sept_dec.jpg`, before and after, in the cameras of the films: September 1140, 1702 and 150, tour 1720. Middle tones, sRGB:
+
+| | film | before | now |
+|---|---|---|---|
+| dogwood right of the curved bench (1140) | 79 72 58 | 107 117 67 | 89 89 57 |
+| its dark tenth | 23 16 8 | 39 43 25 | 29 29 18 |
+| red Japanese maple by Butler, shaded side (150) | 41 44 43 | 29 21 21 | 31 30 27 |
+| October maple before Butler (150) | 61 87 69 | 92 98 64 | 81 95 64 |
+| pear at Kent's bridge (738) | 65 66 51 | 56 59 33 | 57 59 33 |
+| red leucothoe at dusk (tour 1720) | 32 29 29 | 18 8 5 | 20 18 15 |
+
+- All small trees with thin leaves glowed like lemons late in September; now they are a tired green with a first brown, from the end of August until they turn (`gbuffer.frag`, one place, by kind). Red Japanese maples are brown-green in those weeks. No cook.
+- `docs/trees/court_avery.jpg` (tour 834, needs a cook): the round yews before Avery 33 39 22 in the middle (film 38 43 35, before 14 20 10), and a juniper that leans over the front corner of the planter.
+- Still off: the October maple is yellower than the film, and lit leaves at the rim of the dogwood are too warm.
+
