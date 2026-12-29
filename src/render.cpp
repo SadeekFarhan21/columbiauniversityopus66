@@ -457,7 +457,7 @@ void Renderer::programs(bool mine) {
     if (mine) { glGenBuffers(1, &ubo); glGenVertexArrays(1, &vaoE); progFile(""); return; }
     for (int k = 0, n = programs(-1); k < n; k++) programs(k);
 }
-void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); birdsLoad(*this); dogsLoad(*this); gear::load(*this); aloftLoad(*this); load::pump(); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
+void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); birdsLoad(*this); dogsLoad(*this); gear::load(*this); Soles::load(*this); aloftLoad(*this); load::pump(); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
 bool Renderer::init(World& w) {
     world = &w; double t0 = nowSeconds(), t1 = 0; auto clampOf = [](GLenum kind, GLenum how) { for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(kind, p, GLint(how)); };
     { load::Step now("Counting the leaves"); load::away([&] { canopy.build(w); }); } if (!programsOn) { programs(true); programsOn = true; }

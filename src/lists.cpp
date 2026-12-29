@@ -73,7 +73,6 @@ static const float SPENT = Sight::MOST;
 // then: the horizon ahead for which those that are known have been asked too (lookAhead), later: what came of it
 struct Sift { uint32_t no = 0, left = 0, shown = 0; std::vector<uint64_t> bit; uint32_t then = 0, with = 0; std::vector<uint64_t> later; }; static std::vector<std::vector<Sift>> gSift; static uint32_t gSiftNo = 0; static uint32_t gChanged = 0 /* goes up with every change of a model's copies or versions */;
 void Renderer::askAnew(size_t k) { gChanged++; if (coming.k == k) coming = {}; /* half a row of them is worth nothing now */ if (k < gSift.size()) for (auto& s : gSift[k]) s.no = s.then = 0; }
-void Renderer::askAnew(size_t k) { if (coming.k == k) coming = {}; /* half a row of them is worth nothing now */ if (k < gSift.size()) for (auto& s : gSift[k]) s.no = 0; }
 bool Renderer::sightServes(vec3 eye, float bias) const { auto& N = inSight; return N.ok && sw(SW_NEARBY) && N.grouped == grouped && N.turn == Sight::turn() && bias >= N.bias && N.range == farthest(instRange) * SPENT && length(eye - N.eye) <= ROAM; }
 void Renderer::lookSight(vec3 eye, float bias) {
     { static uint32_t was[2] = {~0u, 0}; const uint32_t now[2] = {occ.turn, Sight::turn()}; if (memcmp(was, now, sizeof now)) { memcpy(was, now, sizeof now); gSiftNo++; } }
