@@ -163,7 +163,7 @@ static bool giveMoment(App& a, const Moment& m, bool slowly = false) {
 #endif
     a.r.setMoment(m, false, slowly); a.lookNo = -1; return true;
 }
-static void setMoment(App& a, const Moment& to) { a.shared = false; Moment m = to; m.was = -1; m.way = 1; m.run = -1; /* a moment of one's own is not on its way from one weather to the next: who left the shared one while it was kept that for good, and it never snowed however often one chose it (fallChoose) */ if (giveMoment(a, m)) a.clock = panel::open() ? 0 : 3.5f; }
+static void setMoment(App& a, Moment to) { a.shared = false; Moment m = to; m.was = -1; m.way = 1; m.run = -1; /* a moment of one's own is not on its way from one weather to the next: who left the shared one while it was kept that for good, and it never snowed however often one chose it (fallChoose) */ if (giveMoment(a, m)) a.clock = panel::open() ? 0 : 3.5f; }
 static double campusClock() {
 #ifdef __EMSCRIPTEN__
     static const double at = EM_ASM_DOUBLE({ return Module.at || 0; }), pace = EM_ASM_DOUBLE({ return Module.pace || 0; }); gAt = at; gPace = pace;
@@ -338,6 +338,7 @@ static void goThere(App& a, const mapview::Goal& g) {
     for (float r = 0; r < 90 && r < best + 1; r += r < 6 ? .5f : 1.f) { const int n = std::max(1, int(r * 5)); for (int k = 0; k < n; k++) { const float t = k * 2 * PI / n; const vec2 p{g.at.x + r * std::cos(t), g.at.y + r * std::sin(t)}; if (r < best && good(p, a.w.groundZ(p.x, p.y))) { best = r; to = p; } } }
     if (best > 1e8f) { a.placeName = "Nowhere to stand there"; a.place = 3; return; } const float dx = g.at.x - to.x, dy = g.at.y - to.y; const bool fly = a.me.s.flying; if (fly) a.me.fly(false); teleport(a, to.x, to.y, best > 2 ? std::atan2(dy, dx) * 180 / PI : a.cam.yaw * 180 / PI); a.placeName = g.name == "This place" ? "" : g.name; a.place = a.placeName.empty() ? 0.f : 4.f;
 }
+static std::vector<PersonDraw> gPosed;      // put there by web_person, for pictures
 #ifdef __EMSCRIPTEN__
 static bool wishes(App& a, bool gate); static bool gPutTogether = false;      // below, with the start of a page; everything is there that one enters with
 #endif
@@ -360,7 +361,7 @@ static void tick() {
     if (mapview::open()) mapview::you({a.me.s.flying ? a.cam.p.x : a.me.s.feet.x, a.me.s.flying ? a.cam.p.y : a.me.s.feet.y}, a.cam.yaw);
     a.r.paused = (panel::paused() || mapview::open()) && !online::on(); if (!a.r.paused) {
         update(a, dt); trafficStep(a.w, dt, a.me.s.flying ? a.cam.p : a.me.s.feet + vec3{0, 0, 1.6f}, !a.me.s.flying); a.body.day = a.r.dayShown; a.r.people.clear(); a.body.step(photo::eyes(a.me.s), dt); if (a.body.seen(a.me.s)) { a.r.people.push_back(a.body.d); use::mine(a.r.people.back(), a.me.s, dt); } else if (!a.me.s.flying) { PersonDraw unseen = a.body.d; use::mine(unseen, a.me.s, dt); } gear::gGear.clear(); drone::show(); board::show(); pogo::show(); washer::show(); sled::show(); snowball::show(); chalk::show(); things::online(dt); online::frame(nowSeconds(), dt); desk::show();      // people: the player first (person.h), then the others who play
-        const Walker& s = a.me.s; beforePeople(a); const double folk = nowSeconds(); if (!gPeople.clocked() || !(check::on() || check::busy()) /* that has its own dozen */) gPeople.step(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt), gPeople.draw(a.shown, a.r.people), lifeFolk(a.r.people, folk, a.shown.p); sitAbout(a, a.shown, dt, false); if (gPeople.clocked()) gPeople.took((nowSeconds() - folk) * 1e3); dogsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, a.w, a.r.people, dt);      // the others, and the dogs of some of them
+        const Walker& s = a.me.s; beforePeople(a); const double folk = nowSeconds(); for (auto& d : gPosed) a.r.people.push_back(d); if (!gPeople.clocked() || !(check::on() || check::busy()) /* that has its own dozen */) gPeople.step(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt), gPeople.draw(a.shown, a.r.people), lifeFolk(a.r.people, folk, a.shown.p); sitAbout(a, a.shown, dt, false); if (gPeople.clocked()) gPeople.took((nowSeconds() - folk) * 1e3); dogsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, a.w, a.r.people, dt);      // the others, and the dogs of some of them
         birdsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt);
     } else if (static int shown = -1; shown != gPeople.level() * 2 + gPeople.ready() || gPeople.placing() || gPeople.stale(startMoment(a))) {      // switched in the menu: seen behind it at once, or as soon as they are ready
         shown = gPeople.level() * 2 + gPeople.ready(); beforePeople(a); a.r.people.clear(); if (a.body.seen(a.me.s)) a.r.people.push_back(a.body.d); gPeople.step(startMoment(a), a.shown.p, {0, 0, -99}, {0, 0}, 0); online::frame(nowSeconds(), 0, true); gPeople.draw(a.shown, a.r.people, true); dogsStep(startMoment(a), a.cam.p, {0, 0, -99}, a.w, a.r.people, 0);
@@ -685,6 +686,9 @@ EMSCRIPTEN_KEEPALIVE int web_loops() { return gCan.once; }      // are large fun
 EMSCRIPTEN_KEEPALIVE int web_hour() { return A ? A->r.hourNow() : -1; }      // which light program draws now: 0 the whole one
 EMSCRIPTEN_KEEPALIVE int web_lacks() { return A && A->r.lacks; }      // something that shows from here is still on its way, for tests
 EMSCRIPTEN_KEEPALIVE double web_heap() { return double(size_t(mallinfo().uordblks)); }      // bytes of the page's memory that the engine uses of those it has taken, for tests
+EMSCRIPTEN_KEEPALIVE void web_person(const char* line) { if (A) personLine(line, gPosed, A->w); }      // for pictures: "person ...", "face ...", "person off" as in the lists of --shots (person.cpp); they stand there until taken away
+EMSCRIPTEN_KEEPALIVE void web_heads_off(int on) { gHeadsOnly = on; }      // for pictures with and without them
+EMSCRIPTEN_KEEPALIVE int web_heads() { return A->r.headsBit(); }      // heads for passers-by, one at a time (face.cpp). 1: call it again after the next picture, 0: a file is on its way, -1: all are in
 EMSCRIPTEN_KEEPALIVE int web_sound() { return soundReady(); }      // the recordings have come; 1: call it again after the next picture
 EMSCRIPTEN_KEEPALIVE void web_light() { if (A) { if (A->want >= 0) choosePreset(*A, A->want); else giveMoment(*A, A->wantAt); } }      // the light that was asked for is here
 EMSCRIPTEN_KEEPALIVE void web_hours() { if (A) A->r.bounce.arrived(A->r); }      // so is some that the present hour can do with
