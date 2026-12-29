@@ -14,6 +14,7 @@ struct Timetable {
     struct Way { std::vector<vec3> p; std::vector<float> s /* metres from its start */, t /* seconds */; std::vector<vec3> nodes; std::vector<float> on /* every node the way goes by, which is what they walk along, and how far that is along the straightened one */; float metres() const { return s.empty() ? 0 : s.back(); } float seconds() const { return t.empty() ? 0 : t.back(); } vec3 at(float sec, float* gone = nullptr) const; vec3 along(float metres) const; };
     using Sky = std::function<Moment(double)>;      // day, hour and weather at that time
     void set(const Nav& n, std::vector<Goal> g, std::vector<Seat> s); bool ready() const { return nav && !goals.empty(); }
+    static bool texts(const Trip& t);      // somebody who walks alone with both hands at the telephone
     int slots() const { return WALKS + int(seats.size()); }
     const Trip* at(int slot, double t, const Sky& sky);      // who belongs to this place in the list now, if anybody; kept until the round is over
     void forget() { kept.assign(size_t(slots()), {}); looked = INT64_MIN; }      // another day, chosen by hand
