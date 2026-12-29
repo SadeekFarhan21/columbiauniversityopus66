@@ -385,6 +385,17 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - What it costs, millions of triangles of the instanced things at Standard, before and after: July 3.72 and 3.78 (2318), 2.13 and 2.10 (2300); December 1.519 and 1.543 (+1.6 per cent), 1.963 and 1.834, 2.683 and 2.687. One draw call more at most; models 2324 and 2322 MB unpacked. Time was not measured: two worlds cannot be compared by turns.
 - The round tree before Butler in September went one small step to blue green: 63 84 49 (film 61 87 69).
 
+## The rows of College Walk in July (29 December, needs a cook)
+
+`docs/trees/walk_july.jpg`, before and after: the July film's cameras at 100 (half past two) and 2166 (five o'clock), from the plaza to the west, inside the eastern row, and the same place in October.
+
+- The film shows closed, smooth domes with no sky through them. Our lindens had the gaps of the big planes and single boughs that stood out. Now whole boughs hang in the gaps and in the notches of the outline, up to a smooth egg round the crown (`july` in `trees.cpp`; the habits `old` and `front` and the traced trees grown from them).
+- These boughs hang in summer only: they carry the mark of the leaves that are gone by the end of September. The leaves that were there before are the same ones in the same places, so autumn and winter do not change.
+- One such card does the work of four sprays. Nearer than 26 m none hangs lower than 4.4 m, for its picture is too coarse close to the eye.
+- Triangles at Standard, millions, before and after: 100 3.683 and 3.711, 124 3.256 and 3.311, 2166 3.151 and 3.203, plaza 5.247 and 5.295 (+0.8 to +1.7 per cent), inside the row 3.600 and 3.652; October +1.4 (the cards are sent, not drawn), December the same; draws the same.
+- Tone: one green on both sides, less yellow. Sunny row 31 42 24 (film 63 75 52), row in the shade 27 35 21 (35 48 32), against the light 29 39 17 (21 24 20). The film is greyer still. A trial nearer to its numbers looked like ash, and was thrown away.
+- The first form (the old sprays also in the gaps) cost 6 per cent and left the boughs standing out.
+
 ## The other old trees of July: a list, nothing built (29 December)
 
 `docs/trees/july_list.jpg`, ours on 8 July at one o'clock, Standard. The films are not on this machine, so what is said here is what ours does beside the finds of 2300 and 2318; whether the film does the same is for those who have it.
