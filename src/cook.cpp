@@ -97,7 +97,7 @@ static void edgesArk(Ark& a, GLuint& id) {
     if (!a.out) for (auto p : {std::pair<GLenum, GLint>{GL_TEXTURE_MIN_FILTER, GL_NEAREST}, {GL_TEXTURE_MAG_FILTER, GL_NEAREST}, {GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE}, {GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE}}) glTexParameteri(GL_TEXTURE_2D, p.first, p.second);
 }
 // ---- what is written ---------------------------------------------------------------------------------------------------------------------------------
-static void protoArk(Ark& a, Proto& p) { a(p.name, p.dist, p.radius, p.body, p.tree, p.foliage, p.shadow, p.collide, p.day, p.eve, p.fair, p.veil, p.leafy, p.nlod, p.vehicle, p.farAs, p.shadeAs, p.shadowLod, p.wideLod); }
+static void protoArk(Ark& a, Proto& p) { a(p.name, p.dist, p.radius, p.body, p.tree, p.foliage, p.shadow, p.collide, p.day, p.eve, p.fair, p.veil, p.leafy, p.nlod, p.vehicle, p.farAs, p.shadeAs, p.shadowLod, p.wideLod); if (!a.out && p.name.compare(0, 8, "snowcap_") == 0) p.snowy = true; /* not in the file: without it the snow lay on the hedges of a cooked world all the year, white patches at night */ }
 // the laid ground as corners, to a millimetre, and triangles; its squares are found again on the device
 void indexGround(World& w);
 static void groundArk(Ark& a, World& w) {
