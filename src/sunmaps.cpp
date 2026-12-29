@@ -47,9 +47,9 @@ void Renderer::placeKept(const Camera& cam) {
         F.shadow[c] = ortho(K.ox * step, (K.ox + G) * step, K.oy * step, (K.oy + G) * step, -TOWARDS, AWAY) * K.v; F.wrap[c] = {float(K.ox - down(K.ox, G) * G) / G, float(K.oy - down(K.oy, G) * G) / G, 2 * r / shadowSize, 0};
     }
 }
-void Renderer::spoil(vec3 lo, vec3 hi, int maps) {      // something else stands there now
+void Renderer::spoil(vec3 lo, vec3 hi, int maps, int now) {      // something else stands there now
     const bool everywhere = lo.x < -1e8f; for (int c = 0; c < maps; c++) { auto& K = kept[c]; const float step = 2 * side(c) / G; vec2 a{-1e9f, -1e9f}, b{1e9f, 1e9f}; if (!everywhere) { a = {1e9f, 1e9f}; b = {-1e9f, -1e9f}; for (int k = 0; k < 8; k++) { const vec4 q = K.v * vec4{k & 1 ? hi.x : lo.x, k & 2 ? hi.y : lo.y, k & 4 ? hi.z : lo.z, 1}; a = {std::min(a.x, q.x), std::min(a.y, q.y)}; b = {std::max(b.x, q.x), std::max(b.y, q.y)}; } }
-        for (auto& t : K.tile) if (t.ok && float(t.i + 1) * step > a.x && float(t.i) * step < b.x && float(t.j + 1) * step > a.y && float(t.j) * step < b.y) t.spoilt = true; }
+        for (auto& t : K.tile) if (t.ok && float(t.i + 1) * step > a.x && float(t.i) * step < b.x && float(t.j + 1) * step > a.y && float(t.j) * step < b.y) (c < now ? t.ok = false : t.spoilt = true); }
 }
 // Placed things by squares of 64 m, those that are seen from farthest first; without vehicles, which move
 void Renderer::keptIndex() {
