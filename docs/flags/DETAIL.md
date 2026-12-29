@@ -39,19 +39,27 @@ Pictures, before left and after right: [street_iron.jpg](join/street_iron.jpg).
 - **Pay station** (`payFront()` in `src/area_streetsigns.cpp`): screen with words, 36 keys, coins, cards, receipt.
 - **Plain drum, cup, floodlight in the beds** (`src/area_kerbkit.cpp`): dents and a bag over the rim; lid and sleeve, and no longer glowing; fins, hood, yoke and cable.
 - **Tap for a hose** (`src/area_firepipes.cpp`): comes out of the wall through a plate and stands on the face of its wall; those with no wall behind them are left out.
+- **Black planter by Furnald and Lerner** (`bin_square`, now in `src/area_kerbkit.cpp`): was closed with a lid and the twigs came through it. Slats on a frame with feet, open, earth with leaves on it.
+- **Rubbish bags, wheeled bins, what lies in the wire basket, door bells** (same file): film with creases, neck and knot; pressed panels, hinges, wheels; cups, paper, a bottle in a clear bag; numbers of flats on the strips of the bells.
 
-That these things have these parts is common knowledge; their arrangement, wording and wear are a guess, for want of free photographs. Pictures, before left and after right: [street_things.jpg](join/street_things.jpg).
+That these things have these parts is common knowledge; their arrangement, wording and wear are a guess, for want of free photographs. Pictures, before left and after right: [street_things.jpg](join/street_things.jpg), [street_things2.jpg](join/street_things2.jpg) (its last pair: the scooter with 46,000 triangles and with 22,000).
 
 Triangles from close by, in the middle distance and far off:
 
 | Thing | near | middle | far |
 |---|---|---|---|
-| `bk_ebike` | 38154 | 6790 | 1328 |
+| `bk_ebike` | 20912 | 6590 | 1328 |
 | `bk_share` | 14950 | 4778 | 1210 |
-| `bk_ebike_o` | 38154 | 6790 | 1328 |
-| `bk_ebike_c` | 25186 | 5990 | 998 |
-| `bk_scooter` | 45898 | 10290 | 1536 |
-| `bk_scooter_b` | 43734 | 10094 | 1408 |
+| `bk_ebike_c` | 15756 | 5790 | 998 |
+| `bk_scooter` | 21704 | 10522 | 1660 |
+| `bk_scooter_b` | 20746 | 10286 | 1512 |
 | `bw_drum` | 18376 | 2396 | 396 |
 | `cl_cup` | 2612 | 360 | 0 |
 | `tree_spot` | 4612 | 1416 | 580 |
+| `cl_toter` | 14500 | 2102 | 448 |
+| `cl_bag0` | 8608 | 1040 | 192 |
+| `cl_bag1` | 8608 | 1040 | 192 |
+| `cl_bag2` | 8608 | 1040 | 192 |
+| `bin_square` | 5530 | 674 | 196 |
+| `p6_bells0` | 376 | 42 | 20 |
+| `p6_bells1` | 2600 | 256 | 20 |
