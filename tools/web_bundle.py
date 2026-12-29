@@ -83,7 +83,7 @@ def later(size):  # letters, birds and dogs
     for f in sorted(os.listdir(f'{R}/assets/birds')):
         if f.endswith(('.jpg', '.png')): yield f'assets/birds/{f}', lambda f=f: (*picture(f'{R}/assets/birds/{f}', 4096 if f == 'wings.png' else 512, 74)[:3], OPEN if f.endswith('_h.jpg') else ONCE)      # _h: the plumages of one bird share a mask (render.cpp: loadLayers) and read it one after the other; those that came too late glittered all over
     for f in ('print.bin', 'art.txt'): yield f'assets/type/{f}', lambda f=f: deflate(f'{R}/assets/type/{f}', ONCE)
-    for f in ['print.png'] + sorted(f for f in os.listdir(f'{R}/assets/type') if f.startswith('art') and f.endswith('.png')): yield f'assets/type/{f}', lambda f=f: exact(f'{R}/assets/type/{f}', 4096)
+    for f in ['print.png'] + sorted(f for f in os.listdir(f'{R}/assets/type') if f.startswith(('art', 'pages')) and f.endswith('.png')): yield f'assets/type/{f}', lambda f=f: exact(f'{R}/assets/type/{f}', 4096)
 def sounds():
     for d in ('assets/sound', 'assets/sound_varied'):
         for f in sorted(os.listdir(f'{R}/{d}')) if os.path.isdir(f'{R}/{d}') else []:
