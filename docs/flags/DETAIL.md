@@ -33,3 +33,25 @@ Not seen well enough to be marked: cameras, speed signs.
 - **Letter box, street poles, bus poles, map stands, air units on roofs** (`src/area_streetsigns.cpp`): the shade baked into these models left 8 per cent of the light on their open outside; they stood nearly black. Stickers of the letter box lie on its door now.
 
 Pictures, before left and after right: [street_iron.jpg](join/street_iron.jpg).
+- **Delivery bicycles** (`delivery()` in `src/bikes.cpp`): three makes instead of one: black bag, orange bag, crate. Battery, motor in the hub, disc brakes, padded covers for the hands, bag with zip and straps, chain in its sleeve about the seat post. Nobody's name on them.
+- **Motor scooters** (`scooter()`, same file): were faceted boxes, 112 of them; now lofted covers with seams, cast wheels, silencer, spring, mirrors, number plate; with a case or a rail, in six colours.
+- **Hire docks** (`cl_dock` in `src/area_clutter.cpp`): door at the back, pad with slot, button and lamps on the cap, a label with a bicycle and an arrow, dirt from the ground up. The wheels of the hired bicycles came out through the back of the posts; they stand 5.5 cm further out now.
+- **Pay station** (`payFront()` in `src/area_streetsigns.cpp`): screen with words, 36 keys, coins, cards, receipt.
+- **Plain drum, cup, floodlight in the beds** (`src/area_kerbkit.cpp`): dents and a bag over the rim; lid and sleeve, and no longer glowing; fins, hood, yoke and cable.
+- **Tap for a hose** (`src/area_firepipes.cpp`): comes out of the wall through a plate and stands on the face of its wall; those with no wall behind them are left out.
+
+That these things have these parts is common knowledge; their arrangement, wording and wear are a guess, for want of free photographs. Pictures, before left and after right: [street_things.jpg](join/street_things.jpg).
+
+Triangles from close by, in the middle distance and far off:
+
+| Thing | near | middle | far |
+|---|---|---|---|
+| `bk_ebike` | 38154 | 6790 | 1328 |
+| `bk_share` | 14950 | 4778 | 1210 |
+| `bk_ebike_o` | 38154 | 6790 | 1328 |
+| `bk_ebike_c` | 25186 | 5990 | 998 |
+| `bk_scooter` | 45898 | 10290 | 1536 |
+| `bk_scooter_b` | 43734 | 10094 | 1408 |
+| `bw_drum` | 18376 | 2396 | 396 |
+| `cl_cup` | 2612 | 360 | 0 |
+| `tree_spot` | 4612 | 1416 | 580 |
