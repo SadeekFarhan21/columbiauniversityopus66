@@ -13,13 +13,16 @@ struct Corner24 { uint16_t x, y, z; uint8_t uh, vh; uint32_t n; uint16_t u, v; u
 struct Corner16 { uint16_t x, y, z, row; uint32_t u, v; /* 24 bits each, above them the row of the second table */ }; static_assert(sizeof(Corner16) == 16, "as laid out in bind()");
 // ---- corners -------------------------------------------------------------------------------------------------------------------------------------------
 // Places in a picture are steps of 1 / 4096 in 24 bits, or whole numbers in which the leaves of a spray lie coded (season.glsl): the highest bit of the material says so
-void Slabs::things(const Vtx* v, size_t n, Mesh& to) {
-    const float K = 4096; to.nv = uint32_t(n); to.table.clear(); to.v.resize(n * sizeof(Corner24)); int32_t lo[3] = {INT32_MAX, INT32_MAX, INT32_MAX}, hi[3] = {INT32_MIN, INT32_MIN, INT32_MIN}; auto step = [&](float f) { return int32_t(std::lround(f * K)); };
-    for (size_t k = 0; k < n; k++) for (int j = 0; j < 3; j++) { const int32_t q = step((&v[k].p.x)[j]); lo[j] = std::min(lo[j], q); hi[j] = std::max(hi[j], q); } if (!n) return;
-    const int64_t wide = std::max({int64_t(hi[0]) - lo[0], int64_t(hi[1]) - lo[1], int64_t(hi[2]) - lo[2]}); const int64_t s = std::clamp<int64_t>((wide + 65534) / 65535, 1, 16), half = s / 2; for (int j = 0; j < 3; j++) to.seat.o[j] = lo[j]; to.seat.s = uint32_t(s - 1);
-    Corner24* o = reinterpret_cast<Corner24*>(to.v.data()); for (size_t k = 0; k < n; k++) {
-        const Vtx& q = v[k]; Corner24& c = o[k]; uint16_t* p = &c.x; for (int j = 0; j < 3; j++) p[j] = uint16_t(std::min<int64_t>(65535, (int64_t(step((&q.p.x)[j])) - lo[j] + half) / s)); c.n = q.n; memcpy(c.c, q.c, 3); c.c[3] = uint8_t(q.mat & 127); memcpy(c.e, q.ex, 4);
+void Slabs::things(const Vtx* v, size_t n, Mesh& to) { ThingsIn p; while (thingsBit(v, n, to, p, n)) {} }
+bool Slabs::thingsBit(const Vtx* v, size_t n, Mesh& to, ThingsIn& p, size_t many) {      // first how large it is, then the corners
+    const float K = 4096; auto step = [&](float f) { return int32_t(std::lround(f * K)); }; if (!p.step) { to.nv = uint32_t(n); to.table.clear(); to.v.resize(n * sizeof(Corner24)); for (int j = 0; j < 3; j++) p.lo[j] = INT32_MAX, p.hi[j] = INT32_MIN; if (!n) return false; p.step = 1; }
+    auto &lo = p.lo, &hi = p.hi; const size_t end = std::min(n, p.from + many);
+    if (p.step == 1) { for (size_t k = p.from; k < end; k++) for (int j = 0; j < 3; j++) { const int32_t q = step((&v[k].p.x)[j]); lo[j] = std::min(lo[j], q); hi[j] = std::max(hi[j], q); } p.from = end; if (end < n) return true;
+        const int64_t wide = std::max({int64_t(hi[0]) - lo[0], int64_t(hi[1]) - lo[1], int64_t(hi[2]) - lo[2]}); p.s = std::clamp<int64_t>((wide + 65534) / 65535, 1, 16); for (int j = 0; j < 3; j++) to.seat.o[j] = lo[j]; to.seat.s = uint32_t(p.s - 1); p.from = 0; p.step = 2; return true; }
+    const int64_t s = p.s, half = s / 2; Corner24* o = reinterpret_cast<Corner24*>(to.v.data()); for (size_t k = p.from; k < end; k++) {
+        const Vtx& q = v[k]; Corner24& c = o[k]; uint16_t* w = &c.x; for (int j = 0; j < 3; j++) w[j] = uint16_t(std::min<int64_t>(65535, (int64_t(step((&q.p.x)[j])) - lo[j] + half) / s)); c.n = q.n; memcpy(c.c, q.c, 3); c.c[3] = uint8_t(q.mat & 127); memcpy(c.e, q.ex, 4);
         int32_t t[2]; const bool code = std::max(std::fabs(q.u), std::fabs(q.v)) >= 2047.9f; if (code) c.c[3] |= 128; for (int j = 0; j < 2; j++) { const float f = j ? q.v : q.u; t[j] = code ? int32_t(clampf(std::round(f), 0, 16777215.f)) : int32_t(std::lround(f * K)); } c.u = uint16_t(t[0]); c.v = uint16_t(t[1]); c.uh = uint8_t(t[0] >> 16); c.vh = uint8_t(t[1] >> 16); }
+    p.from = end; return end < n;
 }
 // Corners of a square share colour, spare bytes, slope and tile with some five others: each such set stands once in a table. A tile is 65536 steps wide: 32 m near by, 256 m along x and y and 128 m of height in the far squares
 template <class T, int N> static uint32_t once(std::vector<T>& table, std::vector<uint32_t>& slot, const T* row) {      // the number of this row, new if it has not been there
