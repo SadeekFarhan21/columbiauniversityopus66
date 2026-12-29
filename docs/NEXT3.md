@@ -51,8 +51,8 @@ Standard, 640 by 360, a software renderer; the whole programs by turns (`main`, 
 | Broadway, cloud | -10 % | 0 % | 895, 891 | +.2 % |
 | College Walk, December noon | -6 % | 0 % | 1601, 1602 | +.5 % |
 | Butler's lobby | +2 % | +2 % | 413, 414 | -.1 % |
-| Low Plaza, December noon | -6 % | -3 % | 1191, 1186 | -10 % |
-| South Lawn, July | -9 % | -4 % | 863, 864 | +.6 % |
+| Low Plaza, December noon | -6 % | 0 % | 1191, 1186 | -10 % |
+| South Lawn, July | -9 % | -3 % | 863, 864 | +.6 % |
 
 Read it as: **not dearer anywhere, as far as this machine can tell.** The minus signs are not a promise. High, night and a view full of bicycles were not timed.
 
