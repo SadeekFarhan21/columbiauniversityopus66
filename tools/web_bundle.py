@@ -9,7 +9,7 @@ from PIL import Image
 import crowd_fit
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.join(R, 'build-web'); O = os.path.join(W, 'site'); T = os.path.join(W, 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
 PART = 8 << 20; HEAD = b'MORNINGSIDE PACK'  # A part must not begin with a picture's first bytes: hosts sniff them and refuse the file.
-PLAIN, DEFLATED, PICTURE, PLANES, WITHALPHA, PIECES = range(6)  # what loader-worker.js does with a file
+PLAIN, DEFLATED, PICTURE, PLANES, WITHALPHA, PIECES, PAK, TWICE = range(8)  # what loader-worker.js does with a file; PAK, TWICE: also what the engine would unpack in the page's thread (packWrite in src/render.cpp; birds.bin)
 ONCE, AGAIN, OPEN = range(3)  # the engine reads it once; it may ask again; the same, and it stays unpacked
 def cached(key, make):  # results of slow work, kept under a hash of what went in
     p = os.path.join(T, hashlib.sha1(repr(key).encode()).hexdigest())
@@ -71,7 +71,7 @@ def carMaps(p, low):  # the maps of the cars (src/autos.cpp): normals in half fl
     def make():
         raw, st = unpack(p); n = 1024 * 1024 * 4; f = lambda v: (v[::2, ::2] + v[1::2, ::2] + v[::2, 1::2] + v[1::2, 1::2]) / 4
         a = f(np.frombuffer(raw[:n].tobytes(), np.float16).reshape(1024, 1024, 2).astype(np.float32)).astype(np.float16); b = np.round(f(raw[n:].reshape(-1, 2048, 4).astype(np.float32))).astype(np.uint8); return repack(np.frombuffer(a.tobytes() + b.tobytes(), np.uint8), st)
-    return PLAIN, cached(('cars', stamp(p)), make) if low else again(p), None, ONCE
+    return PAK, cached(('cars', stamp(p)), make) if low else again(p), None, ONCE
 def heads(size):  # what players' own heads share (src/ownhead.cpp): nobody waits at the door for it, but it is the first thing behind it
     for n, most in {'face.bin': 0, 'skin_n.jpg': min(4096, size * 2), 'fine_0eye_n.jpg': 1024, 'fine_1hair_n.jpg': 1024}.items(): f = f'assets/ownhead/shared/{n}'; yield f, lambda f=f, most=most: picture(f'{R}/{f}', most, 82) if most else deflate(f'{R}/{f}', ONCE)
 def pictures(size):
@@ -107,7 +107,8 @@ def blocks(tier, names, tight=False):
     for f in names: yield f'cooked/{f}', lambda f=f: (deflate if f.startswith(('square', 'pack')) else pieces)(f'{W}/cooked{tier}/{f}', ONCE, tight)
 def later(size):  # letters, birds and dogs, the map (key M)
     yield 'assets/world/map.bin', lambda: deflate(f'{R}/assets/world/map.bin', ONCE)
-    for f in ('assets/birds/birds.bin', 'assets/dogs/dogs.bin'): yield f, lambda f=f: deflate(f'{R}/{f}', ONCE)
+    yield 'assets/birds/birds.bin', lambda: (lambda q: (TWICE if q[0] == DEFLATED else q[0], *q[1:]))(deflate(f'{R}/assets/birds/birds.bin', ONCE))
+    yield 'assets/dogs/dogs.bin', lambda: deflate(f'{R}/assets/dogs/dogs.bin', ONCE)
     for f in sorted(os.listdir(f'{R}/assets/birds')):
         if f.endswith(('.jpg', '.png')): yield f'assets/birds/{f}', lambda f=f: (*picture(f'{R}/assets/birds/{f}', 4096 if f == 'wings.png' else 512, 74)[:3], OPEN if f.endswith('_h.jpg') else ONCE)      # _h: the plumages of one bird share a mask (render.cpp: loadLayers) and read it one after the other; those that came too late glittered all over
     for f in ('print.bin', 'art.txt'): yield f'assets/type/{f}', lambda f=f: deflate(f'{R}/assets/type/{f}', ONCE)
@@ -139,8 +140,13 @@ def crowd(k):
             c, m, s = struct.unpack_from('<3I', r, a); e = a + 12 + c * 36 + m * 4; z = e + (s + 3 & ~3)
             b = a + 12 + c * 36; o += [(r[a:a + 12], 4), (crowd_fit.hem(n, r[a + 12:b]), 36), (r[b:e], 4), (r[e:z], 1)] if j > 0 else [(struct.pack('<3I', 0, 0, s if j >= skip else 0), 4), (r[e:z] if j >= skip else b'', 1)]; a = z
         return pack(o)
+    def beard(n):      # as the hair, and at its end how much of it is chin and lip (tools/person/beards.py)
+        r = unpack(F + n + '_beard.bin')[0].tobytes(); a = 36; o = [(r[:36], 4)]
+        for j in range(3):
+            c, m, s = struct.unpack_from('<3I', r, a); b = a + 12 + c * 36; e = b + m * 4; z = e + (s + 3 & ~3); o += [(r[a:a + 12], 4), (r[a + 12:b], 36), (r[b:e], 4), (r[e:z], 1)] if j > 0 else [(struct.pack('<3I', 0, 0, s if j >= skip else 0), 4), (r[e:z] if j >= skip else b'', 1)]; a = z
+        return pack(o + [(r[a:a + 12], 4)])
     yield [(at + 'all.first', lambda: (PLAIN, b'heads', None, ONCE)), (at + 'heads.txt', lambda: (PLAIN, '\n'.join(about[n] for n in who).encode(), None, ONCE)), (at + 'heads.idx', lambda: pack([(b''.join(struct.pack('<I', len(i) // 4) + i for i in order), 4)])), (at + 'skin_n.jpg', lambda: pic('skin_n.jpg', pore, 90)), (at + 'fine_0eye_n.jpg', lambda: pic('fine_0eye_n.jpg', fine, 88)), (at + 'fine_1hair_n.jpg', lambda: pic('fine_1hair_n.jpg', fine, 88)), (at + 'hair_s.png', lambda: strands(F + 'hair_s.png', strand))]
-    for n in who: yield [(at + n + '.first', lambda: (PLAIN, b'head', None, ONCE)), (at + n + '.bin', lambda n=n: skin(n)), (at + n + '_hair.bin', lambda n=n: hair(n)), (at + n + '_c.jpg', lambda n=n: pic(n + '_c.jpg', col, 90)), (at + n + '_h.jpg', lambda n=n: pic(n + '_h.jpg', col, 84)), (at + n + '_n.jpg', lambda n=n: pic(n + '_n.jpg', own, 92))]
+    for n in who: yield [(at + n + '.first', lambda: (PLAIN, b'head', None, ONCE)), (at + n + '.bin', lambda n=n: skin(n)), (at + n + '_hair.bin', lambda n=n: hair(n)), *([(at + n + '_beard.bin', lambda n=n: beard(n))] if os.path.exists(F + n + '_beard.bin') else []), (at + n + '_c.jpg', lambda n=n: pic(n + '_c.jpg', col, 90)), (at + n + '_h.jpg', lambda n=n: pic(n + '_h.jpg', col, 84)), (at + n + '_n.jpg', lambda n=n: pic(n + '_n.jpg', own, 92))]
 def strands(p, w): return picture(p, w, 78)
 def sounds():
     for d in ('assets/sound', 'assets/sound_varied'):

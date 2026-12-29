@@ -35,6 +35,13 @@ onmessage = async e => {
     else if (kind === 5) {      // in several parts, each packed for itself
       const all = []; for (const b of bytes) { all.push(await inflate(b)); done(b); } out = new Uint8Array(all.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of all) { out.set(a, at); at += a.length; done(a); }
     }
+    else if (kind === 6) {      // packWrite in src/render.cpp: how much, in steps of how many bytes, then packed the first bytes of all steps, each less the one before, then all second bytes; the highest bit of the second number says that it lies here as it is
+      const v = new DataView(bytes.buffer, bytes.byteOffset), n = v.getUint32(0, true), by = v.getUint32(4, true), t = await inflate(bytes.subarray(8)), m = n / by; if (t.length !== n) throw Error('damaged'); out = new Uint8Array(8 + n); const o = new DataView(out.buffer); o.setUint32(0, n, true); o.setUint32(4, (by | 0x80000000) >>> 0, true);
+      for (let k = 0, q = 0; k < by; k++) for (let a = 0, i = 0, at = 8 + k; i < m; i++, at += by) out[at] = a = a + t[q++] & 255; done(t);
+    }
+    else if (kind === 7) {      // the birds: packed once more inside; the first letter is small when it lies here as it is
+      const z = await inflate(bytes), t = await inflate(z.subarray(8)); if (t.length !== new DataView(z.buffer).getUint32(4, true)) throw Error('damaged'); out = new Uint8Array(8 + t.length); out.set(z.subarray(0, 8)); out[0] |= 32; out.set(t, 8); done(z); done(t);
+    }
     else if (kind === 9) { P.press_grain(bytes[0], how[2], how[3], how[4]); out = layer(0); slopes = layer(1); P.press_done(); }
     else if (kind === 2) { const [d, h] = await Promise.all([pixels(bytes), high && pixels(high)]); out = how ? press(d, h, how) : pack(d); }
     else if (kind === 4) {      // colours in one picture, how opaque they are in a second: a canvas would spoil the colours of clear pixels
