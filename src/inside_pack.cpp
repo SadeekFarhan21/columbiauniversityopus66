@@ -94,7 +94,7 @@ size_t cardBytes(const Pack& p) { size_t n = p.mirror.size() * size_t(envSize())
 int gLighter = getenv("LIGHTER") ? atoi(getenv("LIGHTER")) : 0;
 bool Unpack::take(void* to, size_t n) { if (at + n > d.size()) { bad = true; memset(to, 0, n); return false; } memcpy(to, &d[at], n); at += n; return true; }
 // Everything goes on where it stopped, for in a browser the rooms are read in the page's own time, some milliseconds in every picture (progress in inside.cpp asks the clock after each step): no step takes more than about one, on a slow computer two. Before 29 December a large room
-// was laid out, divided or unpacked in one go: ten pictures in a row of 50 to 100 ms on the way past a house. TESTPACKS=1 reads all houses both ways (inside_bake.cpp)
+// was laid out, divided or unpacked in one go: ten pictures in a row of 50 to 100 ms on the way past a house. Beside the reader of before: the same to the byte for all 51 houses
 struct Unpack::Work { Inflate z; int pouring = 0; uint32_t h[3] = {}; size_t i = 0, kk = 0; uint8_t a = 0; Corners cs; std::vector<uint8_t> b; Places pl; Divide dv; bool dividing = false; uint32_t top = 0; int sub = 0; size_t j = 0; };
 Unpack::Unpack() : w(std::make_unique<Work>()) {} Unpack::~Unpack() = default; Unpack::Unpack(Unpack&&) noexcept = default; Unpack& Unpack::operator=(Unpack&&) noexcept = default;
 static constexpr size_t LIT = 3000 /* so many corners get their light at a time */, RAW = 1 << 15 /* bytes out of the packed stream */, PLANES = 1 << 17 /* bytes put in their places */, LAID = 12000 /* corners */, NUMBERS = 1 << 16, SPLIT = 2500 /* triangles that are divided */;
