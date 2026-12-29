@@ -20,11 +20,15 @@ void step(Work& w, int id, vec3 seat, double t, float dt, bool hands, uint8_t th
     const double P = 40 + 50 * hashf(id, 78), a = t / P + hashf(id, 79); const long beat = long(std::floor(a)); const double left = (1 - (a - double(beat))) * P; w.out = std::min(1.f, w.out + dt / 1.6f);
     if (w.beat != beat && w.on < .01f) {      // never the same twice, but for those who have only one
         const uint8_t was = w.beat < 0 ? uint8_t(WAYS) : w.way; static const float OFTEN[WAYS] = {.6f, 2.2f, .7f}; float best = -1; for (int k = 0; k < WAYS; k++) { if ((k == WORK && !thing) || (k == CHIN && !chin)) continue; const float f = OFTEN[k] * (k == WORK && eats(thing) ? 2.5f : 1.f) * (.25f + hashf(id * 61 + int(beat % 100000) * 7, 80 + k)) * (k == was ? .02f : 1.f); if (f > best) best = f, w.way = uint8_t(k); } w.beat = beat; }
-    const bool on = w.way != REST && hands && w.beat == beat && left > 1.2 && (w.way != WORK || w.out > .9f); w.on = clampf(w.on + (on ? dt / 1.2f : -dt / 1.f), 0, 1);
+    const bool on = w.way != REST && hands && w.beat == beat && left > (thing == NOTES ? 1.8 : 1.2) && (w.way != WORK || w.out > .9f); const float takes = w.way == WORK && thing == NOTES ? 1.6f : 1; /* two ways: to the pen and with it */ w.on = clampf(w.on + (on ? dt / 1.2f : -dt) / takes, 0, 1);
 }
 vec3 tip(float time, float own) {      // along a line, back, the next one; after some of them a pause with the pen lifted
     const float T = time + 40 * own, line = 4.2f + own, n = std::floor(T / line), f = T / line - n, k = std::fmod(n, 9.f), back = smoothstep(.86f, 1.f, f); const bool rests = k == 8; const float x = rests ? 0.f : std::min(1.f, f / .86f) * (1 - back), row = rests ? 8 * (1 - smoothstep(.2f, .8f, f)) : k + back, up = rests ? .012f * smoothstep(0, .12f, f) * (1 - smoothstep(.88f, 1.f, f)) : .006f * std::sin(PI * back);
     const float s = rests ? 0 : smoothstep(0, .04f, f) * (1 - back); return {.055f - .008f * row + s * .0022f * std::sin(T * 21), .070f - .125f * x + s * .0014f * std::sin(T * 13.7f), up + s * .0008f * (1 + std::sin(T * 17))};
+}
+float taken(float on) { return smoothstep(HELD, 1.f, on); }
+Pen penAt(float time, float own, float on) {
+    const float u = taken(on); const vec3 q = tip(time, own), by{.02f, -.112f, .0045f}; return {by + (q + vec3{0, 0, .0075f} - by) * u + vec3{0, 0, .035f * std::sin(PI * u)}, normalize(vec3{mixf(1, -.62f, u), mixf(.05f, -.46f, u), u})};
 }
 namespace {
 using gear::Skin;
@@ -64,7 +68,7 @@ void lay(const Work& w, uint32_t who, vec3 edge, float yaw, float time) {
         gear::Draw k = lies(FORK, on_({.075f, -.166f, .012f}), f * -1.f, Z, w.tool, w.toolUp, w.toolTop); before(k, 1); w.moved = true; if (!w.held || !meal(time, own).full) k.slid[1] = k.slidWas[1] = {0, 0, -9}; here.push_back(k); return;
     }
     const bool lap = w.thing == LAPTOP; gear::Draw d; d.model = M[w.thing]; d.now.t = gear::facing(yaw + (lap ? 0.f : .20f)); d.now.p = edge + f * (mixf(.02f, lap ? .215f : .185f, in)) + l * (lap ? 0.f : -.035f) + vec3{0, 0, .001f}; if (lap) { d.pivot[1] = {.108f, 0, .014f}; d.part[1] = gear::about({0, 1, 0}, mixf(-1.52f, .33f, smoothstep(.45f, 1.f, w.out))); d.partWas[1] = d.part[1]; } d.was = d.now; here.push_back(d); if (lap) return;
-    gear::Draw p; p.model = PEN; const float on = w.way == WORK ? w.on * w.on * (3 - 2 * w.on) : 0; const vec3 q = tip(time, own), paper = d.now.p + d.now.t * vec3{q.x, q.y, .0075f + q.z}, by = d.now.p + d.now.t * vec3{.02f, -.112f, .0045f}; p.now.p = by + (paper - by) * on + vec3{0, 0, .05f * std::sin(PI * on)}; const vec3 up = normalize(d.now.t.x * mixf(1, -.62f, on) + d.now.t.y * mixf(.05f, -.46f, on) + vec3{0, 0, on}); p.now.t.z = up; p.now.t.x = normalize(cross(vec3{0, 0, 1} * (on < .5f ? 1.f : 0.f) + l * (on < .5f ? 0.f : 1.f), up)); p.now.t.y = cross(up, p.now.t.x); p.was = p.now; here.push_back(p);
+    gear::Draw p; p.model = PEN; const float to = w.way == WORK ? w.on : 0, on = taken(to); const Pen at = penAt(time, own, to); p.now.p = d.now.p + d.now.t * at.tip; const vec3 up = d.now.t * at.up; p.now.t.z = up; p.now.t.x = normalize(cross(vec3{0, 0, 1} * (on < .5f ? 1.f : 0.f) + l * (on < .5f ? 0.f : 1.f), up)); p.now.t.y = cross(up, p.now.t.x); p.was = p.now; here.push_back(p);
 }
 void carry(const Work& w, uint32_t who, uint8_t thing, vec3 at, float yaw) {
     static const int M[2] = {gear::model(trayMeal), gear::model(trayBread)}, FORK = gear::model(fork), CUP = gear::model(cupOf), SANDWICH = gear::model(sandwich); auto& here = laid[who]; here.clear(); const bool bread = thing == BREAD; gear::Draw d; d.model = M[bread]; d.now = {gear::facing(yaw), at};
