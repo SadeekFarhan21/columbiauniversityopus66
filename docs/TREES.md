@@ -344,10 +344,14 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 
 ## A grain in the lawns at every distance (29 December)
 
-`docs/trees/lawn_grain.jpg`, Standard, before and after: July at 3, 8 and 20 m from an eye at 1.6 m, December at 3 m, evening, and the South Lawns from 20 m up.
+`docs/trees/lawn_grain.jpg`, Standard, before and after: July at 3, 8 and 20 m from an eye at 1.6 m, then the cameras of the July film at 2318 and 2300.
 
-- From some 3 m on the drawn blades took one mean tone, or they would have speckled, and the painted lawn behind them was drawn too coarse: a smooth mat. Now tufts of two to three centimetres are light and dark in the blades (`grass.vert`), fixed to the ground, and `lawnSurface()` goes on with the same grain, always as fine as the picture can hold. No edge shows where the blades end, no tile, so nothing repeats from above.
-- By season (`TUFTY` in `lawn.glsl`): full in July, .65 in September, .35 in winter. Finest contrast at 8 m in July .32 of the mean, .24 before, film .43; at the size of a hand .20, .18 before, film .13; December as it was (.30, film .21).
+- From some 3 m on the drawn blades took one mean tone, or they would have speckled, and the painted lawn behind them was drawn too coarse: a smooth mat. Now tufts of one to four centimetres are light and dark in the blades (`grass.vert`), fixed to the ground, and `lawnSurface()` goes on with a grain that is always as fine as the picture can hold. No edge shows where the blades end, no tile, so nothing repeats from above.
+- By season (`TUFTY` in `lawn.glsl`): full in July, .65 in September, .35 in winter.
+- The first form was twice as strong and coarser. By number it was nearer to the film (finest contrast at 8 m in July .40 of the mean, film .43, now .28, .25 before all this), to the eye it was clover. The film has that contrast in single blades, which are finer than a pixel here.
 - July a little paler and yellower. Beside the film's 121 160 100 (behind the hedge before Hamilton) the green is still deeper: more of it turned minty.
-- Cost: none that can be told from the drift of the machine (whole frame 1.013 at Standard and 1.020 at High, with trees and sky steps that were not touched slower by as much). Flicker of the lawn on a walk .09 levels, .03 before; the limestone behind it has .21. WebGL 70 programs and Microsoft's compiler: none refused.
+- Cost: none that can be told from the drift of the machine.
 
+## Bark under a grey sky
+
+`docs/trees/bark_grey.jpg`. Trunks of College Walk were slate; the film of the walk has them brown (46 s, linear .027 .023 .021). One line in `bark.glsl`, by day and without sun only: .030 .032 .033 before, .028 .023 .022 now. Planes are left out. In the sun nothing changes.
