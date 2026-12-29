@@ -250,7 +250,7 @@ void urisTerrace(World& w) {
       bikeRoom(w, C); }
 }
 void plazas(World& w) {
-    auto& m = w.st; const Mat B = M_BRICK_RED, CP = M_JURA; const Tint BT{204, 168, 165}, CPT{206, 203, 190};      // copings of smooth pale stone (578, 660), hardly lighter than the paving beside them (574)
+    auto& m = w.st; const Mat B = M_BRICK_RED, CP = M_JURA; const Tint BT{226, 160, 144}, CPT{203, 203, 207};      // copings of smooth pale stone (578, 660), hardly lighter than the paving beside them (574)
     auto low = [&](std::vector<vec2> p, float zt, float zb = 45.9f) { copedWall(w, p, .38f, zb, {zt}, B, BT, CP, CPT, .14f, .05f); };
     low(smoothLine({{-23.0f, 140.4f}, {-19.9f, 145.0f}, {-17.4f, 148.1f}, {-14.5f, 150.3f}, {-11.5f, 151.6f}, {-8, 152.7f}, {-5, 153.25f}, {-3.4f, 153.4f}, {.3f, 153.5f}, {4.0f, 153.4f}, {5.5f, 153.25f}, {8.6f, 152.6f}, {11.9f, 151.4f}, {14.6f, 149.8f}, {17, 148.1f}, {19.2f, 146.2f}, {21.8f, 143.4f}, {23.2f, 141.6f}}, 4), 47.83f);
     // bed along Schapiro's east wall: high where the hydrangeas stand, then low; the broad ledge of the ramp goes on round the corner below it, up to the pier with the lamp (572, 640, 650, 652)

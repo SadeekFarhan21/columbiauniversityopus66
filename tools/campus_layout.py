@@ -1005,6 +1005,8 @@ def last_look():
         elif e["k"] == "strip":
             # the slabs before Philosophy are cast concrete with single joints, no granite (kid 1736, 1746, 1750); across the walk before Mathematics lies one strip, not two (sept 1430)
             if any(x0 < (e["p"][0] + e["p"][2]) / 2 < x1 and y0 < (e["p"][1] + e["p"][3]) / 2 < y1 for x0, x1, y0, y1 in ((69, 100.5, -45.3, -42.9), (84.3, 87.8, -59.5, -58.8))): e["dead"] = True
+            if mid(e, -52.697, -138.575): e["dead"] = True      # a raised kerb stands there (below)
+            if mid(e, -50.0, -138.1): e.update(p=[-49.25, -137.905, -50.75, -137.905], w=.29)      # level with the bricks round the corner, a small grate before it (sept 102, tour 1882)
             if mid(e, 63.825, 63.6): e.update(rows=1, l=1.6)      # one row of slabs along the foot of Avery
             if mid(e, 86.5, 60.9): e.update(rows=1)      # and one row beside the drain along the court (feb21 830)
             if mid(e, 51.425, -70.25): e["p"] = [51.425, -66.4, 51.425, -68.75]      # as far as the landing slab of the stair (stonework.cpp)
@@ -1023,6 +1025,7 @@ def last_look():
     for e in EDGING:
         if e["k"] == "kerb" and e["p"][0] == [-55.3, 14.0]: e["p"] = [[-55.3, 8.9], [-55.3, -13.9]]      # the hedge at the corner of the walk to Earl Hall stands behind a kerb (sept 1488)
         if e["k"] == "kerb" and abs(e["p"][0][0] + 76.608) < .05 and abs(e["p"][0][1] + 168.35) < .05 and e["p"][1][1] < -185.1: e["p"] = [[-76.608, -168.35], [-76.62, -185.1]]      # no kerb before the sitting wall
+    kerb_([[-54.944, -138.74], [-50.39, -138.74]], w=.5, h=.11, r=.02); iron("grate", -50.045, -138.2, .41, .27)      # the bed south of Journalism (sept 102, tour 1882)
     kerb_([[-98.7, -157.4], [-95.2, -157.4], [-95.2, -149.61]], h=.07, r=.05)      # low stone edge under the hedge by Furnald's wall, its two benches before it (tour 1934, kid 2690)
     EDGING[:] = [e for e in EDGING if not (e["k"] == "kerb" and e["p"][0] == [55.608, -229.45])]      # John Jay's coping runs up to the cheek of the steps (sept 318)
     kerb_([(-43.95, 14.05), (-55.3, 14.05), (-55.3, 8.9)], .14, .09, .03); EDGING[-1]["t"] = [196, 195, 188]

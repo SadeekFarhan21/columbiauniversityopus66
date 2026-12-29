@@ -11,7 +11,7 @@
 #include <array>
 namespace {
 const int NOB = 8;
-const Tint FRAME{198, 197, 194}, METAL{212, 217, 224}, REVEAL{186, 188, 190}, BAND{200, 203, 207}, ALUM{150, 153, 156}, SOFF{176, 177, 175}, STONEW{184, 181, 176}, LINT{222, 220, 214}, UNDW{214, 209, 204}, DARKJ{40, 40, 41}, UPPER{206, 209, 207}, UNDER{230, 224, 226};      // UNDER: panes below a ceiling, which give back no sky (glass.frag)
+const Tint FRAME{198, 197, 194}, METAL{212, 217, 224}, REVEAL{186, 188, 190}, BAND{200, 203, 207}, ALUM{150, 153, 156}, SOFF{170, 176, 187}, STONEW{184, 181, 176}, LINT{222, 220, 214}, UNDW{214, 209, 204}, DARKJ{40, 40, 41}, UPPER{206, 209, 207}, UNDER{230, 224, 226};      // UNDER: panes below a ceiling, which give back no sky (glass.frag)
 const vec3 LAMP{1.f, .83f, .60f};
 const float XW = 47.55f, XE = 77.45f, YN = 168.71f, YS = 125.57f, YT = 117.87f, G = 46.2f, ST = 3.937f, Z0 = 53.83f;       // outer faces of the screens; storey height and first storey joint
 const float U[14] = {0, 2.90f, 6.71f, 9.61f, 13.42f, 16.32f, 20.13f, 23.02f, 26.83f, 29.73f, 33.54f, 36.43f, 40.24f, 43.14f};       // edges of the panels along the long screens: pier, bay, pier ...
@@ -45,7 +45,7 @@ void panel(Wall& f, float x0, float x1, float z0, float z1, float d = .05f) {
     m.quad({ia, 0, ic}, {ia, p, ic}, {ia, p, ie}, {ia, 0, ie}, F); m.quad({ib, p, ic}, {ib, 0, ic}, {ib, 0, ie}, {ib, p, ie}, F); m.quad({ia, 0, ic}, {ib, 0, ic}, {ib, p, ic}, {ia, p, ic}, F); m.quad({ia, p, ie}, {ib, p, ie}, {ib, 0, ie}, {ia, 0, ie}, F);
     m.quad({a, d, c}, {a, 0, c}, {a, 0, e}, {a, d, e}, F); m.quad({b, 0, c}, {b, d, c}, {b, d, e}, {b, 0, e}, F); m.quad({a, d, c}, {b, d, c}, {b, 0, c}, {a, 0, c}, F); m.quad({a, 0, e}, {b, 0, e}, {b, d, e}, {a, d, e}, F);
     const int nu = std::max(1, int((ib - ia) / .127f + .5f)), nv = std::max(1, int((ie - ic) / .254f + .5f)); const float u0 = float(gp.range(0, 90)), uo = std::floor(u0) * .127f, vo = std::floor(gp.range(0.f, 60.f)) * .254f, u1 = uo + nu * .127f, v1 = vo + nv * .254f;
-    m.tint = mul({216, 205, 208}, gp.range(.92f, 1.f)) /* a brown red: two thirds as bright as before beside the paving of the plaza (kid 1134, tour 704) */; const vec3 n{0, -1, 0}; uint32_t q0 = m.vert({ia, p, ic}, n, uo, vo, M_QUARRY), q1 = m.vert({ib, p, ic}, n, u1, vo, M_QUARRY), q2 = m.vert({ib, p, ie}, n, u1, v1, M_QUARRY), q3 = m.vert({ia, p, ie}, n, uo, v1, M_QUARRY); m.i.insert(m.i.end(), {q0, q1, q2, q0, q2, q3});
+    m.tint = mul({216, 203, 202}, gp.range(.95f, 1.f)) /* a brown red: two thirds as bright as before beside the paving of the plaza (kid 1134, tour 704) */; const vec3 n{0, -1, 0}; uint32_t q0 = m.vert({ia, p, ic}, n, uo, vo, M_QUARRY), q1 = m.vert({ib, p, ic}, n, u1, vo, M_QUARRY), q2 = m.vert({ib, p, ie}, n, u1, v1, M_QUARRY), q3 = m.vert({ia, p, ie}, n, uo, v1, M_QUARRY); m.i.insert(m.i.end(), {q0, q1, q2, q0, q2, q3});
     m.tint = {}; m.quad({x0, d, z0}, {x1, d, z0}, {x1, d, z1}, {x0, d, z1}, M_DARK); f.off();
 }
 // sides and ceiling of an opening, back to the glass
@@ -154,10 +154,10 @@ void numbers(Wall& f, float x0, float x1, float z0, float z1, float y, Tint t, i
 // ---- ground floor to the plaza: broad piers, tall lights with the school's name on a white film --------------------------
 void groundWest(World& w, Rng& g) {
     auto& m = w.st; const float XP = 51.69f, XG = 52.09f, YB = 161.07f; Wall f(w, XG, YB, -PI / 2); auto X = [&](float y) { return YB - y; }; const float zs = 46.73f, zt = 48.44f, zu = 49.41f, zh = 50.38f; const Tint FR{206, 207, 208}, INK{26, 36, 64};      // frames of pale metal, brighter than the ceiling before them (tour 702)
-    for (int k = 0; k < 6; k++) { const float y = 126.76f + 6.706f * k, a = X(y + .78f), b = X(y); f.box(a, b, XP - XG, .3f, 45.9f, 50.47f, M_SASH, STONEW, NOB | 16 | 32); f.box(a - .001f, b + .001f, XP - XG - .001f, .1f, 48.43f, 48.442f, M_SASH, {104, 100, 98}, NOB | 16 | 32); }
+    for (int k = 0; k < 6; k++) { const float y = 126.76f + 6.706f * k, a = X(y + .78f), b = X(y); const size_t v0 = m.v.size(); f.box(a, b, XP - XG, .3f, 45.9f, 50.47f, M_SASH, {180, 183, 192}, NOB | 16 | 32); bounce(m, v0, 98); f.box(a - .001f, b + .001f, XP - XG - .001f, .1f, 48.43f, 48.442f, M_SASH, {104, 100, 98}, NOB | 16 | 32); }
     for (int k = 0; k < 5; k++) {      // from the north
         const float a = .78f + 6.706f * k, b = a + 5.926f, c = (a + b) / 2; const bool film = true, shade = k < 2, warm = k == 4;
-        f.box(a, b, -.06f, .3f, 45.9f, zs - .06f, M_SASH, {138, 129, 119}, NOB | 1 | 2 | 16); f.box(a, b, -.09f, .06f, zs - .06f, zs, M_SASH, FR, 1 | 2 | 8); { const size_t v0 = m.v.size(); f.box(a, b, -.02f, .3f, zu + .035f, zh, M_SASH, {214, 218, 221}, 1 | 2 | 8 | 32); bounce(m, v0, 116); } /* smooth white panes over the lights, twice as bright as the ceiling */ f.box(a, b, -.05f, .1f, zh - .05f, zh + .06f, M_SASH, FR, 1 | 2 | 8);
+        f.box(a, b, -.06f, .3f, 45.9f, zs - .06f, M_SASH, {138, 129, 119}, NOB | 1 | 2 | 16); f.box(a, b, -.09f, .06f, zs - .06f, zs, M_SASH, FR, 1 | 2 | 8); { const size_t v0 = m.v.size(); f.box(a, b, -.02f, .3f, zu + .035f, zh, M_SASH, {208, 218, 231}, 1 | 2 | 8 | 32); bounce(m, v0, 116); } /* smooth white panes over the lights, twice as bright as the ceiling */ f.box(a, b, -.05f, .1f, zh - .05f, zh + .06f, M_SASH, FR, 1 | 2 | 8);
         for (float z : {zt, zu}) f.box(a, b, -.05f, .07f, z - .035f, z + .035f, M_SASH, FR, 1 | 2 | 8); for (float x : {a + .03f, c, b - .03f}) f.box(x - .03f, x + .03f, -.05f, .07f, zs, zh - .05f, M_SASH, FR, NOB | 16 | 32);
         f.clear(a, b, zs, zu, .0f, warm ? Tint{236, 236, 230} : Tint{214, 222, 226});
         if (shade) { f.quad(a, b, zs, zt, .075f, M_SASH, {196, 200, 199}); f.quad(a, b, zt, zu, .05f, M_SASH, {214, 212, 202}); }
