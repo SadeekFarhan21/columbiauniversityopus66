@@ -246,6 +246,13 @@ bool chairBefore(const Bvh& col, vec3 feet, float yaw, const std::function<bool(
 bool chairAt(const Bvh& col, vec3 seat, Chair& best) {
     float near = .20f; for (size_t k = 0; k < gSites.size(); k++) { if (gSites[k]->st != Site::HERE || !gPlans[k].all.has(seat, 2)) continue; const auto& pk = gSites[k]->pk; for (uint32_t n = 0; n < pk.put.size(); n++) { const auto& q = pk.put[n]; if (std::hypot(q.p.x - seat.x, q.p.y - seat.y) > .9f || std::fabs(q.p.z - seat.z) > .8f) continue; Chair c; if (!chairIs(col, k, n, c)) continue; const vec3 s = c.seat(); if (const float d = std::hypot(s.x - seat.x, s.y - seat.y); d < near) near = d, best = c; } } return near < .19f;
 }
+const Bvh* wallsOf(int k) { return k >= 0 && size_t(k) < gSites.size() && gSites[size_t(k)]->st == Site::HERE ? &gSites[size_t(k)]->col : nullptr; }
+int laid(int k) { return k >= 0 && size_t(k) < gSites.size() && gSites[size_t(k)]->st == Site::HERE ? int(gSites[size_t(k)]->pk.put.size()) : 0; }
+bool placeAt(const Bvh& col, int k, int n, Place& p) {
+    if (n >= laid(k) || !chairIs(col, size_t(k), uint32_t(n), p.chair)) return false; const auto& pk = gSites[size_t(k)]->pk; const Chair& c = p.chair; const vec3 at = c.at + c.fwd() * (c.edge + .21f); p.room = pk.put[size_t(n)].room; p.lies = NOTHING; float near = .17f;
+    for (const auto& q : pk.put) { if (q.p.z < c.at.z + .6f || q.p.z > c.at.z + 1.1f || std::fabs(q.p.x - at.x) > near || std::fabs(q.p.y - at.y) > near) continue; const std::string& s = pk.thing[size_t(q.thing)].name; const uint8_t is = s.find("laptop") != std::string::npos ? LAPTOP : s.find("openbook") != std::string::npos ? BOOK : s.find("notebook") != std::string::npos ? NOTES : NOTHING; if (is && (p.lies == NOTHING || is < p.lies)) p.lies = is; } return true;
+}
+int siteAt(vec3 p, int& room) { for (size_t k = 0; k < gPlans.size(); k++) if (gPlans[k].all.has(p, 0)) if (const int r = roomAt(gPlans[k], p); r != OUT) { room = r; return int(k); } return -1; }
 std::vector<Chair> chairsFree(const Bvh& col) { std::vector<Chair> o; for (size_t k = 0; k < gSites.size(); k++) if (gSites[k]->st == Site::HERE) for (uint32_t n = 0; n < gSites[k]->pk.put.size(); n++) if (Chair c; chairIs(col, k, n, c) && chairFree(k, c)) o.push_back(c); return o; }
 void chairTo(const Chair& c, float back, bool at) { if (c.site < 0 || size_t(c.site) >= gSites.size()) return; auto& m = gSites[size_t(c.site)]->moved[c.put]; m.fwd = c.fwd(); m.to = back; m.left = 0; if (at) m.is = back; }
 constexpr float DARKLAMP = .25f;

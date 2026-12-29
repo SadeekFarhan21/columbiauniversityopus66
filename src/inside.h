@@ -81,6 +81,9 @@ struct Chair { int site = -1; uint32_t put = 0; vec3 at /* as it was laid, on th
 bool chairBefore(const Bvh& col, vec3 feet, float yaw, const std::function<bool(vec3)>& taken, Chair& c);      // the one a walker who looks that way would take
 bool chairAt(const Bvh& col, vec3 seat, Chair& c);      // the one on which somebody sits there
 void chairTo(const Chair& c, float back, bool now);      // it stands so far back from where it was laid; slowly, or now
+enum Lies : uint8_t { NOTHING, LAPTOP, BOOK, NOTES }; struct Place { Chair chair; int room = 0; uint8_t lies = NOTHING /* on the table before it */; };
+const Bvh* wallsOf(int site); int laid(int site); /* how many things stand in that house; 0: it is not here */ bool placeAt(const Bvh& col, int site, int n, Place& p);      // is thing n a chair at a table where somebody could sit, whatever lies there? For sitters.cpp, which asks for some in every picture
+int siteAt(vec3 p, int& room);      // the house whose room p lies in, -1: none
 std::vector<Chair> chairsFree(const Bvh& col);      // all that can be had in the houses that are here (tests)
 bool books(const Chair& c);      // is there a book to be had in that house: one of those that lie open on its tables
 void bookTo(const Chair& c, uint32_t who);      // it lies open before whoever sits there, for this picture and some more
