@@ -54,7 +54,7 @@ static Kind kKinds[] = {      // gbuffer.frag knows by the number of the row whi
     {"pink azalea", 106, 114, 126, 136, 800, 801, 900, 901, -2, -1, FRESH, OLIVE, OLIVE, OLIVE, {1, .74f, .92f}, 0, 1, .80f, 1},
 };
 // College Walk of today: Kwanzan. The dates are those of the photographs (pink on 16 April, green to orange on 19 November, bare on 4 December); bronze leaves beside the flowers
-static const bool kWalkSet = [] { if (walkCherries()) for (auto& k : kKinds) if (!strcmp(k.name, "walk cherry")) k = {"walk cherry", 96, 102, 112, 120, 102, 124, 306, 340, 320, 337, {.60f, .42f, .22f}, {.66f, .50f, .22f}, {.78f, .43f, .18f}, {.70f, .37f, .18f}, {.85f, .80f, .85f}, 0, 1, .86f, .8f, .74f}; return true; }();
+static const bool kWalkSet = [] { if (walkCherries()) for (auto& k : kKinds) if (!strcmp(k.name, "walk cherry")) k = {"walk cherry", 96, 102, 112, 120, 102, 124, 314, 331, 322, 333, {.60f, .42f, .22f}, {.64f, .50f, .22f}, {.72f, .41f, .18f}, {.62f, .34f, .17f}, {.85f, .80f, .85f}, 0, 1, .86f, .8f, .74f}; return true; }();
 constexpr int kKindCount = int(sizeof(kKinds) / sizeof(kKinds[0]));      static_assert(kKindCount * 5 <= 200, "uLeafT in season.glsl is too short");
 static int kindOf(const char* n) { for (int k = 0; k < kKindCount; k++) if (!strcmp(kKinds[k].name, n)) return k; return 0; }
 static const int JMAPLE = kindOf("japanese maple");      // the red ones before Avery: wine red late in December, hardly thinned, bare on 21 February
@@ -72,7 +72,7 @@ int leafKind(const std::string& species) {
 }
 Foliage foliageOn(int kind, float day, float seed) {
     if (day == kSummerDay) return kind > 0 && kind < kKindCount && kKinds[kind].leaf0 > 400 ? Foliage{0, 0, 0, 0} : Foliage{}; if (day == kWinterDay) return {0, 0, 1, 0}; if (kind <= 0 || kind >= kKindCount) return {day > 112 && day < 320 ? 1.f : 0.f, 0, 0, 0};
-    const Kind& k = kKinds[kind]; const float a = std::fmod(seed * 13.7f, 1.f) * 2 - 1, b = std::fmod(seed * 29.3f + .41f, 1.f) * 2 - 1, d = day - a * 2.5f, e = day - b * (kind == 18 && walkCherries() ? 8 : 5) /* the row in Hamilton's shade turns two weeks after the other (19 November) */; Foliage f;      // spring within a week for all, autumn more loosely
+    const Kind& k = kKinds[kind]; const float a = std::fmod(seed * 13.7f, 1.f) * 2 - 1, b = std::fmod(seed * 29.3f + .41f, 1.f) * 2 - 1, d = day - a * 2.5f, e = day - b * (kind == 18 && walkCherries() ? 4 : 5); Foliage f;      // spring within a week for all, autumn more loosely
     f.leaf = day < 200 ? smoothstep(k.leaf0, k.leaf0 + (k.leaf1 - k.leaf0) * .75f, d) : 1 - std::pow(clampf((e - k.fall0) / (k.fall1 - k.fall0), 0, 1), 1.25f); f.young = day < 200 ? 1 - smoothstep(k.leaf0 + (k.leaf1 - k.leaf0) * .30f, k.leaf1 + 4, d) : 0;
     if (day < 200 && ((kind > 0 && kind < 10) || (kind > 10 && kind < 14) || (kind == 18 && !walkCherries()))) {      // the big trees: some two thirds of the leaf by the end of its first weeks, three quarters on 10 May, closed at the end of the month; until then every third spray still has small leaves (general knowledge, no picture proves it)
         const float full = smoothstep(k.leaf1 - 6, 151, d); f.leaf *= .62f + .38f * full; f.young = std::max(f.young, .38f * (1 - full) * smoothstep(k.leaf0, k.leaf0 + 6, d)); }

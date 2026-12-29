@@ -10,7 +10,7 @@ void build(World& w) {
     for (int north = 0; north < 2; north++) for (int east = 0; east < 2; east++) {
         const float y = north ? -95.75f : -113.75f, first = east ? 52.9f : -54.5f, s = east ? 1.f : -1.f;
         for (int k = 0; k < 5; k++) {
-            const float x = first + s * STEP * k; for (float e : {-1.f, 1.f}) { const float px = x + e * (BAY / 2 + OUT) + g.range(-.12f, .12f), h = g.range(2.05f, 2.75f); if (std::fabs(px) > 48.6f) plant(w, "holly", px, y + g.range(-.1f, .1f), g.range(.56f, .64f), h, {uint8_t(186 + g.i(20)), uint8_t(196 + g.i(20)), uint8_t(186 + g.i(16))}); }
+            const float x = first + s * STEP * k; for (float e : {-1.f, 1.f}) { const float px = x + e * (BAY / 2 + OUT) + g.range(-.12f, .12f), h = g.range(2.05f, 2.75f); if (std::fabs(px) > 48.6f) plant(w, "holly", px, y + g.range(-.1f, .1f), g.range(.56f, .64f), h, {uint8_t(138 + g.i(18)), uint8_t(150 + g.i(18)), uint8_t(142 + g.i(14))}); }
             if (k < 4) { const float a = x + s * (BAY / 2 + OUT + .85f), L = STEP - BAY - 2 * (OUT + .85f); hedgeRow({s > 0 ? a : a - L, y}, {1, 0}, L, .75f, .52f, 3); }
         } }
 }
