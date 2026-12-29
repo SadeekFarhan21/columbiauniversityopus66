@@ -41,6 +41,8 @@ Pictures, before left and after right: [street_iron.jpg](join/street_iron.jpg).
 - **Tap for a hose** (`src/area_firepipes.cpp`): comes out of the wall through a plate and stands on the face of its wall; those with no wall behind them are left out.
 - **Black planter by Furnald and Lerner** (`bin_square`, now in `src/area_kerbkit.cpp`): was closed with a lid and the twigs came through it. Slats on a frame with feet, open, earth with leaves on it.
 - **Rubbish bags, wheeled bins, what lies in the wire basket, door bells** (same file): film with creases, neck and knot; pressed panels, hinges, wheels; cups, paper, a bottle in a clear bag; numbers of flats on the strips of the bells.
+- **Bicycle hoops** (`bike_rack`): bent tube with flanges, bolts and chipped paint. They stood across the kerb, one foot in the roadway; they stand along it now, 62 cm behind it (`src/props.cpp`; this is the usual way in the city as far as we know, no source at hand). Six bicycles that ran into bins or boxes are taken out.
+- **Steel barriers, chain posts, foot of the lamp posts** (`src/area_kerbkit.cpp`): bent feet, hooks and rust; cap, eyes and mortar; door with its seam, bolts, dirt. Pictures: [street_things3.jpg](join/street_things3.jpg).
 
 That these things have these parts is common knowledge; their arrangement, wording and wear are a guess, for want of free photographs. Pictures, before left and after right: [street_things.jpg](join/street_things.jpg), [street_things2.jpg](join/street_things2.jpg) (its last pair: the scooter with 46,000 triangles and with 22,000).
 
@@ -63,3 +65,6 @@ Triangles from close by, in the middle distance and far off:
 | `bin_square` | 5530 | 674 | 196 |
 | `p6_bells0` | 376 | 42 | 20 |
 | `p6_bells1` | 2600 | 256 | 20 |
+| `bike_rack` | 9080 | 648 | 160 |
+| `cl_barrier` | 9724 | 1488 | 202 |
+| `chain_bollard` | 7528 | 504 | 96 |
