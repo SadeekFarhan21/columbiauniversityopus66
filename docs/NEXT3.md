@@ -5,12 +5,12 @@
 1. **What one gains:** people in the station and in houses have the light of their room instead of glowing white; doors open on a clear way (Carman's was shut by a pane); lawns with a grain and trees with the right months; windows that go out room by room at night; bicycles and scooters along the kerbs.
 2. **What it costs in time:** nothing that could be measured at five places (Standard, software renderer, -10 % to +2 %, scatter larger than that). *Milliseconds on a real card are not known.*
 3. **What it costs in size:** no new models or pictures, 0 MB; .2 MB of program text.
-4. **Tested on 4a6fddf24, with `main` c1805d31a in it:** all walks, 95 doors, the shadows of all houses, scenes, platforms, holes; pictures beside `main`.
-5. **Not tested:** a real graphics card, a Windows PC, a Mac, the browser; High by eye; Microsoft's compiler again after `main` came in.
+4. **Tested on 6769cd160, with `main` 6dfb29f50 in it:** all walks, 95 doors, the shadows of all houses, scenes; platforms, holes and pictures beside `main` just before the last merge.
+5. **Not tested:** a real graphics card, a Windows PC, a Mac, the browser; High by eye.
 
 ## The parts
 
-Base: `main` 3501df3a1 (ba6bad119 and the letterbox), 29 December; `main` c1805d31a was merged on top without a clash (side A's `features.json`, this branch's `nav.bin`). Nothing of the web page, of voice or of the heads from photographs is in it.
+Base: `main` 3501df3a1 (ba6bad119 and the letterbox), 29 December; `main` c1805d31a was merged on top without a clash (side A's `features.json`, this branch's `nav.bin`), then 6dfb29f50 (one line of `shaders/light.frag` changed on both sides, joined word by word; Pulitzer's one share of sun .71 to .72, for its wall is lighter now). Nothing of the web page, of voice or of the heads from photographs is in it.
 
 | Part | Commit | Clash and how it was solved | Side A's yes |
 |---|---|---|---|
@@ -42,18 +42,20 @@ Base: `main` 3501df3a1 (ba6bad119 and the letterbox), 29 December; `main` c1805d
 
 ## What was tested
 
-On 4a6fddf24, but for the two rows that say otherwise.
+On 6769cd160, but for the rows that say otherwise.
 
 | Test | Result |
 |---|---|
 | Builds; `compile_shaders.py`, `check_shaders.py`, `check_mac.sh` | clean |
-| `--platform-test`, `--scenes-test`, all walks (596 lines ok) | pass |
+| `--scenes-test`, all walks (596 lines ok) | pass |
+| `--platform-test` | pass, on 4a6fddf24 |
 | `--walk doors` | 95 doors, 0 bad; with every leaf turned the same, *before `main` c1805d31a came in* |
-| `--insideshade all` | no plan changed |
-| `--holes quick` | 3 to the sky, 28 under ground: the same as `main` |
+| `--insideshade all` | one number in one plan, .71 to .72 (Pulitzer), taken in |
+| `--holes quick` | 3 to the sky, 28 under ground: the same as `main`, on 4a6fddf24 |
 | 66 outer doors by eye | clean (looked at on the lobbies' own branch) |
-| Sashes at Fayerweather, ceiling of Fairchild's passage before Mudd | whole, the same as `main` |
-| Microsoft's shader compiler, all native programs, *before `main` c1805d31a came in* | Standard 95 and High 95, none refused; 450 s against 440, 681 s against 678 on `main` (scatter) |
+| Sashes at Fayerweather, ceiling of Fairchild's passage before Mudd | whole, the same as `main`, on 4a6fddf24 |
+| Bare knees in the sun, 16 July and 25 September, 12:30, from 1.5 m | no red rim; before and after nearly the same (`docs/img/next3/knees.jpg`, left before, right after) |
+| Microsoft's shader compiler, all native programs | Standard 95 and High 95, none refused, none not drawable: 4a6fddf24 in full, then `light.frag` of 6769cd160. Times only from before `main` came in: 450 s against 440, 681 s against 678 on `main` (scatter) |
 
 ## What it costs
 
