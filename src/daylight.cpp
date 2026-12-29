@@ -222,7 +222,7 @@ bool Daylight::course(Renderer& R, float dt) {
         glDisable(GL_SCISSOR_TEST); gScissor = 0; hold(); if (drawn >= PIECES) C.stage = 4;
     }
     // ---- its time has come
-    if (C.stage == 4 && (C.a == C.b || C.ran >= C.t[C.b])) { const int was = C.b, free = C.a == C.b ? 3 - C.b - C.n : C.a; C.a = was; C.b = C.n; C.n = free; if (C.ran > C.t[C.a] + .25) C.t[C.a] = C.ran - real; /* late, or the first: from where it stands now */ C.t[C.b] = std::max(C.t[C.b], C.t[C.a] + 1.5); C.stage = 1; C.lies = false; }
+    if (C.stage == 4 && (C.a == C.b || C.ran >= C.t[C.b])) { const int was = C.b, free = C.a == C.b ? 3 - C.b - C.n : C.a; C.a = was; C.b = C.n; C.n = free; if (C.ran > C.t[C.a] + .25) C.t[C.a] = C.ran - real; /* late, or the first: from where it stands now */ C.t[C.b] = std::max(C.t[C.b], C.t[C.a] + 1.5); C.stage = 1; /* the picture that lies there is, at this moment, that of the new pair too: it goes on in its rounds */ }
     C.w = C.a == C.b ? 1.f : float(std::min(1., (C.ran - C.t[C.a]) / (C.t[C.b] - C.t[C.a]))); // The picture of the sky follows in rounds of a seventh of a second, in which clouds go a twelfth of a texel and the light of a sunset by less than half a level: an eighth of it in every picture and the levels for rough mirrors in the ninth, so that none has more to do than another. A telephone, whose card would read in and write
     // out the whole of it for each piece, draws it in one
     if (C.a != C.b) { if (!C.lies) lay(R, 0, ROUND), C.beat = 0; else { const float was = C.beat; C.beat += std::clamp(real * float(ROUND / .15), 1.f, float(ROUND)); const int from = int(was), to = std::min(ROUND, int(C.beat)); lay(R, from, to); if (C.beat >= ROUND) C.beat = 0; } }
