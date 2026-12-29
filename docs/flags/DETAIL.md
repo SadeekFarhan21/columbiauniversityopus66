@@ -27,4 +27,4 @@ Not seen well enough to be marked: cameras, speed signs.
 ## Done
 
 - **Newspaper boxes** (`src/area_newsboxes.cpp`): three makes instead of one. By the gate stand two, as side A's film of winter has them: a tall yellow one with a sloping hood, a lower one of grey plastic with a red to magenta front. What cannot be read from 15 m is a guess.
-- **Print on things that lean** (`src/print.cpp`): letter boxes, meters and paper boxes lean by up to 1.4 degrees, their print stood upright and slid off by up to 2.5 cm. It leans with them now.
+- **Print on things that lean** (`src/print.cpp`): letter boxes, meters and paper boxes lean by up to 1.4 degrees, their print stood upright and slid off by up to 2.5 cm. It leans with them now. On the pay stations the label with the rates and the words at the slots had stood inside the steel and were not to be seen at all. Pictures, before left and after right: [paper_boxes.jpg](join/paper_boxes.jpg).
