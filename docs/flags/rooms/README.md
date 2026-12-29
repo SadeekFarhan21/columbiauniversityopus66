@@ -61,7 +61,8 @@ The room is drawn once more, mirrored in the plane in which most glass is seen, 
 - Memory: 12 bytes for each point of the half picture: 6 MB at 1920 by 1080, 25 MB at 3840 by 2160. Nothing to download, no new bake.
 - Time, drawn by the processor (there is no card here), 1280 by 720, median of nine readings of eight pictures each, what the pass costs as a share of the whole picture, Standard: Lerner 7.4, 4.5 and 4.6 per cent, Butler 209 1.8, Butler 301 3.1 and 3.7, John Jay 4.8.
 - In a browser (Chromium, middle quality, Butler 301): no error of WebGL.
-- Still to be seen: people are not in the mirror; lamps are a little soft; one plane at a time, the change from one to the next is sudden.
+- People: the six nearest who stand in the room on this side of the glass, oneself first, also when one sees through one's own eyes (`InsideArt::mirrored`, `shaders/person_pane.frag`; `PANEFOLK=0` without). They are the slim shapes that throw the shadows, in their own colours. Heads of their own have a plain hairline there. The player alone costs .2 per cent of a picture. Pair: `docs/img/rooms/panes_people.jpg`. What somebody holds or rides is not in the mirror.
+- Still to be seen: lamps are a little soft; one plane at a time, the change from one to the next is sudden.
 
 ## The woven sheen of floors: applied on 29 December, after a yes from both sides
 
