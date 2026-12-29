@@ -33,7 +33,7 @@ float signStrokes(vec2 q, vec2 qx, vec2 qy, int first, int n) {
 float gIron = 0.;      // share of iron here: no grain of the asphalt, no sand (silt.glsl)
 // Cast iron in a road: black-brown in the pits, where dirt packs, grey and smooth on what tyres and soles touch (h), rust in clouds
 void castIron(vec2 p, float h, float near, float dirt, float in_, inout vec3 alb, inout float rough, inout float ao) {
-    float n = vnoise(p * 47.) * .6 + vnoise(p * 190.) * .4 * near + .2 * (1. - near), r = smoothstep(.45, .85, vnoise(p * 7. + 2.) * .6 + vnoise(p * 29.) * .4); vec3 c = mix(vec3(.026, .022, .018), vec3(.078, .074, .069), h * (.72 + .5 * n)) * (.80 + .4 * dirt); c = mix(c, c * vec3(1.75, 1.05, .62), r * (1. - .55 * h));
+    float n = vnoise(p * 47.) * .6 + vnoise(p * 190.) * .4 * near + .2 * (1. - near), r = smoothstep(.45, .85, vnoise(p * 7. + 2.) * .6 + vnoise(p * 29.) * .4); vec3 c = mix(vec3(.026, .022, .018), vec3(.062, .060, .057), h * (.72 + .5 * n)) * (.80 + .4 * dirt); c = mix(c, c * vec3(1.55, 1.03, .68), r * (1. - .55 * h));
     alb = mix(alb, c, in_); rough = mix(rough, mix(.88, .44, h) + .12 * r, in_); ao = mix(ao, 1., in_); gIron = max(gIron, in_);
 }
 // p: place on the ground, ex and ey: how it changes from pixel to pixel, g: height of the asphalt's grain
