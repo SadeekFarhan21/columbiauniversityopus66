@@ -1,7 +1,8 @@
 # The hair of a photograph by itself: a soft edge found on the photograph, its colour without what shines through and without the light; and the one measure of how dark hair is. A trial in Python (NumPy, OpenCV); what the page needs of it comes into tools/ownhead/src.
 #   python3 tools/ownhead/matte.py OUT.png PERSON.pkl...        what the nets saw of a photograph (as own.py takes it) -> photograph, mask of the net, matte, hair on grey, on white, without its light
+#   python3 tools/ownhead/matte.py files DIR PERSON.pkl...      -> DIR/NAME_seen.png and NAME_even.png: hair alone, as large as the framed picture, sRGB with the matte as alpha (not multiplied); even: the wide light evened
 #   python3 tools/ownhead/matte.py measure WITH.png WITHOUT.png X Y WIDE     the same person drawn with and without hair, the point between the brows and the breadth of the face, in points of the picture
-# The mask of the net has 256 points across. What is surely hair (3 mm inside of it) and surely none (7 mm outside, skin and clothes, eyes and brows, beyond the picture) give the colours of both at every place; how much of each a point holds is read between them, four times, each time with what has become sure. Where both have one colour the net's word stays: hair before a wall as dark, ears in the shade.
+# The mask of the net has 256 points across. What is surely hair (3 mm inside of it) and surely none (7 mm outside, skin and clothes, eyes and brows, beyond the picture) give the colours of both at every place; how much of each a point holds is read between them, four times, each time with what has become sure. Where both have one colour the net's word stays. The mask is the one of the net that the page has (selfie_multiclass, class 1): the older hair_segmenter took ears, a dark wall and a sunlit cheek for hair.
 import pickle,sys,cv2,numpy as np
 lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4); srgb=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-9)**(1/2.4)-.055)
 G=lambda a,s:cv2.GaussianBlur(a.astype('f4'),(0,0),float(s),borderType=cv2.BORDER_REPLICATE)
@@ -10,7 +11,7 @@ def put(q,k,N,W):
     a=cv2.resize(q['m'][0][...,k].astype('f4'),(N,N),interpolation=cv2.INTER_CUBIC); x0,y0,x1,y1=[int(v) for v in q['cut']]; B=np.zeros((N,N),'f4'); B[y0:y1,x0:x1]=cv2.resize(q['m'][2][...,k].astype('f4'),(x1-x0,y1-y0),interpolation=cv2.INTER_CUBIC); return a*(1-W)+B*W
 def load(n):
     q=pickle.load(open(n,'rb')); q=q.get('q',q); im=q['im'][...,:3].astype('f4')/255; N=len(im); p=np.asarray(q['p']).reshape(-1,3)[:468,:2]; w=np.ptp(p[:,0])
-    a=cv2.resize(q['m'][1].astype('f4'),(N,N),interpolation=cv2.INTER_CUBIC); x0,y0,x1,y1=[int(v) for v in q['cut']]; b=cv2.resize(q['m'][3].astype('f4'),(x1-x0,y1-y0),interpolation=cv2.INTER_CUBIC); W=np.zeros((N,N),'f4'); r=int((x1-x0)*.08); W[y0+r:y1-r,x0+r:x1-r]=1; W=G(W,r/2.5); B=np.zeros((N,N),'f4'); B[y0:y1,x0:x1]=b; m=np.clip(a*(1-W)+B*W,0,1); S=lambda c:np.clip(sum(put(q,k,N,W) for k in c),0,1); bx=q['box']; ins=np.zeros((N,N),'f4'); ins[max(0,int(np.ceil(bx[1]))+2):int(bx[3])-2,max(0,int(np.ceil(bx[0]))+2):int(bx[2])-2]=1
+    a=cv2.resize(q['m'][0][...,1].astype('f4'),(N,N),interpolation=cv2.INTER_CUBIC); x0,y0,x1,y1=[int(v) for v in q['cut']]; b=cv2.resize(q['m'][2][...,1].astype('f4'),(x1-x0,y1-y0),interpolation=cv2.INTER_CUBIC); W=np.zeros((N,N),'f4'); r=int((x1-x0)*.08); W[y0+r:y1-r,x0+r:x1-r]=1; W=G(W,r/2.5); B=np.zeros((N,N),'f4'); B[y0:y1,x0:x1]=b; m=np.clip(a*(1-W)+B*W,0,1); S=lambda c:np.clip(sum(put(q,k,N,W) for k in c),0,1); bx=q['box']; ins=np.zeros((N,N),'f4'); ins[max(0,int(np.ceil(bx[1]))+2):int(bx[3])-2,max(0,int(np.ceil(bx[0]))+2):int(bx[2])-2]=1
     no=S((2,3,4,5)); oval=np.zeros((N,N),'u1'); P=np.asarray(q['p']).reshape(-1,3)[:,:2]
     for I in EYES: cv2.fillPoly(oval,[cv2.convexHull(P[I].astype('i4'))],1)
     oval=cv2.dilate(oval,np.ones((2*int(w*.02)+1,)*2,'u1')); return im,m,p,w,no,oval,ins
@@ -45,8 +46,10 @@ def drawn(w,o,c,wide):      # the same measure on a picture that was drawn: hair
 def on(c,a,bg): return srgb(lin(c)*a[...,None]+lin(np.float32(bg))*(1-a[...,None]))
 if __name__=='__main__':
     if sys.argv[1]=='measure': rd=lambda f:cv2.imread(f)[...,2::-1].astype('f4')/255; X=[float(v) for v in sys.argv[4:7]]; print('hair / forehead, 25 50 75 %:',np.round(drawn(rd(sys.argv[2]),rd(sys.argv[3]),X[:2],X[2]),3)); sys.exit()
-    R=[]
-    for n in sys.argv[2:]:
-        im,m,p,w,no,oval,ins=load(n); a,F,B,inn,out=matte(im,m,w,p,no,oval,ins); print(n,'photograph, hair / forehead',np.round(measure(im,a,p,w),3)); c=alone(im,a,F,B); u=unlit(c,a,w); N=len(im); ce=(p.min(0)+p.max(0))/2; h=w*1.05; x0=int(max(0,ce[0]-h)); y0=int(max(0,ce[1]-h*1.15)); s=slice(y0,int(min(N,y0+2.1*h))),slice(x0,int(min(N,x0+2*h))); t=lambda x:np.dstack([x]*3) if x.ndim==2 else x
+    put_=sys.argv[1]=='files'; R=[]
+    for n in sys.argv[3 if put_ else 2:]:
+        im,m,p,w,no,oval,ins=load(n); a,F,B,inn,out=matte(im,m,w,p,no,oval,ins); print(n,'photograph, hair / forehead',np.round(measure(im,a,p,w),3)); c=alone(im,a,F,B); u=unlit(c,a,w); N=len(im)
+        if put_: name=n.split('/')[-1].split('.')[0]; [cv2.imwrite(f'{sys.argv[2]}/{name}_{k}.png',(np.dstack([v[...,::-1],a])*255+.5).astype('u1')) for k,v in (('seen',c),('even',u))]; continue
+        ce=(p.min(0)+p.max(0))/2; h=w*1.05; x0=int(max(0,ce[0]-h)); y0=int(max(0,ce[1]-h*1.15)); s=slice(y0,int(min(N,y0+2.1*h))),slice(x0,int(min(N,x0+2*h))); t=lambda x:np.dstack([x]*3) if x.ndim==2 else x
         R.append(np.hstack([cv2.resize(np.clip(t(x)[s],0,1).astype('f4'),(460,483),interpolation=cv2.INTER_AREA) for x in (im,m,a,on(c,a,[.5]*3),on(c,a,[1,1,1]),on(u,a,[.5]*3))]))
-    cv2.imwrite(sys.argv[1],(np.vstack(R)[...,::-1]*255).astype('u1'))
+    if R: cv2.imwrite(sys.argv[1],(np.vstack(R)[...,::-1]*255).astype('u1'))
