@@ -24,6 +24,7 @@ struct People {
     void byClock(std::function<Moment(double)> sky /* that all share */); bool clocked() const { return clk != nullptr; } void startAt(double utc) { start_ = utc_ = utc; self_ = true; } /* for tests and pictures: the clock goes with the steps, from there */ void time(double utc, bool shared /* day and hour are those of all */) { utc_ = utc; shared_ = shared; } void look(const Camera& c);      // before every step
     bool fill(const Moment& m, vec3 eye, float ms);      // behind the loading screen: some of the ways of those who are about just now; true: all there
     struct Body { vec3 p; vec2 v; }; std::vector<Body> others;      // the other players, and the characters of those who have left: whom everybody goes round as round the player
+    int guests = 0;      // bodies that others need who are drawn before these: at the tables of a room, on the platforms of the station. By this many fewer passers-by are there, and they go where nobody looks (clockStep)
     std::function<bool(vec3)> keeps;      // is that seat a player's already, or promised to one? Whoever keeps the seats says so (none: only those who are seen there count)
     std::vector<uint32_t> last;      // who was drawn in the last picture, for tests
     int due(uint32_t id) const;      // for tests: does this device show that one? -1: not out now
