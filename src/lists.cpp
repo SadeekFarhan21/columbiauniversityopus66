@@ -156,41 +156,14 @@ bool instMap() {
 #endif
 }
 static const uint32_t WIDE = 2046, IN_ROW = WIDE / 3;      // the same numbers stand in gbuffer.vert
-// What each of the three holds is kept here beside it (held), and only what is no longer the same is sent: whoever stands still sends the cars under way and little else. So that a longer or shorter list does not move
-// what comes after it, the picture's own list and its table lie at the front, and each part begins at a round place. The holes between them are drawn by nobody.
-static const uint32_t ROUND = 128;
-static struct InstMap { GLuint tex[3] = {0, 0, 0}; uint32_t high[3] = {0, 0, 0}; std::vector<uint32_t> held[3]; int turn = 0; } gInst[2];
-static long gSent[4];      // bytes, calls, copies in the lists, pictures
+static struct InstMap { GLuint tex[3] = {0, 0, 0}; uint32_t high[3] = {0, 0, 0}; int turn = 0; } gInst[2]; static std::vector<uint32_t> gTexels;
 void Renderer::send(List** l, size_t n, Copies& c) {      // the copies of all lists, one behind the other
     if (instMap()) {
-        uint32_t at = 0, nc = 0; const auto up = [](uint32_t v, uint32_t to) { return (v + to - 1) / to * to; }; const auto idle = [](const List& L) { return L.pick.empty(); }; /* a map that is kept: its draws are of an older picture, and nobody draws them */ for (size_t k = 0; k < n; k++) if (!idle(*l[k])) nc += l[k]->n; if (!nc) return;
-        // in texels: IN_ROW copies of three to a row, and tables of one for each draw behind the copies of their list
-        for (size_t j = 0; j < n; j++) { auto& L = *l[(j + n - 1) % n]; L.at = at; if (idle(L)) { if (!j) L.table = 0; continue; } for (auto& d : L.draws) d.first += at; at = up(at + L.n, ROUND); if (!j) { L.table = up(at, IN_ROW) / IN_ROW * WIDE; at = (L.table + up(uint32_t(L.draws.size()), WIDE)) / WIDE * IN_ROW; } }
-        uint32_t t = up(at, IN_ROW) / IN_ROW * WIDE; for (size_t k = 0; k + 1 < n; k++) if (!idle(*l[k])) { l[k]->table = t; t += uint32_t(l[k]->draws.size()); } const uint32_t all = up(t, WIDE) / WIDE;
-        InstMap& M = gInst[&c == &dynPic]; M.turn = (M.turn + 1) % 3; GLuint& tex = M.tex[M.turn]; uint32_t& high = M.high[M.turn]; auto& H = M.held[M.turn]; glActiveTexture(GL_TEXTURE0 + 11); if (!tex) { glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D, tex); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); } else glBindTexture(GL_TEXTURE_2D, tex);
-        const bool fresh = all > high; if (fresh) { high = all + all / 4 + 8; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32UI, WIDE, GLsizei(high), 0, GL_RGBA_INTEGER, GL_UNSIGNED_INT, nullptr); H.assign(size_t(high) * WIDE * 4, 0); }
-        struct Span { uint32_t a, b; }; static std::vector<Span> span; span.assign(all, fresh ? Span{0, WIDE} : Span{WIDE, 0});      // of each row, from where to where it is new
-        static_assert(sizeof(Inst) == 40); for (size_t k = 0; k < n; k++) { auto& L = *l[k]; L.buf = tex; if (idle(L)) continue; uint32_t y = L.at / IN_ROW, x = L.at % IN_ROW; uint32_t* q = &H[(size_t(y) * WIDE + x * 3) * 4];
-            for (auto& p : L.pick) { const Inst* s = &world->inst[p.proto][p.first]; for (uint32_t j = 0; j < p.n; j++, q += 12) { if (x == IN_ROW) x = 0, y++; uint64_t A[5], B[5]; memcpy(A, s + j, 40); memcpy(B, q, 40); if ((A[0] ^ B[0]) | (A[1] ^ B[1]) | (A[2] ^ B[2]) | (A[3] ^ B[3]) | (A[4] ^ B[4])) { memcpy(q, A, 40); auto& S = span[y]; S.a = std::min(S.a, x * 3); S.b = std::max(S.b, x * 3 + 3); } x++; } } }
-        for (size_t k = 0; k < n; k++) if (!idle(*l[k])) { uint32_t i = l[k]->table; for (auto& d : l[k]->draws) { uint32_t v[4] = {d.first, 0, 0, 0}, *q = &H[size_t(i) * 4]; if (meshes) { const auto& S = pg[size_t(d.proto)].seat[d.lod]; v[0] |= S.s << 28; memcpy(v + 1, S.o, 12); } if (memcmp(q, v, 16)) { memcpy(q, v, 16); auto& S = span[i / WIDE]; S.a = std::min(S.a, i % WIDE); S.b = std::max(S.b, i % WIDE + 1); } i++; } }
-        // rows that follow each other go in one call where that sends at most half a row more
-        for (uint32_t y = 0, e; y < all; y = e) { Span S = span[y]; e = y + 1; if (S.a >= S.b) continue; uint32_t own = S.b - S.a; while (e < all && span[e].a < span[e].b && (e + 1 - y) * WIDE <= own + span[e].b - span[e].a + WIDE / 2) own += span[e].b - span[e].a, e++; if (e > y + 1) S = {0, WIDE};
-            glTexSubImage2D(GL_TEXTURE_2D, 0, GLint(S.a), GLint(y), GLsizei(S.b - S.a), GLsizei(e - y), GL_RGBA_INTEGER, GL_UNSIGNED_INT, &H[(size_t(y) * WIDE + S.a) * 4]); gSent[0] += long(e - y) * (S.b - S.a) * 16; gSent[1]++; }
-        gSent[2] += nc; gSent[3]++;
-#ifndef __EMSCRIPTEN__
-                // SENDSAME=1: is every copy and every line of the tables in the card's texture what the lists say? Read back and compared with the lists themselves
-        if (static const bool ask = getenv("SENDSAME"); ask) {
-            static long seen = 0, wrong = 0, copies = 0, lines = 0, sum[3] = {}; std::vector<uint32_t> back(size_t(all) * WIDE * 4); GLint was[2]; glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &was[0]); glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &was[1]); static GLuint fb = 0; if (!fb) glGenFramebuffers(1, &fb);
-            glBindFramebuffer(GL_FRAMEBUFFER, fb); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0); glReadPixels(0, 0, WIDE, GLsizei(all), GL_RGBA_INTEGER, GL_UNSIGNED_INT, back.data()); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, GLuint(was[0])); glBindFramebuffer(GL_READ_FRAMEBUFFER, GLuint(was[1]));
-            std::vector<uint8_t> used(size_t(all) * WIDE, 0); auto claim = [&](size_t i) { if (i >= used.size() || used[i]++) wrong++; };
-            for (size_t k = 0; k < n; k++) if (!idle(*l[k])) { auto& L = *l[k]; size_t d = 0; uint32_t in = 0, i = 0; for (auto& p : L.pick) for (uint32_t j = 0; j < p.n; j++) { while (d < L.draws.size() && in == L.draws[d].count) d++, in = 0; if (d >= L.draws.size() || L.draws[d].proto != int(p.as()) || L.draws[d].lod != p.lod) { wrong++; continue; }
-                    const uint32_t c = L.draws[d].first + in++, px = c % (WIDE / 3) * 3, py = c / (WIDE / 3); if (py >= all) { wrong++; continue; } for (uint32_t q = 0; q < 3; q++) claim(size_t(py) * WIDE + px + q); copies++; wrong += memcmp(&back[(size_t(py) * WIDE + px) * 4], &world->inst[p.proto][p.first + j], sizeof(Inst)) != 0; }
-                for (auto& D : L.draws) { const uint32_t c = L.table + i++; claim(c); lines++; const uint32_t* q = &back[size_t(c) * 4]; bool ok = (q[0] & 0xfffffff) == D.first; if (meshes) { const auto& S = pg[size_t(D.proto)].seat[D.lod]; ok &= q[0] >> 28 == uint32_t(S.s) && !memcmp(q + 1, S.o, 12); } wrong += !ok; } }
-            for (int k = 0; k < 3; k++) sum[k] += gSent[k]; if (++seen % 50 == 0) { fprintf(stderr, "SENDSAME %ld pictures, %ld copies and %ld lines of tables looked at, %ld wrong; so far %.0f KB and %.1f calls a picture of %.0f copies\n", seen, copies, lines, wrong, double(sum[0]) / double(seen) / 1000, double(sum[1]) / double(seen), double(sum[2]) / double(seen)); }
-            for (long& v : gSent) v = 0;
-        }
-#endif
-        return;
+        uint32_t at = 0, nd = 0; for (size_t k = 0; k < n; k++) { l[k]->at = at; for (auto& d : l[k]->draws) d.first += at; at += l[k]->n; nd += uint32_t(l[k]->draws.size()); } if (!at) return; InstMap& M = gInst[&c == &dynPic]; M.turn = (M.turn + 1) % 3; const uint32_t rows = (at + IN_ROW - 1) / IN_ROW, all = rows + (nd + WIDE - 1) / WIDE; gTexels.resize(size_t(all) * WIDE * 4);
+        for (size_t k = 0; k < n; k++) { auto& L = *l[k]; L.buf = M.tex[M.turn]; if (L.draws.empty()) continue; uint32_t i = L.at; for (auto& p : L.pick) { const Inst* s = &world->inst[p.proto][p.first]; for (uint32_t q = 0; q < p.n; q++, i++) memcpy(&gTexels[(size_t(i / IN_ROW) * WIDE + i % IN_ROW * 3) * 4], s + q, sizeof(Inst)); } }
+        uint32_t t = rows * WIDE; for (size_t k = 0; k < n; k++) { l[k]->table = t; for (auto& d : l[k]->draws) { uint32_t* q = &gTexels[size_t(t++) * 4]; q[0] = d.first; if (meshes) { const auto& S = pg[size_t(d.proto)].seat[d.lod]; q[0] |= S.s << 28; memcpy(q + 1, S.o, 12); } } }
+        GLuint& tex = M.tex[M.turn]; uint32_t& high = M.high[M.turn]; glActiveTexture(GL_TEXTURE0 + 11); if (!tex) { glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D, tex); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); } else glBindTexture(GL_TEXTURE_2D, tex);
+        if (all > high) { high = all + all / 4 + 8; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32UI, WIDE, GLsizei(high), 0, GL_RGBA_INTEGER, GL_UNSIGNED_INT, nullptr); } glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, WIDE, GLsizei(all), GL_RGBA_INTEGER, GL_UNSIGNED_INT, gTexels.data()); for (size_t k = 0; k < n; k++) l[k]->buf = tex; return;
     }
     if (!c.buf[0]) glGenBuffers(8, c.buf); c.now = (c.now + 1) % 8; const GLuint to = c.buf[c.now]; size_t& room = c.room[c.now]; uint32_t at = 0; for (size_t k = 0; k < n; k++) { l[k]->buf = to; for (auto& d : l[k]->draws) d.first += at; at += l[k]->n; } if (!at) return; if (stream.size() < at) stream.resize(at + at / 4);
     parallelFor(int(n), [&](int k) { auto& L = *l[k]; if (L.draws.empty()) return; Inst* q = &stream[L.draws[0].first]; for (auto& p : L.pick) { memcpy(q, &world->inst[p.proto][p.first], p.n * sizeof(Inst)); q += p.n; } });
@@ -253,7 +226,6 @@ void Renderer::drawInst(List& list, Prog* kinds, const std::function<void(Prog&)
     static bool dbg = getenv("DRAWSTATS"); static const bool all = dbg && !strcmp(getenv("DRAWSTATS"), "all"); if (dbg) { std::vector<std::pair<size_t, std::string>> q; for (auto& d : draws) q.push_back({size_t(pg[d.proto].count[d.lod] / 3) * d.count, world->protos[d.proto].name + " lod " + std::to_string(d.lod) + "/" + std::to_string(world->protos[d.proto].nlod) + " x " + std::to_string(d.count)}); std::sort(q.rbegin(), q.rend()); if (all) fprintf(stderr, "list: %s\n", kinds == pShI ? "shadow" : "view"); for (size_t k = 0; k < q.size() && (all || k < 14); k++) fprintf(stderr, "%9zu %s\n", q[k].first, q[k].second.c_str()); dbg = all; }      // DRAWSTATS=all: every list of every picture
     const bool front = !draws.empty() && (gCan.shares || (meshes ? Slabs::turned() : Slabs::large)); if (front) firstCorner(true);
     if (instMap() && !draws.empty()) {
-        if (static const bool ask = getenv("SENDSAME"); ask && list.pick.empty()) fprintf(stderr, "SENDSAME: a list is drawn that was not sent\n");
         static bool shut = false; if (!shut) { shut = true; for (GLuint v : {vaoP, vaoQ}) if (v) { glBindVertexArray(v); for (GLuint k = 5; k < 9; k++) glDisableVertexAttribArray(k); } }      // the copies come from the picture
         if (!meshes) glBindVertexArray(kinds == pShI && vaoQ && sw(SW_SLIM) ? vaoQ : vaoP); const uint32_t table = list.table; static std::vector<GLsizei> cnt, many; static std::vector<const void*> from; GLint uf = -1, us = -1; size_t in = ~size_t(0); GLenum type = GL_UNSIGNED_INT; auto slab = [&](const Draw& d) { return meshes ? size_t(Slabs::slabOf(pg[size_t(d.proto)].first[d.lod])) : 0; }; 
         for (size_t a = 0, b; a < draws.size(); a = b) {
