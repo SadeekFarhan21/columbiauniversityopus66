@@ -458,7 +458,7 @@ Until now the Walk had two rows of tall trees that were lindens in July and cher
 
 ## Hedges: ends, outline and tone (29 December, needs a cook)
 
-`docs/trees/hedge_ends.jpg`, before and after: a hedge 8 m away in July and in December cloud (middle version before; after, the middle version in July and the nearest in December), an end by the gate of the southern lawn, and a hedge under October clouds. `docs/trees/hedge_walk.mp4`: the state on `main` and now.
+`docs/trees/hedge_ends.jpg`, before and after: a hedge 8 m away in July (middle version), its end by the gate of the southern lawn from two sides, and a hedge under October clouds. `docs/trees/hedge_walk.mp4`: the state on `main` and now.
 
 - **Ends**: the step that takes plants off the paving took away or moved the ends of hedges, for an end is placed by its outer face, over the kerb. A bare black body was left, and the pictures of the last length stuck out past it as a round knob. The ends are kept now (`check_beds.cpp`), the lengths stop before them (`area_hedges.cpp`).
 - **Outline**: found by drawing each version alone from the same place. The change some 12 m away was the middle version giving way to the nearest: its pieces hung over the shaded flank as scallops. On the edge it has small pieces now, as the farthest version since this morning.
