@@ -237,7 +237,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   // The squares farther off that show from the gate, in every season and on every tier the same: the worlds cooked up to 28 December do not have them on their list, and the door waited for 166 files one after the other
   const beyond = (index.days || index.gate?.far ? [] : BEYOND).map(k => `cooked/squarefar${String(k).padStart(3, '0')}.blk`).filter(n => pieces.has(n) && !onWay.has(n)); for (const n of beyond) onWay.add(n);
   for (const n of [...beyond, ...gate]) { const f = pieces.get(n); Promise.all(partsOf(f).map(async k => files.add(f, await queued(LIST, fits)(near.parts[k], tick), k))).then(() => { onWay.delete(n); files.ring(); }, e => { onWay.delete(n); if (e.gone && !walking) failed = e; files.ring(); }); }
-  files.early(sets.flatMap(s => index.sets[s].files).filter(f => f[4] > 1 && !f[8] && !f[0].endsWith('_h.jpg')).map(f => f[0]), tier ? 12e7 : 3e7);
+  files.early(sets.flatMap(s => index.sets[s].files).filter(f => (f[4] === 2 || f[4] === 4) && !f[8] && !f[0].endsWith('_h.jpg')).map(f => f[0]), tier ? 12e7 : 3e7);
   line.settle();
   // While Module.hush is a promise that has not come true, what is only wanted later (sounds, the light of other hours) stays away: check.js measures then
   const hush = async () => { while (Module.hush) { const h = Module.hush; await h; if (Module.hush === h) Module.hush = null; } };

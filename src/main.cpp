@@ -629,7 +629,7 @@ static int gWishOpen = -1;      // one of them is half in
 static bool wishes(App& a, bool gate) {
     static bool have[Cook::OWN] = {}, cars = false; int& open = gWishOpen; static int bit = 0; static Ark b; if (!gWish) return true; Cook& c = *gWish; bool all = true;
     for (int k = Cook::CROWNS; k <= Cook::SNOWMAP; k++) { if (have[k] || !c.wished(k)) continue; const std::string f = "cooked/" + c.name(k) + ".blk"; if (open < 0) { if (!webHere(f)) { all = false; continue; } b = Ark(); b.out = false; bit = 0; if (!readFile(f, b.d)) { have[k] = true; continue; } open = k; } all = false; if (open != k) continue; if (!c.bits(b, k, bit)) { if (!b.good) fprintf(stderr, "%s is damaged\n", f.c_str()); have[k] = true; open = -1; b = Ark(); } break; }
-    if (!gate && !cars) { bool here = true; for (const char* n : {"sedan", "suv", "hatch"}) here &= webHere(std::string("assets/models/car_") + n + ".tex"); if (here) cars = true, a.r.carMaps(); }
+    if (!gate && !cars) { static const char* const N[3] = {"sedan", "suv", "hatch"}; static int k = 0; static bool open = false; if (open || webHere(std::string("assets/models/car_") + N[k] + ".tex")) { const int was = k; cars = !a.r.carBit(k); open = !cars && k == was; } }
     return all;
 }
 // One step of the start: a block of the world if the next one has come, else something that this device does for itself and for which all is there. The share that is done, in thousandths; where neither is ready the same number again.

@@ -76,7 +76,7 @@ bool packWrite(const std::string& path, const std::vector<uint8_t>& raw, int st)
 static bool unpack(const std::string& path, std::vector<uint8_t>& raw);
 bool packRead(const std::string& path, std::vector<uint8_t>& raw) { bool ok = false; load::away([&] { ok = unpack(path, raw); }); return ok; }      // beside the loading picture, if there is one
 static bool unpack(const std::string& path, std::vector<uint8_t>& raw) {
-    std::vector<uint8_t> d; if (!readFile(path, d) || d.size() < 8) return false; uint32_t h[2]; memcpy(h, d.data(), 8); int len = 0; char* t = stbi_zlib_decode_malloc((char*)d.data() + 8, int(d.size() - 8), &len); if (!t || len != int(h[0])) return false;
+    std::vector<uint8_t> d; if (!readFile(path, d) || d.size() < 8) return false; uint32_t h[2]; memcpy(h, d.data(), 8); if (h[1] >> 31) { if (d.size() != size_t(h[0]) + 8) return false; d.erase(d.begin(), d.begin() + 8); raw.swap(d); return true; } /* a helper of the page has done it (web/loader-worker.js) */ int len = 0; char* t = stbi_zlib_decode_malloc((char*)d.data() + 8, int(d.size() - 8), &len); if (!t || len != int(h[0])) return false;
     raw.resize(h[0]); size_t st = h[1], n = h[0] / st; for (size_t k = 0; k < st; k++) { uint8_t a = 0; for (size_t i = 0; i < n; i++) { a = uint8_t(a + uint8_t(t[k * n + i])); raw[i * st + k] = a; } } free(t); return true;
 }
 // A baked volume is two files: gi<k>_open.pak holds what every light shares (how much sky each point sees, and where), gi<k>_<light>.pak the bounce: its lean at 6 bits an axis,
