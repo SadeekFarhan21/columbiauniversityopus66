@@ -432,6 +432,24 @@ The new leaf pictures were taken out again: a small gain, and they use up the ro
 - **Hedges in the shade** (September 458): two causes of equal weight, a leaf made a third darker everywhere on sunny days, and the shade between the leaves laid on top. The first is gone, the second halved; from September on, in sunshine, further. Shaded flank against sunlit brick in the same picture (linear): middle .5 per cent before, 1.9 now (film 2.8 in the middle of its values; a telephone lifts its blacks), left .5 and 2.1 (film 3.0). In July the film's shaded hedge is black, there only the first form counts.
 - **Time, main and this branch by turns** (one world at a time, software renderer, 640 x 360): the closed rows made the picture inside College Walk 10 per cent slower in July, though triangles said +1.5. Of 140 ms more, 110 went into the shadow maps, where the large boughs were drawn seven times. They throw no shade of their own now (`season.glsl` knows them by their wind, .735), and those deep inside the crown are gone: +2 per cent. December the same as before.
 
+## The end of Buell's ramp (29 December, needs a cook)
+
+`docs/trees/buell_ramp.jpg`, before and after, July and December: the southern end of the row along the house is low dark ground cover instead of big yews (kid 1734). 155 000 triangles fewer in this picture.
+
+## Spring: a list, nothing built (29 December)
+
+`docs/trees/spring_list.jpg`, ours at one o'clock, Standard. Ours only: no spring film is known here, the dates come from photographs named in `seasons.cpp` (16 and 29 April). What is said is what one would expect of the kind in New York, not what a picture proves.
+
+| | Place | What is suspect in ours |
+|---|---|---|
+| A | College Walk, 16 April | tall trees that stand as lindens in July are pink cherries in April. The photographs of 2025 and 2026 show small cherries there, the films tall lindens: the question which it shall be is the owner's (`kWalkCherries`). Until then both cannot be right |
+| B | College Walk, 29 April | the strongest: the young leaves are orange and yellow, the row looks like October. Bronze suits a double cherry's first leaves, for days and as a tinge; a linden's are fresh light green |
+| C, G | College Walk and before Mathematics, 10 May | crowns as closed and as dark as in July. In early May leaves are smaller, lighter and yellower green, and one sees through |
+| D | Hamilton Lawn, 16 April | plausible: a haze of first leaves. No flowers or seeds of the elms, which give the bare crown its brown and green before the leaf |
+| E | Hamilton Lawn, 29 April | nearly full already; the second tree from the left is dusted with white, the gloss again |
+| F | before Mathematics, 29 April | the elm is dull olive, later in the year than its neighbours; the plane behind it is right, still nearly bare |
+| H | north of the chapel, 10 April | the magnolia-shaped tree in front is quite bare, without buds; magnolias flower in these days |
+
 ## The other old trees of July: the list these came from (29 December)
 
 `docs/trees/july_list.jpg`, ours on 8 July at one o'clock, Standard. The films are not on this machine, so what is said here is what ours does beside the finds of 2300 and 2318; whether the film does the same is for those who have it.
