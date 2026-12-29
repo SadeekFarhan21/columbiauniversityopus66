@@ -11,6 +11,9 @@ void main() {
 #ifdef THING
     float c = cos(iP.w), s = sin(iP.w); p *= iS.x; p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz;
 #endif
+#ifdef NOCLEAR
+    if (int(aM.x + .5) == NOCLEAR) { gl_Position = vec4(2., 2., 2., 1.); return; }
+#endif
 #ifdef DEEP
     if (int(aM.x + .5) == F_CLEAR) gl_Position = vec4(2., 2., 2., 1.); else gl_Position = seat(p + uAt, 0.); }      // InsideArt::depths
 #else
@@ -30,6 +33,9 @@ uniform vec4 uPl;
 uniform float uThing;      // one program for both here: every program costs Microsoft's compiler its time
 #endif
 void main() {
+#ifdef ONLYCLEAR
+    if (int(aM.x + .5) != ONLYCLEAR) { gl_Position = vec4(2., 2., 2., 1.); vP = vN = vE = vC = vec3(0.); vUV = vec2(0.); vM = vX = vec4(0.); return; }
+#endif
 #ifdef F_CLEAR
     if (int(aM.x + .5) == F_CLEAR) { gl_Position = vec4(2., 2., 2., 1.); vP = vN = vE = vC = vec3(0.); vUV = vec2(0.); vM = vX = vec4(0.); return; }      // clear glass is clear.frag's. Not by a discard: with one in the program every hidden pixel would be reckoned before it is thrown away
 #endif

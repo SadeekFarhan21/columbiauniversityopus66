@@ -27,6 +27,9 @@ void main() {
     vec3 wet = vM.z > .5 && vM.z < 1.5 ? beads(vUV, max(fw.x, fw.y)) : vec3(0.); if (uPass == 0) { o = vec4(tint * (1. - R2) * (1. - dirt * .7) * (1. - .80 * frost) * (1. - .85 * wet.z), 1.); return; }
     vec3 R = reflect(-V, N), T = normalize(vec3(-N.y, N.x, 1e-4)); R = normalize(R + T * (vnoise(vUV * 1.1 + 3.) - .5) * .006 + vec3(0., 0., 1.) * (vnoise(vUV * 1.3 + 9.) - .5) * .004);
     vec3 near = vP + N * .12; bool own = all(greaterThan(near, uOwn[0].xyz)) && all(lessThan(near, uOwn[1].xyz)); vec3 c = own ? roomSeen(vP, R, uOwn[0], uOwn[1], uOwn[2]) : roomSeen(vP, R, uEye[0], uEye[1], uEye[2]);
+#ifdef ONLYCLEAR
+    c *= .72;      // small and round: half of what its far wall gives back is lost in the near one
+#endif
     c *= uDim2; if (inPane(vP, N)) { vec4 m = roomPane(at); c = mix(c, m.rgb * uDim2, m.a); } else if (uHave > .5) {      // the last picture, where the ray meets something in it
         float rnd = ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)), len = 30.; vec4 a = uVP * vec4(vP + N * .02, 1.), d = uVP * vec4(R, 0.); if (a.w + d.w * len < .3) len = (.3 - a.w) / d.w; float t = 0., tp = 0.; bool hit = false;
         for (int i = 0; i < 28; i++) { tp = t; float u = (float(i) + rnd) / 28.; t = len * u * u; vec4 q = a + d * t; vec3 s = q.xyz / q.w * .5 + .5; if (any(lessThan(s.xy, vec2(0))) || any(greaterThan(s.xy, vec2(1)))) break; float dz = linZ(s.z) - linZ(textureLod(uDepth, s.xy, 0.).r); if (dz > 0. && dz < max(.20, (t - tp) * 1.4)) { hit = true; break; } }
