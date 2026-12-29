@@ -29,12 +29,15 @@ vec3 lightOf(float l, vec2 q) { return l < .5 ? vec3(0.) : exp2(l / 64. - 17.) *
 #ifdef MIRRORED
 uniform vec4 uPl;
 #endif
+#ifdef ONLYCLEAR
+uniform float uHue;
+#endif
 #ifdef RSHARE
 uniform float uThing;      // one program for both here: every program costs Microsoft's compiler its time
 #endif
 void main() {
 #ifdef ONLYCLEAR
-    if (int(aM.x + .5) != ONLYCLEAR) { gl_Position = vec4(2., 2., 2., 1.); vP = vN = vE = vC = vec3(0.); vUV = vec2(0.); vM = vX = vec4(0.); return; }
+    if (int(aM.x + .5) != ONLYCLEAR || (uHue > .5 && max(aC.r, max(aC.g, aC.b)) - min(aC.r, min(aC.g, aC.b)) < .075) /* the colour of a glass is a pass of its own, and most have none */) { gl_Position = vec4(2., 2., 2., 1.); vP = vN = vE = vC = vec3(0.); vUV = vec2(0.); vM = vX = vec4(0.); return; }
 #endif
 #ifdef F_CLEAR
     if (int(aM.x + .5) == F_CLEAR) { gl_Position = vec4(2., 2., 2., 1.); vP = vN = vE = vC = vec3(0.); vUV = vec2(0.); vM = vX = vec4(0.); return; }      // clear glass is clear.frag's. Not by a discard: with one in the program every hidden pixel would be reckoned before it is thrown away
