@@ -1,6 +1,16 @@
 # The landing `claude/next3`: what is joined, and how
 
-Base: `main` 3501df3a1 (ba6bad119 and the letterbox), 29 December. Nothing of the web page, of voice or of the heads from photographs is in it.
+## In five lines
+
+1. **What one gains:** people in the station and in houses have the light of their room instead of glowing white; doors open on a clear way (Carman's was shut by a pane); lawns with a grain and trees with the right months; windows that go out room by room at night; bicycles and scooters along the kerbs.
+2. **What it costs in time:** nothing that could be measured at five places (Standard, software renderer, -10 % to +2 %, scatter larger than that). *Milliseconds on a real card are not known.*
+3. **What it costs in size:** no new models or pictures, 0 MB; .2 MB of program text.
+4. **Tested on 4a6fddf24, with `main` c1805d31a in it:** all walks, 95 doors, the shadows of all houses, scenes, platforms, holes; pictures beside `main`.
+5. **Not tested:** a real graphics card, a Windows PC, a Mac, the browser; High by eye; Microsoft's compiler again after `main` came in.
+
+## The parts
+
+Base: `main` 3501df3a1 (ba6bad119 and the letterbox), 29 December; `main` c1805d31a was merged on top without a clash (side A's `features.json`, this branch's `nav.bin`). Nothing of the web page, of voice or of the heads from photographs is in it.
 
 | Part | Commit | Clash and how it was solved | Side A's yes |
 |---|---|---|---|
@@ -13,7 +23,7 @@ Base: `main` 3501df3a1 (ba6bad119 and the letterbox), 29 December. Nothing of th
 | No standing water on the pink granite | ee5afeadd | none; the pools themselves were on `main` | 04:16 |
 | The sun's maps around the eye are drawn anew when rooms come | a249bf7ef | none | 07:47 |
 | Gestures: thumb, shrug, cheer, bow, closed fist | `src/gesture.*` of f54e6749c, whole | the newest file needs the players' tables and cups, which `main` does not have; everything `main` had is in this one | 06:32 |
-| Doors of the lobbies: boards beside an open door, sheets cut at the leaf or at the joint of two leaves, lit sets in their box, steps that do not swing, a leaf that keeps only what is a door's, the wall behind a door's glass gone | four things of 92da15943, then what stands by itself of b021ab556 | the pass that asks what sees the open air is not on `main` and stays out | 07:47 for the four; b021ab556 not asked yet |
+| Doors of the lobbies: boards beside an open door, sheets cut at the leaf or at the joint of two leaves, lit sets in their box, steps that do not swing, a leaf that keeps only what is a door's, the wall behind a door's glass gone | four things of 92da15943, then what stands by itself of b021ab556 | the pass that asks what sees the open air is not on `main` and stays out | 07:47 for the four, 13:12 for b021ab556 |
 | The station and the crowd as one | `docs/people/station_main.patch` of 7d893296e | `src/main.cpp`: the scenes had come in between: both kept | 04:24, 05:06 |
 | The walkers' map | made anew with `--nav` | | |
 
@@ -32,15 +42,18 @@ Base: `main` 3501df3a1 (ba6bad119 and the letterbox), 29 December. Nothing of th
 
 ## What was tested
 
+On 4a6fddf24, but for the two rows that say otherwise.
+
 | Test | Result |
 |---|---|
 | Builds; `compile_shaders.py`, `check_shaders.py`, `check_mac.sh` | clean |
-| `--platform-test`, `--scenes-test`, all walks | pass |
-| `--walk doors` | 95 doors, 0 bad, also with every leaf turned |
+| `--platform-test`, `--scenes-test`, all walks (596 lines ok) | pass |
+| `--walk doors` | 95 doors, 0 bad; with every leaf turned the same, *before `main` c1805d31a came in* |
 | `--insideshade all` | no plan changed |
-| `--holes quick` | 4 to the sky, 28 under ground: the same as `main` |
+| `--holes quick` | 3 to the sky, 28 under ground: the same as `main` |
 | 66 outer doors by eye | clean (looked at on the lobbies' own branch) |
-| Microsoft's shader compiler, all native programs | Standard 95 and High 95, none refused; 450 s against 440, 681 s against 678 on `main` (scatter) |
+| Sashes at Fayerweather, ceiling of Fairchild's passage before Mudd | whole, the same as `main` |
+| Microsoft's shader compiler, all native programs, *before `main` c1805d31a came in* | Standard 95 and High 95, none refused; 450 s against 440, 681 s against 678 on `main` (scatter) |
 
 ## What it costs
 
