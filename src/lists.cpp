@@ -196,7 +196,7 @@ void Renderer::Half::drop() { if (f) { glDeleteFramebuffers(1, &f); glDeleteText
 // which draws have a tree in which pass of the twigs: distances as in gbuffer.vert
 void Renderer::sortTwigs(List& list, const Camera& c) {
     static std::unordered_map<uint64_t, uint8_t> in; in.clear(); const float wide = 2 * std::tan(c.fov * PI / 360) / float(rh);
-    for (auto& q : list.pick) if (hasTwigs[q.proto]) { uint8_t& b = in[uint64_t(q.as()) << 8 | uint64_t(q.lod)]; if (hasTwigs[q.proto] == 1) b |= 1; for (uint32_t j = q.first; j < q.first + q.n && b != 7; j++) { const Inst& i = world->inst[q.proto][j]; const float e = (length(i.p - c.p) - 10 * i.scale) * wide / i.scale; b |= uint8_t((e > .0152f ? 0 : 1) | (e > .121f ? 0 : 2) | (e > .119f ? 4 : 0)); } }
+    for (auto& q : list.pick) if (hasTwigs[q.proto]) { uint8_t& b = in[uint64_t(q.as()) << 8 | uint64_t(q.lod)]; if (hasTwigs[q.proto] == 1) b |= 1; for (uint32_t j = q.first; j < q.first + q.n && b != 7; j++) { const Inst& i = world->inst[q.proto][j]; const float e = (length(i.p - c.p) - 10 * i.scale) * wide / i.scale; b |= uint8_t((e > .0152f ? 0 : 1) | (e > .302f ? 0 : 2) | (e > .298f ? 4 : 0)); } }
     for (auto& d : list.draws) if (hasTwigs[size_t(d.proto)]) { auto it = in.find(uint64_t(d.proto) << 8 | uint64_t(d.lod)); d.twigs = it == in.end() ? 7 : it->second; }
 }
 // the finest twigs over the lit picture (veil.frag); of the list only what has any
