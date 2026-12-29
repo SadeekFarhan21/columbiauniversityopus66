@@ -1,6 +1,17 @@
 # From the last step of the station out into the street
 
-A plan, no code. It waits for the word of the side that owns `src/platform.cpp`.
+Side A said yes on 29 December 2026. Written and tested natively the same day: `last_step.patch` (for the stem, after main's station is in it) and `station_main.patch` (for main: the station's own part). What follows below is the plan as it was; first what came of it.
+
+## What came of it
+
+- **Handing over.** From seven places (in the street, coming up, going down, on both sides, and from the gate of College Walk), at two different times of the day: in plain view nobody vanished, nobody came from nothing, nobody was there twice, nobody jumped. On a telephone the same.
+- **In time for the train.** Whoever has to be on the last step at a certain second comes from where no crossing holds them up. Up to four seconds late they start late below and catch up on the way. Later than that they go on to another door, and below nobody appears under their number.
+- **How many.** 24 to 45 of them were in the street at a time, more than the 20 to 35 reckoned below. College Walk, the plaza and Broadway are as full as before. Only where the last steps can be seen are they all drawn; farther off they are thinned out as everybody else.
+- **An error in the station, found on the way.** It looked one train ahead, but some passengers set out more than 105 seconds before theirs: they appeared in the middle of the stairs or the hall. Now it looks two ahead.
+- **The number of people with a train** is settled once, by the hour at which it stands at the platform.
+- **Two who come at different times** saw the same people in nine looks of ten, half a metre apart in the middle. The tenth: whoever is held up differently on two devices.
+
+Test: `STAIRS=1` (or `2` for the two) with `--crowd`.
 
 ## The fault
 
