@@ -559,7 +559,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     auto fetch = [&] { kept::begin(std::to_string(city), gStage.empty() && !gNoCaps && keep > 0); if (!kept::world(a.w)) { buildAll(a.w, city, false); kept::keepWorld(a.w); } inside::open(a.w); };      // the world of last time, or a new one
     if (!chapelOut.empty()) { buildAll(a.w, city); return chapel::bakeInside(chapelOut); }      // the light in St Paul's
     if (insideLight == "sizes") return inside::sizes(); if (!insideLight.empty()) return inside::bakeOne(insideLight, assetPath("assets/inside"));      // the light of an interior: assets/inside/NAME.pak and .plan (inside_bake.cpp)
-    if (!insideShade.empty()) { gHeadless = true; buildAll(a.w, city); a.me.build(a.w); return inside::shadeAll(a.me.col, assetPath("assets/inside"), insideShade); }      // which sun comes past the campus to the rooms: a name, or all
+    if (!insideShade.empty()) { gHeadless = true; buildAll(a.w, city); a.me.build(a.w); return inside::shadeAll(a.me.col, a.w, assetPath("assets/inside"), insideShade); }      // which sun comes past the campus to the rooms: a name, or all
     if (!navOut.empty()) { buildAll(a.w, city); a.me.build(a.w); Nav n; navBake(a.w, a.me, n); return n.save(navOut) ? 0 : 1; }      // where people walk (nav.cpp)
     if (!crowdOut.empty()) { buildAll(a.w, city); a.me.build(a.w); gPeople.build(a.w, a.me.col); return crowdTest(crowdOut, a.w); }
     if (!clips.empty()) { buildAll(a.w, city); return clipTest(a.w, clips); }

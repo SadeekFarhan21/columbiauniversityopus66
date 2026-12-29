@@ -94,3 +94,9 @@ Both ends of each corridor at eye height, 56 views of houses drawn alone, and 16
 - The lamps painted behind the panes for those outside (`glint`, `src/b_kent.cpp`) belong to the lit set now and are gone from within.
 
 The patch in `patches/` (who sits behind the eye stays in the mirrored pane) costs, John Jay at 19:00, 1280 by 720, on the processor, by turns: Standard 1.2 per cent with four people more, High 3.3 per cent with eleven more; the panes themselves are about half of that. Behind leaded glass it is hardly seen.
+
+## Bars of windows that showed twice from inside (29 December, `docs/img/rooms/bars_pair.jpg`: Casa Italiana, Faculty House, Barnard Hall, before | after)
+
+The campus's own sash is always seen from within, for its windows are only opened (`FrameData::win`, `trueRoom()`) for an eye outside; the room's sash stood behind it. `--insideshade` now also counts how much of each window is covered by bars of the campus's model in metal or wood, from 15 cm before to 34 cm behind the plane, and writes the windows over 4 per cent into the plan (`bars 3 5 7`, numbers of the gates). When such a room goes to the card the bars of its own sash are left out (`leaveBars()`, `src/inside_pack.cpp`); its outermost frame stays, it covers the joint with the shell. The packs are unchanged. It needs `trueRoom()` as on `main` since 29 December, which keeps those outer bars for an eye outside; the line is the same here. To be run again when the windows of a house have changed (`BARS=1` tells each window).
+
+Still twice from inside, because the outer bars are of plain paint and `trueRoom()` takes those away for an eye outside: Earl Hall (17 windows), Fayerweather (6), Law School (5), Union Seminary (23), Casa, Dodge gym, the Jewish Seminary and Pupin (1 each).
