@@ -32,12 +32,13 @@ const flow = {at: 0, sum: 0, best: 0, most: UNDERWAY}, came = n => { const now =
 let store;      // what was downloaded before; names say what is in a file, so an entry never goes stale
 async function cache() { if (store === undefined) { try { store = await caches.open(CACHE); } catch { store = null; } } return store; }
 const GONE = 'The campus has been renewed since this page was opened. Please load the page again.';
+const gone = () => { store?.delete(beside('held')).catch(() => {}); return Object.assign(Error(GONE), {gone: true}); };      // perhaps the store has lost what its note says it has (known()): the next start looks for itself
 async function piece(url, size, tick, held, key = url) {      // one file, or a stretch of one; key: under what address it is kept; held: a promise while something else goes before: what is not half here yet is broken off then and asked for again afterwards. Only to stop reading would not do: all files come over one connection, and what nobody takes out of it blocks it for the others too (measured: 196 s instead of 16)
   const c = await cache(), kept = c && await c.match(key).catch(() => null);
   if (kept) try { const b = new Uint8Array(await kept.arrayBuffer()); if (b.length === size) { tick(size); return b; } c.delete(key).catch(() => {}); } catch (e) { console.warn(url, e.message); c.delete(key).catch(() => {}); }      // what the disk cannot give back is fetched again, whatever the browser's words for it are: some sound like a lack of memory. If it is one, the same file has no room when it comes over the line either, and then it is told
   for (let n = 1; ; n++) {
     let got = 0; const stop = new AbortController(); let bell = 0; const awake = () => { clearTimeout(bell); bell = setTimeout(() => stop.abort(), STALL); }; try {      // a line that went dead without a word is given up after a while
-      awake(); const r = await fetch(url, {cache: c ? 'no-store' : 'default', signal: stop.signal, priority: 'low'}); if (r.status === 404) throw Object.assign(Error(GONE), {gone: true}); if (!r.ok) throw Error('answer ' + r.status);
+      awake(); const r = await fetch(url, {cache: c ? 'no-store' : 'default', signal: stop.signal, priority: 'low'}); if (r.status === 404) throw gone(); if (!r.ok) throw Error('answer ' + r.status);
       const b = new Uint8Array(size), rd = r.body.getReader(); for (;;) { if (held?.() && got < size / 2) throw Object.assign(Error('later'), {later: held()}); const {done, value} = await rd.read(); awake(); if (done) break; if (got + value.length > size) throw Error('too long'); b.set(value, got); got += value.length; came(value.length); tick(value.length); }
       if (got !== size) throw Error('incomplete'); brought += size; if (c) c.put(key, new Response(b, {headers: {'content-type': 'application/octet-stream'}})).catch(() => {}); return b;
     } catch (e) { tick(-got); if (e.later) { stop.abort(); await e.later; n--; continue; } if (e.gone) throw e; if (starved(e)) throw told(e); if (n === TRIES) { console.warn(url, e.message); throw Error('The download was interrupted. Please check the connection and try again.'); } } finally { clearTimeout(bell); }
@@ -54,7 +55,7 @@ const carry = (m, give, each) => new Promise(yes => { const id = ++carries; carr
 async function far(url, size, tick, held, key = url) {
   for (;;) {
     if (!line2()) return piece(url, size, tick, held, key); let got = 0; const d = await carry({url, size, cache: CACHE, key}, [], (n, id) => { got += n; tick(n); if (held?.() && got < size / 2) carrier.postMessage({id, stop: 1}); });
-    if (d.b) { if (d.net) brought += size; return d.b; } tick(-got); if (d.gone) throw Object.assign(Error(GONE), {gone: true}); if (d.stopped) { await held?.(); continue; } if (d.fault) continue; if (starved({message: d.error})) throw told(Error(d.error)); throw Error('The download was interrupted. Please check the connection and try again.');
+    if (d.b) { if (d.net) brought += size; return d.b; } tick(-got); if (d.gone) throw gone(); if (d.stopped) { await held?.(); continue; } if (d.fault) continue; if (starved({message: d.error})) throw told(Error(d.error)); throw Error('The download was interrupted. Please check the connection and try again.');
   }
 }
 const lies = ([name, size, how, own], at = big) => Array.isArray(how) ? how.map(([n, s]) => [at(n), s]) : how >= 0 ? [[at(name) + `?from=${how}&size=${size}`, size, own && at(own)]] : [[at(name), size]];      // where a part of world.json lies: [address, bytes] of each of its files
@@ -145,20 +146,21 @@ class Files {
   start(n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1))) { for (let k = 0; k < n; k++) { const w = new Worker(new URL('loader-worker.js', here)); w.load = 0; w.onmessage = e => { w.load -= e.data.id === w.grain ? 2 : 1; if (e.data.id === w.grain) w.grain = 0; this.done(e.data); this.hand(); }; if (this.module) w.postMessage({press: this.module}); w.onerror = e => this.stop(e.message || 'the helper could not be started'); this.workers.push(w); } }
   // Pictures are unpacked as soon as they are there, in the order in which the engine will read them, and not only when it is seven steps before them: the helpers stood idle while the files came, and then everything was wanted at once. Only what a helper without work can take, so that a part of the world never stands behind a row of pictures, and only so many bytes of finished ones lie about
   early(names, most) {
-    const at = n => { const c = n.endsWith('_c.jpg') ? 0 : 1, who = n.includes('/person/cast/') ? 1 : n.includes('/person/') ? 0 : -1; return who >= 0 ? who + 2 * c : /\/textures\/\d/.test(n) ? 4 + c : n.includes('/textures/leaf') ? 6 : 7; };
+    const at = n => { if (n.endsWith('.blk')) return 8; const c = n.endsWith('_c.jpg') ? 0 : 1, who = n.includes('/person/cast/') ? 1 : n.includes('/person/') ? 0 : -1; return who >= 0 ? who + 2 * c : /\/textures\/\d/.test(n) ? 4 + c : n.includes('/textures/leaf') ? 6 : 7; };
     this.row = names.map((n, k) => [at(n), k, n]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); this.most = most; this.lie = new Map(); this.held = 0; this.ahead();
   }
   ahead() {
     if (!this.row || !this.recipes) return; this.hand(); /* what has been asked for, and the sheets, go before: they are sure to be wanted, and left to the end everything waited for them */ for (let k = 0; k < this.row.length && this.held < this.most && !this.waiting.some(j => !j.late) && this.workers.some(w => !w.load);) {
-      const n = this.row[k]; if (this.open.has(n) || this.asked.has(n) || !this.raw.has(n) && !this.coming.has(n)) { this.row.splice(k, 1); continue; } if (!this.raw.has(n) || this.raw.get(n).more === undefined) { k++; continue; }
+      const n = this.row[k]; if (this.open.has(n) || this.asked.has(n) || !this.raw.has(n) && !this.coming.has(n)) { this.row.splice(k, 1); continue; } if (!this.raw.has(n) || this.raw.get(n).more === undefined && !this.raw.get(n).cut) { k++; continue; }
       if (!this.prepare(n) && !this.asked.has(n)) { k++; continue; } this.row.splice(k, 1); this.lie.set(n, 4e6); this.held += 4e6; }      // so much until it is known
   }
   known(n, size) { if (!this.lie?.has(n)) return; this.held += size - this.lie.get(n); size ? this.lie.set(n, size) : this.lie.delete(n); }
   // The engine says which pictures become layers of what kind (web_press): a helper then finishes them (loader-worker.js), and makes the sheets of fine grain whenever it has nothing else to do
-  pressing(text, module) {
+  tool(module) { this.module = module; if (!module) return this.stop('the helper: no module'); for (const w of this.workers) w.postMessage({press: module}); }      // what the helpers unpack and press with, as soon as it is there: before the engine, for the first blocks of the world may be waiting for it
+  pressing(text, ready) {      // ready: where the finished sheets lie in the store, on computers
     const [head, ...lines] = text.trim().split('\n'), [size, bc, etc, grains] = head.split(' ').map(Number), all = new Map(), some = []; for (const l of lines) { const [kind, gloss, size, name] = l.split(' '), how = [+kind, +gloss, +size, bc, etc]; if (name.includes('*')) some.push([...name.split('*'), how]); else all.set(name, how); }
-    this.recipes = n => all.get(n) || some.find(([a, b]) => n.startsWith(a) && n.endsWith(b) && !n.slice(a.length, n.length - b.length).includes('/') /* a star passes no folder: the heads of passers-by lie in one below */)?.[2] || null; this.module = module; for (const w of this.workers) w.postMessage({press: module});
-    for (const k of [2, 6, 4, ...Array(grains).keys()].filter((k, i, a) => k < grains && a.indexOf(k) === i)) { /* the longest first */ this.coming.add(`gen/${k}_c`).add(`gen/${k}_n`); const id = ++this.ids; this.jobs.set(id, 'gen/' + k); this.waiting.push({late: true, m: {id, kind: 9, bytes: new Uint8Array([k]), how: [0, 0, size, bc, etc]}, give: []}); } this.hand();
+    this.recipes = n => all.get(n) || some.find(([a, b]) => n.startsWith(a) && n.endsWith(b) && !n.slice(a.length, n.length - b.length).includes('/') /* a star passes no folder: the heads of passers-by lie in one below */)?.[2] || null;
+    for (const k of [2, 6, 4, ...Array(grains).keys()].filter((k, i, a) => k < grains && a.indexOf(k) === i)) { /* the longest first */ this.coming.add(`gen/${k}_c`).add(`gen/${k}_n`); const id = ++this.ids; this.jobs.set(id, 'gen/' + k); this.waiting.push({late: true, m: {id, kind: 9, bytes: new Uint8Array([k]), how: [0, 0, size, bc, etc], memo: ready && [CACHE, `${ready}${size}-${bc}-${etc}-${k}`]}, give: []}); } this.hand();
   }
   hand() {      // two things for each helper, for a picture is unpacked beside it as well, or one sheet
     for (;;) { let k = this.waiting.findIndex(j => !j.late); const sheet = k < 0; if (sheet) k = 0; const w = this.workers.reduce((a, b) => !a || b.load < a.load ? b : a, null); if (!this.waiting.length || !w || w.load > (sheet ? 0 : 1) || sheet && this.workers.length > 1 && this.row?.length && this.workers.filter(w => w.grain).length > this.workers.length - 2) return; /* sheets take seconds: one helper stays free of them for the blocks of the world and for pictures, as long as there are any to unpack */ const [j] = this.waiting.splice(k, 1); w.load += sheet ? 2 : 1; if (sheet) w.grain = j.m.id; w.postMessage(j.m, j.give); }
@@ -167,7 +169,7 @@ class Files {
   stop(text) { this.fault = starved({message: text.replace(/^.*?: /, '')}) ? trouble('memory', text) : Object.assign(Error('The campus could not be unpacked. Please load the page again.'), {raw: text}); this.ring(); }
   ring() { this.ahead(); const b = this.bells; this.bells = []; for (const r of b) r(); }
   news() { return new Promise(r => this.bells.push(r)); }      // until something has come in or been unpacked
-  rest() { this.quiet = true; if (!this.jobs.size) { for (const w of this.workers) w.terminate(); this.workers = []; } }      // everything has come: the helpers go, and one is there again when something is wanted
+  rest() { this.quiet = true; if (!this.jobs.size) { for (const w of this.workers) { w.onmessage = () => w.terminate(); w.postMessage({end: true}); } this.workers = []; } }      // everything has come: the helpers go, and one is there again when something is wanted
   uses(b) { this.users.set(b.buffer, (this.users.get(b.buffer) || 0) + 1); }
   add([path, , at, size, kind, , keep, second, cut], bytes, part) {      // part: which of those of its set
     if (cut) { let h = this.half.get(path); if (!h) this.half.set(path, h = cut.map(() => null)); cut.forEach(([p, at, size], k) => { if (p === part && !h[k]) h[k] = bytes.subarray(at, at + size), this.uses(bytes); }); if (h.includes(null)) return; this.half.delete(path); this.drop(path); this.raw.set(path, {kind, keep, cut: h}); this.names = null; this.coming.delete(path); return; }
@@ -192,8 +194,23 @@ class Files {
   taken(n) { const f = this.raw.get(n); if (!f) this.shut(n); else if (!f.keep) this.drop(n); else if (f && f.keep === 1) this.shut(n); }
 }
 
+// A block that is packed in another way has another name, though it is the same block. `was` of a set tells where its files lay before (tools/web_bundle.py, WAS): what the store still holds of that is taken from there, and nobody fetches the same world twice
+const beside = n => new URL(n, here).href, sum = index => index.sets.first?.parts[0]?.[0] + Object.values(index.sets).reduce((a, s) => a + s.parts.length, 0);
+async function known(index) {
+  const sets = Object.values(index.sets).filter(s => s.was); if (!sets.length || !await cache()) return index; const note = beside('held'); let have, told = null;
+  try {      // to read all names in the store takes a second and more: what it found is noted there, and holds for as long as the list of the world is the same
+    told = await store.match(note).then(r => r?.json()); if (told?.of !== WORLD || told.sum !== sum(index)) { const all = new Set((await store.keys()).map(q => q.url)); told = {of: WORLD, sum: sum(index), names: sets.flatMap(s => s.was.parts.flatMap(p => lies(p).map(([url, , own]) => own || url))).filter(n => all.has(n))}; if (told.names.length) for (const s of sets) for (const p of s.parts) for (const [url, , own] of lies(p)) if (all.has(own || url)) told.names.push(own || url); store.put(note, new Response(JSON.stringify(told))).catch(() => {}); }
+    if (!told.names.length) return index; have = new Set(told.names);
+  } catch { return index; }
+  for (const s of sets) {
+    const here = parts => parts.map(p => lies(p).every(([url, , own]) => have.has(own || url))), old = here(s.was.parts), now = here(s.parts), use = new Map(); for (const f of s.was.files) if (partsOf(f).every(k => old[k])) use.set(f[0], f);
+    if (use.size) { const parts = [], at = new Map(), put = (p, side) => { const id = side + p[0]; if (!at.has(id)) at.set(id, parts.push(p) - 1); return at.get(id); };
+      s.files = s.files.map(f => { const o = partsOf(f).every(k => now[k]) ? null : use.get(f[0]), from = o ? s.was.parts : s.parts, g = [...o || f]; g[1] = put(from[g[1]], o ? 1 : 0); if (g[8]) g[8] = g[8].map(([k, at, size]) => [put(from[k], o ? 1 : 0), at, size]); return g; }); s.parts = parts; }
+    delete s.was; }
+  return index;
+}
 // The list of it all, and what a device needs in any case: begun while start.js still finds out how much this one can be asked to draw, half a second at a first visit. tiers: those that it may come to
-const list = async () => { const r = await fetch(big(WORLD), {cache: WORLD === 'world.json' ? 'no-cache' : 'default'}).catch(() => null); return {status: r?.status, index: r?.ok ? await r.json().catch(() => null) : null}; }, beside = n => new URL(n, here).href;
+const list = async () => { const r = await fetch(big(WORLD), {cache: WORLD === 'world.json' ? 'no-cache' : 'default'}).catch(() => null); const index = r?.ok ? await r.json().catch(() => null) : null; return {status: r?.status, index: index && await known(index)}; };
 let early = null, booted = false;
 export function ahead(tiers) {
   if (booted) return; const line = new Line(); early ||= {line, list: list().then(l => {
@@ -231,13 +248,15 @@ export async function boot({canvas, tier, share = 1, go = null, quiet = () => fa
   const sun = (k, count, get = part) => once('sun' + k, async () => { const b = await get(sunPart(k), count); files.add(index.sets[hours.suns].files[k], b); files.ring(); }), lamps = (n, count, get = part) => once(n, () => bring(n, count, 2, get));
   if (go) { const busy = e => { touched = performance.now(); if (e.type === 'pointerdown') finger = true; else if (e.type === 'pointerup' || e.type === 'pointercancel') finger = false; }, on = ['keydown', 'input', 'pointerdown', 'pointerup', 'pointercancel', 'pointermove', 'wheel', 'touchmove']; for (const e of on) addEventListener(e, busy, {capture: true, passive: true}); go.then(() => { entered = true; reached('enter'); line.hushed = brought > .1 * got; /* somebody waits now, and not everything lies in the store */ for (const e of on) removeEventListener(e, busy, {capture: true}); files.ring(); }); }
   const ask = canvas.getContext; canvas.getContext = (kind, how) => ask.call(canvas, kind, {...how, powerPreference: 'high-performance'});      // a computer with two graphics cards gives the lesser one otherwise
-  for (const s of [...sets, 'more' + tier, 'sound']) for (const f of index.sets[s].files) files.coming.add(f[0]); for (const k of first) files.coming.add(index.sets[hours.suns].files[k][0]); files.start(); const helps = index.engine.press ? line.part(index.engine.press, tick, 0, beside).then(unpacked).then(b => WebAssembly.compile(b)).catch(e => { console.warn('helpers:', e.message); return null; }) : null; const engine = line.part([index.engine.wasm, index.engine.size], tick, 0, beside); engine.catch(() => {});
+  for (const s of [...sets, 'more' + tier, 'sound']) for (const f of index.sets[s].files) files.coming.add(f[0]); for (const k of first) files.coming.add(index.sets[hours.suns].files[k][0]); files.start(); const helps = index.engine.press ? line.part(index.engine.press, tick, 0, beside).then(unpacked).then(b => WebAssembly.compile(b)).catch(e => { console.warn('helpers:', e.message); return null; }) : null; if (helps) helps.then(m => { if (m || !failed && sets.some(s => index.sets[s].files.some(f => f[4] === 10 || f[4] === 11))) files.tool(m); }); const engine = line.part([index.engine.wasm, index.engine.size], tick, 0, beside); engine.catch(() => {});
   const all = Promise.all([...sets.map((s, k) => bring(s, tick, Infinity, queued(1 + k))), ...first.map(k => sun(k, tick, queued(20)))]).then(() => { log.push(['last byte', performance.now() - t0]); reached('net'); files.ring(); }, e => { failed = e; line.stop(); files.ring(); });
   // The list of the first picture is only a guess of the cook's for one hour of one day: it is brought ahead, but it is the engine that says what the door waits for (piece). What fails here is asked for once more there
   // The squares farther off that show from the gate, in every season and on every tier the same: the worlds cooked up to 28 December do not have them on their list, and the door waited for 166 files one after the other
   const beyond = (index.days || index.gate?.far ? [] : BEYOND).map(k => `cooked/squarefar${String(k).padStart(3, '0')}.blk`).filter(n => pieces.has(n) && !onWay.has(n)); for (const n of beyond) onWay.add(n);
   for (const n of [...beyond, ...gate]) { const f = pieces.get(n); Promise.all(partsOf(f).map(async k => files.add(f, await queued(LIST, fits)(near.parts[k], tick), k))).then(() => { onWay.delete(n); files.ring(); }, e => { onWay.delete(n); if (e.gone && !walking) failed = e; files.ring(); }); }
-  files.early(sets.flatMap(s => index.sets[s].files).filter(f => f[4] > 1 && !f[8] && !f[0].endsWith('_h.jpg')).map(f => f[0]), tier ? 12e7 : 3e7);
+  // and behind the pictures, on computers, what the engine takes next, where it was packed the tight way: it stood there and waited for the grass
+  const next10 = tier ? ['grass', 'walkring', 'horizon', 'copies0', 'copies1', 'copies2', 'copies3'].map(n => `cooked/${n}.blk`).filter(n => index.sets['more' + tier].files.some(f => f[0] === n && f[4] >= 10)) : [];
+  files.early(sets.flatMap(s => index.sets[s].files).filter(f => f[4] > 1 && f[4] < 10 && !f[8] && !f[0].endsWith('_h.jpg')).map(f => f[0]).concat(next10), tier ? 12e7 : 3e7);
   line.settle();
   // While Module.hush is a promise that has not come true, what is only wanted later (sounds, the light of other hours) stays away: check.js measures then
   const hush = async () => { while (Module.hush) { const h = Module.hush; await h; if (Module.hush === h) Module.hush = null; } };
@@ -285,7 +304,8 @@ export async function boot({canvas, tier, share = 1, go = null, quiet = () => fa
   log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
   if (!refused) gl = canvas.getContext('webgl2'); if (!refused && share < 1) Module._web_share?.(share); { const z = new URLSearchParams(location.search).get('roomz'); if (!refused && z) Module._web_rooms_first?.(+z || 0); }      // ?roomz=0: rooms without their depth laid down first, the same picture, to time both
   if (refused) throw Error(refused === -3 ? OLD : 'The graphics of this browser did not start (code ' + refused + '). Please close other tabs and load the page again, or try another browser.');
-  const module = await helps; if (module && Module._web_press) files.pressing(Module.UTF8ToString(Module._web_press()), module);
+  const ready = beside(`ready-${index.engine.press?.[0]}/`);      // goes by the module that makes them
+  const module = await helps; if (module && Module._web_press) files.pressing(Module.UTF8ToString(Module._web_press()), tier ? ready : null);
   let looked = performance.now();
   for (let last = -1, was = '', came = '', lastAsked = -1; ;) {
     if (SHORT_DAY && pace && hours && got >= total && performance.now() - looked > 15e3) { looked = performance.now(); const [day, h] = campus(0); Module.needAhead(day, [h, campus(75)[1], campus(150)[1]]); }      // whoever stands at the door for minutes comes in at another hour
@@ -318,6 +338,6 @@ export async function boot({canvas, tier, share = 1, go = null, quiet = () => fa
   // faces of the crowd close by, when all the rest is there: a card or a line too weak for them does without
   Module.heads = Module.sound.then(hush).then(async () => { if (!heads) return; for (let s; (s = Module._web_heads()) >= 0;) { if (lost) return; await (s ? wait(16) : Promise.race([files.news(), wait(500)])); await hush(); } short(true); }).catch(e => console.warn('no heads:', e.message)).then(() => files.rest());
   if (hours) Module.light24 = Promise.all([thisHour, Module.heads]).then(async () => { const kept = await cache(); const today = SHORT_DAY ? dayNeeds(...campus(0)) : now.way; for (const [i, k] of today.entries()) { await hush(); if (kept && !have.has('sun' + k)) await patient(sunPart(k), () => {}); /* into the browser's store: needAhead takes from there what the clock comes to */ else await sun(k, () => {}, patient); if (i === Math.min(SHORT_DAY ? 3 : 6, today.length - 1)) for (const n of hours.lamps) { await lamps(n, () => {}, patient); await files.until(index.sets[n].files.map(f => f[0]).join()); await hush(); Module._web_hours(); } } Module._web_hours(); }).catch(e => console.warn('light of other hours:', e.message));
-  if (await cache()) { const keep = new Set([beside(index.engine.wasm), ...index.engine.press ? [beside(index.engine.press[0])] : [], ...Object.values(index.sets).flatMap(s => s.parts.flatMap(p => lies(p).map(f => f[2] || f[0])))]); store.keys().then(k => { for (const q of k) if (!keep.has(q.url)) store.delete(q); }).catch(() => {}); }
+  if (await cache()) { const keep = new Set([beside('held'), beside(index.engine.wasm), ...index.engine.press ? [beside(index.engine.press[0])] : [], ...Object.values(index.sets).flatMap(s => s.parts.flatMap(p => lies(p).map(f => f[2] || f[0])))]); store.keys().then(k => { for (const q of k) if (!keep.has(q.url) && !(tier && q.url.startsWith(ready))) store.delete(q); }).catch(() => {}); }
   return Module;
 }
