@@ -217,7 +217,7 @@ bool Daylight::course(Renderer& R, float dt) {
     } else if (C.stage == 2 && tickNo - C.tick >= 3 && passed(tickNo - C.tick)) {
         std::vector<float> px(SMW * (SMH + 1) * 4); if (fetchBack(pbo[0], px)) { hold(); readback(R, px.data(), 1); look(R); auto& v = C.row[C.n]; row(R, v.data(), false); if (basis) for (int c = 0; c < 3; c++) v[size_t(THROWN + c)] = R.bounce.wanted(c); hold(); C.stage = 3; drawn = 0; }
     } else if (C.stage == 3) {
-        const double left = std::max(1., (C.t[C.a == C.b ? C.n : C.b] - C.ran) / real - 2); const int most = std::max(C.many, C.many * 4), many = std::clamp(int(std::ceil((PIECES - drawn) / left)), 1, most) /* evenly until it is needed: two in each picture and then nothing for as long again was work that comes and goes */, tw = wHi / 16, th = wHi / 32; hold(); gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
+        const double left = std::max(1., (C.t[C.b] - C.ran) / real - 2); const int most = std::max(C.many, C.many * 4), many = C.a == C.b ? std::max(3, C.many) /* the first: until it is there clouds and light stand */ : std::clamp(int(std::ceil((PIECES - drawn) / left)), 1, most) /* evenly until it is needed: two in each picture and then nothing for as long again was work that comes and goes */, tw = wHi / 16, th = wHi / 32; hold(); gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
         for (int k = 0; k < many && drawn < PIECES; k++, drawn++) { const int t = drawn % 128 * 37 % 128, turn = drawn / 128; glScissor(t % 16 * tw, t / 16 * th, tw, th); clouds(R, C.fb[C.n], wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
         glDisable(GL_SCISSOR_TEST); gScissor = 0; hold(); if (drawn >= PIECES) C.stage = 4;
     }
@@ -266,10 +266,11 @@ void Daylight::work(Renderer& R, float dt) {
     if (idle) return; if (drawn < 0) { drawn++; return; }
     // The full sky, four times over, each time with other dither, in 128 tiles: some of them in every frame, from all heights, into a picture that nobody sees yet. (One pixel in sixteen of the whole costs a graphics card nearly as much as
     // all of them: it works in groups of neighbours.) The state of the sky is held from the first tile to the last, or their edges would show.
-    if (drawn < PIECES) {
-        if (!drawn) { held = {m, wx, drift, city, blue, gain, night, down, phone, slowly ? visTo : visible}; } hold(); const int many = slowly ? gQ.sky > 2048 ? 4 : 2 : 8, tw = wHi / 16, th = wHi / 32; gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
-        for (int k = 0; k < many && drawn < PIECES; k++, drawn++) { const int t = drawn % 128 * 37 % 128, turn = drawn / 128; glScissor(t % 16 * tw, t / 16 * th, tw, th); clouds(R, fNew, wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
-        glDisable(GL_SCISSOR_TEST); gScissor = 0; hold(); return;
+    // With the clock that all share this is the first sky of whoever comes in: three tiles a picture instead of eight, and two rounds are enough (after one, small clouds were a grid): the next sky, whole, goes over it as soon as it is there.
+    const bool enters = R.web && future; const int whole = enters ? PIECES / 2 : PIECES; if (drawn < whole) {
+        if (!drawn) { held = {m, wx, drift, city, blue, gain, night, down, phone, slowly ? visTo : visible}; } hold(); const int many = slowly ? gQ.sky > 2048 ? 4 : 2 : enters ? 3 : 8, tw = wHi / 16, th = wHi / 32; gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
+        for (int k = 0; k < many && drawn < whole; k++, drawn++) { const int t = drawn % 128 * 37 % 128, turn = drawn / 128; glScissor(t % 16 * tw, t / 16 * th, tw, th); clouds(R, fNew, wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
+        glDisable(GL_SCISSOR_TEST); gScissor = 0; hold(); if (drawn >= whole) drawn = PIECES; return;
     }
     // When it is whole it comes up over the old one, within a second.
     if (!fine) { glBindFramebuffer(GL_READ_FRAMEBUFFER, fLo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fHi); glBlitFramebuffer(0, 0, wLo, wLo / 4, 0, 0, wHi, wHi / 4, GL_COLOR_BUFFER_BIT, GL_LINEAR); fine = true; R.sky.w = wHi; }
