@@ -685,7 +685,7 @@ def pt(kind, x, y, h=0, zone=None, both=False, **k):
 pt("alma_mater", XC, -52.645); pt("sundial", -.65, -120.7); pt("lion", -48.64, 60.98, 90)
 pt("fountain", -23.75, -71.25, both=True); pt("jefferson", -86.32, -145.44, 0)
 pt("tempietto", 85.95, -191.02); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 41.2, -46.3); pt("flagpole", -41.2, -46.5)
-pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.2, -39.8, -90);
+pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.54, -39.85, -90);
 pt("reclining", -69.1, 58.3, 0)
 # lamp posts along the walks (positions of the shadows in the aerial)
 # Positions and heights from the city's lidar survey (every free-standing lamp leaves 1 to 14 returns at its top, 4.0 to 4.3 m above the ground), checked
@@ -962,7 +962,7 @@ for x, y, w, d in ((45.19, -241.9, .40, .38), (48.74, -241.95, .40, .38), (85.9,
 iron("cover", 39.0, -119.15, .66, .6)      # the narrow grating at the foot of the ramp beside Hamilton Hall belongs to the ramp (b_hamilton.cpp)
 for x, y, w, d in ((43.8, -142.1, .6, .45), (80.83, -64.85, .66, .66), (86.02, -64.85, .66, .66), (91.3, -64.85, .66, .66)): iron("cover", x, y, w, d)
 for x in (81.2, 86.37, 91.65): iron("grate", x, -63.7, .38, .38)      # before Kent (sept 690 to 698)
-for y in (60.9, 64.1): iron("drain", 86.5, y, 27.4, .13)
+for y in (61.2, 64.1): iron("slot", 86.5, y, 27.4, .165)      # long steel bars (February film, 830)
 for a, b in ((72.8, 81.0), (82.05, 84.0), (88.4, 90.65), (91.6, 99.9)): iron("drain", (a + b) / 2, 20.15, b - a, .19)                                               # inside the pale band at the south end of Avery court (tour 868)
 # the pale bands of Revson Plaza (src/area_revson.cpp lays their ground): slabs with joints, no border of brick (tour 1160, 1186, 1194)
 DECK = [(121.3, -70.2, 121.9, -14.65, 0), (121.9, -70.2, 144.4, -69.7, 0), (120.3, -14.65, 150, -14.15, 4), (121.9, -21.6, 144.4, -21.0, 0), (144.9, -21.0, 145.4, -14.65, 0),
