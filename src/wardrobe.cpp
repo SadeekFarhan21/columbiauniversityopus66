@@ -61,6 +61,7 @@ void dress(PersonDraw& d, uint32_t id, float T, bool wet) {
 bool personTwins(uint32_t a, uint32_t b, float T, bool wet) {
     PersonDraw p, q; dress(p, a, T, wet); dress(q, b, T, wet); if (p.face == q.face && (p.face || p.build == q.build)) return true;
     const auto near = [](vec3 u, vec3 v) { return length(u - v) < .10f + .12f * (length(u) + length(v)); }; const auto seen = [](const PersonDraw& d) { return d.jacket ? d.skirt : d.top; };      // the colour that shows above, of a jacket or of what is worn
+    const vec3 c = seen(p); if (near(c, seen(q)) && std::max({c.x, c.y, c.z}) - std::min({c.x, c.y, c.z}) > .07f) return true;      // black, grey and white anybody wears; the same blue denim or the same red twice in a circle one sees
     return near(seen(p), seen(q)) && near(p.legs, q.legs);      // whatever it is: a denim jacket beside a pullover of the same blue, over the same trousers, look like twins
 }
 void personManner(PersonIn& in, const PersonDraw& d, uint32_t id) {      // everybody a little different, the same person always the same; numbers from 60 on are used for nothing else
