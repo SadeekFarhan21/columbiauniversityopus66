@@ -28,3 +28,8 @@ Not seen well enough to be marked: cameras, speed signs.
 
 - **Newspaper boxes** (`src/area_newsboxes.cpp`): three makes instead of one. By the gate stand two, as side A's film of winter has them: a tall yellow one with a sloping hood, a lower one of grey plastic with a red to magenta front. What cannot be read from 15 m is a guess.
 - **Print on things that lean** (`src/print.cpp`): letter boxes, meters and paper boxes lean by up to 1.4 degrees, their print stood upright and slid off by up to 2.5 cm. It leans with them now. On the pay stations the label with the rates and the words at the slots had stood inside the steel and were not to be seen at all. Pictures, before left and after right: [paper_boxes.jpg](join/paper_boxes.jpg).
+- **Drain and manhole lids** (`shaders/marks.glsl`): iron of their own instead of a pattern on the asphalt; one looks past the bars into the shaft; rust, a gap round the lid, two holes to lift it. No lettering yet.
+- **Fire connections and standpipes** (`src/area_firepipes.cpp`): castings with wall plate, swivel rings, caps on chains, flange, nuts and wheel. Red plates say STANDPIPE, the others AUTO SPKR. Each is set on the face of its wall; six that hung in the air or stood inside a wall are gone. Details are a guess.
+- **Letter box, street poles, bus poles, map stands, air units on roofs** (`src/area_streetsigns.cpp`): the shade baked into these models left 8 per cent of the light on their open outside; they stood nearly black. Stickers of the letter box lie on its door now.
+
+Pictures, before left and after right: [street_iron.jpg](join/street_iron.jpg).

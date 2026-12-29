@@ -174,10 +174,10 @@ void furniture(World& w) {
     // 114th Street beside the gate of 1929: bins with their lids up against each other at the kerb (1640)
     { float y = -262.5f; while (y > -275 && w.streetZ(43, y - .05f) > w.streetZ(43, y) - .06f) y -= .05f; struct T { float x, d, a; Tint t; }; static const T Q[] = {{39.2f, .75f, .08f, {38, 40, 42}}, {40.0f, .70f, -.12f, {38, 40, 42}}, {40.9f, .82f, .25f, {40, 42, 46}}, {39.6f, 1.60f, 2.9f, {38, 40, 42}}, {40.5f, 1.68f, 3.3f, {44, 46, 48}}, {41.8f, .95f, 1.45f, {38, 40, 42}}}; for (auto& q : Q) put("cl_toter", q.x, y + q.d, q.a, q.t); }
     // fire connections on the avenue front between John Jay and Hamilton (oct23 640, 672), red ones and a yellow one side by side
-    for (vec3 q : {vec3{-243.4f, 0, 0}, vec3{-242.7f, 1, 0}, vec3{-196.f, 0, 0}, vec3{-168.6f, 1, 0}}) { float x = 121; while (x > 112 && roofAt({x, q.x}, -1) < -1e8f) x -= .02f; if (x > 112.1f) w.put("cl_siamese", {x + .02f, q.x, w.streetZ(x + .8f, q.x) + .62f}, PI / 2, 0, 0, q.y > 0 ? Tint{186, 150, 30} : Tint{150, 20, 24}); }
+    for (vec3 q : {vec3{-243.4f, 0, 0}, vec3{-242.7f, 1, 0}, vec3{-196.f, 0, 0}, vec3{-168.6f, 1, 0}}) { float x = 121; while (x > 112 && roofAt({x, q.x}, -1) < -1e8f) x -= .02f; if (x > 112.1f) w.put("cl_siamese", {x + .02f, q.x, w.streetZ(x + .8f, q.x) + .62f}, PI / 2, 0, 0, q.y > 0 ? Tint{158, 118, 24} : Tint{124, 18, 20}); }
     // Broadway at Dodge and Lewisohn (2206, 2218, 2234): sack of sand at the theatre door, risers at the wall
     put("cl_sandbag", -118.42f, -78.98f, 1.35f, {}, 1.4f);
-    { const Tint RD{140, 20, 24}, GR{34, 74, 56}; auto riser = [&](float y, Tint t) { const float x = -118.1f - .20f; w.put("cl_riser", {x, y, w.streetZ(x, y)}, -PI / 2, 0, 0, t); }; riser(-35.6f, RD); riser(-36.35f, GR); riser(-58.9f, RD); }
+    { const Tint RD{112, 17, 19}, GR{30, 66, 50}; auto riser = [&](float y, Tint t) { const float x = -118.1f - .20f; w.put("cl_riser", {x, y, w.streetZ(x, y)}, -PI / 2, 0, 0, t); }; riser(-35.6f, RD); riser(-36.35f, GR); riser(-58.9f, RD); }
     // rubber mats on the landing of Hamilton (1360, 1384)
     for (const char* n : {"ham_door", "ham_door_l", "ham_door_r"}) { const int id = w.proto(n); if (id < 0) continue; const auto I = w.inst[size_t(id)]; for (auto& i : I) w.put("cl_mat", {i.p.x + std::sin(i.yaw) * .78f, i.p.y - std::cos(i.yaw) * .78f, 41.133f}, i.yaw + .02f, 0, 0, {}, .78f); }
     // small cameras on arms over the pavement: Hamilton and John Jay toward the avenue (oct23 672)
