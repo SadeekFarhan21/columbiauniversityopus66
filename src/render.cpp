@@ -5,6 +5,7 @@
 #include <emscripten.h>
 #endif
 #include <mutex>
+#include "soles.h"
 #include "press.h"
 #include "tree_walls.h"
 #include "owneyes.h"
@@ -456,7 +457,7 @@ void Renderer::programs(bool mine) {
     if (mine) { glGenBuffers(1, &ubo); glGenVertexArrays(1, &vaoE); progFile(""); return; }
     for (int k = 0, n = programs(-1); k < n; k++) programs(k);
 }
-void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); birdsLoad(*this); dogsLoad(*this); gear::load(*this); aloftLoad(*this); load::pump(); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
+void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); birdsLoad(*this); dogsLoad(*this); gear::load(*this); Soles::load(*this); aloftLoad(*this); load::pump(); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
 bool Renderer::init(World& w) {
     world = &w; double t0 = nowSeconds(), t1 = 0; auto clampOf = [](GLenum kind, GLenum how) { for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(kind, p, GLint(how)); };
     { load::Step now("Counting the leaves"); load::away([&] { canopy.build(w); }); } if (!programsOn) { programs(true); programsOn = true; }
@@ -501,12 +502,12 @@ void Renderer::group(size_t k) {
 }
 // More copies of a model come in: those that are there and the new ones both lie in order, so they are put into one row without sorting. false: the time is up, the next picture goes on; until the row is whole the old one stays as it was
 bool Renderer::takeIn(size_t k, const Inst* add, size_t n, double until) {
-    auto& P = world->protos[k]; auto& I = world->inst[k]; auto& C = coming; if (C.k != k || C.had != I.size()) { C = {}; C.k = k; C.had = I.size(); C.to.reserve(C.had + n); }
-    auto key = [&](size_t j, size_t end, const Inst* of) { return j < end ? squareOf(P, of[j]) : ~0ull; }; uint64_t x = key(C.a, C.had, I.data()), y = key(C.b, n, add);
+    auto& P = world->protos[k]; auto& I = world->inst[k]; auto& C = coming; const Inst* const old = asWas(k) /* the day is worked out anew for all of them */; if (C.k != k || C.had != I.size()) { C = {}; C.k = k; C.had = I.size(); C.to.reserve(C.had + n); }
+    auto key = [&](size_t j, size_t end, const Inst* of) { return j < end ? squareOf(P, of[j]) : ~0ull; }; uint64_t x = key(C.a, C.had, old), y = key(C.b, n, add);
     while (C.a < C.had || C.b < n) {
         if ((C.a + C.b) % 512 == 511 && nowSeconds() > until) { return false; }
-        const bool mine = x <= y; const uint64_t q = mine ? x : y; if (C.last != ~0ull && q < C.last) { C = {}; I.insert(I.end(), add, add + n); group(k); return true; }      // they do not lie in order
-        C.to.push_back(mine ? I[C.a] : add[C.b]); addTo(C.r, k, C.to.back(), uint32_t(C.to.size() - 1), q != C.last); C.last = q; if (mine) x = key(++C.a, C.had, I.data()); else y = key(++C.b, n, add); }
+        const bool mine = x <= y; const uint64_t q = mine ? x : y; if (C.last != ~0ull && q < C.last) { C = {}; if (old != I.data()) std::copy(old, old + I.size(), I.begin()); I.insert(I.end(), add, add + n); group(k); return true; }      // they do not lie in order
+        C.to.push_back(mine ? old[C.a] : add[C.b]); addTo(C.r, k, C.to.back(), uint32_t(C.to.size() - 1), q != C.last); C.last = q; if (mine) x = key(++C.a, C.had, old); else y = key(++C.b, n, add); }
     I.swap(C.to); pg[k].r.swap(C.r); C = {}; grouping(k); return true;
 }
 // A model's copies lie in new squares
@@ -765,7 +766,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
     drawPrint(pl, cam);
     tick("things"); Waters::surface(*this); tick("water"); if (!idPass) washed::draw(*this, cam, dt); soak(); if (falls.on) tick("soak");
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); int w2 = ao.w, h2 = ao.h;
-    if (!(skip & SKIP_AO)) { if (tierNow() > 0) glUseProgram(pThin.id), bind(0, GL_TEXTURE_2D, depth.id, pThin, "uDepth"); for (int k = 0; k < 4 && tierNow() > 0; k++) { glUniform1i(pThin.u("uK"), k); pass(pThin, fThin[k], std::max(1, w2 >> k), std::max(1, h2 >> k), true); } glUseProgram(pAO.id); bind(11, GL_TEXTURE_2D, thin.id, pAO, "uThin"); bind(0, GL_TEXTURE_2D, depth.id, pAO, "uDepth"); bind(1, GL_TEXTURE_2D, g1.id, pAO, "uG1"); bind(2, GL_TEXTURE_2D, hist[hi].id, pAO, "uPrev"); { static const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(3 + k, GL_TEXTURE_3D, vol[k], pAO, vn[k]); } bind(9, GL_TEXTURE_2D, texOpen, pAO, "uOpen"); bind(10, GL_TEXTURE_2D, texGz, pAO, "uGz"); { const vec4 q = canopy.floor && !getenv("NOTREEMAP") ? canopy.floorR : vec4{0, 0, 0, 0}; if (canopy.floor) bind(12, GL_TEXTURE_2D, canopy.floor, pAO, "uFloor"); glUniform4f(pAO.u("uFloorR"), q.x, q.y, q.z, q.w); } glUniform4f(pAO.u("uOpR"), opR.x, opR.y, opR.z, opR.w); glUniform4f(pAO.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); static const bool noBnc = getenv("NOBOUNCE"); glUniform1f(pAO.u("uBounce"), getenv("NOBACK") ? 0.f : haveLast && !noBnc ? 1.f : 0.f); pass(pAO, fAO, w2, h2, true); glUseProgram(pBlur.id); bind(0, GL_TEXTURE_2D, ao.id, pBlur, "uTex"); bind(1, GL_TEXTURE_2D, depth.id, pBlur, "uDepth"); bind(2, GL_TEXTURE_2D, g1.id, pBlur, "uG1"); pass(pBlur, fAOB, w2, h2, true); }
+    if (!(skip & SKIP_AO)) { if (tierNow() > 0) glUseProgram(pThin.id), bind(0, GL_TEXTURE_2D, depth.id, pThin, "uDepth"); for (int k = 0; k < 4 && tierNow() > 0; k++) { glUniform1i(pThin.u("uK"), k); pass(pThin, fThin[k], std::max(1, w2 >> k), std::max(1, h2 >> k), true); } glUseProgram(pAO.id); bind(11, GL_TEXTURE_2D, thin.id, pAO, "uThin"); bind(0, GL_TEXTURE_2D, depth.id, pAO, "uDepth"); bind(1, GL_TEXTURE_2D, g1.id, pAO, "uG1"); bind(2, GL_TEXTURE_2D, hist[hi].id, pAO, "uPrev"); { static const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(3 + k, GL_TEXTURE_3D, vol[k], pAO, vn[k]); } bind(9, GL_TEXTURE_2D, texOpen, pAO, "uOpen"); bind(10, GL_TEXTURE_2D, texGz, pAO, "uGz"); { const vec4 q = canopy.floor && !getenv("NOTREEMAP") ? canopy.floorR : vec4{0, 0, 0, 0}; if (canopy.floor) bind(12, GL_TEXTURE_2D, canopy.floor, pAO, "uFloor"); glUniform4f(pAO.u("uFloorR"), q.x, q.y, q.z, q.w); } glUniform4f(pAO.u("uOpR"), opR.x, opR.y, opR.z, opR.w); glUniform4f(pAO.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); static const bool noBnc = getenv("NOBOUNCE"); glUniform1f(pAO.u("uBounce"), getenv("NOBACK") ? 0.f : haveLast && !noBnc ? 1.f : 0.f); pass(pAO, fAO, w2, h2, true); glUseProgram(pBlur.id); bind(0, GL_TEXTURE_2D, ao.id, pBlur, "uTex"); bind(1, GL_TEXTURE_2D, depth.id, pBlur, "uDepth"); bind(2, GL_TEXTURE_2D, g1.id, pBlur, "uG1"); pass(pBlur, fAOB, w2, h2, true); Soles::draw(*this, cam); }
     tick("ao");
     GLuint back = black; if (skip & SKIP_SSR) back = ssr.id ? ssr.id : black; else if (ssrOn && gQ.ssr && haveLast && ssr.id) { glUseProgram(pSSR.id); bind(0, GL_TEXTURE_2D, depth.id, pSSR, "uDepth"); bind(1, GL_TEXTURE_2D, g1.id, pSSR, "uG1"); bind(2, GL_TEXTURE_2D, hist[hi].id, pSSR, "uPrev"); bind(3, GL_TEXTURE_2D, g2.id, pSSR, "uG2"); glUniform1f(pSSR.u("uGleam"), inside::calm() ? 1.f : 0.f); pass(pSSR, fSSR, w2, h2, true); back = ssr.id; }      // else one black pixel stands for the picture: nothing has to be emptied for it
     tick("ssr");
