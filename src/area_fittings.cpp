@@ -74,6 +74,13 @@ void cover(World& w) {
         b.tint = {20, 20, 20}; b.quad({-I, -I, .0005f}, {I, -I, .0005f}, {I, I, .0005f}, {-I, I, .0005f}, M_GRANITE_PALE); const float P = I - .006f; b.tint = l ? Tint{92, 95, 97} : Tint{66, 69, 71}; b.box({-P, -P, -.01f}, {P, P, l ? .0045f : .0022f}, M_GRANITE_PALE, 16);
         if (l < 2) { const int n = l ? 16 : 32; const float s = 2 * P / n, h = s * (l ? .28f : .27f); b.tint = {132, 137, 140}; for (int k = 0; k <= n; k++) { const float c = -P + s * k, a = std::max(c - h, -P), e = std::min(c + h, P), z = .0058f; if (l) { b.quad({a, -P, z}, {e, -P, z}, {e, P, z}, {a, P, z}, M_GRANITE_PALE); b.quad({-P, a, z}, {P, a, z}, {P, e, z}, {-P, e, z}, M_GRANITE_PALE); } else { b.box({a, -P, .002f}, {e, P, z}, M_GRANITE_PALE, 16); b.box({-P, a, .002f}, {P, e, z - .0004f}, M_GRANITE_PALE, 16); } } }
         b.tint = {12, 12, 12}; for (float s : {-1.f, 1.f}) { const float y = s * (P - .004f); b.lathe({{.020f, .0064f}, {0, .0065f}}, l ? 8 : 14, {0, y - s * .012f, 0}, M_DARK); } b.tint = {}; }, true, true);
+    // round one in the brick before Lerner: pale steel, a cross and rings of raised studs, the bricks broken away round it (sept 190)
+    signProto(w, "stud_cover", {5, 14, 60}, [](MeshBuilder& b, int l) {
+        const float R = .143f; b.tint = {22, 21, 20}; { std::vector<vec3> q; for (int k = 0; k < 28; k++) { const float a = 2 * PI * k / 28, r = R + .016f + .030f * hashf(k, 71) * hashf(k, 72) + (k % 14 < 3 ? .030f : 0); q.push_back({r * std::cos(a), r * std::sin(a), .0022f}); } b.poly(q, M_GRANITE_PALE); }
+        b.tint = {168, 176, 176}; b.lathe({{R, -.004f}, {R, .005f}, {R - .010f, .006f}, {R - .012f, .0035f}, {0, .0035f}}, l ? 16 : 36, {0, 0, 0}, M_GRANITE_PALE); if (l > 1) return;
+        b.tint = {92, 98, 100}; for (float a : {.5f, .5f + PI / 2}) { const vec3 d{std::cos(a), std::sin(a), 0}, n{-d.y * .0042f, d.x * .0042f, 0}, o{0, 0, .0040f}; b.quad(o - d * .126f - n, o + d * .126f - n, o + d * .126f + n, o - d * .126f + n, M_GRANITE_PALE); }
+        for (int r = 1; r < 5; r++) for (int k = 0; k < 6 * r; k++) { const float a = 2 * PI * (k + .5f) / (6 * r) + .13f * r, q = .026f * r + .007f; const float da = std::fabs(std::sin(2 * (a - .5f))) * q; if (da < .014f) continue; b.tint = {84, 90, 92}; b.lathe({{.0056f, .0038f}, {.0040f, .0062f}, {0, .0064f}}, l ? 5 : 8, {q * std::cos(a), q * std::sin(a), 0}, M_GRANITE_PALE); }
+        b.tint = {}; }, true, true);
 }
 // The drum of the sundial has twenty-four flat sides, one to each relief and rosette (owner's film, 1858); the model is round
 void flatSides(World& w) {
@@ -89,7 +96,7 @@ void slabWithWalk(World& w) {
 }
 void build(World& w) {
     flatSides(w); slabWithWalk(w);
-    w.put("waffle_cover", {-.33f, -123.815f, w.groundZ(-.33f, -123.815f) + .002f}, .012f); w.put("inlay_college", {-.41f, -126.09f, w.groundZ(-.41f, -126.09f) + .004f}, PI);
+    w.put("stud_cover", {-66.44f, -192.19f, w.groundZ(-66.44f, -192.19f) + .003f}, .3f); w.put("waffle_cover", {-.33f, -123.815f, w.groundZ(-.33f, -123.815f) + .002f}, .012f); w.put("inlay_college", {-.41f, -126.09f, w.groundZ(-.41f, -126.09f) + .004f}, PI);
     // in the soldier course before the stone, every 2.66 m, pairs round the band of brick beside the sundial and next to it (sept 60 to 64, 1880, 1882; the east half was only seen from far and is the mirror image)
     for (float x : {-21.69f, -19.04f, -16.39f, -13.72f, -11.04f, -8.39f, -7.42f, -5.79f, -4.82f, -2.62f}) for (float e : {x, -1.f - x}) w.put("step_light", {e, -119.66f, w.groundZ(e, -119.66f) + .004f}, hash2(int(e * 10), 3) % 7 * .9f);
 }
