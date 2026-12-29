@@ -107,7 +107,7 @@ export function createNet() {
       clock(m.now, local() - asked); byHand = false; mine(m.you); tries = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
       for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; net.use = m.use === 1; net.out = net.use && m.out === 1; net.talks = m.chat === 1; net.hears = m.voice === 1; early = []; setState('on'); if (engine) move(true); server(); tell('people'); ping(); setTimeout(ping, 1500);
     },
-    in(m) { learn(m.p); tell('people'); }, out(m) { learn(m.p); tell('people'); },
+    in(m) { learn(m.p); if (sent && sent[0] & 20) sent = null; /* whoever comes in is told where I am and not that I sit or crouch: said once more */ tell('people'); }, out(m) { learn(m.p); tell('people'); },
     look(m) { const p = m.p; if (p.id === net.me?.id) return void mine({ ...net.me, ...p }); const old = people.get(p.id); if (old?.look?.face !== p.look?.face) bare(p.id); people.set(p.id, { ...old, ...p }); if (engine) dress({ ...old, ...p }); tell('people'); },
     find(m) { const p = people.get(m.id); if (!p) return; if (m.on) p.find = true; else delete p.find; tell('people'); },
     gone(m) { gone(m.id); tell('people'); },
