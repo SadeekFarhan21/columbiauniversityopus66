@@ -230,7 +230,10 @@ float tufts(vec2 p, vec2 v, float k, vec2 F, vec2 a) {
     return s / m;
 }
 vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inout vec3 N, inout float rough, inout float ao, inout float sunVis) {
-    vec2 p = vP.xy, ew = lawnEdge(p); Turf T = turf(p, ew); float de = lawnFar(dist), w = uGrass.y * smoothstep(uGrass.z * .80, uGrass.z * .30, de) * (1. - T.bare), L = clamp(c.g / .098, .2, 2.4), old = c.r / max(c.g, 1e-3) - .80, look = sat(dot(V, gN));      // the scan gives each blade's brightness, and by its redness whether it is dead
+    vec2 p = vP.xy, ew = lawnEdge(p); float a1 = dist / (min(uProj[1][1], 1.664) * PIXH * .5);
+    // Tufts stand up: seen at a flat angle each hides what lies behind it. Beyond the blades the pattern lay flat like a printed carpet and was drawn out into level streaks, and one saw the line where the blades end. So each point shows the turf where the ray meets a tuft of up to 4 cm; it fades where a pixel takes in more than a tuft.
+    float tuft_ = smoothstep(3., 7.5, dist) * (1. - smoothstep(.12, .45, a1 / max(dot(V, gN), .04))); if (tuft_ > 0. && V.z > .02) p += V.xy / max(V.z, .07) * (((vnoise(p * 19. + 3.) - .5) * .6 + (vnoise(p * 41. + 17.) - .5) * .4) * .075 * tuft_);
+    Turf T = turf(p, ew); float de = lawnFar(dist), w = uGrass.y * smoothstep(uGrass.z * .80, uGrass.z * .30, de) * (1. - T.bare), L = clamp(c.g / .098, .2, 2.4), old = c.r / max(c.g, 1e-3) - .80, look = sat(dot(V, gN));      // the scan gives each blade's brightness, and by its redness whether it is dead
     float px = dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(look, .06), g1 = 1. - smoothstep(.05, .30, px), g2 = 1. - smoothstep(.2, 1.2, px); float t1 = (vnoise(p * 7.3) - .5) * g1, t2 = (vnoise(p * vec2(1.9, 2.3) + 40.) - .5) * g2, up = 0.;
     float side = px * max(look, .06); if (w < .97 && side < .056) { const vec2 F = vec2(27., 11.); up = (1. - w) * mix(.45, 1., smoothstep(4., 14., dist)) * tufts(p, normalize(V.xy + 1e-5), look / (look + .80), F, vec2(.75, .45) * (1. - smoothstep(vec2(.30), vec2(.62), side * F))); }      // side: how wide a pixel is there, across; near by, where the blades have only just ended, no stronger than they are
     vec3 near = mix(T.live * .80, T.straw * .62, sat(T.dry * .9 + .10 + old * 1.3)) * pow(L, .85) * 1.08;
