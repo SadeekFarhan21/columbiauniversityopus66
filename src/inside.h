@@ -85,6 +85,7 @@ enum Lies : uint8_t { NOTHING, LAPTOP, BOOK, NOTES }; struct Place { Chair chair
 const Bvh* wallsOf(int site); int laid(int site); /* how many things stand in that house; 0: it is not here */ bool placeAt(const Bvh& col, int site, int n, Place& p);      // is thing n a chair at a table where somebody could sit, whatever lies there? For sitters.cpp, which asks for some in every picture
 int siteAt(vec3 p, int& room);      // the house whose room p lies in, -1: none
 std::vector<Chair> chairsFree(const Bvh& col);      // all that can be had in the houses that are here (tests)
+bool chairHere(const Bvh& col, vec3 p);      // one of those at a table stands at this place: nobody sits on it but as on a chair (chairBefore), whatever hinders that
 bool books(const Chair& c);      // is there a book to be had in that house: one of those that lie open on its tables
 void bookTo(const Chair& c, uint32_t who);      // it lies open before whoever sits there, for this picture and some more
 void chairs(vec3 eye, vec3 looks, float dt);      // they move; and those nobody sits on stand as they were laid when nobody looks
