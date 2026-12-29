@@ -85,10 +85,13 @@ static const Correct kCorrect[] = {
     {{48.7f, 18.6f}, {48.7f, 18.6f}, 6, "Dogwood|h5.2"},       // a low one beside the hornbeam in lidar and film (1084, 1130), none of 13 m; foot crossed from 1064 and 1070
     {{53.6f, -196.5f}, {54.8f, -195.6f}, 18, "Lawn Maple|h11 =Red Maple"}, {{58.5f, -211.f}, {53.5f, -211.4f}, 10, "Dogwood|h5.1"}, {{-73.f, -151.4f}, {-71.4f, -150.9f}, 9, "Yoshino Cherry|h4.7"},      // sept 294 to 300; 112 to 148
     {{-87.4f, 12.f}, {-86.4f, 12.f}, 7, "Columnar Pear|h6.6 =Chanticleer Pear"}, {{-90.9f, 12.f}, {-90.6f, 12.f}, 7, "Columnar Pear|h6.6 =Chanticleer Pear"}, {{-93.2f, 12.f}, {-93.8f, 12.f}, 6, "Columnar Pear|h5.5 =Chanticleer Pear"}, {{-94.9f, 12.f}, {-95.2f, 12.f}, 6, "Columnar Pear|h5.2 =Chanticleer Pear"}};      // feet and tops crossed from sept 1456 and 1460
-// The Walk since 2025 (see walkCherries): cherries of one age in every plot, the old lindens only at its end by the gate; four trees before Pulitzer Hall have made way for benches (area_benches.cpp)
+// The Walk since 2025 (walkCherries): one row of small cherries of one age in each bed and one more in its corner by the plaza, measured in three photographs of 16 April, 19 November and 4 December 2026; tall lindens only by the two gates
 static void walkToday(std::vector<Tree>& T) {
-    if (!walkCherries()) return; auto walk = [](const Tree& t) { return t.species.find("Walk tree") != std::string::npos; };
-    T.erase(std::remove_if(T.begin(), T.end(), [&](const Tree& t) { return walk(t) && t.p.y < -112 && t.p.x > -67 && t.p.x < -50; }), T.end()); for (auto& t : T) if (walk(t) && (t.p.x < -104 || t.p.x > 103.5f)) t.species = "Gnarled Linden|=Linden";
+    if (!walkCherries()) return; T.erase(std::remove_if(T.begin(), T.end(), [](const Tree& t) { return t.species.find("Walk tree") != std::string::npos; }), T.end()); Rng g(2025);
+    auto cherry = [&](float x, float y) { T.push_back({{x + g.range(-.2f, .2f), y + g.range(-.15f, .15f), 40}, g.range(.15f, .20f), "Walk tree"}); };
+    for (float y : {-99.6f, -109.9f}) for (int k = 0; k < 10; k++) { cherry(50.7f + 6.345f * k, y); cherry(-52.3f - 6.345f * k, y); }
+    for (vec2 q : {vec2{-52.3f, -97.3f}, vec2{51.5f, -112.5f}, vec2{-52.3f, -112.5f}, vec2{51.5f, -97.3f}}) cherry(q.x, q.y);      // two of the four are seen
+    for (vec3 q : {vec3{110.9f, -95.6f, .42f}, vec3{105.4f, -95.4f, .46f}, vec3{110.8f, -113.9f, .45f}, vec3{105.0f, -114.3f, .40f}, vec3{-111.6f, -95.4f, .44f}, vec3{-106.6f, -95.6f, .40f}, vec3{-111.1f, -114.1f, .42f}, vec3{-105.6f, -114.2f, .52f}}) T.push_back({{q.x, q.y, 40}, q.z, "Gnarled Linden|=Linden"});
 }
 void correctTrees(std::vector<Tree>& T) {
     walkToday(T);
