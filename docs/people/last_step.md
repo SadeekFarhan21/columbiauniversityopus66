@@ -9,7 +9,8 @@ Side A said yes on 29 December 2026. Written and tested natively the same day: `
 - **How many.** 24 to 45 of them were in the street at a time, more than the 20 to 35 reckoned below. College Walk, the plaza and Broadway are as full as before. Only where the last steps can be seen are they all drawn; farther off they are thinned out as everybody else.
 - **An error in the station, found on the way.** It looked one train ahead, but some passengers set out more than 105 seconds before theirs: they appeared in the middle of the stairs or the hall. Now it looks two ahead.
 - **The number of people with a train** is settled once, by the hour at which it stands at the platform.
-- **Two who come at different times** saw the same people in nine looks of ten, half a metre apart in the middle. The tenth: whoever is held up differently on two devices.
+- **The moment itself** (`last_step.jpg`, from some 4 m, a tenth of a second from picture to picture). The first try had three faults that no count had shown: arms and legs jumped by up to half a metre in one picture, a telephone or a cup was gone, and whoever went down stood still before the step. Now the old pose is carried over and what the new one lacks of it goes within half a second; hands are empty four seconds before; and the last metres are walked so as to arrive at the right second. In the picture of the change nobody moves a joint farther than in their other steps. Clothes, colours, bag and head were the same for all 19 that were compared.
+- **Two who come at different times** saw the same people in 85 to 90 looks of a hundred, about half a metre apart in the middle. The rest: whoever is held up differently on two devices.
 
 Test: `STAIRS=1` (or `2` for the two) with `--crowd`.
 
