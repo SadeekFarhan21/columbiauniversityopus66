@@ -334,3 +334,11 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - Ivy of the tubs and rims: olive instead of mint (film, in the sun, 119 125 86; ours had 132 173 112).
 - `SHRUBWALLS=1` lists shrubs nearer to a wall than half their radius: 173 of 14391. When the world is built 110 of them are moved free, 40 cm at most, and the earth test runs after that (1035 plants moved to earth, 1033 before; 188 taken out, as before). 121 stay on the list: low carpets, plants cut to a wall on purpose, and some that have a wall on either side.
 
+## Late September beside Low (29 December)
+
+`docs/trees/september_low.jpg`, before and after, 25 September, 14:50: the planes from the plaza and the elm south-west of Low.
+
+- Planes begin to turn on day 250 (215 before) and lose an eighth of their leaves singly at the end of August (two fifths before); elms begin on day 275 (254). An elm lets the sun through close by only, from some 30 m on it is a dark roof.
+- Planes divided by the sunlit stone of Low, linear: film .12 to .21 with as much red as green; ours .33 .27 .12 in the middle before (red to green 1.20), .15 .16 .08 now (1.01). The other side also measured 62 to 67 per cent of the sky covered where the film has 80; I have not measured that again, clouds stand behind them in this picture.
+- All of it in the program (`src/seasons.cpp`, one line in `gbuffer.frag`): no cook.
+
