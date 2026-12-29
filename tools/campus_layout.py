@@ -644,7 +644,7 @@ hedge([[44.0, -230.6], [44.0, -254.2]], 1.2, 1.03)      # both sides of the walk
 hedge([[49.85, -230.6], [49.85, -247.7], [53.4, -247.7]], .85, 1.0); hedge([[53.9, -229.2], [55.0, -229.2]], .8, .9); hedge([[50.0, -223.9], [50.0, -209.0]], 1.0, 1.05); hedge([[51.0, -223.9], [53.6, -223.9]], .85, .98)
 hedge([[55.7, -230.62], [73.35, -230.62], [73.35, -234.6]], .98, 1.14)
 hedge([[-70.5, -187.95], [-55.0, -187.95]], 1.8, 1.2); hedge([[-54.5, -188.5], [-50.45, -188.5]], 1.9, 1.25); hedge([[-51.3, -187.6], [-51.3, -164.1]], 1.2, 1.1); hedge([[-51.3, -162.9], [-51.3, -148.4]], 1.2, 1.08);      # the hedges of this quarter: ends, widths and tops from the 2017 lidar
-hedge([[-54.1, -137.4], [-52.0, -137.4]], 1.2, .8); hedge([[-54.35, -148.4], [-54.35, -145.1], [-53.6, -144.0], [-50.7, -144.0]], 1.4, .97); hedge([[-73.2, -147.8], [-55.0, -147.8]], 2.1, 1.05); hedge([[-97.15, -157.0], [-97.15, -149.9]], 1.9, .98); 
+hedge([[-54.1, -137.4], [-52.0, -137.4]], 1.2, .8); hedge([[-54.35, -148.4], [-54.35, -145.1], [-53.6, -144.0], [-50.7, -144.0]], 1.4, .97); hedge([[-73.2, -147.8], [-55.0, -147.8]], 2.1, 1.05); hedge([[-96.5, -157.2], [-96.5, -149.9]], 2.5, .98); 
 hedge([[49.95, -188.9], [49.95, -160.3]], 1.05, 1.02); hedge([[49.95, -158.7], [49.95, -144.1], [72.6, -144.1]], 1.2, .97)          # Hamilton's lawn, cut across at the corner by the cross walk
 hedge([[75.2, -149.4], [75.2, -171.5]], .9, 1.05); hedge([[75.2, -173.2], [75.2, -184.6]], .9, 1.05); hedge([[74.75, -185.0], [71.9, -188.3]], .95, 1.0); hedge([[70.8, -188.85], [51.2, -188.85]], .85, .97)
 hedge([[50.0, -193.4], [50.0, -207.6]], 1.2, 1.02); hedge([[51.2, -193.2], [70.9, -193.2]], .8, .95); hedge([[72.0, -193.6], [74.75, -196.9]], .95, 1.0); hedge([[75.15, -197.4], [75.15, -207.7]], .9, 1.0); hedge([[97.65, -195.1], [97.65, -205.9]], .95, .74)      # the last one before Wallach (1508)
@@ -672,7 +672,7 @@ hedge([[43.98, -3.8], [43.98, -13.3], [44.75, -13.85], [58.6, -13.85]], .95, .84
 hedge([[44.1, 33.0], [44.1, 17.7], [44.85, 16.9], [44.9, 15.85], [56.7, 15.8]], 1.15, .92); hedge([[44.75, 36.3], [50.6, 36.3]], 1.9, 1.12); hedge([[44.75, 42.95], [44.75, 45.5]], 1.3, 1.1); hedge([[53.6, 38.2], [53.6, 33.6]], 1.1, .8); hedge([[49.4, 43.95], [51.7, 43.95]], .95, .9); hedge([[45.0, 58.9], [49.4, 62.6]], .9, .72); hedge([[45.15, 59.35], [47.9, 59.35]], .9, .72); hedge([[51.2, 62.8], [54.0, 62.8]], 1.3, .95)       # before Avery
 hedge([[44.05, -36.0], [44.05, -42.4]], 1.15, 1.0)
 hedge([[61.35, -9.8], [61.35, -13.05], [74.5, -13.05], [74.5, -9.9]], .55, .40)
-hedge([[72.0, -46.4], [56.1, -46.4], [55.6, -46.9], [55.6, -60.0], [56.1, -60.5], [71.6, -60.5]], 1.1, 1.07); hedge([[95.9, -46.2], [95.9, -58.0]], 1.2, .8); hedge([[75.4, -42.3], [92.8, -42.3]], 1.45, 1.10)
+hedge([[83.3, -46.4], [56.1, -46.4], [55.6, -46.9], [55.6, -60.0], [56.1, -60.5], [71.6, -60.5]], 1.1, 1.07); hedge([[95.9, -46.2], [95.9, -58.0]], 1.2, .8); hedge([[76.15, -42.3], [92.8, -42.3]], 1.45, 1.10)
 
 for q in HEDGES[HU:]:      # the yew stands a sixth higher than its nominal height, and in 2021 they were clipped lower than in 2017 (286, 348: 1.2 and 1.1 m above the walk); f: height the black film is cut to, as before
     if q["h"] >= .8 and q["w"] < 1.3: q["f"] = q["h"]; q["h"] = round(q["h"] * (.94 if q["w"] == 1.25 else .84), 2)      # along the west walk they are taller (414)
@@ -935,6 +935,7 @@ band(78.2, -144.93, 93.7, -144.93, "sSs", at=1); band(91.8, -140.91, 78.65, -140
 strip(75.5, -211.35, 75.5, -212.27, .30, 1.25, t=[196, 195, 191]); band(79.1, -223.65, 79.1, -201.95, "ssssssss", at=1)      # red courses along the kerb of John Jay's court, eight bricks on edge (sept 346 to 364); the gully at their end and the steel hatch are in src/area_clutter.cpp
 band(LX, -59.0, LX, -55.9, "Ss", at=-1); band(-85.6, -59.0, -85.6, -55.9, "Ss", at=1)      # the border of the walk runs on over Dodge's landing
 iron("drain", 44.32, -206.3, .34, 3.4)      # in the mouth of the path (tour 1700)
+iron("slot", 56.02, -226.4, .30, 4.2); EDGING[-1]["dark"] = 1; iron("slot", 57.335, -224.45, 2.33, .30); EDGING[-1]["dark"] = 1      # blue-black bars at the foot of the steps to John Jay, turning to the kerb of its lawn (tour 1592)
 for x0, x1 in ((1.90, .15), (.15, -1.33), (-1.33, -2.72)): strip(x0, -126.09, x1, -126.09, .70, 3.0, t=[238, 236, 233])      # the stone with letters south of the sundial, one slab to each word (sept 20 to 28); src/area_fittings.cpp letters it
 for e in EDGING:      # the court of Mathematics: its stones are paler than the usual strips
     if e["k"] == "strip" and -99.5 < min(e["p"][0], e["p"][2]) and max(e["p"][0], e["p"][2]) < -84.6 and 34.4 < min(e["p"][1], e["p"][3]) and max(e["p"][1], e["p"][3]) < 47: e["t"] = [174, 174, 168] if .2 < e["w"] < .3 else [192, 186, 174]      # the two across the walk weathered to a plain light grey (1438)
@@ -1018,6 +1019,7 @@ def last_look():
     for e in EDGING:
         if e["k"] == "kerb" and e["p"][0] == [-55.3, 14.0]: e["p"] = [[-55.3, 8.9], [-55.3, -13.9]]      # the hedge at the corner of the walk to Earl Hall stands behind a kerb (sept 1488)
         if e["k"] == "kerb" and abs(e["p"][0][0] + 76.608) < .05 and abs(e["p"][0][1] + 168.35) < .05 and e["p"][1][1] < -185.1: e["p"] = [[-76.608, -168.35], [-76.62, -185.1]]      # no kerb before the sitting wall
+    kerb_([[-98.7, -157.4], [-95.2, -157.4], [-95.2, -149.61]], h=.07, r=.05)      # low stone edge under the hedge by Furnald's wall, its two benches before it (tour 1934, kid 2690)
     EDGING[:] = [e for e in EDGING if not (e["k"] == "kerb" and e["p"][0] == [55.608, -229.45])]      # John Jay's coping runs up to the cheek of the steps (sept 318)
     kerb_([(-43.95, 14.05), (-55.3, 14.05), (-55.3, 8.9)], .14, .09, .03); EDGING[-1]["t"] = [196, 195, 188]
 last_look()

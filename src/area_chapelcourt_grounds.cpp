@@ -44,7 +44,7 @@ void skylight(World& w, float xw, float xf, float y0, float y1, float zb, float 
 void railFence(World& w, vec2 a, vec2 b, float z, float h = 1.07f) { rk::Rail r = rk::pipe({34, 35, 38}, .0195f, M_SASH); r.h = h; r.ground = false; r.e0 = r.e1 = rk::FLUSH; r.pitch = 1.05f; r.footR = .05f; w.st.frame({0, 0, 0}); rk::rail(w, {{a.x, a.y, z}, {b.x, b.y, z}}, r); }      // one tube on posts bolted to the paving (834)
 // wrought-iron arch on granite blocks at the head of the chapel steps
 void ironArch(World& w, float xc, float y, float d) {      // wrought iron gate, its leaves standing open to the side d (+1 uptown); models from tools/blender/b_stpauls.py
-    const float z = std::min(w.groundZ(xc - 1.41f, y), w.groundZ(xc + 1.41f, y)), t = d > 0 ? 0 : PI; for (int s = -1; s <= 1; s += 2) { w.put("sp_gatepost", {xc + s * 1.41f, y, z}, 0); w.put("sp_gateleaf", {xc + s * d * 1.34f, y + d * 1.13f, z + .08f}, t + (s < 0 ? -1.277f : -1.865f)); } w.put("sp_gatearch", {xc, y, z}, 0);
+    const float z = std::min(w.groundZ(xc - 1.41f, y), w.groundZ(xc + 1.41f, y)), t = d > 0 ? 0 : PI; for (int s = -1; s <= 1; s += 2) { w.put("sp_gatepost", {xc + s * 1.41f, y, z}, 0); w.put("sp_gateleaf", {xc + s * d * 1.35f, y + d * .54f, z + .08f}, t + (s < 0 ? -1.277f : -1.865f)); } w.put("sp_gatearch", {xc, y, z}, t);
 }
 void court(World& w) {
     // The four planted corners mirror about both axes, x 86.3 and y 40.3: each has a block by the steps to its side, a strip behind it, an arm towards the middle and a long block

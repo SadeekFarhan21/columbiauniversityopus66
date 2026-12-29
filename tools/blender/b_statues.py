@@ -720,17 +720,35 @@ def stained(P, N, A):
     n = fbm(P, 2.6, 4, 2); v = fbm(P, (9, 9, .8), 3, 5); up = N[:, 2]; c = mix(rgb(255, 236, 212), rgb(240, 220, 198), (n - .36) * 3); cap = np.clip((P[:, 2] - 1.38) / .03, 0, 1); c = mix(c, rgb(196, 212, 200), cap * np.clip(.25 + (v - .4) * 3, 0, .8)); c = mix(c, rgb(190, 206, 192), (1 - cap) * np.clip((v - .60) * 5, 0, .5) * (P[:, 2] < 1.3)); c = mix(c, rgb(206, 178, 150), np.clip((fbm(P, 3.7, 3, 8) - .55) * 4, 0, .5) * (P[:, 2] > 1.19) * (P[:, 2] < 1.33)); s = fbm(P, (15, 15, 1.1), 3, 12); z = P[:, 2]
     c = mix(c, rgb(150, 132, 114), np.clip((s - .54) * 4., 0, .34) * np.clip((z - .35) / .6, 0, 1) * (1 - cap) * (1 - np.abs(up))); c = mix(c, rgb(128, 112, 96), np.clip((1.20 - A) * 1.0 - .55, 0, .30) * (1 - cap)); c = mix(c, rgb(120, 104, 88), np.clip((fbm(P, 11, 3, 5) - .60) * 4, 0, .30) * (1 - cap)); c = mix(c, rgb(112, 100, 86), np.clip(up, 0, 1) * (1 - cap) * .4)      # soot under the cap and in the mouldings, brown runs down the die, dirt on every ledge (tour 1374)
     return mix(c, rgb(146, 130, 112), np.clip((.26 - z) * 3 + (n - .5) * 1.4, 0, .55))
-def gentleman_(who, colour):
-    import statues as st, sculptlib
-    reset(); GRIDS.clear(); MARK.clear(); reg = []
-    class Kept(sculptlib.Grid):
-        def __init__(s, *a, **q): super().__init__(*a, **q); reg.append(s)
-    st.Grid = Kept; S = st.statue_on_block(who); P0 = reg[0].nets(2)[0]; o = [o for o in S.l[0] if o.name.startswith("coat")][0]; dz = min(v.co.z for v in o.data.vertices) - P0[:, 2].min(); print("figure lifted", round(float(dz), 3))
-    for g in reg: g.world(); g.f = redist(g.f, g.h); g.lo = g.lo + V(0, 0, dz); GRIDS.append(g)
-    MARK[(246, 240, 230)] = lambda P, N, A: stained(P, N, A)
-    MARK[st.BLACKENED if who == "jefferson" else st.DARK] = colour; ship2(who, S.l, (26, 80, 1e9), stone=.5); return S.l[0]
-def jefferson(shot=None): return gentleman_("jefferson", painted(weathered((32, 33, 34), (43, 46, 48), (76, 90, 94), (42, 33, 29), .8)))
-def hamilton(shot=None): return gentleman_("hamilton", painted(weathered((31, 32, 32), (41, 43, 44), (72, 80, 80), (28, 26, 24), .8)))
+def modelled(P, N, seed=0):
+    """what thumb and tool left in the clay: flat dabs and short strokes, never quite smooth"""
+    return .0042 * (np.abs(2 * fbm(P, (13, 13, 9), 2, 3 + seed) - 1) - .22) + .0030 * (np.abs(2 * fbm(P + V(.3, .1, .5) * P[:, 2:3], (34, 34, 22), 2, 9 + seed) - 1) - .22)
+def pulled(P, who='jefferson'):
+    """folds where the cloth is drawn: fine slanting ones on the thighs, strongest below the seat and round the knee, long upright ones in the greatcoat, rings of them in the crook of the sleeves"""
+    ridge = lambda q, sd: 1 - np.abs(2 * fbm(q, (1, 1, 1), 2, sd) - 1); up = lambda r, a: np.clip((r - a) / (1 - a), 0, 1) ** 1.4; x, y, z = P.T
+    if who == 'hamilton':
+        arm = np.clip((np.abs(x) - .275) / .03, 0, 1) * np.interp(z, [1.25, 1.33, 1.93, 2.02], [0, 1, .8, 0]); q = np.stack([x * 5, y * 6, (z - np.abs(x) * .6) * 20], 1); a = arm * .014 * (up(ridge(q, 41), .66) - .1); q = np.stack([x * 4, y * 4, (z + .15 * x) * 15], 1); f = np.clip((-y - .10) / .05, 0, 1) * (1 - arm)
+        q = np.stack([x * 3, y * 3, (z + .25 * x) * 9], 1); a = a + f * np.interp(z, [.86, .95, 1.9, 2.05], [0, 1, .8, 0]) * .0075 * up(ridge(q, 52), .60); q = np.stack([x * 6, y * 6, (z + .5 * np.abs(x)) * 17], 1); return a + .006 * np.interp(z, [.66, .72, .82, .95], [0, .9, .9, 0]) * up(ridge(q, 21), .74)
+    s = np.where(x < .06, 1., -1.); q = np.stack([x * 6, y * 6, (z + s * .75 * x + .35 * y) * 17], 1); a = .0070 * np.interp(z, [.66, .72, .82, .95, 1.15, 1.34, 1.42], [0, .9, .9, .20, .30, .9, 0]) * (x < .30) * up(ridge(q, 21), .74)
+    w = np.clip((x - .29) / .03, 0, 1) * np.interp(z, [.36, .46, 1.60, 1.72], [.3, 1, 1, 0]); q = np.stack([(x + .10 * z) * 10, y * 10, z * 1.3], 1); a = a + w * (.013 * (up(ridge(q, 33), .55) - .22) + .003 * up(ridge(q * (2.3, 2.3, 3.), 35), .70))
+    c = np.exp(-((z - 1.60) / .11) ** 2) * (y < 0) * np.clip((.30 - np.abs(x - .09)) / .05, 0, 1); q = np.stack([x * 6 + 2, y * 6, (z - .30 * np.abs(x - .08)) * 20], 1); a = a + c * .011 * up(ridge(q, 51), .72)
+    w = np.where(x < 0, np.clip((-.165 - x) / .03, 0, 1), np.clip((x - .335) / .03, 0, 1)) * np.interp(z, [1.60, 1.68, 1.95, 2.02], [0, 1, .7, 0]); t = np.where(x < 0, z - .5 * y, z - .5 * y); q = np.stack([x * 5, y * 6, t * 21 + 4 * x], 1); return a + w * .014 * (up(ridge(q, 41), .66) - .1)
+def gent2(who, fig, colour, base, sc=1., turn=0.):
+    """a new figure on the block and stone of statues.py"""
+    import statues as st, mathutils
+    reset(); GRIDS.clear(); MARK.clear(); parts = []; fig(parts); Q = np.asarray(rot((0, 0, 1), turn)); a = mark("BRONZE", 1, painted(lambda P, N, A: colour(P @ Q, N @ Q, A))); o = [[], [], []]          # the figure is coloured in the frame it was made in
+    for g, n, q, w, *part in parts:
+        if os.environ.get('ONLY') and n not in os.environ['ONLY'].split(','): continue
+        part = part[0] if part else None
+        if n in ("coat", "head"): g.f = redist(g.f, g.h); press(g, (lambda P: modelled(P, None) + pulled(P, who)) if n == "coat" else (lambda P: .25 * modelled(P * 1.6, None, 4)), .04); g.f = redist(g.f, g.h)
+        g.rough(.0012, 46, 5); [o[i].append(m) for i, m in enumerate(g.coarse(n, a, q[1], part) if q[0] == 'coarse' else g.mesh(n, a, list(q), weight=w, part=part))]; g.lo = g.lo * sc + V(0, 0, base); g.h *= sc; g.f = g.f * np.float32(sc); GRIDS.append(g)
+    [m.data.transform(mathutils.Matrix.Translation((0, 0, base)) @ mathutils.Matrix.Rotation(math.radians(turn), 4, 'Z') @ mathutils.Matrix.Scale(sc, 4)) for l in o for m in l]
+    S = st.Set(); S.l = [[], [], []]; g = mat("LIMESTONE", (246, 240, 230)); MARK[(246, 240, 230)] = lambda P, N, A: stained(P, N, A); br = mark("BRONZE", 1, painted(colour)); S.poly(st.block([(.02, 0), (.02, .035), (.005, .04), (.005, .07), (-.01, .075), (-.01, .105)], .40, .40, br)); S.up(1.50); st.pier(S, g, who.upper())
+    [o[i].extend(l) for i, l in enumerate(S.l)]; ship2(who, o, (20, 60, 1e9), stone=.5); return o[0]
+def jefferson(shot=None):
+    import gents2; return gent2("jefferson", gents2.jefferson2, weathered((21, 20, 20), (29, 27, 26), (50, 49, 47), (26, 21, 18), .55), 1.603)
+def hamilton(shot=None):
+    import gents2; return gent2("hamilton", gents2.hamilton2, weathered((24, 24, 22), (33, 33, 30), (56, 58, 52), (28, 23, 19), .55), 1.603, .865, 20)
 # ---- George Grey Barnard, The Great God Pan (1899), on the lawn west of Low ------------------------------------------------------------------------
 PZ = .82                                           # top of the bronze plinth above the gravel; the knee stands 1.96 m high in the lidar and in the picture
 def pan_volume(h=.009):
