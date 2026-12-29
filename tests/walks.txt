@@ -19,7 +19,7 @@ tree_trunk           -101 -99 0 12 0
 fall_off_nothing     300 -300 45 20 1
 # 116th Street station (src/in_subway.cpp): from the pavement of Broadway down each stair, through a turnstile and to the trains; up again; and the way out by 115th Street
 route subway_southeast_uptown -123.85 -86.0 40.12 -131.2 -99.8 33.70 90:13 180:11.21 -90:10 0:3.86 -90:16.8
-route subway_southwest_downtown -158.4 -86.0 40.15 -152.8 -95.2 33.70 90:13 0:9.46 -90:10 180:3.86 -90:12.2
+route subway_southwest_downtown -158.4 -84.6 40.15 -152.8 -95.2 33.70 90:11.6 0:9.46 -90:10 180:3.86 -90:12.2
 route subway_northeast_down -123.85 -61.6 40.49 -123.85 -73.0 36.79 -90:11.4
 route subway_northwest_down -158.4 -61.6 40.47 -158.4 -73.0 36.79 -90:11.4
 route subway_southeast_up -123.85 -73.0 36.79 -123.85 -86.0 40.12 -90:13
