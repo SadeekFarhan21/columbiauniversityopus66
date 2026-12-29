@@ -373,3 +373,95 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - `docs/trees/court_avery.jpg` (tour 834, needs a cook): the round yews before Avery 33 39 22 in the middle (film 38 43 35, before 14 20 10), and a juniper that leans over the front corner of the planter.
 - Still off: the October maple is yellower than the film, and lit leaves at the rim of the dogwood are too warm.
 
+## The old trees round Hamilton Lawn and John Jay (29 December, needs a cook)
+
+`docs/trees/hamilton_july.jpg`, before and after: the July film at 2300 and 2318, and two places under the trees in December.
+
+- Thirteen trees whose limbs were traced (`closedCrown()` in `treegrow.h`): no gaps in the crown, a skirt a sixth wider that hangs to some three metres, larger sprays, a leaf without yellow. The other old trees keep the gaps the film shows elsewhere (894, 1058, 1924).
+- The five before John Jay (soA, soB, noN, noO, noQ) stand lighter and yellower than those along Hamilton: red and blue of the sunny leaves .73 and .30 of the green (film .74 and .25; .69 and .32 in the first form), a quarter lighter than in the first form.
+- The dogwood by the lamp is the darkest tree of the picture and dense to the ground: 68 per cent of it under green .03 (in the film nearly all), its sunny leaves a dark green, red .69 and blue .31 of it. A dogwood's leaf is dull now (`gbuffer.frag`, all dogwoods): with the common gloss the dark leaf looked dusted with ash. In May it blossoms as white as before. The old maple behind it is the light one now. The small trees with thin leaves elsewhere stay pale in July, dogwoods no longer.
+- New: a low, wide, dark red laceleaf maple behind the hedge, left of the lamp. As everything of `flora.cpp` it stands in the warm half of the year only.
+- Bare crowns: a quarter less haze of fine twigs and every fourth of the last twigs not drawn, in these thirteen only. The first trial set the twigs further apart while the tree grows; that changed the crowns in July and was thrown away.
+- What it costs, millions of triangles of the instanced things at Standard, before and after: July 3.72 and 3.78 (2318), 2.13 and 2.10 (2300); December 1.519 and 1.543 (+1.6 per cent), 1.963 and 1.834, 2.683 and 2.687. One draw call more at most; models 2324 and 2322 MB unpacked. Time was not measured: two worlds cannot be compared by turns.
+- The round tree before Butler in September went one small step to blue green: 63 84 49 (film 61 87 69).
+
+## The rows of College Walk in July (29 December, needs a cook)
+
+`docs/trees/walk_july.jpg`, before and after: the July film's cameras at 100 (half past two) and 2166 (five o'clock), from the plaza to the west, inside the eastern row, and the same place in October.
+
+- The film shows closed, smooth domes with no sky through them. Our lindens had the gaps of the big planes and single boughs that stood out. Now whole boughs hang in the gaps and in the notches of the outline, up to a smooth egg round the crown (`july` in `trees.cpp`; the habits `old` and `front` and the traced trees grown from them).
+- These boughs hang in summer only: they carry the mark of the leaves that are gone by the end of September. The leaves that were there before are the same ones in the same places, so autumn and winter do not change.
+- One such card does the work of four sprays. Nearer than 26 m none hangs lower than 4.4 m, for its picture is too coarse close to the eye.
+- Triangles at Standard, millions, before and after: 100 3.683 and 3.711, 124 3.256 and 3.311, 2166 3.151 and 3.203, plaza 5.247 and 5.295 (+0.8 to +1.7 per cent), inside the row 3.600 and 3.652; October +1.4 (the cards are sent, not drawn), December the same; draws the same.
+- Tone: one green on both sides, less yellow. Sunny row 31 42 24 (film 63 75 52), row in the shade 27 35 21 (35 48 32), against the light 29 39 17 (21 24 20). The film is greyer still. A trial nearer to its numbers looked like ash, and was thrown away.
+- The first form (the old sprays also in the gaps) cost 6 per cent and left the boughs standing out.
+
+## Butler's east corner in July (29 December, needs a cook)
+
+`docs/trees/butler_corner_july.jpg`, before and after: the July film's camera at 2206, and from the lawn at one o'clock.
+
+- The tall honey locust was thin and lemon yellow; the film has a dark, irregular, dense tree with leaves over the upper two thirds. It is now one of the closed crowns (`closedCrown`), has 104 boughs that hang in summer only, and a dark leaf: 27 36 25 in the middle at five o'clock (film 38 45 31 in the sun, before 44 47 35).
+- Triangles +0.1 per cent.
+
+## The old elms before Furnald in July (29 December, colour only)
+
+`docs/trees/furnald_elms_july.jpg`, before and after, from Butler: the elm that looked bronze has the green of the maple beside it. The July film shows small round trees there and not these; they stay as the newer films have them.
+
+## The arch between Hartley and Wallach, and the elms by the Thinker (29 December, needs a cook)
+
+`docs/trees/arch_thinker.jpg`, before and after: September, December, February.
+
+- Either side of the arch stood cones down to the paving. Now clipped broad-leaved hollies (`hollyclip`), eggs widest at two fifths of their height, 4.7 m to the top, their leaves ending some 30 cm over dark mulch, with the stone edge drawn round them (tour 1504). The tufts in the other beds along Hartley are less bright.
+- The old tree before Philosophy's steps, (92.4, -27.8), has nearly black bark; the great tree in the lawn and the third one keep their grey brown (feb21 1054, 1062).
+
+## All old elms green; linden leaves turned every way, tried and left out (29 December)
+
+The new leaf pictures were taken out again: a small gain, and they use up the room at the dearest place. To bring them back when College Walk has got cheaper: revert the commit "Linden pictures out again".
+
+`docs/trees/linden_leaves.jpg`, before above, after below: the pictures themselves; then boughs of College Walk, before and after.
+
+- In the linden's spray and in the two boughs that most crowns wear farther off, the leaves lay flat, all facing one way. Now each is turned by its own chance (`tilt` .40 to .85 and .45 to .90 in `tools/cook_tree_leaves.py`), and the share of the picture they cover stayed the same (.316 and .320, .285 and .280, .268 and .269). Nothing more to do per picture; near the eye, where the sprays stand leaf by leaf, 68 leaves for 64: +0.5 to +1.5 per cent of triangles.
+- In a crown the gain is small: the sprays overlap so much that one sees it only close by.
+- Every tree with "Elm" in its campus name wears the green of those by Hamilton in July (`ELMSGREEN=0` for the old one). Against the sun they still shine through.
+
+## White specks in the lindens, hedges black in the shade, and what the closed rows cost (29 December)
+
+`docs/trees/proposal_gloss_hedge.jpg` (the first form, before and after), `docs/trees/hedge_shade.jpg` (as it is now).
+
+- **White specks in the lindens of College Walk:** leaves that faced the sun shone like the dogwood's; they have the same dull leaf now.
+- **Hedges in the shade** (September 458): two causes of equal weight, a leaf made a third darker everywhere on sunny days, and the shade between the leaves laid on top. The first is gone, the second halved; from September on, in sunshine, further. Shaded flank against sunlit brick in the same picture (linear): middle .5 per cent before, 1.9 now (film 2.8 in the middle of its values; a telephone lifts its blacks), left .5 and 2.1 (film 3.0). In July the film's shaded hedge is black, there only the first form counts.
+- **Time, main and this branch by turns** (one world at a time, software renderer, 640 x 360): the closed rows made the picture inside College Walk 10 per cent slower in July, though triangles said +1.5. Of 140 ms more, 110 went into the shadow maps, where the large boughs were drawn seven times. They throw no shade of their own now (`season.glsl` knows them by their wind, .735), and those deep inside the crown are gone: +2 per cent. December the same as before.
+
+## The end of Buell's ramp (29 December, needs a cook)
+
+`docs/trees/buell_ramp.jpg`, before and after, July and December: the southern end of the row along the house is low dark ground cover instead of big yews (kid 1734). 155 000 triangles fewer in this picture.
+
+## Spring: a list, nothing built (29 December)
+
+`docs/trees/spring_list.jpg`, ours at one o'clock, Standard. Ours only: no spring film is known here, the dates come from photographs named in `seasons.cpp` (16 and 29 April). What is said is what one would expect of the kind in New York, not what a picture proves.
+
+| | Place | What is suspect in ours |
+|---|---|---|
+| A | College Walk, 16 April | tall trees that stand as lindens in July are pink cherries in April. The photographs of 2025 and 2026 show small cherries there, the films tall lindens: the question which it shall be is the owner's (`kWalkCherries`). Until then both cannot be right |
+| B | College Walk, 29 April | the strongest: the young leaves are orange and yellow, the row looks like October. Bronze suits a double cherry's first leaves, for days and as a tinge; a linden's are fresh light green |
+| C, G | College Walk and before Earl Hall, 10 May | crowns as closed and as dark as in July. In early May leaves are smaller, lighter and yellower green, and one sees through |
+| D | Hamilton Lawn, 16 April | plausible: a haze of first leaves. No flowers or seeds of the elms, which give the bare crown its brown and green before the leaf |
+| E | Hamilton Lawn, 29 April | nearly full already; the second tree from the left is dusted with white, the gloss again |
+| F | before Earl Hall, 29 April | the elm is dull olive, later in the year than its neighbours; the plane behind it is right, still nearly bare |
+| H | before the chapel, 10 April | nothing: the tree is a hornbeam, bare in these days. No magnolia was found in flower in the places looked at; where they stand by Low has still to be looked at |
+
+## The other old trees of July: the list these came from (29 December)
+
+`docs/trees/july_list.jpg`, ours on 8 July at one o'clock, Standard. The films are not on this machine, so what is said here is what ours does beside the finds of 2300 and 2318; whether the film does the same is for those who have it.
+
+| | Trees | What is suspect in ours |
+|---|---|---|
+| A | College Walk, the first linden beside the plaza | lime tips round a nearly black inside; two boughs stand out alone, sky between them |
+| B | College Walk to the east, from within | the row is closed and dark, but each tree has the same height and a ragged top; the two sides differ in green |
+| C | the same row north-east of the lawn, seen from the lawn | gaps in which the hall behind shows; olive beside blue green within one crown |
+| D | the row before Dodge | browner than the row in C at the same hour, airy, single dark boughs below |
+| E | two maples before Lerner and Furnald, from afar | brown green; the one on the left has a thin tail of boughs at its foot |
+| F | the west side of the lawn, from Butler | the green one is the maple; the one that looks bronze is the old American elm before Furnald (93 101 43 in the middle, red .84 of the green). No wrong season: its calendar is still in full summer. It is the yellow green all our old elms wear and those by Hamilton wore until now (.86; the film there has .64 to .74) |
+| G | the tall tree (honey locust in leaf) at Butler's east corner | thin, lemon yellow, foliage only at the top |
+| H | a linden bough close by | the form is right; every leaf has the same green and lies the same way; their size is to be measured against a photograph |
+
