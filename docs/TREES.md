@@ -342,3 +342,12 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - Planes divided by the sunlit stone of Low, linear: film .12 to .21 with as much red as green; ours .33 .27 .12 in the middle before (red to green 1.20), .15 .16 .08 now (1.01). The other side also measured 62 to 67 per cent of the sky covered where the film has 80; I have not measured that again, clouds stand behind them in this picture.
 - All of it in the program (`src/seasons.cpp`, one line in `gbuffer.frag`): no cook.
 
+## A grain in the lawns at every distance (29 December)
+
+`docs/trees/lawn_grain.jpg`, Standard, before and after: July at 3, 8 and 20 m from an eye at 1.6 m, December at 3 m, evening, and the South Lawns from 20 m up.
+
+- From some 3 m on the drawn blades took one mean tone, or they would have speckled, and the painted lawn behind them was drawn too coarse: a smooth mat. Now tufts of two to three centimetres are light and dark in the blades (`grass.vert`), fixed to the ground, and `lawnSurface()` goes on with the same grain, always as fine as the picture can hold. No edge shows where the blades end, no tile, so nothing repeats from above.
+- By season (`TUFTY` in `lawn.glsl`): full in July, .65 in September, .35 in winter. Finest contrast at 8 m in July .32 of the mean, .24 before, film .43; at the size of a hand .20, .18 before, film .13; December as it was (.30, film .21).
+- July a little paler and yellower. Beside the film's 121 160 100 (behind the hedge before Hamilton) the green is still deeper: more of it turned minty.
+- Cost: none that can be told from the drift of the machine (whole frame 1.013 at Standard and 1.020 at High, with trees and sky steps that were not touched slower by as much). Flicker of the lawn on a walk .09 levels, .03 before; the limestone behind it has .21. WebGL 70 programs and Microsoft's compiler: none refused.
+
