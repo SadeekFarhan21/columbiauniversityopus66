@@ -444,11 +444,11 @@ The new leaf pictures were taken out again: a small gain, and they use up the ro
 |---|---|---|
 | A | College Walk, 16 April | tall trees that stand as lindens in July are pink cherries in April. The photographs of 2025 and 2026 show small cherries there, the films tall lindens: the question which it shall be is the owner's (`kWalkCherries`). Until then both cannot be right |
 | B | College Walk, 29 April | the strongest: the young leaves are orange and yellow, the row looks like October. Bronze suits a double cherry's first leaves, for days and as a tinge; a linden's are fresh light green |
-| C, G | College Walk and before Mathematics, 10 May | crowns as closed and as dark as in July. In early May leaves are smaller, lighter and yellower green, and one sees through |
+| C, G | College Walk and before Earl Hall, 10 May | crowns as closed and as dark as in July. In early May leaves are smaller, lighter and yellower green, and one sees through |
 | D | Hamilton Lawn, 16 April | plausible: a haze of first leaves. No flowers or seeds of the elms, which give the bare crown its brown and green before the leaf |
 | E | Hamilton Lawn, 29 April | nearly full already; the second tree from the left is dusted with white, the gloss again |
-| F | before Mathematics, 29 April | the elm is dull olive, later in the year than its neighbours; the plane behind it is right, still nearly bare |
-| H | north of the chapel, 10 April | the magnolia-shaped tree in front is quite bare, without buds; magnolias flower in these days |
+| F | before Earl Hall, 29 April | the elm is dull olive, later in the year than its neighbours; the plane behind it is right, still nearly bare |
+| H | before the chapel, 10 April | nothing: the tree is a hornbeam, bare in these days. No magnolia was found in flower in the places looked at; where they stand by Low has still to be looked at |
 
 ## The other old trees of July: the list these came from (29 December)
 
