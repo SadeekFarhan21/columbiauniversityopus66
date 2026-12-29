@@ -146,7 +146,11 @@ bool Renderer::stepNearby(const Camera& c, int most) {
             const size_t k = size_t(w.second); if (N.have[0][k] || int(k) == gIn.k) continue; auto& q = N.square[k]; const std::string f = dir + Near::name(0, k); const bool must = w.first < -5e5f; if (door && !must) break;
             if (!here(f)) { all &= !must; continue; } if (busy || (most-- <= 0 && (bits || tooLong(until, q.nv)))) { all &= !must; break; } tellPiece(bits ? 0 : q.nv); if (must) needed(0, k);
             gIn.begin(*this, k, must); const double end = std::max(until, begun + (turn ? BIT : 0)); int how = GOING; for (bool first = turn || !bits; how == GOING && (first || !bits || nowSeconds() + gIn.took[gIn.step] < end); first = false) how = gIn.go(*this); if (how == FULL) return true; if (bits) tellPiece(0); if (how == GOING) { busy = true; all &= !must; } }
-        if (given) return all; const bool there = bringThings(eye, std::max(0, most)); lacked = !there; return there && all; }
+        if (!given) { const bool there = bringThings(eye, std::max(0, most)); lacked = !there; all &= there; } }
+    if (static const char* e = getenv("NEARLATE"); e) {      // NEARLATE=N: every N pictures all is asked at once, beside it, and what is needed by that and not there is counted
+        static long n = 0, sum = 0, worst = 0, pics = 0, lack = 0, dist = 0; static vec3 last = eye; dist += long(length(eye - last) * 1000); last = eye; lack += !all; if (++n % std::max(1, atoi(e)) == 0) { const auto a0 = N.away[0], a1 = N.away[1]; askNearby(c, -1); long late = 0; for (int s = 0; s < 2; s++) for (size_t k = 0; k < N.away[s].size(); k++) late += N.away[s][k] <= 0 && !N.have[s][k] && (s ? N.thing[k].ni : N.square[k].ni); N.away[0] = a0; N.away[1] = a1; sum += late; worst = std::max(worst, late); pics++; }
+        if (n % 6000 == 0) fprintf(stderr, "NEARLATE %ld pictures, %.0f m: needed and not there %.4f a picture on the average, %ld at most; pictures in which something that shows was missing %ld\n", n, double(dist) / 1000, double(sum) / double(std::max(1l, pics)), worst, lack); }
+    return all;
 }
 // In a browser the door opens when everything is there that shows from where one comes in, on all sides, in its lightest version at least: nothing stands in for a thing, for things are never part of the squares farther off. Counted one by one, a window of Butler
 // is too small to wait for from the gate, and the house stood there without any (what is wider than 25 pixels: 5.5 MB; all of it: 10.2). What lies before the eyes comes first
