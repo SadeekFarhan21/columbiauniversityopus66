@@ -48,9 +48,7 @@ void main() {
         float m = smoothstep(.015, .20, l) * .75 + .25; alb *= exp(-red * m * vec3(-.02, .17, .13));
         vec3 plain = alb * vec3(1., 1., 1. / 1.14); float g = alb.g / max(alb.r, 1e-4), v = alb.b / max(alb.g, 1e-4), is = smoothstep(1.02, .90, v) * smoothstep(1.05, .95, g); if (g > .60) alb.g *= mix(1., (.60 + (g - .60) * .35) / g, is); if (v > .70) alb.b *= mix(1., (.70 + (v - .70) * .35) / v, is);      // no skin is greenish, as the pictures of the heads are between the brows and on shaven jaws, and none is mauve, as a photograph taken under a blue sky makes it
         l = dot(alb, vec3(.3, .59, .11)); alb = max(l + (alb - l) * WARM(l), alb * .3);
-#if WEB == 1 || defined(ARMTONE)
         if (vT.w > 0.) alb = plain;      // under a head of face.cpp, whose picture gets nothing of the kind: beside it fair arms were a twelfth too red and too little green. The blue that personArms() adds against all this goes with it
-#endif
     }
     if (flesh || kind == 1) {      // the jaw stands before the sky over the throat: how far a place lies under it, and how deep (openness in the mesh counts near things only, the depth buffer sees a head from in front). web/portrait.js has the same
         dent = pow(clamp(vUV.z, 0., 1.), .7); if (vR.z > 1.30 && vR.z < 1.556) { float in_ = max(1. - length(vec2((vR.x - .012) / .092, vR.y / .064)), 0.) * .078, dn = max(1.550 - vR.z, 0.) + .008; dent *= mix(1., dn / sqrt(dn * dn + in_ * in_), .72 * smoothstep(1.556, 1.542, vR.z) * smoothstep(1.30, 1.42, vR.z)); } }
