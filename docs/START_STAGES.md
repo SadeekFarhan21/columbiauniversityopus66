@@ -19,18 +19,21 @@ Whether the driver had the programs from last time no browser says. It shows in 
 
 ## What goes on while the form is open
 
-Everything but the first picture. Until 29 December the engine stood still at step 990 until Enter was pressed, and what it only asks for later (the near pieces and the far squares of the first picture) was fetched and put in after the click. Now web_step goes on (`Module.entered` false), says `Module.held` when the first picture is complete, and draws it only after Enter. It rests while a key or the pointer moves (1.5 s from step 990 on, .6 s before), while a head is being made of a photograph (`quiet`), and in a tab that nobody sees. What is for after the door comes over the line only when the first picture is complete. Telephones (tier 0) do all this after Enter, as before: their memory beside a photograph is not measured yet.
+Everything but the first picture. Until 29 December the engine stood still at step 990 until Enter was pressed, and what it only asks for later (the near pieces and the far squares of the first picture) was fetched and put in after the click. Now web_step goes on (`Module.entered` false), says `Module.held` when the first picture is complete, and draws it only after Enter. It rests while a key or the pointer moves (2 s from step 990 on, .6 s before), while a head is being made of a photograph (`quiet`), and in a tab that nobody sees. What is for after the door comes over the line only when the first picture is complete. Telephones (tier 0) do all this after Enter, as before: their memory beside a photograph is not measured yet.
 
-Seconds from Enter to the world, Standard, the world of c2640440, software graphics without pictures drawn (web/test/wait.mjs --type), one run each:
+Before that first picture the clock is set to the moment of Enter, and the passers-by are those of that moment. What the crowns leave of the light (Canopy::ahead) is worked out in pieces while the page waits.
+
+Seconds from Enter to the world, Standard, the world of c2640440, software graphics without pictures drawn (web/test/wait.mjs --type). 0 s: the middle of three pairs by turns; the others one run each, those marked * without the crowns ahead, which take .6 s more off:
 
 | line, visit | at the form | before | now |
 |---|---|---|---|
-| 50 Mbit, first | 0 s | 28.3 | 28.3 |
-| | 15 s | 13.4 | 13.1 |
-| | 45 s | 10.3 | 2.3 |
-| 50 Mbit, second | 0 s | 18.4 | 18.3 |
-| | 15 s | 5.8 | 2.9 |
-| | 45 s | 6.0 | 1.3 |
-| 10 Mbit, first | 0 s | 120.8 | 120.6 |
-| | 45 s | 75.6 | 75.6 |
-| | 130 s | 37.2 | 4.1 |
+| 50 Mbit, first | 0 s | 28.4 | 27.7 |
+| | 15 s | 13.4 | 13.1 * |
+| | 45 s | 10.3 | 1.5 |
+| 50 Mbit, second | 0 s | 20.9 (17.7 to 23.3) | 17.4 |
+| | 15 s | 5.8 | 2.9 * |
+| | 45 s | 6.0 | .8 |
+| 10 Mbit, first | 45 s | 75.6 | 75.6 * |
+| | 130 s | 37.2 | 4.1 * |
+
+A key that is pressed while a step of the engine runs waits for it. Of 240 keys (four runs by turns) over 50 ms: 16 before, 19 now; the slowest 767 and 654 ms.
