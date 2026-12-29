@@ -87,7 +87,8 @@ void lane(World& w) {
     m.tint = {150, 146, 138}; stairFlight(m, 158.4f, LS_ + .05f, 162.4f, -12.60f, 'W', LF, LF, D, D, M_STEP, .163f); m.frame({0, 0, 0}); m.tint = WALL; m.poly({{158.4f, -12.596f, LF}, {158.4f, -12.596f, D}, {162.4f, -12.596f, LF}}, M_PRECAST);
     { Side f(w, {158.4f, -12.60f}, {158.4f, -10.3f}); f.face(0, f.L, LF, 48.42f, 0, WALL, 48.8f); f.top(0, f.L, 0, .3f, 48.42f, WALL); }
     // the area before Casa's front, west of its door: older and deeper
-    m.tint = WALL; m.box({158.10f, -14.5f, 44.9f}, {158.4f, -10.3f, D + .02f}, M_PRECAST, 2 | 16); m.box({153.8f, -14.5f, 44.9f}, {154.2f, -10.3f, D + .02f}, M_PRECAST, 16); m.box({149, -14.7f, 44.9f}, {153.9f, -14.4f, D + .10f}, M_PRECAST, 16); m.tint = {};
+    m.tint = WALL; m.box({158.10f, -14.5f, 44.9f}, {158.4f, -10.3f, D + .02f}, M_PRECAST, 2 | 16); m.box({153.8f, -14.5f, 44.9f}, {154.2f, -10.3f, D + .02f}, M_PRECAST, 16); m.box({149, -14.7f, 44.9f}, {153.9f, -14.4f, D + .10f}, M_PRECAST, 16);
+    m.box({148.985f, -14.45f, 41.9f}, {149.07f, -10.2f, 44.99f}, M_PRECAST, 16); m.tint = {};      // the west side of the lower terrace beside Casa Italiana: the ground's own skirt was a triangle there
     for (auto& s : ISLE) { island(w, s); w.lights.push_back({{s.cx + 1.6f, .5f * (s.p.y0 + s.p.y1) - 3.2f, LF + 2.6f}, 8, {1.f, .80f, .56f}, 34, 0, 5}); w.lights.push_back({{s.cx + 1.6f, .5f * (s.p.y0 + s.p.y1) + 3.2f, LF + 2.6f}, 8, {1.f, .80f, .56f}, 34, 0, 5}); }      // what the long pale wall throws back of the lanterns' light
     // pots with clipped cones beside the wall, round balls behind the northern island, a white bench
     for (vec3 q : {vec3{167.05f, 1.55f, .38f}, vec3{167.0f, 7.2f, .34f}}) { m.tint = {168, 160, 156}; const float r = q.z; m.lathe({{r * .66f, 0}, {r * .92f, .42f}, {r, .43f}, {r, .52f}, {r * .88f, .52f}, {r * .84f, .47f}, {0, .47f}}, 20, {q.x, q.y, LF}, M_PRECAST); }
@@ -195,12 +196,12 @@ static void runners(World& w, vec3 a, vec3 b, float hang, float dens, uint64_t s
     Rng g(seed); const float L = length(b - a); const vec3 d = (b - a) * (1 / L); const float yaw = std::atan2(d.y, d.x), ph = g.f() * 40; const char* N[3] = {"rv_run0", "rv_run1", "rv_run2"};
     for (int k = 0; k < int(L * dens); k++) { const float x = g.f() * L, h = .5f + .5f * std::sin(x * 1.9f + ph) * std::sin(x * .77f + ph * 2); if (h < g.range(-.3f, .5f)) continue; w.put(N[g.i(3)], a + d * x + vec3{0, 0, g.range(-.02f, .03f)}, yaw + g.gauss() * .12f, 0, 0, leaf(g, t), clampf(hang / .38f * (.35f + .9f * h) * g.range(.75f, 1.2f), .55f, 1.7f), g.f()); }
 }
-static Tint dull(Rng& g) { const int v = 118 + g.i(46); return {uint8_t(v * .92f), uint8_t(v), uint8_t(v)}; }      // the darker, older ivy of the tubs (1008, 282)
+static Tint dull(Rng& g) { const int v = 118 + g.i(46); return {uint8_t(v * .83f), uint8_t(v * .73f), uint8_t(v * .77f)}; }      // the darker, older ivy of the tubs (1008, 282): olive, no mint (in the sun 119 125 86, sept 768)
 // ivy in a square black tub (rv_planter) on the ground at p: a thin mat inside, runners over the rim between which its ribs show
 void greenTub(World& w, vec3 p, uint64_t seed, vec2 h, float yaw) {      // h: half sides of its rim
     runners(w, p, p + vec3{0, .1f, 0}, .1f, 0, seed); if (w.proto("rv_mat0") < 0) return; const float s = 1.8f * std::min(h.x, h.y), c = std::cos(yaw), e = std::sin(yaw); auto at = [&](float x, float y, float z) { return p + vec3{x * c - y * e, x * e + y * c, z}; };
     Rng g(seed * 31 + 7); for (int k = 0; k < 6; k++) { const float x = g.range(-.6f, .6f) * h.x, y = g.range(-.6f, .6f) * h.y; w.put(g.i(2) ? "rv_mat0" : "rv_mat1", at(x, y, .77f), g.f() * 6.283f, 0, 0, dull(g), g.range(.7f, .95f) * s, g.f()); }
-    const float z = .83f; const vec3 q[4] = {at(-h.x, -h.y, z), at(h.x, -h.y, z), at(h.x, h.y, z), at(-h.x, h.y, z)}; for (int k = 0; k < 4; k++) runners(w, q[k], q[(k + 1) & 3], .40f, 15, seed * 7 + uint64_t(k), {126, 136, 134});
+    const float z = .83f; const vec3 q[4] = {at(-h.x, -h.y, z), at(h.x, -h.y, z), at(h.x, h.y, z), at(-h.x, h.y, z)}; for (int k = 0; k < 4; k++) runners(w, q[k], q[(k + 1) & 3], .40f, 15, seed * 7 + uint64_t(k), {116, 100, 104});
 }
 void greenTub(World& w, vec3 p, uint64_t seed, float s) { greenTub(w, p, seed, {.55f * s, .55f * s}, 0); }
 void greenTub(World& w, vec3 p, uint64_t seed) { greenTub(w, p, seed, 1); }
