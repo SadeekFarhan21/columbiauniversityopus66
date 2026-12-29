@@ -38,3 +38,9 @@ On `claude/own-heads-hair`; how strands work stands in [OWNHEADS.md](OWNHEADS.md
 - **Combing is graded** (`force` in `grow.cpp`): straight hair 1, long waves .45, waved hair that ends above the shoulder 0 (tousled copper had become a smooth helmet). Colours of neighbours are shared less in light hair, for the light in gold is its strands.
 - **Hue** of long smooth hair under a grey sky, against the photographs: gold had r/g 1.55 for 1.75, now 1.74; pale copper came out salmon, now a deeper red; platinum lost its green.
 - **Forehead**: a short lock that lies for more than half on skin which the photograph shows bare is dropped.
+
+## Black hair, taken apart term by term
+
+Long black hair (Hair Style 00), all hair above the brows against the forehead, light undone, cloud, middle value: whole .024, without the sky's fill .014, **without the sky's sheen .003**, without the sun .024. So the sheen was the veil. On hair darker than .06 (and not deeply dyed) it is now a narrow band across the strands (`exp(-18 lie^2)`, a quarter of it elsewhere) and dies on the way in (`skinlight.glsl`): .010; the photograph has .014. In the long shadow .035 -> .023, in the noon sun .128 -> .096 (the forehead is in the shade there). Brown, gold, red, silver and dyed hair change by less than a tenth, black curls .006 -> .003.
+
+Strands that cross a bare forehead from temple to temple, and strands that stand off alone in an arch over the crown, are dropped (`grow.cpp`).
