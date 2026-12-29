@@ -13,7 +13,53 @@ Base: `main` 3501df3a1 (ba6bad119 and the letterbox), 29 December. Nothing of th
 | No standing water on the pink granite | ee5afeadd | none; the pools themselves were on `main` | 04:16 |
 | The sun's maps around the eye are drawn anew when rooms come | a249bf7ef | none | 07:47 |
 | Gestures: thumb, shrug, cheer, bow, closed fist | `src/gesture.*` of f54e6749c, whole | the newest file needs the players' tables and cups, which `main` does not have; everything `main` had is in this one | 06:32 |
-| Doors of the lobbies: boards beside an open door, sheets cut at the leaf, lit sets in their box, steps that do not swing | four things of 92da15943 | the pass that asks what sees the open air is not on `main` and stays out | 07:47 |
+| Doors of the lobbies: boards beside an open door, sheets cut at the leaf or at the joint of two leaves, lit sets in their box, steps that do not swing, a leaf that keeps only what is a door's, the wall behind a door's glass gone | four things of 92da15943, then what stands by itself of b021ab556 | the pass that asks what sees the open air is not on `main` and stays out | 07:47 for the four; b021ab556 not asked yet |
 | The station and the crowd as one | `docs/people/station_main.patch` of 7d893296e | `src/main.cpp`: the scenes had come in between: both kept | 04:24, 05:06 |
 | The walkers' map | made anew with `--nav` | | |
 
+## What changes for whoever looks
+
+| What | Where to look | Picture |
+|---|---|---|
+| Bicycles, scooters, docks and hoops stand along the kerbs | Broadway, Amsterdam Avenue, 116th Street | `docs/flags/join/street_things3.jpg` |
+| Lawns have a grain, evergreens stand in grey light, crowns turn later (still green on 15 October), September and December have their own colours, Avery's court | the lawns, Low Plaza, Avery | `docs/img/next3/pairs4.jpg`, `pairs5.jpg` |
+| In houses one can walk into, windows are lit room by room after dark and go out through the night and in the recess; by day the rooms behind their panes are darker. A quiet change: most houses keep their windows as they were | Butler's ground floor late in the recess, Hamilton, Kent | `pairs5.jpg`, `docs/img/threshold/lit_rooms.jpg` |
+| People indoors have the light of their room; on `main` they glow white. The clearest change of all | the 116th Street station, Butler's lobby, Butler 209 | `pairs1.jpg`, `pairs5.jpg` |
+| Faces against the light are somewhat lighter: within some 4 m, looking at the camera; .37 of a stop at 1.6 m, .1 at 3 m on Low Plaza at noon, more in the shade before a sunlit wall. A face in the sun: no change | anybody outdoors with the sun behind | `pairs5.jpg`, last; `docs/img/faces/pairs.jpg` |
+| Doors open on a clear way: no board, no pane, no mirror of the lawn left in the opening | Hartley, Wallach, Avery, Milbank, Law School, Carman (shut by a pane on `main`), the glass fronts of the Northwest Corner Building and Lerner (the same as on `main`) | `pairs2.jpg`, `pairs3.jpg`, `pairs5.jpg` |
+| No puddles on the pink granite, dark hair of the old heads is not grey in the sun, gestures with hands that close | the plaza after rain; groups talking | |
+| People wait, sit and walk in the station as part of the one crowd | 116th Street station | `pairs5.jpg` |
+
+## What was tested
+
+| Test | Result |
+|---|---|
+| Builds; `compile_shaders.py`, `check_shaders.py`, `check_mac.sh` | clean |
+| `--platform-test`, `--scenes-test`, all walks | pass |
+| `--walk doors` | 95 doors, 0 bad, also with every leaf turned |
+| `--insideshade all` | no plan changed |
+| `--holes quick` | 4 to the sky, 28 under ground: the same as `main` |
+| 66 outer doors by eye | clean (looked at on the lobbies' own branch) |
+| Microsoft's shader compiler, all native programs | Standard 95 and High 95, none refused; 450 s against 440, 681 s against 678 on `main` (scatter) |
+
+## What it costs
+
+Standard, 640 by 360, a software renderer; the whole programs by turns (`main`, this, this, `main`), each place twice in every turn. Time of a picture, middle of the four. **The same place differs by up to 60 % between turns on this machine, so nothing under some 10 % can be told; the triangles are exact.**
+
+| Place | Time, whole program | Time, only the shaders changed | Draws, `main` and this | Triangles |
+|---|---|---|---|---|
+| Broadway, cloud | -10 % | 0 % | 895, 891 | +.2 % |
+| College Walk, December noon | -6 % | 0 % | 1601, 1602 | +.5 % |
+| Butler's lobby | +2 % | +2 % | 413, 414 | -.1 % |
+| Low Plaza, December noon | -6 % | -3 % | 1191, 1186 | -10 % |
+| South Lawn, July | -9 % | -4 % | 863, 864 | +.6 % |
+
+Read it as: **not dearer anywhere, as far as this machine can tell.** The minus signs are not a promise. High, night and a view full of bicycles were not timed.
+
+## What is not tested
+
+- **No real graphics card, no Windows PC, no Mac.** All pictures and times come from a software renderer; Microsoft's compiler ran on its own, without a card behind it.
+- The browser: programs that only the web page asks for were not compiled, no page was made.
+- High was not looked at by eye, only compiled.
+- The bicycles were seen in their own sheet, not in pictures of this branch.
+- Seen and left: at Carman a strip of brick some 10 cm high shows over the open leaf. A white pattern in the hair of one head of the crowd against the sun is on `main` too.
