@@ -22,7 +22,7 @@ int Timetable::door(Rng& r) const { return std::min(int(goals.size()) - 1, int(s
 int Timetable::far(Rng& r, vec3 from, bool doors) const { for (int n = 0; n < 60; n++) { const int k = door(r); const Goal& q = goals[size_t(k)]; const float d = flat(q.p, from); if (d < 25 || r.f() > std::exp(-d / 260) || q.kind > (doors ? 1 : 2)) continue; return k; } return -1; }
 float Timetable::sitting(const Moment& m) {      // the same as People::sitters(), as a part of the seats and not of those who are about
     if (m.weather == W_WET || m.weather == W_MIST || m.weather == W_RAIN || m.weather == W_POUR || m.weather == W_STORM || m.weather == W_FLURRY || m.weather == W_SNOW || m.weather == W_WHITE) return 0;
-    const float T = People::warmth(m); return (.15f * smoothstep(4, 18, T) + .31f * smoothstep(17, 24, T)) * (m.hour > 7.5f && m.hour < 21 ? 1 : .25f);
+    const float T = People::warmth(m); const bool sun = m.weather == W_CLEAR || m.weather == W_FAIR || m.weather == W_VEIL; return (.15f * smoothstep(4, 18, T) + .31f * smoothstep(17, 24, T) + (sun ? .035f * smoothstep(-6, 2, T) * (m.hour > 9.5f && m.hour < 16 ? 1 : 0) : 0) /* a few sit in the winter sun */) * (m.hour > 7.5f && m.hour < 21 ? 1 : .25f);
 }
 bool Timetable::make(int slot, int64_t round, double begin, const Sky& sky, Trip& o) const {
     const int lot = slot < WALKS ? slot : WALKS + seats[size_t(slot - WALKS)].key(); Rng r(uint64_t(uint32_t(lot)) * 1000003 + uint64_t(round) * 7919 + 17); const float want = r.f(); o = {}; o.id = 100000u + (uint32_t(lot) + uint32_t(LOTS) * uint32_t(round % 768)) * 8; { const float q = r.f(), e = r.gauss(); o.pace = q < .15f ? clampf(1.64f + .10f * e, 1.45f, 1.85f) : q < .42f ? clampf(1.10f + .07f * e, .95f, 1.25f) : clampf(1.35f + .11f * e, 1.1f, 1.6f); }
