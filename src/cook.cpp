@@ -75,7 +75,7 @@ static const struct { GLenum in, f, t; int b; } kForms[] = {{GL_R8, GL_RED, GL_U
     {GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, 4}, {GL_RG32UI, GL_RG_INTEGER, GL_UNSIGNED_INT, 8}, {GL_RGBA32UI, GL_RGBA_INTEGER, GL_UNSIGNED_INT, 16}, {GL_RGBA16UI, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, 8}};
 void Ark::texture(GLenum target, GLuint& id) {
     static const GLenum PAR[] = {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}; int32_t h[9] = {};      // internal format, width, height, layers (0: no texture), the four of PAR, levels made by the card itself
-    static struct { GLuint id = 0; int32_t h[9]; int l = 0; size_t y = 0; } part; const bool on = !out && more; const double until = slices ? nowSeconds() + .004 : 1e300; const bool flat = target == GL_TEXTURE_2D; glPixelStorei(GL_PACK_ALIGNMENT, 1); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    const bool on = !out && more; const double until = slices ? nowSeconds() + .004 : 1e300; const bool flat = target == GL_TEXTURE_2D; glPixelStorei(GL_PACK_ALIGNMENT, 1); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 #ifndef __EMSCRIPTEN__
     if (out) { if (id) { glBindTexture(target, id); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_INTERNAL_FORMAT, &h[0]); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_WIDTH, &h[1]); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_HEIGHT, &h[2]); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_DEPTH, &h[3]); for (int k = 0; k < 4; k++) glGetTexParameteriv(target, PAR[k], &h[4 + k]); GLint w1 = 0; glGetTexLevelParameteriv(target, 1, GL_TEXTURE_WIDTH, &w1); h[8] = w1 > 0 && h[4] != GL_LINEAR && h[4] != GL_NEAREST; } }
 #endif
@@ -318,7 +318,7 @@ int Cook::rest(int k, std::string* needs, const char** words) {
     for (int j = 0, m = R.programs(-1); j < m; j++) if (step("Preparing the light", "")) R.programs(j);
     for (int j = 0; j < (gCan.shares ? NSTILL + NTHING + 1 : 0); j++) if (step("Preparing the light", "")) R.shareProgram(j);
     for (int j = 0; j < NBAND && (!R.split || R.web) && !gCan.shares; j++) if (step("Preparing the light", "")) R.stillProg(NCLASS - 1, j);
-    if (step("Preparing the light", "")) { R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); }
+    if (step("Preparing the light", "")) { R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); if (R.web && gCan.shares) R.print.p = R.build("print.vert", "print.frag"); /* print.cpp: lettersFirst */ }
     alone = n;      // so far nothing has asked for the world: the text of these programs is the same before the first block of it and after it
     if (R.web && R.split && !gCan.shares && step("Preparing the light", "")) R.warmLater();      // the driver makes those for classes of materials while the pictures are unpacked
     if (!R.web && step("Setting the signs", "assets/type/*")) R.printPictures();      /* in a browser with the letters, later */
