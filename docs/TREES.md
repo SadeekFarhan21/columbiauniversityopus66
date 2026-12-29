@@ -429,14 +429,40 @@ The new leaf pictures were taken out again: a small gain, and they use up the ro
 `docs/trees/proposal_gloss_hedge.jpg` (the first form, before and after), `docs/trees/hedge_shade.jpg` (as it is now).
 
 - **White specks in the lindens of College Walk:** leaves that faced the sun shone like the dogwood's; they have the same dull leaf now.
-- **Hedges in the shade** (September 458): two causes of equal weight, a leaf made a third darker everywhere on sunny days, and the shade between the leaves laid on top. The first is gone, the second halved; from September on, in sunshine, further. Shaded flank against sunlit brick in the same picture (linear): middle .5 per cent before, 1.9 now (film 2.8 in the middle of its values; a telephone lifts its blacks), left .5 and 2.1 (film 3.0). In July the film's shaded hedge is black, there only the first form counts.
+- **Hedges in the shade** (September 458): two causes of equal weight, a leaf made a third darker everywhere on sunny days, and the shade between the leaves laid on top. The first is gone, the second halved; for yew in the autumn sun further (not in cloud and not in summer: there the lift made discs with dark rims out of the clumps). Shaded flank against sunlit brick in the same picture (linear): middle .5 per cent before, 1.9 now (film 2.8 in the middle of its values; a telephone lifts its blacks), left .5 and 2.1 (film 3.0). In July the film's shaded hedge is black, there only the first form counts.
 - **Time, main and this branch by turns** (one world at a time, software renderer, 640 x 360): the closed rows made the picture inside College Walk 10 per cent slower in July, though triangles said +1.5. Of 140 ms more, 110 went into the shadow maps, where the large boughs were drawn seven times. They throw no shade of their own now (`season.glsl` knows them by their wind, .735), and those deep inside the crown are gone: +2 per cent. December the same as before.
 
 ## The end of Buell's ramp (29 December, needs a cook)
 
 `docs/trees/buell_ramp.jpg`, before and after, July and December: the southern end of the row along the house is low dark ground cover instead of big yews (kid 1734). 155 000 triangles fewer in this picture.
 
-## Spring: a list, nothing built (29 December)
+## College Walk of today (29 December, needs a cook)
+
+`docs/trees/walk_today.jpg`, before and after at Standard: from Low Plaza and from the Broadway end of the eastern beds on 16 and 25 April, 16 July, 1 and 19 November and 4 December, and the strings of light in the evening of 4 December.
+
+Until now the Walk had two rows of tall trees that were lindens in July and cherries in April. The dated photographs of 22 September 2025, 16 April, 19 November and 4 December 2026 show small double cherries, so these stand now, all the year. `kWalkCherries` in `seasons.h`; `WALKCHERRIES=0` in the environment brings the lindens back.
+
+- **Cherries**: 40 in two rows, 6.35 m apart, and one in each corner by the plaza. Vase form, stem free to 1.85 m, some 5.5 m across and 6 m high. Pink in April with bronze first leaves, dark dull green in July; the southern row turns some days after the northern one; bare on 4 December.
+- **Under them**: periwinkle in place of pachysandra, its blue flowers in April, green all winter (measured on 19 November in the shade 48 61 46 beside a drive of 91 100 111), a broad band of white daffodils along the drive, bare mulch round each foot.
+- **Evergreens** in pairs either side of each bench bay, a low clipped hedge between the pairs (`area_walktoday.cpp`). Eight tall lindens by the two gates only.
+- **Strings of light** follow the new trees by themselves, from the foot to the ends of the twigs.
+- **What it costs**, old and new by turns, one world at a time, two rounds, software renderer, 640 x 360, Standard: @TIMES@
+- **What is not proved**: two of the four corner trees stand by symmetry. The great oak by the plaza at (49.5, -96) is left out on the reading of one photograph (19 November). The evergreens' kind is a guess. No photograph of July or of the turning before 19 November is known: the dark green and the first turning are what one would expect of the kind.
+
+## What rested on the undated autumn film as "the newest": a list, nothing changed (29 December)
+
+That film is from 2024 at the latest. Only what a dated picture or dated news speaks against counts as contradicted.
+
+| What | Rests on | Against it |
+|---|---|---|
+| College Walk: tall closed rows, linden leaf, brown trunks, pachysandra | that film and the July film of 2021 | contradicted by four dated photographs; replaced above. The sections on its July rows and white specks hold only with `WALKCHERRIES=0` |
+| the oak by the plaza at (49.5, -96) | the film, 456 and 464 | the photograph of 19 November has none; left out |
+| tall trees and planting beside Pulitzer and Kent, towards the Walk | the film, 98 to 106 | in doubt: the university's news of February 2025 (read in search summaries only) names four trees by Pulitzer and three by Kent taken out, and benches beside Pulitzer. A dated picture of the two fronts is needed; the bed before Journalism's east windows is the nearest of ours |
+| all "late September" colours, and the days on which planes, elms and small trees turn | the film's date, worked out from the sun alone | not contradicted, but the year is not 2026 and the day may be some days off. The photograph of 22 September 2025 could test them |
+| box balls and lilyturf before Mathematics and Lewisohn, pachysandra round the great plane, the rims round the Van Amringe memorial, yew at Earl Hall | the film, 356 to 398 and 1404 to 1586, called "autumn 2026" in the sources | nothing known against them; only the year in the comments is wrong |
+| elms before Furnald, instead of the small round trees of the July film | the film is newer than July 2021 | still so: 2024 is newer than 2021. No dated picture known |
+
+## Spring: the list (29 December; A to C and G are mended since)
 
 `docs/trees/spring_list.jpg`, ours at one o'clock, Standard. Ours only: no spring film is known here, the dates come from photographs named in `seasons.cpp` (16 and 29 April). What is said is what one would expect of the kind in New York, not what a picture proves.
 
