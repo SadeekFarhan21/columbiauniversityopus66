@@ -83,7 +83,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
 
   // Hair is laid by the maker, so a whole head from before keeps the hair of its day: whoever has one is told, small, under their picture, until they put it away. Heads of today come with a light copy (look.lite), where the server knows of such (world.lite)
   let told = 0; async function better(p) {
-    const no = ++told, line = $('better'); line.hidden = true; const id = p?.look?.face; if (!id || !able || p.look.lite || store.get('hair') === String(id)) return; if (mode === 'back') $('reenter').before(line); else $('room').after(line);
+    const no = ++told, line = $('better'); line.hidden = true; const id = p?.look?.face; if (!id || !able || p.look.lite || store.get('hair') === String(id)) return; if (mode === 'back') $('reenter').before(line); else $('tiles').after(line);
     try { if (!(await net.world()).lite || !isHead(await net.face(p)) || no !== told || own.file) return; } catch { return; } line.hidden = false; $('betterno').onclick = () => { line.hidden = true; store.set('hair', String(id)); (mode === 'back' ? $('reenter') : $('pick')).focus(); };
   }
 
