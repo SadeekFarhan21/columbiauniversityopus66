@@ -31,6 +31,15 @@ In this order: `claude/interact-1-next` c0a6898bb (the new world, heads b7526e2f
 - Grain sheets from the first moment and pictures unpacked ahead: c8b9b5630 (loading session, `web/loader.js` alone, joined with the heads' files in parts, without the six helpers 708ef02d5). By its maker, new world, Standard, 50 Mbit, the same logic: first visit 26.1 s, second 17.6, against 70.6 and 25.7.
 - Last pass: GL at two places, a player indoors by day in Lerner (light on people, checked by its maker in Butler only), draws at three tiers and `--multi`, two visitors with a photo, ui, seated, late; rain beginning in the browser by day and by night; the light's 45 views to the byte and Microsoft's compiler once more (both the light's session).
 
+## After the last merge
+
+- 2a4555255 (loading, 21e99b086): messages get their turn between two long pictures. ui 474/0, loader 32/0, line 14/0, short 52/0.
+- 0739820ee (loading, 6a43425f9): the door; `src/main.cpp` one place, `web/loader.js`, `web/index.html`. loader 32/0, line 14/0, short 52/0; not yet built.
+- Blocks: the world cooked with this engine and with c0a6898bb: 13965 of 13971 files the same; tiers 0, 1 and 2 all the same. So this page goes over the blocks of c0a6898bb, as one set from one cook.
+- Microsoft's compiler on aa2527e5d (the light's session): Standard 109 programs, none refused, 365 s (ed2abea95: 410); High 109, none, 601 s (626).
+- Rain beginning by day in the browser: good, no GL error.
+- **Found:** from the gate one looks through Butler until the pieces of its front have come: from the first picture to the 50th or so (`docs/img/butler_front_series.jpg`, a picture every 7 or so). With the loading session.
+
 ## Clashes with `claude/interact-1-next` (tried by the light's session at 034e6f758)
 
 - `src/interact.cpp`: Peer has both; `bagBeside` of theirs; `dress` with this branch's `sits`, and without the line on `d.bagDown` (see above).
