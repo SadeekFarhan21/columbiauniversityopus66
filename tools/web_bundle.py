@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.join(R, 'build-web'); O = os.path.join(W, 'site'); T = os.path.join(W, 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
 PART = 8 << 20; HEAD = b'MORNINGSIDE PACK'  # A part must not begin with a picture's first bytes: hosts sniff them and refuse the file.
-PLAIN, DEFLATED, PICTURE, _, WITHALPHA, PIECES = range(6)  # what loader-worker.js does with a file
+PLAIN, DEFLATED, PICTURE, _, WITHALPHA, PIECES, PAK, TWICE = range(8)  # what loader-worker.js does with a file; PAK, TWICE: also what the engine would unpack in the page's thread (packWrite in src/render.cpp; birds.bin)
 ONCE, AGAIN, OPEN = range(3)  # the engine reads it once; it may ask again; the same, and it stays unpacked
 def cached(key, make):  # results of slow work, kept under a hash of what went in
     p = os.path.join(T, hashlib.sha1(repr(key).encode()).hexdigest())
@@ -70,7 +70,7 @@ def carMaps(p, low):  # the maps of the cars (src/autos.cpp): normals in half fl
     def make():
         raw, st = unpack(p); n = 1024 * 1024 * 4; f = lambda v: (v[::2, ::2] + v[1::2, ::2] + v[::2, 1::2] + v[1::2, 1::2]) / 4
         a = f(np.frombuffer(raw[:n].tobytes(), np.float16).reshape(1024, 1024, 2).astype(np.float32)).astype(np.float16); b = np.round(f(raw[n:].reshape(-1, 2048, 4).astype(np.float32))).astype(np.uint8); return repack(np.frombuffer(a.tobytes() + b.tobytes(), np.uint8), st)
-    return PLAIN, cached(('cars', stamp(p)), make) if low else again(p), None, ONCE
+    return PAK, cached(('cars', stamp(p)), make) if low else again(p), None, ONCE
 def heads(size):  # what players' own heads share (src/ownhead.cpp): nobody waits at the door for it, but it is the first thing behind it
     for n, most in {'face.bin': 0, 'skin_n.jpg': min(4096, size * 2), 'fine_0eye_n.jpg': 1024, 'fine_1hair_n.jpg': 1024}.items(): f = f'assets/ownhead/shared/{n}'; yield f, lambda f=f, most=most: picture(f'{R}/{f}', most, 82) if most else deflate(f'{R}/{f}', ONCE)
 def pictures(size):
@@ -106,7 +106,8 @@ def blocks(tier, names, tight=False):
     for f in names: yield f'cooked/{f}', lambda f=f: (deflate if f.startswith(('square', 'pack')) else pieces)(f'{W}/cooked{tier}/{f}', ONCE, tight)
 def later(size):  # letters, birds and dogs, the map (key M)
     yield 'assets/world/map.bin', lambda: deflate(f'{R}/assets/world/map.bin', ONCE)
-    for f in ('assets/birds/birds.bin', 'assets/dogs/dogs.bin'): yield f, lambda f=f: deflate(f'{R}/{f}', ONCE)
+    yield 'assets/birds/birds.bin', lambda: (lambda q: (TWICE if q[0] == DEFLATED else q[0], *q[1:]))(deflate(f'{R}/assets/birds/birds.bin', ONCE))
+    yield 'assets/dogs/dogs.bin', lambda: deflate(f'{R}/assets/dogs/dogs.bin', ONCE)
     for f in sorted(os.listdir(f'{R}/assets/birds')):
         if f.endswith(('.jpg', '.png')): yield f'assets/birds/{f}', lambda f=f: (*picture(f'{R}/assets/birds/{f}', 4096 if f == 'wings.png' else 512, 74)[:3], OPEN if f.endswith('_h.jpg') else ONCE)      # _h: the plumages of one bird share a mask (render.cpp: loadLayers) and read it one after the other; those that came too late glittered all over
     for f in ('print.bin', 'art.txt'): yield f'assets/type/{f}', lambda f=f: deflate(f'{R}/assets/type/{f}', ONCE)
