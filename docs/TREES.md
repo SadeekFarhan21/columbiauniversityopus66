@@ -414,7 +414,9 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - Either side of the arch stood cones down to the paving. Now clipped broad-leaved hollies (`hollyclip`), eggs widest at two fifths of their height, 4.7 m to the top, their leaves ending some 30 cm over dark mulch, with the stone edge drawn round them (tour 1504). The tufts in the other beds along Hartley are less bright.
 - The old tree before Philosophy's steps, (92.4, -27.8), has nearly black bark; the great tree in the lawn and the third one keep their grey brown (feb21 1054, 1062).
 
-## Linden leaves turned every way, all old elms green (29 December, needs a cook)
+## All old elms green; linden leaves turned every way, tried and left out (29 December)
+
+The new leaf pictures were taken out again: a small gain, and they use up the room at the dearest place. To bring them back when College Walk has got cheaper: revert the commit "Linden pictures out again".
 
 `docs/trees/linden_leaves.jpg`, before above, after below: the pictures themselves; then boughs of College Walk, before and after.
 
