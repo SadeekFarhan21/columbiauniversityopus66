@@ -39,7 +39,7 @@ void main() {
 #ifdef ONLYCLEAR
     if (int(aM.x + .5) != ONLYCLEAR || (uHue > .5 && max(aC.r, max(aC.g, aC.b)) - min(aC.r, min(aC.g, aC.b)) < .075) /* the colour of a glass is a pass of its own, and most have none */) { gl_Position = vec4(2., 2., 2., 1.); vP = vN = vE = vC = vec3(0.); vUV = vec2(0.); vM = vX = vec4(0.); return; }
 #endif
-#ifdef F_CLEAR
+#if defined(F_CLEAR) && !defined(MIRRORED)
     if (int(aM.x + .5) == F_CLEAR) { gl_Position = vec4(2., 2., 2., 1.); vP = vN = vE = vC = vec3(0.); vUV = vec2(0.); vM = vX = vec4(0.); return; }      // clear glass is clear.frag's. Not by a discard: with one in the program every hidden pixel would be reckoned before it is thrown away
 #endif
 #ifdef RSHARE

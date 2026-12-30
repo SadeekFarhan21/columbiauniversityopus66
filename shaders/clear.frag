@@ -35,10 +35,13 @@ vec3 t = vC * vC * (1. + .25 * g * (vC * vC - 1.)); if (uOne > .5) t *= t; float
 #else
 void main() {
     vec2 fw = fwidth(vUV);      // before the discard: after it undefined
-    vec2 at = gl_FragCoord.xy * uRes.zw; float zb = textureLod(uDepth, at, 0.).r; if (gl_FragCoord.z > zb) discard; vec3 V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V));
+    vec2 at = gl_FragCoord.xy * uRes.zw; float zb = textureLod(uDepth, at, 0.).r; if (gl_FragCoord.z > zb) discard;
+    // a mirror (Kit::mirror): nothing comes through, and it shows the room drawn for it, a little greener with every step into the glass
+    bool silver = vM.y > 240.; if (silver && uPass == 0) { o = vec4(0., 0., 0., 1.); return; } if (silver && inPane(vP, vec3(uPl.xyz)) && abs(dot(normalize(vN), uPl.xyz)) > .9995) { vec4 m = roomPane(at); if (m.a > .97) { o = vec4(m.rgb * uDim2 * .90 * mix(vec3(1.), vC * vC, .6) + vE * uDim2 * .004, 1.); return; } }
+    vec3 V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V));
     // two faces: each gives back F, and light goes to and fro between them; the way through the sheet is longer aslant
     float F = .043 + .957 * pow(1. - nv, 5.), R2 = 2. * F / (1. + F), way = 1. / sqrt(1. - (1. - nv * nv) * .433); vec3 tint = pow(vC * vC, vec3(way)); float dirt = min(.5, smear(vUV, max(fw.x, fw.y)) * min(vM.y, 100.) * .04 / max(nv, .30)), frost = sat((vM.y - 100.) * .01) * (.88 + .24 * vnoise(vUV * vec2(2.3, 1.1)));      // cloudy glass: what comes from outside is spread, and the pane shines with the day
-    vec3 wet = vM.z > .5 && vM.z < 1.5 ? beads(vUV, max(fw.x, fw.y)) : vec3(0.); if (uPass == 0) { o = vec4(tint * (1. - R2) * (1. - dirt * .7) * (1. - .80 * frost) * (1. - .85 * wet.z), 1.); return; }
+    if (silver) { frost = 0.; dirt *= .4; R2 = .90; } vec3 wet = vM.z > .5 && vM.z < 1.5 ? beads(vUV, max(fw.x, fw.y)) : vec3(0.); if (uPass == 0) { o = vec4(tint * (1. - R2) * (1. - dirt * .7) * (1. - .80 * frost) * (1. - .85 * wet.z), 1.); return; }
     vec3 R = reflect(-V, N), T = normalize(vec3(-N.y, N.x, 1e-4)); R = normalize(R + T * (vnoise(vUV * 1.1 + 3.) - .5) * .006 + vec3(0., 0., 1.) * (vnoise(vUV * 1.3 + 9.) - .5) * .004);
     vec3 near = vP + N * .12; bool own = all(greaterThan(near, uOwn[0].xyz)) && all(lessThan(near, uOwn[1].xyz)); vec3 c = own ? roomSeen(vP, R, uOwn[0], uOwn[1], uOwn[2]) : roomSeen(vP, R, uEye[0], uEye[1], uEye[2]);
     c *= uDim2; if (inPane(vP, N)) { vec4 m = roomPane(at); c = mix(c, m.rgb * uDim2, m.a); } else if (uHave > .5) {      // the last picture, where the ray meets something in it
