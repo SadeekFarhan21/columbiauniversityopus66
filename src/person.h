@@ -59,4 +59,4 @@ private:
     struct Swing { vec3 at, v; bool on = false; } bag, hair;
     bool any = false, hidden = false, back = false; stances::Stance stance; float idling = 0 /* 0 to 1: stands about with the weight on one leg */, stood = 0 /* seconds */, time = 0, speed = 0, dir = 0, turn = 0, base = 0, drop = 0, dip = 0, dipV = 0, air = 0, airPhase = 0, crouch = 0, lean = 0, bank = 0, lookYaw = 0, lookPitch = 0, breath = 0, climb = 0; vec3 vel, eye; uint32_t steps = 0;
 };
-int pocketTest(); int bodyTest(Player& me, std::string only);      // persontest.cpp: how far soles slide; a list for --walk that begins with "body" or "body jog" does nothing else, with a name it tells of every slip; how many movements failed
+int pocketTest(); int clothesTest(); int bodyTest(Player& me, std::string only);      // persontest.cpp: how far soles slide; a list for --walk that begins with "body" or "body jog" does nothing else, with a name it tells of every slip; how many movements failed
