@@ -5,6 +5,7 @@
 #include "prints.h"
 #include "people.h"
 #include "timetable.h"
+#include "scenes.h"
 #include "world.h"
 #include "person.h"
 #include "render.h"
@@ -74,7 +75,7 @@ void People::build(const World& w, const Bvh& c) {
     for (vec2 v : {vec2{131, -92}, vec2{131, -117}}) if (const int n = nav.nearest({v.x, v.y, w.groundZ(v.x, v.y)}, 8); n >= 0) goals.push_back({nav.nodes[size_t(n)].p, 26, n, 1});      // buses, and the Law School over the way
     for (auto& q : goals) { const bool in = q.p.x > -112 && q.p.x < 122 && q.p.y > -205 && q.p.y < 200; if (q.kind == 0 && q.w > 5 && q.p.y > -100) q.w = 24; else if (in) q.w *= q.kind == 0 ? 3.6f : 2.2f; }
     sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.w); int doors = 0; uint32_t mark = 0; for (auto& q : goals) { doors += q.kind == 0; for (int v : {int(q.kind), q.node, int(std::lround(q.p.x * 10)), int(std::lround(q.p.y * 10)), int(std::lround(q.w * 100))}) mark = hash2(int(mark), v); } for (size_t k = 0; k < nav.nodes.size(); k++) if (nav.nodes[k].kind == Nav::NONE) mark = hash2(int(mark), int(k)); for (size_t k = 0; k < nav.links.size(); k++) if (nav.links[k].cost > 1e8f) mark = hash2(int(mark), int(k)); if (!doors) fprintf(stderr, "people: NO DOORS: assets/world/doors.txt is not there or empty, and everybody comes from the edge of the map\n");
-    /* the mark is a sum over all goals and over the ways that beds have closed (Nav::bar): only where it is the same does the timetable name the same people */ fprintf(stderr, "people: %d doors, %zu ways, %zu goals (mark %08x), %zu seats, read in %.0f ms\n", doors, nav.nodes.size(), goals.size(), mark, seats.size(), (nowSeconds() - began) * 1e3); built = true;
+    /* the mark is a sum over all goals and over the ways that beds have closed (Nav::bar): only where it is the same does the timetable name the same people */ fprintf(stderr, "people: %d doors, %zu ways, %zu goals (mark %08x), %zu seats, read in %.0f ms\n", doors, nav.nodes.size(), goals.size(), mark, seats.size(), (nowSeconds() - began) * 1e3); scenes::build(nav); built = true;
 }
 bool People::seen(vec3 p, float r) const { const vec3 d = p + vec3{0, 0, 1.2f} - eye; const float L = length(d); if (L > r) return false; return L < 3 || !col || !col->occluded(eye, d * (1 / L), L - .5f); }
 bool People::atEye(vec3 p, float r) const { const vec2 d{p.x - eye.x, p.y - eye.y}, q{p.x - feet.x, p.y - feet.y}; return (dot(d, d) < r * r && std::fabs(eye.z - 1.65f - p.z) < 2) || (dot(q, q) < r * r && std::fabs(feet.z - p.z) < 2); }      // on the ground the camera stands on, and near it: there nobody is put
@@ -166,6 +167,7 @@ vec2 People::avoid(Folk& f, vec2 d, float& slow, float dt) {
     };
     const int k0 = key(f.p.x, f.p.y); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { auto it = cell.find(k0 + j * 512 + i); if (it == cell.end()) continue; for (int o : it->second) if (o != me) { const Folk& q = all[size_t(o)]; other({q.p.x, q.p.y}, {std::cos(q.yaw) * q.v, std::sin(q.yaw) * q.v}, f.stuck > 2 ? .42f : .78f, q.lead == me || f.lead == o || (q.lead >= 0 && q.lead == f.lead), q.v < .1f); if (q.beside == 4) other({q.p.x + std::sin(q.yaw) * .6f, q.p.y - std::cos(q.yaw) * .6f}, {std::cos(q.yaw) * q.v, std::sin(q.yaw) * q.v}, .72f, false, q.v < .1f); /* the dog */ } }
     if (std::fabs(feet.z - f.p.z) < 1.5f) other({feet.x, feet.y}, pv, f.stuck > 2 ? .70f : 2.1f, false, length(pv) < .1f, true); for (auto& o : others) if (std::fabs(o.p.z - f.p.z) < 1.5f) other({o.p.x, o.p.y}, o.v, f.stuck > 2 ? .60f : 1.3f, false, length(o.v) < .1f, true);
+    for (auto& b : scenes::bodies()) if (std::fabs(b.p.z - f.p.z) < 1.5f) other({b.p.x, b.p.y}, b.v, b.r, false, length(b.v) < .1f);      // visitors and their guide (scenes.h): round the whole ring, not through it
     const float al = length(apart); if (al > 1e-4f) step(f, apart * (1 / al), std::min(al * 3 * dt, .02f)); return push;      // too close already: a little apart, whoever one is
 }
 // which way a crossing leads: it is longer than it is wide
@@ -345,7 +347,7 @@ static const bool kHeadsLater = true;      // they come one at a time (face.cpp)
 static const bool kHeadsLater = false;
 #endif
 void People::draw(const Camera& cam, std::vector<PersonDraw>& to, bool still) {
-    drawn = wanted = 0; last.clear(); ridersDraw(cam.p, warmth(now), falls(now.weather), still, to); if (want == OFF || !nOn) return; static std::vector<std::pair<float, int>> o; o.clear(); const vec3 dir = cam.dir(); const float wide = std::cos(std::min(1.5f, cam.fov * PI / 180 * .95f));
+    drawn = wanted = 0; last.clear(); ridersDraw(cam.p, warmth(now), falls(now.weather), still, to); if (want == OFF || !nOn || under) return; static std::vector<std::pair<float, int>> o; o.clear(); const vec3 dir = cam.dir(); const float wide = std::cos(std::min(1.5f, cam.fov * PI / 180 * .95f));
     for (size_t k = 0; k < all.size(); k++) { const Folk& f = all[k]; if (!f.on || (f.thr && f.thrS < 0)) continue; const vec3 d = f.p + vec3{0, 0, 1} - cam.p; const float L = length(d); if (L > 260) continue; const bool in = dot(d, dir) > wide * L || L < 4; if (!in && L > 25) continue; o.push_back({in ? L : L + 60, int(k)}); }
     wanted = int(o.size()); const size_t most = clk ? 126 - std::min<size_t>(to.size(), 120) /* the texture of bones holds 128; the tier is kept by how many are there (clockStep), for whoever is left out here goes out in sight */ : 98 - std::min<size_t>(to.size(), 85); if (o.size() > most) { leftOut++; std::nth_element(o.begin(), o.begin() + long(most), o.end()); leftNear = std::min(leftNear, o[most].first); o.resize(most); }
     last.clear(); if (clk) for (auto& q : o) last.push_back(all[size_t(q.second)].id); if (watch) watching(cam); const float T = warmth(now); std::vector<char> used(shown.size(), 0); std::map<int, size_t>& at = index_; for (auto& q : o) {
