@@ -16,5 +16,15 @@ void build(World& w) {
         } }
     if (const float x = 59.4f, y = -99.7f; w.proto("hydrant") >= 0) w.put("hydrant", {x, y, w.groundZ(x, y) - .06f}, -PI / 2 - .35f, 0, 0, {46, 47, 51}, .92f, .3f);      // sunk a little and turned from the drive: photograph of 19 November 2026
 }
-Own reg({}, build, 2);
+// South Lawn since 2026: between the kerb of the middle path and the lawns' hedges one low row of yew, clipped by hand and never quite even, broken at the benches and at the gates (17 November 2026)
+void middlePath(World& w) {
+    Rng g(1117); const float bench[4] = {-137.0f, -152.3f, -167.3f, -182.6f}, gate[2] = {-132.8f, -160.4f};
+    for (int side = 0; side < 2; side++) for (float y = -131.0f; y > -190.6f; y -= .60f) {
+        const float v = y + g.range(-.06f, .06f); bool free = true; for (float b : bench) free = free && std::fabs(v - b) > 1.72f; for (float b : gate) free = free && std::fabs(v - b) > 1.20f; if (!free) continue;
+        const float slow = .5f + .5f * std::sin(y * .83f + side * 2.1f), r = (side ? .43f : .50f) * g.range(.94f, 1.12f), h = mixf(.52f, .64f, slow) * g.range(.94f, 1.06f); const float lit = g.range(0, 1);
+        plant(w, "yewrow", (side ? -9.16f : 8.43f) + g.range(-.04f, .04f), v, r, h, {uint8_t(214 + 22 * lit), uint8_t(214 + 18 * lit), uint8_t(196 + 14 * lit)});
+    }
+    plant(w, "magnolia", 46.7f, -41.0f, 2.10f, 5.6f);      // an evergreen with broad leaves before Buell Hall
+}
+Own reg({}, build, 2); Own path({}, middlePath, 2);
 }
