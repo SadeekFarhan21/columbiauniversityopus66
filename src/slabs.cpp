@@ -17,10 +17,10 @@ void Slabs::things(const Vtx* v, size_t n, Mesh& to) { ThingsIn p; while (things
 bool Slabs::thingsBit(const Vtx* v, size_t n, Mesh& to, ThingsIn& p, size_t many) {      // first how large it is, then the corners
     const float K = 4096; auto step = [&](float f) { return int32_t(std::lround(f * K)); }; if (!p.step) { to.nv = uint32_t(n); to.table.clear(); to.v.resize(n * sizeof(Corner24)); for (int j = 0; j < 3; j++) p.lo[j] = INT32_MAX, p.hi[j] = INT32_MIN; if (!n) return false; p.step = 1; }
     auto &lo = p.lo, &hi = p.hi; const size_t end = std::min(n, p.from + many);
-    if (p.step == 1) { for (size_t k = p.from; k < end; k++) for (int j = 0; j < 3; j++) { const int32_t q = step((&v[k].p.x)[j]); lo[j] = std::min(lo[j], q); hi[j] = std::max(hi[j], q); } p.from = end; if (end < n) return true;
+    if (p.step == 1) { for (size_t k = p.from; k < end; k++) for (int j = 0; j < 3; j++) { const int32_t q = step(v[k].p[j]); lo[j] = std::min(lo[j], q); hi[j] = std::max(hi[j], q); } p.from = end; if (end < n) return true;
         const int64_t wide = std::max({int64_t(hi[0]) - lo[0], int64_t(hi[1]) - lo[1], int64_t(hi[2]) - lo[2]}); p.s = std::clamp<int64_t>((wide + 65534) / 65535, 1, 16); for (int j = 0; j < 3; j++) to.seat.o[j] = lo[j]; to.seat.s = uint32_t(p.s - 1); p.from = 0; p.step = 2; return true; }
     const int64_t s = p.s, half = s / 2; Corner24* o = reinterpret_cast<Corner24*>(to.v.data()); for (size_t k = p.from; k < end; k++) {
-        const Vtx& q = v[k]; Corner24& c = o[k]; uint16_t* w = &c.x; for (int j = 0; j < 3; j++) w[j] = uint16_t(std::min<int64_t>(65535, (int64_t(step((&q.p.x)[j])) - lo[j] + half) / s)); c.n = q.n; memcpy(c.c, q.c, 3); c.c[3] = uint8_t(q.mat & 127); memcpy(c.e, q.ex, 4);
+        const Vtx& q = v[k]; Corner24& c = o[k]; uint16_t* w = &c.x; for (int j = 0; j < 3; j++) w[j] = uint16_t(std::min<int64_t>(65535, (int64_t(step(q.p[j])) - lo[j] + half) / s)); c.n = q.n; memcpy(c.c, q.c, 3); c.c[3] = uint8_t(q.mat & 127); memcpy(c.e, q.ex, 4);
         int32_t t[2]; const bool code = std::max(std::fabs(q.u), std::fabs(q.v)) >= 2047.9f; if (code) c.c[3] |= 128; for (int j = 0; j < 2; j++) { const float f = j ? q.v : q.u; t[j] = code ? int32_t(clampf(std::round(f), 0, 16777215.f)) : int32_t(std::lround(f * K)); } c.u = uint16_t(t[0]); c.v = uint16_t(t[1]); c.uh = uint8_t(t[0] >> 16); c.vh = uint8_t(t[1] >> 16); }
     p.from = end; return end < n;
 }
@@ -39,7 +39,7 @@ bool Slabs::squaresBit(const Raw* v, const uint64_t* sides, size_t n, bool far, 
     in.from = end; return end < n;
 }
 void Slabs::squares(const Vtx* v, const uint64_t* sides, size_t n, Mesh& to) {
-    static thread_local std::vector<Raw> r; r.resize(n); for (size_t k = 0; k < n; k++) { const Vtx& q = v[k]; Raw& o = r[k]; for (int j = 0; j < 3; j++) o.p[j] = int32_t(std::lround((&q.p.x)[j] * 2048)); o.n = q.n; for (int j = 0; j < 2; j++) o.uv[j] = int32_t(std::lround(clampf(j ? q.v : q.u, -500000, 500000) * 4096)); memcpy(o.c, q.c, 4); memcpy(o.e, q.ex, 4); } squares(r.data(), sides, n, false, to); }
+    static thread_local std::vector<Raw> r; r.resize(n); for (size_t k = 0; k < n; k++) { const Vtx& q = v[k]; Raw& o = r[k]; for (int j = 0; j < 3; j++) o.p[j] = int32_t(std::lround(q.p[j] * 2048)); o.n = q.n; for (int j = 0; j < 2; j++) o.uv[j] = int32_t(std::lround(clampf(j ? q.v : q.u, -500000, 500000) * 4096)); memcpy(o.c, q.c, 4); memcpy(o.e, q.ex, 4); } squares(r.data(), sides, n, false, to); }
 Slabs::Place Slabs::place(int32_t x, int32_t y, int32_t z) { return {uint16_t(x), uint16_t(y), uint16_t(z), uint16_t(std::clamp((x >> 16) + 32, 0, 63) | std::clamp((y >> 16) + 16, 0, 63) << 6 | std::clamp((z >> 16) + 4, 0, 15) << 12)}; }
 // ---- room ----------------------------------------------------------------------------------------------------------------------------------------------
 void Slabs::Gaps::give(uint32_t at, uint32_t n) { if (!n) return; auto r = free.emplace(at, n).first; if (auto q = std::next(r); q != free.end() && r->first + r->second == q->first) r->second += q->second, free.erase(q); if (r != free.begin()) if (auto p = std::prev(r); p->first + p->second == r->first) p->second += r->second, free.erase(r); }

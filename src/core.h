@@ -15,8 +15,9 @@
 #include <vector>
 constexpr float PI = 3.14159265358979f;
 struct vec2 { float x = 0, y = 0; };
-struct vec3 { float x = 0, y = 0, z = 0; };
-struct vec4 { float x = 0, y = 0, z = 0, w = 0; };
+// By number only like this, v[c]. Never (&v.x)[c]: C++ lets a compiler think that this reads x alone, and the browser's does (the camera sat in the head, shut.cpp); tools/check_shaders.py refuses it
+struct vec3 { float x = 0, y = 0, z = 0; float operator[](int c) const { return c == 0 ? x : c == 1 ? y : z; } float& operator[](int c) { return c == 0 ? x : c == 1 ? y : z; } };
+struct vec4 { float x = 0, y = 0, z = 0, w = 0; float operator[](int c) const { return c == 0 ? x : c == 1 ? y : c == 2 ? z : w; } float& operator[](int c) { return c == 0 ? x : c == 1 ? y : c == 2 ? z : w; } };
 inline vec2 operator+(vec2 a, vec2 b) { return {a.x + b.x, a.y + b.y}; }
 inline vec2 operator-(vec2 a, vec2 b) { return {a.x - b.x, a.y - b.y}; }
 inline vec2 operator*(vec2 a, float s) { return {a.x * s, a.y * s}; }

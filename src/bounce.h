@@ -17,7 +17,7 @@ struct Bounce {
     void enter(Renderer& R); void leave(Renderer& R);      // take over the renderer's volumes for any hour, give them back
     void aim(Renderer& R, const Moment& m, vec3 sun, vec3 sky, vec3 lamps);      // wanted from now on: sunlight square to the beam (klux), light of the sky on open ground / pi, LAMPS
     void step(Renderer& R, int slices);            // work through a part of the volumes; the finished pair replaces the one in use
-    float wanted(int c) const { return (&cSky.x)[c]; } float used(int c) const { return (&inUse.x)[c]; } int left() const { return busy || again || bit.slot >= 0 ? dim[0][2] + dim[1][2] - (busy ? at : 0) : 0; }      // the sky's part as it was asked for last, and in what is shown; slices still to do
+    float wanted(int c) const { return cSky[c]; } float used(int c) const { return inUse[c]; } int left() const { return busy || again || bit.slot >= 0 ? dim[0][2] + dim[1][2] - (busy ? at : 0) : 0; }      // the sky's part as it was asked for last, and in what is shown; slices still to do
     void renew() { again = true; }                  // something else that goes into the sum has changed (canopy.cpp)
     void arrived(Renderer& R);                     // browser: some more of the light has come (web/loader.js: hourNeeds)
     bool on = false, busy = false, turned = false; vec3 was{1, 1, 1};      // turned: a new pair has just come into use; was: how strong the sky's light in the old one was against it

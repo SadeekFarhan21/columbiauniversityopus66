@@ -114,7 +114,7 @@ void Occluder::look(vec3 e) {
 // The horizon for the place where a walking eye will be when it leaves the stretch that the present one serves: once in a picture it is asked how much of the work ahead should be done by now, 0 to 1; below 0: nothing is to be done
 float Occluder::ahead(vec3 e) {
     static vec3 was{1e9f, 0, 0}; const vec3 v = e - was; was = e; const float r = serves(), step = length(v); if (r <= 0 || h.empty() || !on || !stands || step < 1e-4f || step > r) return next.at > 0 && next.columns == columns ? next.share : -1.f;
-    const vec3 d = v * (1 / step), lim{r, r, r * .3f}; float room = 1e9f, reach = 1e9f; for (int c = 0; c < 3; c++) if (const float q = (&d.x)[c]; std::fabs(q) > 1e-3f) { room = std::min(room, ((&eye.x)[c] + (q > 0 ? 1 : -1) * (&lim.x)[c] - (&e.x)[c]) / q); reach = std::min(reach, (&lim.x)[c] / std::fabs(q)); }
+    const vec3 d = v * (1 / step), lim{r, r, r * .3f}; float room = 1e9f, reach = 1e9f; for (int c = 0; c < 3; c++) if (const float q = d[c]; std::fabs(q) > 1e-3f) { room = std::min(room, (eye[c] + (q > 0 ? 1 : -1) * lim[c] - e[c]) / q); reach = std::min(reach, lim[c] / std::fabs(q)); }
     if (room > AHEAD) { next.at = 0; return -1.f; } const vec3 leaves = e + d * std::max(0.f, room);
     if (next.at <= 0 || next.columns != columns || !near(leaves, next.eye, r * .97f)) { const vec3 to = leaves + d * (reach * .8f); const Place p = placeOf(to); if (!p.stands) { next.at = 0; return -1.f; } next.eye = to; next.place = p; next.at = 1; next.columns = columns; next.turn = ++turns; next.from = room; next.hz.resize(hz.size()); }
     const float left = std::max(0.f, room - step); return next.share = 1 - std::min(1.f, left / std::max(1e-3f, next.from)); }

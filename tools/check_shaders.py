@@ -131,4 +131,8 @@ for f, s in src.items():
     for n, l in enumerate(s.split('\n'), 1):
         for m in re.finditer(r'\),\s*(\w+)\(', l):
             if m[1] in none: print('%s:%d: %s() returns nothing and stands after a comma' % (os.path.basename(f), n, m[1])); bad = 1
+# y and z read past x: gcc does what is meant, the browser's compiler reads something else (src/core.h)
+for f in glob.glob(os.path.join(R, '..', 'src', '*')):
+    for n, l in enumerate(open(f, errors='replace').read().split('\n'), 1):
+        if re.search(r'\(\s*&[^()]*(?:\.|->)x\s*\)\s*\[|\bfloat\s*\*\s*(?:const\s+)?\w+\s*=\s*&[\w.>\[\]-]+(?:\.|->)x\s*[;,+]', l.split('//')[0]): print('src/%s:%d: y and z are read past x: write v[c]' % (os.path.basename(f), n)); bad = 1
 sys.exit(bad)
