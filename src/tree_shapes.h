@@ -130,7 +130,7 @@ static const Shape kShapes[] = {
     {"buM", -42.3f, -210.7f, "crab", 0.12f, 3.9f, 1.4f, 0.9f, 0.0f, 0.0f, ""},
     {"hbW", -19.7f, -33.8f, "column", 0.28f, 13.6f, 1.95f, 0.30f, 0.0f, 0.0f, ""},      // the two hornbeams before Low: slender spires with a point, closed to the ground, their tips above the capitals (5 October 2026)
     {"hbE", 19.6f, -33.8f, "column", 0.28f, 13.2f, 1.70f, 0.30f, 0.0f, 0.0f, ""},
-    {"dgO", -65.6f, -54.4f, "oak", 0.94f, 25.0f, 9.6f, 6.6f, 0.0f, -0.6f, ""},      // the great oak before Dodge: a closed dome that reaches its corner (23 November 2026)
+    {"dgO", -67.05f, -52.2f, "oak", 0.94f, 25.0f, 9.6f, 6.6f, 0.0f, -0.6f, ""},      // the great oak before Dodge: a closed dome that reaches its corner (23 November 2026)
 };
 // Whose crown is drawn into its outline once it is grown (Grow::settle): sizes and leans of these come from the lidar and from their shade.
 static bool settled(const Shape& f) { static const char* const all = " plG plP1 plP2 plP3 plP4 plP5 plP6 plSW plSE haE haP haL haM haR soB fuE fuV fuR leE eaV eaS buA buC keK "; return !*f.limbs || std::strstr(all, f.id); }
