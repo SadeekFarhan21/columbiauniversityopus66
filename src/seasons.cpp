@@ -120,7 +120,7 @@ void Renderer::dayOf(size_t k) {
 static float dropped(int kind, float day, float seed, bool petals, float& age) { float s = 0, o = 0; for (int j = 0; j < 30; j++) { const Foliage a = foliageOn(kind, day - j - 1, seed), b = foliageOn(kind, day - j, seed); const float q = std::max(0.f, petals ? a.bloom - b.bloom : day > 200 ? a.leaf - b.leaf : 0.f) * std::exp(-float(j) / (petals ? 3.5f : 7.f)); s += q; o += q * j; } if (!petals && day > 200) { const float q = .07f * smoothstep(266, 292, day) * foliageOn(kind, day, seed).leaf; s += q; o += 3 * q; } /* the first yellow leaves fall from trees that are still green (oct23 1898, 2222) */ age = s > 0 ? o / s : 0; return s; }
 static uint8_t bitTo(float c, int bit) { return uint8_t((int(clampf(c, 0, 1) * 255 + .5f) & 254) | bit); }
 void Renderer::layLitter(float day) {
-    auto& W = *world; const float x0 = -190, y0 = -330, s = .5f; const int NX = 808, NY = 1320; std::vector<float> D; std::vector<uint8_t> px; Rng g(4711); size_t many = 0;
+    auto& W = *world; const float x0 = -190, y0 = -330, s = .5f; const int NX = 1104 /* as far as Morningside Drive and its wall: its trees stood in full autumn over a road without a leaf */, NY = 1320; std::vector<float> D; std::vector<uint8_t> px; Rng g(4711); size_t many = 0;
     if (day != kSummerDay && day != kWinterDay) for (auto& t : W.trees) {
         if (t.p.x < x0 - 12 || t.p.x > x0 + NX * s + 12 || t.p.y < y0 - 12 || t.p.y > y0 + NY * s + 12) continue; const int kind = leafKind(t.species); if (!kind) continue; float R, seed; treeCrown(t, R, seed);
         for (int petals = 0; petals < 2; petals++) {
