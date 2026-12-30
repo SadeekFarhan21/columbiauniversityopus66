@@ -5,6 +5,7 @@
 #include "bvh.h"
 #include "player.h"
 #include "render.h"
+#include "soles.h"
 #include "birds.h"
 #include "dogs.h"
 #include "aloft.h"
@@ -312,7 +313,7 @@ void Cook::block(Ark& a, int k) {
     if (k >= COPIES && k < COPIES + 4) { static std::vector<uint32_t> many; static std::vector<Inst> all; static size_t at = 0, j = 0; const size_t n = w.protos.size(), first = size_t(k - COPIES); if (!a.out && a.more) goto again; if (bit > 0) goto rest; many.clear(); all.clear(); if (a.out) for (size_t q = first; q < n; q += 4) { const size_t c = q < gFar.size() ? gFar[q].size() : 0; many.push_back(uint32_t(c)); if (c) all.insert(all.end(), gFar[q].begin(), gFar[q].end()); } a(many); again:; a.copies(all); if (a.more) { going = true; return; } if (a.out) return; at = j = 0; going = bit == 0; if (going) return;
         rest:; const double until = nowSeconds() + (bit < 0 ? 1e9 : .008); for (; j < many.size() && first + j * 4 < n && at + many[j] <= all.size(); at += many[j++]) { if (many[j]) { if (!R.takeIn(first + j * 4, &all[at], many[j], until)) { going = true; return; } if (R.dayShown >= 0) R.dayOf(first + j * 4); /* what the season asks of them */ if (nowSeconds() > until) { at += many[j++]; going = true; return; } } }
         std::vector<uint32_t>().swap(many); std::vector<Inst>().swap(all); return; }
-    if (k == BIRDS) { auto now = [&](int b) { return bit < 0 || bit == b; }; if (now(0)) { if (tier < 3) sprigArk(a); say("sprigs"); } if (now(1)) { birdsArk(a, w, me.col); say("birds"); } if (!a.out && R.web) { if (now(2)) birdsLoad(R); if (now(3)) dogsLoad(R), gear::load(R); if (now(4)) aloftLoad(R); } return; }
+    if (k == BIRDS) { auto now = [&](int b) { return bit < 0 || bit == b; }; if (now(0)) { if (tier < 3) sprigArk(a); say("sprigs"); } if (now(1)) { birdsArk(a, w, me.col); say("birds"); } if (!a.out && R.web) { if (now(2)) birdsLoad(R); if (now(3)) dogsLoad(R), gear::load(R), Soles::load(R); if (now(4)) aloftLoad(R); } return; }
     if (k == CHAPEL) { chapel::ark(a); return; } if (k == PEOPLE) { personArk(a); return; }
     if (size_t(k - OWN) >= slice.size()) { a.good = false; return; } const Slice& s = slice[size_t(k - OWN)]; const Big& b = big[size_t(s.big)]; const size_t z = size_t(b.size), n = size_t(s.n); std::vector<uint8_t> t; uint8_t* q;
     if (a.out && !gData[b.what].empty()) q = &gData[b.what][size_t(s.from) * z];
@@ -357,7 +358,7 @@ int Cook::rest(int k, std::string* needs, const char** words) {
     if (!R.web && step("Setting the signs", "assets/type/*")) R.printPictures();      /* in a browser with the letters, later */
     if (step("Opening the view", "cooked/seen*")) Sight::load(R, cookedDir() + "seen.blk");      // a star: what a tier does not have is not waited for
     if (step("Opening the view", "")) { Distant::load(R, cookedDir() + "far.blk"); Plants::load(R, cookedDir() + "plants.blk"); }      // in a browser each asks for its file while one is walking already
-    if (step("Waking the people", R.web ? "" /* the heads of players come behind the door: moreBit in main.cpp */ : "assets/person/*,assets/ownhead/shared/*")) R.loadPeople(); for (int j = 0, m = R.web ? R.peoplePictures() : 0; j < m; j++) if (n++ == k) { if (words) *words = "Waking the people"; if (needs) needs->clear(); R.peoplePicture(j, needs); } /* how many there are is known once the step before is done */ if (!R.web && step("Waking the birds", "assets/birds/*,assets/dogs/*")) birdsLoad(R), dogsLoad(R), gear::load(R), aloftLoad(R); if (step("Hanging the leaves", "assets/world/sprigs.bin")) R.loadSprigs(); if (step("Laying the paving", "assets/light/open.pak,assets/world/doors.txt" /* the doors for the passers-by, who are read once the last step is done */)) { R.loadOpenMap(); std::vector<uint8_t>().swap(R.openData); R.loadAutos(!R.web); }
+    if (step("Waking the people", R.web ? "" /* the heads of players come behind the door: moreBit in main.cpp */ : "assets/person/*,assets/ownhead/shared/*")) R.loadPeople(); for (int j = 0, m = R.web ? R.peoplePictures() : 0; j < m; j++) if (n++ == k) { if (words) *words = "Waking the people"; if (needs) needs->clear(); R.peoplePicture(j, needs); } /* how many there are is known once the step before is done */ if (!R.web && step("Waking the birds", "assets/birds/*,assets/dogs/*")) birdsLoad(R), dogsLoad(R), gear::load(R), Soles::load(R), aloftLoad(R); if (step("Hanging the leaves", "assets/world/sprigs.bin")) R.loadSprigs(); if (step("Laying the paving", "assets/light/open.pak,assets/world/doors.txt" /* the doors for the passers-by, who are read once the last step is done */)) { R.loadOpenMap(); std::vector<uint8_t>().swap(R.openData); R.loadAutos(!R.web); }
     for (int j = 0, m = R.materials(-1); j < m; j++) if (n++ == k) { if (words) *words = "Weathering brick and stone"; R.materials(j, needs); }
     return n;
 }
