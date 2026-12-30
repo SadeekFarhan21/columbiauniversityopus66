@@ -456,6 +456,32 @@ Until now the Walk had two rows of tall trees that were lindens in July and cher
 - Big trees have some two thirds of their leaf at first, three quarters on 10 May, and close at the end of the month; the young leaf is lighter and yellower (`seasons.cpp`). No picture proves these steps, they are general knowledge. An elm's leaf has the dull skin of the linden's.
 - The bed has two broad clipped mounds at its southern end, anemones behind them, a tall white rose of Sharon, a shrub with yellow margins, and greener lilyturf hanging over the kerb (the undated autumn film, 98 to 106). In winter it is the bed that stood there before.
 
+## A fresh look, and what came of it (30 December, partly needs a cook)
+
+Twelve pictures (South Lawn, College Walk, Low's north side, Morningside Drive; 29 April, 6 November, 4 December), two viewers who did not know of each other: "what tells you that this is not a photograph? The plants only." Pictures of twelve in which each named it:
+
+| | first | second | |
+|---|---|---|---|
+| lawns: a line where the blades end, streaks behind it | 6 | 6 | mended by the day cycle session |
+| hedges and clipped shrubs as cells, plates, cushions | 6 | 5 | 1 |
+| bare twigs: blunt rods, dotted, a ghost haze | 4 | 5 | 2 |
+| crowns of pasted clusters, flat patches | 5 | 7 | 3 |
+| single plants too bright or of one colour | 3 | 5 | 4 |
+| fallen leaves: missing, or like chips; mulch as painted ovals | 4 | 4 | 4 |
+
+They took for real: the Japanese maple behind Low, the limbs of planes and of the great street trees, avenues far off, leaves along the kerb.
+
+`docs/trees/fresh_look.jpg`, before and after.
+
+1. **Hedges**: from some 8 m on the picture of a clump had blurred into a smooth disc with a dark rim. There the pictures melt into one another, and a grain of shoots runs over all of them that is fixed in the world and never finer than the picture can hold (`gbuffer.frag`). Balls of box and broad-leaved evergreens have it at their own size of leaf.
+2. **Bare twigs**: the dots were only a picture of 16 frames, after 80 they are gone (pictures of twigs for others: 48 frames or more). The blunt rods were real: a shoot thinner than a pixel was kept whole or left out. It fades towards its tip now, and the twigs finer than that are drawn 1.6 times as strongly. While one walks no worse than before (one short film of each); by night no darker before lamps and lit fronts (three places, mean of the upper half within 2 per cent).
+3. **Crowns**: a spray in the sun among others in the shade stood out as a pale star, because all its leaves had one light and a white sheen. Every leaf has its own share now, and turned and quite young leaves do not shine.
+4. **Smaller things**: leaves lie on Morningside Drive too, the map of them had ended before it; the mulch round the cherries is brown grey (no picture shows its colour); the reddest maples no longer burn under a grey sky; the double cherries of late April stand pink over green, not over mustard; elms in April have their haze over the whole crown.
+
+Not touched: daffodils all alike and evenly set; petals too large; bark too soft on the great street trees.
+
+Time, by turns with the state before (21f525688): @TIME@
+
 ## Hedges: ends, outline and tone (29 December, needs a cook)
 
 `docs/trees/hedge_ends.jpg`, before and after: a hedge 8 m away in July (middle version), its end by the gate of the southern lawn from two sides, and a hedge under October clouds. `docs/trees/hedge_walk.mp4`: the state on `main` and now.
