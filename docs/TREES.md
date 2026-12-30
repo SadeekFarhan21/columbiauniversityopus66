@@ -480,7 +480,7 @@ They took for real: the Japanese maple behind Low, the limbs of planes and of th
 
 Not touched: daffodils all alike and evenly set; petals too large; bark too soft on the great street trees.
 
-Time, by turns with the state before (21f525688): @TIME@
+Time, by turns with the state before (21f525688): two rounds, software renderer, 640 x 360, Standard: Morningside Drive in November 1097 and 1100 ms, College Walk in December 579 and 559, South Lawn in November 915 and 914, Hamilton Lawn in July 792 and 794. Seen in the browser: no.
 
 ## Hedges: ends, outline and tone (29 December, needs a cook)
 
