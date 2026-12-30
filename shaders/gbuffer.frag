@@ -330,10 +330,10 @@ void tableBoards(float layer, vec3 tint, float dist, inout vec3 alb, inout vec3 
 #include "silt.glsl"
 #include "knocks.glsl"
 // share of the fallen leaves that is left on paving: people and brooms clear the open walk and the wind heaps the rest up at the foot of kerbs and walls (oct23 2222: a drift of 20 to 40 cm, one leaf to some three square metres in
-// the open); only right under a tree that is shedding, where few walk, does the ground stay covered
+// the open); under a tree that is shedding the bricks lie half covered even where people walk (John Jay, 3 November 2026)
 float swept(vec2 p, float d, float h) {
 #ifndef INST
-    float drift = h > .04 ? smoothstep(.08 + .40 * vnoise(p * .9), .03, d + .10 * (vnoise(p * 4.3) - .5)) : 0., walk = uSiltR.z > 0. ? min(textureLod(uSilt, (p - uSiltR.xy) * uSiltR.zw, 0.).b / .7, 1.) : 0.; float glued = sat(WET); return mix(mix(mix(.03, mix(.75, .22, smoothstep(.05, .50, lying(p))) * (1. - .5 * walk), glued), mix(.55, .75, glued), smoothstep(.45 - .27 * glued, .85 - .25 * glued, lying(p)) * (1. - walk)), 3.5, drift);      // in the rain leaves stick where they fall, no broom and no wind takes them (deck before Pupin, 6 November 2026)
+    float drift = h > .04 ? smoothstep(.08 + .40 * vnoise(p * .9), .03, d + .10 * (vnoise(p * 4.3) - .5)) : 0., walk = uSiltR.z > 0. ? min(textureLod(uSilt, (p - uSiltR.xy) * uSiltR.zw, 0.).b / .7, 1.) : 0.; float glued = sat(WET); return mix(mix(mix(.03, mix(.75, .22, smoothstep(.05, .50, lying(p))) * (1. - .5 * walk), glued), mix(.62, .75, glued), smoothstep(.28 - .10 * glued, .70 - .10 * glued, lying(p)) * (1. - .7 * walk)), 3.5, drift);      // in the rain leaves stick where they fall, no broom and no wind takes them (deck before Pupin, 6 November 2026)
 #else
     return .03;
 #endif
