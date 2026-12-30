@@ -44,7 +44,8 @@ On the last state (e5c8b99ca) unless a row says otherwise.
 | Pupin's porch at 18:30 from 9 and 5 m | no strips (ac197ea96) |
 | `--platform-test`, `--holes quick`, doors with every leaf turned | pass; holes the same as `main` (ac197ea96) |
 | `--walk doorway` (new, the camera behind the walker) | **2 of 237 ways bad**, both at Avery: pushing against the shut leaf, then E. Before the last merges |
-| Microsoft's shader compiler | *still to come* |
+| Microsoft's shader compiler | 100 programs at Standard and 100 at High: none refused, none not drawable; 510 and 741 s; those shared with `main` 166 against 165 s and 243 against 225 (scatter). Made on ac197ea96 in full, the 36 that changed again on ad4f8645c. Not made: `carglass.frag`; the pavers' two lines that came with `main` 7d97fc376 |
+| Two kinds of texture on one unit, at High | none left in what was drawn; one doubtful reading (`uPic` in rooms) is being looked at again |
 
 ## What it costs
 
