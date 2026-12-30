@@ -21,7 +21,7 @@ bool seasonCard(inout int mat, inout vec2 uv, out vec4 tone, out vec3 full, out 
     if ((mat < 3 || big) && fract(own * .23607 + iS.w * 11.9) > (plane ? mix(uLeafT[k + 3].w, 1., LATE) : uLeafT[k + 3].w)) return false;      // the sun finds more ways through a crown than flat boughs leave it: these throw no shade (shares of sunny ground, films of July and September)
 #endif
     vec2 l = (uv - floor(uv * 2.) * .5 - .002) / .496; int pic = -1;
-    if (g < iE.w) { int f = int(uLeafT[k + 1].w + .5); mat = big ? 29 : f == 4 ? 28 : 27; pic = big ? (f == 0 ? 0 : 1) : f == 4 ? 3 : f; full = uLeafT[k + 4].rgb; tone.w = 9.;      // 9: a flower
+    if (g < iE.w * (int(uLeafT[k + 1].w + .5) == 0 ? 1. - .42 * smoothstep(.70, .97, CE.z) : 1.) /* double cherries: at the ends of the shoots the bronze leaves stand over the flowers (April 2026) */) { int f = int(uLeafT[k + 1].w + .5); mat = big ? 29 : f == 4 ? 28 : 27; pic = big ? (f == 0 ? 0 : 1) : f == 4 ? 3 : f; full = uLeafT[k + 4].rgb; tone.w = 9.;      // 9: a flower
         float thick = uLeafT[k + 4].w; if (thick < .99) { if (mix(fract(h * 7.31 + g * 3.7), pl, .4) > .35 + .85 * thick) return false; keep = clamp(thick * mix(.65, 1.45, fract(h * 5.3)), 0., 1.); } }      // the crowns of April are open: whole boughs flower late or not at all, and between the clusters twigs and sky show
     else {
         bool seeds = (k == 15 || k == 60) && age < 1. && leaf < .26;      // elms before their leaves: a thin green over all the fine twigs of the crown, none in the shade within it or along the trunk
