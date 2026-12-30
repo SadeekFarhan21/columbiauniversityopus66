@@ -237,7 +237,7 @@ void main() {
     if (uLVP[0][3] == 0. && uLVP[1][3] == 0. && uLVP[2][3] == 0.) gl_Position.z = max(gl_Position.z, -1.);      // what stands nearer to the sun than a map reaches still throws its shadow (sunmaps.cpp); where the card can do that by itself it does
   #endif
   #if KIND == 0
-    if (trueRoom(p, mat)) gl_Position = vec4(2., 2., 2., 1.);
+    if (trueRoom(p, mat == PAINTM && aE.y > .99 ? SASHM : mat /* a sash in the colour of its copy */)) gl_Position = vec4(2., 2., 2., 1.);
   #endif
   #ifndef INST
     if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && abs(aE.w * 255. - 254.) > .5 && mat != CITYWALL && !underside(aE) && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
@@ -304,7 +304,7 @@ void main() {
 #endif
 #ifndef SHADOW
   #ifndef CLEARPANES      // the clear panes that take the place of the dark ones stay
-    if (trueRoom(p, mat)) gl_Position = vec4(2., 2., 2., 1.);
+    if (trueRoom(p, mat == PAINTM && aE.y > .99 ? SASHM : mat /* a sash in the colour of its copy */)) gl_Position = vec4(2., 2., 2., 1.);
   #endif
     bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #ifndef INST
