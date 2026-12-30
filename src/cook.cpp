@@ -1,5 +1,6 @@
 // What stands when all the building is done, written down once by the native program (--cook DIR TIER) and read by the browser (or --cooked DIR) instead of building: see cook.h.
 // It comes in blocks of a few megabytes, each read, unpacked, handed to the graphics card and let go of before the next: so little is held at a time. tools/web_bundle.py packs them for the way.
+#include "shut.h"
 #include "cook.h"
 #include "gear.h"
 #include "bvh.h"
@@ -171,7 +172,7 @@ static void worldArk(Ark& a, World& w) {
     uint32_t n = uint32_t(w.protos.size()); a(n); if (!a.out) { w.protos.resize(n); w.inst.resize(n); } for (uint32_t k = 0; k < n; k++) { protoArk(a, w.protos[k]); if (!a.out) w.protoId[w.protos[k].name] = int(k); }
     // all copies in one row, so that they pack well
     std::vector<uint32_t> many; std::vector<Inst> all; if (a.out) for (auto& v : w.inst) { many.push_back(uint32_t(v.size())); all.insert(all.end(), v.begin(), v.end()); } a(many); a.copies(all); if (!a.out && many.size() == n) { size_t at = 0; for (uint32_t k = 0; k < n && at + many[k] <= all.size(); k++) { w.inst[k].assign(all.begin() + std::ptrdiff_t(at), all.begin() + std::ptrdiff_t(at + many[k])); at += many[k]; } }
-    a(w.lights, w.mirrorTree, w.stairR, w.cityRadius); groundArk(a, w); for (auto* g : {&w.terrain.nearG, &w.terrain.farG, &w.terrain.parkG, &w.terrain.parkM}) a(g->x0, g->y0, g->st, g->w, g->h, g->z);
+    shut::ark(a); a(w.lights, w.mirrorTree, w.stairR, w.cityRadius); groundArk(a, w); for (auto* g : {&w.terrain.nearG, &w.terrain.farG, &w.terrain.parkG, &w.terrain.parkM}) a(g->x0, g->y0, g->st, g->w, g->h, g->z);
     if (a.out && getenv("COOKLIST")) fprintf(stderr, "    copies, ground index %.2f MB\n", double(a.d.size()) * 1e-6);
     // trees and ground for the leaves that fall (seasons.cpp): only where they lie
     std::vector<vec4> t; std::vector<std::string> s; std::vector<uint16_t> of; if (a.out) { std::map<std::string, uint16_t> id; for (auto& q : w.trees) { auto it = id.find(q.species); if (it == id.end()) { it = id.emplace(q.species, uint16_t(s.size())).first; s.push_back(q.species); } t.push_back({q.p.x, q.p.y, q.p.z, q.dbh}); of.push_back(it->second); } }

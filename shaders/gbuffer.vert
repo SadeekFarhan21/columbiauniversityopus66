@@ -1,3 +1,4 @@
+uniform float uVeilV;      // over 0: veil.frag draws the twigs that are thinner than a pixel
 // The corners of a cooked world lie packed on the card (src/slabs.h); corner() takes them apart, and from there on they are the same numbers as in the full world
 #if defined(GROUND) || defined(CLOSE)
 vec4 slopeOf(uint q) { ivec4 n = ivec4(int(q) << 22, int(q) << 12, int(q) << 2, int(q)) >> ivec4(22, 22, 22, 30); return vec4(max(vec3(n.xyz) / 511., -1.), max(float(n.w), -1.)); }
@@ -97,10 +98,10 @@ float place(vec3 p, vec3 n, int mat) {      // of surfaces in one plane: 0, 1, 2
     return k; }
 #endif
 #if defined(INST) && KIND == 0
-// A flag (src/area_flags.cpp): q metres along the fly and down the hoist. In calm air the cloth hangs from its upper corner as a narrow bundle of folds, wind opens it like a fan, and waves run out along it.
+// A flag (src/area_flags.cpp): q metres along the fly and down the hoist. Two broad folds, none at the free corner (which lies at about one radian in every flag): the cloth ends in a point (feb21 1274, 1278). In calm air the cloth hangs from its upper corner as a narrow bundle of folds, wind opens it like a fan, and waves run out along it.
 vec3 flagAt(vec2 q, float sd) {
     float v = length(uWind.xy) * (.5 + vnoise(vec2(WINDT * .35, sd))), k = .10 + .86 * smoothstep(.6, 7.5, v), r = length(q), f = atan(q.x, q.y + 1e-4), g = f * k;
-    float side = min(.26, .085 * r) * sqrt(1. - k) * sin(f * 13. + r * .7 + sd + .5 * sin(WINDT * .9 + sd)) + r * .05 * (1. - .6 * k) * sin(WINDT * .8 + sd) + min(.17, .09 * q.x) * k * 1.3 * (sin(q.x * 3.4 - WINDT * 6.5 + q.y * .9 + sd) + .3 * sin(q.x * 6.1 - WINDT * 9.7 - q.y * 1.6));
+    float side = min(.26, .085 * r) * sqrt(1. - k) * (fract(sd * .5) < .5 ? -1. : 1.) * sin((f - 1.) * (7.4 + 2.2 * fract(sd * .37) + .5 * sin(WINDT * .9 + sd))) + r * .05 * (1. - .6 * k) * sin(WINDT * .8 + sd) + min(.17, .09 * q.x) * k * 1.3 * (sin(q.x * 3.4 - WINDT * 6.5 + q.y * .9 + sd) + .3 * sin(q.x * 6.1 - WINDT * 9.7 - q.y * 1.6));
     return vec3(r * sin(g), side, .03 * k * q.x * sin(q.x * 2. - WINDT * 5.) - r * cos(g));
 }
 // Banners and umbrellas (src/area_cloth.cpp): how far the cloth at place p of the world gives way along a, in metres, where it is quite loose. The wind bellies it out and runs over it in waves
@@ -239,7 +240,7 @@ void main() {
     if (trueRoom(p, mat)) gl_Position = vec4(2., 2., 2., 1.);
   #endif
   #ifndef INST
-    if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && mat != CITYWALL && !underside(aE) && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
+    if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && abs(aE.w * 255. - 254.) > .5 && mat != CITYWALL && !underside(aE) && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
   #endif
   #if defined(INST) && KIND == 3
     if (uCar > 0 && mat == RUBBERM && ln.z > .9 && L.z < .06) gl_Position = vec4(2., 2., 2., 1.);      // the dark patch painted on the road under a car (car.glsl) is no thing that could throw a shadow: it made a box of it
@@ -272,6 +273,21 @@ void main() {
     gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
   #ifdef INST
     vL = L; vI = I; vIC = IC;
+  #if KIND == 2 && !defined(SPRIG)
+    #ifdef VEIL
+    vIC = iE;
+    #endif
+    if (uVeilV != 0. && (mat == 8 || mat == 9)) { float wide = (length(uCam.xyz - iP.xyz) - 10. * iS.z) * 2. / (uProj[1][1] * uRes.y * iS.z); bool all = wide > .0153, far = wide > .30;      // all: so far off that veil.frag draws all twigs of this tree: twigVeil() is 1 on the largest of its cards. far: a pixel there is wider than a hand, half the lines do
+        if (uVeilV > 0. ? all : far == (uVeilV > -1.5)) gl_Position = vec4(2., 2., 2., 1.); }      // 1: the surfaces, -1: the haze but for the far trees, -2: the far ones
+    #ifdef VEIL
+    {   // Under a grey sky a warm grey brown on planes, no darker than the boughs they grow on; in the sun and over snow a pale grey tan, lighter on the side of the crown that the sun shines on
+        int kind = int(iE.x * 255. + .5); vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7), up = vP - uCam.xyz; float dist = length(up), side = .5 + .5 * dot(normalize(vec3(p.xy - iP.xy, 2. * iS.z)), uSunDir.xyz), s = SUNNY; bool plane = kind == 1 || kind == 2;
+        float bright = max(s, uFall.z); vec3 c = tint * (plane ? vec3(.275, .243, .222) : vec3(.158, .119, .100)); vec3 grey = plane ? dot(tint, vec3(.3, .6, .1)) * vec3(.60, .53, .45) /* the pale bark of the kind */ : c; c = mix(grey, mix(c, vec3(dot(c, vec3(.3, .6, .1))) * vec3(1.12, 1., .86) * (plane ? 1.25 : 1.9), .7), bright); c = mix(c, vec3(.72), .05 * uFall.z) /* a little snow: most falls through, the boughs carry it */;
+        c *= vE.z * (uSkySH[0].rgb * .8 + uSunCol.rgb * (uSunCol.w * mix(.32, mix(.12, .62, side * side), s)));      // light from all sides; of the sun a good part, its neighbours stand before it
+        c = max(c, uFogCol.rgb * vec3(1., .90, .80) * (.032 * smoothstep(65., 25., dist) * smoothstep(.12, .45, up.z / dist)));      // where several crowns lie behind each other close by, their sum comes to this and not to black
+        float dh = (vP.z - uCam.z) * uFog.y, f = 1. - exp(-uFog.x * dist * exp(-max(uCam.z - uFog.z, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.)); vC.rgb = c * (1. - f); vN = uFogCol.rgb * f; }      // worked out for the corners: a haze changes slowly
+    #endif
+  #endif
   #ifdef SPRIG
     vI.rgb = pow(aC.rgb, vec3(2.2)); vE = vec4(aE.x, cE.y, cE.z, aE.w);
   #endif
@@ -292,7 +308,7 @@ void main() {
   #endif
     bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #ifndef INST
-    bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && mat != CITYWALL && !underside(aE)) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place
+    bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && abs(aE.w * 255. - 254.) > .5 && mat != CITYWALL && !underside(aE)) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place; 254 what is seen beside a true room and stays (the bays beside Pupin's doors)
   #endif
 #endif
 #ifdef INST
