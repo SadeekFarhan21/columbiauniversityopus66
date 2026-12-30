@@ -165,7 +165,7 @@ void needProg(GLuint id) { for (auto& a : gAsked) if (a.id == id && !a.sent) han
 bool stillMaking(unsigned id) { for (auto& a : gAsked) if (a.id == id) return true; return false; }
 int askedLeft() { return int(gAsked.size()); }
 float Renderer::compiled() {
-    handSome(); for (size_t k = 0; k < gAsked.size();) { if (!gAsked[k].sent) { k++; continue; } GLint done = 1; if (gCan.parallel) glGetProgramiv(gAsked[k].id, COMPLETION_STATUS, &done); if (!done) { k++; continue; } told(gAsked[k]); for (GLuint s : gAsked[k].sh) glDetachShader(gAsked[k].id, s), glDeleteShader(s); gAsked.erase(gAsked.begin() + long(k)); if (!gCan.parallel) break; }
+    handSome(); for (size_t k = 0; k < gAsked.size();) { if (!gAsked[k].sent) { k++; continue; } GLint done = 1; if (gCan.parallel) glGetProgramiv(gAsked[k].id, COMPLETION_STATUS, &done); if (!done) { k++; continue; } told(gAsked[k]); for (GLuint s : gAsked[k].sh) glDetachShader(gAsked[k].id, s), glDeleteShader(s); gAsked.erase(gAsked.begin() + long(k) || !strcmp(fs, "carshade.frag")); if (!gCan.parallel) break; }
     if (gAsked.empty()) { gAskedAll = 0; return 1; } handSome(); return 1 - float(gAsked.size()) / float(std::max(gAskedAll, gAsked.size()) + 1);
 }
 void Renderer::atOnce() { gAtOnce = true; }
@@ -688,6 +688,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
         glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -6); glEnable(GL_CULL_FACE);
         glBindVertexArray(vaoSt); glDrawElements(GL_TRIANGLES, nStain, GL_UNSIGNED_INT, nullptr); glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); gMeter.draws++; gMeter.tris += nStain / 3;
     }
+    if (!idPass && !(skip & SKIP_INST)) carShade();
     drawPrint(pl, cam);
     tick("things"); Waters::surface(*this); tick("water"); if (!idPass) washed::draw(*this, cam, dt); soak(); if (falls.on) tick("soak");
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); int w2 = ao.w, h2 = ao.h;
