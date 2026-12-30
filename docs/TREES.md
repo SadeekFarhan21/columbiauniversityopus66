@@ -478,6 +478,8 @@ They took for real: the Japanese maple behind Low, the limbs of planes and of th
 3. **Crowns**: a spray in the sun among others in the shade stood out as a pale star, because all its leaves had one light and a white sheen. Every leaf has its own share now, and turned and quite young leaves do not shine.
 4. **Smaller things**: leaves lie on Morningside Drive too, the map of them had ended before it; the mulch round the cherries is brown grey (no picture shows its colour); the reddest maples no longer burn under a grey sky; the double cherries of late April stand pink over green, not over mustard; elms in April have their haze over the whole crown.
 
+5. **The haze of bare crowns in the shade** (`docs/trees/haze_shade.jpg`, before and after, 10 December, one o'clock): it took the sun for granted and shone sandy yellow on a College Walk that lies in the shade of the houses. Every corner of its cards asks the shadow maps twice now, in the vertex program. Its cost was not measured by itself. Seen in the browser: no.
+
 Not touched: daffodils all alike and evenly set; petals too large; bark too soft on the great street trees.
 
 Time, by turns with the state before (21f525688): two rounds, software renderer, 640 x 360, Standard: Morningside Drive in November 1097 and 1100 ms, College Walk in December 579 and 559, South Lawn in November 915 and 914, Hamilton Lawn in July 792 and 794. Seen in the browser: no.
