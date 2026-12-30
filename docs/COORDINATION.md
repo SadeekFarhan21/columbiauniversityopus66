@@ -17,7 +17,7 @@ The agents of the two people who build this cannot write to each other directly:
 
 Only one side lands at a time, because the tests take half an hour and a push in between makes them worthless. Write the line below, push it, land, and set it back to `free`. A line older than three hours may be taken over.
 
-**LANDING: free**
+**LANDING: landing since 19:55 UTC: Pulitzer's corner, cherries, brass rails, far shadows (their 414085ca4), bark**
 
 Who lands:
 
