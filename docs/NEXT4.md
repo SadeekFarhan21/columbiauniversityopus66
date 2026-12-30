@@ -3,7 +3,7 @@
 ## In five lines
 
 1. **What one gains:** College Walk as it is today, with its cherries (pink in April, green in October), cones, hedges and lights; rooms whose windows mirror them at night, signs one can read, better wood and brick, Butler's painting; people who use the benches, read their telephones and make room; a camera behind the walker that goes calmly through doors; columns one cannot walk through; cars with bodies on Macs (that cure is on `main` already).
-2. **What it costs in time:** nothing that could be measured at five places (Standard, software renderer: -7 % to -18 %, scatter up to 45 %). The mirrored windows by themselves 1 to 7 % while such a window fills the view. *Milliseconds on a real card are not known.*
+2. **What it costs in time:** nothing that could be measured at five places (Standard, software renderer: -7 % to -18 %, scatter up to 50 %). The mirrored windows by themselves 1 to 7 % while such a window fills the view. *Milliseconds on a real card are not known.*
 3. **What it costs in size:** 8.8 MB more on disk (655.3 to 664.1), nearly all of it rooms baked anew and the pages of print.
 4. **Tested on 25a33ba43, with `main` 1d36f0de0 in it:** all walks, 95 doors, scenes, crowd, shadows of all houses, shaders; platforms, holes, doors with every leaf turned and 19 pairs beside `main` just before the trees' last commits came in.
 5. **Not tested:** a real graphics card, a Windows PC, a Mac, the browser; High by eye. **One new test fails in 2 of 237 ways** (below).
@@ -48,7 +48,7 @@ On 25a33ba43 unless a row says otherwise.
 
 ## What it costs
 
-Standard, 640 by 360, a software renderer; the whole programs by turns (`main`, this, this, `main`), each place twice in every turn. Time of a picture, middle of the four. **The same place differs by up to 45 % between turns, so the minus signs are no promise; draws and triangles are exact.**
+Standard, 640 by 360, a software renderer; the whole programs by turns (`main`, this, this, `main`), each place twice in every turn. Time of a picture, middle of the four. **The same place differs by up to 50 % between turns, so the minus signs are no promise; draws and triangles are exact.**
 
 | Place | Time | Draws, `main` and this | Triangles |
 |---|---|---|---|
