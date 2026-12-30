@@ -12,7 +12,7 @@
 #include "kept.h"
 #include "render.h"
 #include <set>
-static const float gVeilK = getenv("VEILK") ? float(atof(getenv("VEILK"))) : 1.f;
+static const float gVeilK = getenv("VEILK") ? float(atof(getenv("VEILK"))) : 1.6f;
 namespace Unseen { extern bool on; void tell(const World&); }      // lists.cpp
 #include "coarse.h"
 #include "birds.h"
