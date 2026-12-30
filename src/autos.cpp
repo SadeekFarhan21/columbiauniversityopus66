@@ -1,6 +1,6 @@
 // Cars modelled through and through: their maps, and the pass that draws their glass over the lit picture. Made by tools/blender/car_export.py, shaded by shaders/auto.glsl and carglass.frag.
 #include "render.h"
-bool packRead(const std::string& path, std::vector<uint8_t>& raw);
+bool packRead(const std::string& path, std::vector<uint8_t>& raw); bool stillMaking(unsigned id), progBad(unsigned id);      // render.cpp
 void Renderer::loadAutos() {
     const int N = 1024; const size_t a = size_t(N) * N * 4, h = size_t(2048) * 512 * 4;      // of each kind the normals of its body and the border of its panes; the tyre, which they share, comes with the first
     std::vector<uint8_t> nr(a * 3), r(h * 4); { std::vector<uint8_t> q; static const char* const F[3] = {"car_sedan", "car_suv", "car_hatch"}; for (size_t k = 0; k < 3; k++) { const std::string f = std::string("assets/models/") + F[k] + ".tex"; const size_t t = k ? h : h * 2; if (packRead(assetPath(f), q) && q.size() >= a + t) { memcpy(&nr[a * k], q.data(), a); memcpy(&r[k ? h * (k + 1) : 0], &q[a], t); } else fprintf(stderr, "%s missing: cars without their maps\n", f.c_str()); } }      // in the order of vehicleKind() in models.cpp
@@ -12,7 +12,8 @@ void Renderer::loadAutos() {
 void Renderer::autoMaps(Prog& p) { bind(13, GL_TEXTURE_2D, texCarN, p, "uCarN"); bind(14, GL_TEXTURE_2D, texCarT, p, "uCarT"); }
 // The dark under the vehicles: a square under each, multiplied onto the finished ground as leaks are onto walls (render.cpp), before it is lit
 void Renderer::carShade() {
-    if (!pCarShade[3].id) return; under.draws.clear(); for (auto& d : seenList.draws) { const Proto& P = world->protos[size_t(d.proto)]; if (P.vehicle && P.vehicle < 20) under.draws.push_back(d); } if (under.draws.empty()) return; under.buf = seenList.buf; under.table = seenList.table;
+    if (const GLuint body = pInst[0][3].id, own = pCarShade[3].id; !own || stillMaking(body) || stillMaking(own) || progBad(body)) return;      // the shade comes with its car, and none without it
+    under.draws.clear(); for (auto& d : seenList.draws) { const Proto& P = world->protos[size_t(d.proto)]; if (P.vehicle && P.vehicle < 20) under.draws.push_back(d); } if (under.draws.empty()) return; under.buf = seenList.buf; under.table = seenList.table;
     glDepthMask(GL_FALSE);
 #ifdef __EMSCRIPTEN__
     glEnable(GL_BLEND);
