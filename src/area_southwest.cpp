@@ -70,7 +70,7 @@ void corner(World& w) {
       blocks({ex + .028f, y0, 0}, PI / 2, y1 - y0, 42.1f, 71); blocks({xr, wN + .028f, 0}, PI, xr - X1, 40.f, 72); blocks({X1, wS - .028f, 0}, 0, xr - X1, 40.f, 73); }
     {
       const float xs = ex + .092f; b.tint = {112, 104, 98}; for (float y : {y0 + 1.5f}) b.quad({xs, y - .005f, ze + .42f}, {xs, y + .005f, ze + .42f}, {xs, y + .005f, ze + .74f}, {xs, y - .005f, ze + .74f}, LIM); }
-    b.tint = {};
+    b.tint = {}; for (float x : {-51.90f, -52.66f, -53.42f}) w.put("trash_campus", {x, -120.35f, w.groundZ(x, -120.35f)}, PI / 2 + .04f * (x + 52.6f));      // three bins against the wall (10 December 2026)
 }
 // ---- from College Walk down to the walk south ------------------------------------------------------------------
 void ramp(World& w) {      // concrete, 1 in 13, between two granite kerbs with bronze railings, beside the steps
