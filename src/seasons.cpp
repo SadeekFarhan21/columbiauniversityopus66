@@ -54,7 +54,7 @@ static Kind kKinds[] = {      // gbuffer.frag knows by the number of the row whi
     {"pink azalea", 106, 114, 126, 136, 800, 801, 900, 901, -2, -1, FRESH, OLIVE, OLIVE, OLIVE, {1, .74f, .92f}, 0, 1, .80f, 1},
 };
 // College Walk of today: Kwanzan. The dates are those of the photographs (pink on 16 April, green to orange on 19 November, bare on 4 December); bronze leaves beside the flowers
-static const bool kWalkSet = [] { if (walkCherries()) for (auto& k : kKinds) if (!strcmp(k.name, "walk cherry")) k = {"walk cherry", 96, 102, 112, 120, 102, 124, 314, 331, 322, 333, {.60f, .42f, .22f}, {.64f, .50f, .22f}, {.72f, .41f, .18f}, {.62f, .34f, .17f}, {.85f, .80f, .85f}, 0, 1, .86f, .8f, .74f}; return true; }();
+static const bool kWalkSet = [] { if (walkCherries()) for (auto& k : kKinds) if (!strcmp(k.name, "walk cherry")) k = {"walk cherry", 96, 102, 112, 120, 102, 124, 314, 331, 322, 333, {.50f, .43f, .24f}, {.64f, .50f, .22f}, {.72f, .41f, .18f}, {.62f, .34f, .17f}, {.85f, .80f, .85f}, 0, 1, .86f, .8f, .74f}; return true; }();
 constexpr int kKindCount = int(sizeof(kKinds) / sizeof(kKinds[0]));      static_assert(kKindCount * 5 <= 200, "uLeafT in season.glsl is too short");
 static int kindOf(const char* n) { for (int k = 0; k < kKindCount; k++) if (!strcmp(kKinds[k].name, n)) return k; return 0; }
 static const int JMAPLE = kindOf("japanese maple");      // the red ones before Avery: wine red late in December, hardly thinned, bare on 21 February
@@ -76,7 +76,7 @@ Foliage foliageOn(int kind, float day, float seed) {
     f.leaf = day < 200 ? smoothstep(k.leaf0, k.leaf0 + (k.leaf1 - k.leaf0) * .75f, d) : 1 - std::pow(clampf((e - k.fall0) / (k.fall1 - k.fall0), 0, 1), 1.25f); f.young = day < 200 ? 1 - smoothstep(k.leaf0 + (k.leaf1 - k.leaf0) * .30f, k.leaf1 + 4, d) : 0;
     if (day < 200 && ((kind > 0 && kind < 10) || (kind > 10 && kind < 14) || (kind == 18 && !walkCherries()))) {      // the big trees: some two thirds of the leaf by the end of its first weeks, three quarters on 10 May, closed at the end of the month; until then every third spray still has small leaves (general knowledge, no picture proves it)
         const float full = smoothstep(k.leaf1 - 6, 151, d); f.leaf *= .62f + .38f * full; f.young = std::max(f.young, .38f * (1 - full) * smoothstep(k.leaf0, k.leaf0 + 6, d)); }
-    if (day < 130 && (kind == 3 || !strcmp(k.name, "late elm"))) if (const float seeds = .24f * smoothstep(84, 102, d); seeds > f.leaf) { f.leaf = seeds; f.young = 1; }      // an elm hangs with pale green winged seeds for some weeks before its leaves open: a thin haze of small sprays (general knowledge, no picture proves it)
+    if (day < 130 && (kind == 3 || !strcmp(k.name, "late elm"))) if (const float seeds = .15f * smoothstep(84, 102, d); seeds > f.leaf) { f.leaf = seeds; f.young = 1; }      // an elm hangs with pale green winged seeds for some weeks before its leaves open: a thin haze of small sprays (general knowledge, no picture proves it)
     f.turned = day < 200 ? 0 : clampf((e - k.turn0) / (k.turn1 - k.turn0), 0, 1); f.turned *= f.turned * (3 - 2 * f.turned) * .35f + .65f; if (kind == 1 || kind == 2) f.leaf *= 1 - .12f * smoothstep(240, 266, day) * (1 - smoothstep(290, 322, day));      /* planes drop leaves singly from the end of August */ f.bloom = k.share <= 0 ? 0 : k.share * smoothstep(k.bloom0, k.bloom1, d) * (1 - smoothstep(k.bloom2, k.bloom3, d)); return f;
 }
 const std::vector<vec4>& leafTable() {
@@ -120,7 +120,7 @@ void Renderer::dayOf(size_t k) {
 static float dropped(int kind, float day, float seed, bool petals, float& age) { float s = 0, o = 0; for (int j = 0; j < 30; j++) { const Foliage a = foliageOn(kind, day - j - 1, seed), b = foliageOn(kind, day - j, seed); const float q = std::max(0.f, petals ? a.bloom - b.bloom : day > 200 ? a.leaf - b.leaf : 0.f) * std::exp(-float(j) / (petals ? 3.5f : 7.f)); s += q; o += q * j; } if (!petals && day > 200) { const float q = .07f * smoothstep(266, 292, day) * foliageOn(kind, day, seed).leaf; s += q; o += 3 * q; } /* the first yellow leaves fall from trees that are still green (oct23 1898, 2222) */ age = s > 0 ? o / s : 0; return s; }
 static uint8_t bitTo(float c, int bit) { return uint8_t((int(clampf(c, 0, 1) * 255 + .5f) & 254) | bit); }
 void Renderer::layLitter(float day) {
-    auto& W = *world; const float x0 = -190, y0 = -330, s = .5f; const int NX = 808, NY = 1320; std::vector<float> D; std::vector<uint8_t> px; Rng g(4711); size_t many = 0;
+    auto& W = *world; const float x0 = -190, y0 = -330, s = .5f; const int NX = 1104 /* as far as Morningside Drive and its wall: its trees stood in full autumn over a road without a leaf */, NY = 1320; std::vector<float> D; std::vector<uint8_t> px; Rng g(4711); size_t many = 0;
     if (day != kSummerDay && day != kWinterDay) for (auto& t : W.trees) {
         if (t.p.x < x0 - 12 || t.p.x > x0 + NX * s + 12 || t.p.y < y0 - 12 || t.p.y > y0 + NY * s + 12) continue; const int kind = leafKind(t.species); if (!kind) continue; float R, seed; treeCrown(t, R, seed);
         for (int petals = 0; petals < 2; petals++) {
