@@ -1,6 +1,6 @@
 # The fifth update: where it stands (30 December 2026, 04:30 UTC)
 
-Branch `claude/voice`. The last state that was built whole and looked at in a browser is `9d4735a53`; `2c6bdaff5` was built whole for computer and browser and has the camera's mend. **What comes after `2c6bdaff5` is half done: it has not been built whole, neither for the computer nor for the browser.**
+Branch `claude/voice`. The last page built and looked at in a browser is that of `9d4735a53`; the camera's mend was tried with the engine of `9d4735a53` and the changed shut.cpp and flags. Joined after that and not in any page yet: what can be seen (`75add966a`), vehicles (`4d15c61de`), the cure for the gaps in Low's steps after a leap (`f9a4c5cb2`), far crowns, trees, Law and Fairchild. The program for the computer was last built whole with all of these. **The last code commit after that, vectors by number (`v[c]`), has not been built whole, neither for the computer nor for the browser.**
 
 ## The fault in the browser
 
