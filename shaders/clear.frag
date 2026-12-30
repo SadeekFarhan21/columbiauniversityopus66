@@ -34,10 +34,11 @@ vec3 t = vC * vC * (1. + .25 * g * (vC * vC - 1.)); if (uOne > .5) t *= t; float
 }
 #else
 void main() {
+    bool silver = vM.y > 240.; if (silver && uPass == 0) { o = vec4(1.); return; }      // a mirror has a black back of its own: nothing to dim
     vec2 fw = fwidth(vUV);      // before the discard: after it undefined
     vec2 at = gl_FragCoord.xy * uRes.zw; float zb = textureLod(uDepth, at, 0.).r; if (gl_FragCoord.z > zb) discard;
     // a mirror (Kit::mirror): nothing comes through, and it shows the room drawn for it, a little greener with every step into the glass
-    bool silver = vM.y > 240.; if (silver && uPass == 0) { o = vec4(0., 0., 0., 1.); return; } if (silver && inPane(vP, vec3(uPl.xyz)) && abs(dot(normalize(vN), uPl.xyz)) > .9995) { vec4 m = roomPane(at); if (m.a > .97) { o = vec4(m.rgb * uDim2 * .90 * mix(vec3(1.), vC * vC, .6) + vE * uDim2 * .004, 1.); return; } }
+    if (silver && inPane(vP, vec3(uPl.xyz)) && abs(dot(normalize(vN), uPl.xyz)) > .9995) { vec4 m = roomPane(at); if (m.a > .97) { o = vec4(m.rgb * uDim2 * .90 * mix(vec3(1.), vC * vC, .6) + vE * uDim2 * .004, 1.); return; } }
     vec3 V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V));
     // two faces: each gives back F, and light goes to and fro between them; the way through the sheet is longer aslant
     float F = .043 + .957 * pow(1. - nv, 5.), R2 = 2. * F / (1. + F), way = 1. / sqrt(1. - (1. - nv * nv) * .433); vec3 tint = pow(vC * vC, vec3(way)); float dirt = min(.5, smear(vUV, max(fw.x, fw.y)) * min(vM.y, 100.) * .04 / max(nv, .30)), frost = sat((vM.y - 100.) * .01) * (.88 + .24 * vnoise(vUV * vec2(2.3, 1.1)));      // cloudy glass: what comes from outside is spread, and the pane shines with the day

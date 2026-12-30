@@ -131,7 +131,10 @@ Looked at from 50 cm and from 2 m. Worst first: boards with nine sheets in rows,
 - Laid tables: fork, knife, a napkin folded in three. What is clear and stands on a thing marks its foot there (`feetOf`).
 - Carpets (`rug()`): our own drawing after Persian ones, knot by knot from near by. Tiles (`relief()`): pressed edges, sunken joints, uneven glaze.
 - Shades of lamps are brightest where the lamp hangs behind them (`shades()`; packs must be made anew).
-- Cost on the processor: before the bar 6 to 8 % of a picture (a shelf with 130 bottles a third of it, the mirror the rest); where the mirror of the fitness ring fills a quarter of the picture 20 %, since the whole great hall is drawn twice. That is more than the 3 % we allow ourselves: on a graphics card 250,000 plain triangles weigh little, but it has not been measured on one. `PANES=0` turns all such pictures off.
+- **On Standard** a mirror's picture has half the size, shows its own room alone (an opening to another room is filled with the room's soft picture), draws front faces only, and is left out while the mirror takes less than a fiftieth of the picture. On High it is drawn at full size with what lies behind the openings. On Low there is none.
+- Cost on Standard, on the processor: before the bar 3.4 % of a picture (its 130 bottles most of it), where the mirror of the fitness ring fills a quarter of the picture about 5 %. On High that second place costs 20 %. Not measured on a graphics card. `PANES=0` turns all such pictures off.
+- Turnstiles of East Campus: a cabinet with round ends, a reader under a ring of light, wings of clear glass. A long foot with round ends casts its shade round them too (`feetOf`).
+- Dotted lines of sun along dados (Faculty House, Hamilton, Buell, Fayerweather) show only with `--inside`, which leaves the outer walls away; looked for in all four on the whole campus on 30 December: none.
 
 ## Stars and wedges of light on walls (29 December)
 
