@@ -54,7 +54,7 @@ static Kind kKinds[] = {      // gbuffer.frag knows by the number of the row whi
     {"pink azalea", 106, 114, 126, 136, 800, 801, 900, 901, -2, -1, FRESH, OLIVE, OLIVE, OLIVE, {1, .74f, .92f}, 0, 1, .80f, 1},
 };
 // College Walk of today: Kwanzan. The dates are those of the photographs (pink on 16 April, green to orange on 19 November, bare on 4 December); bronze leaves beside the flowers
-static const bool kWalkSet = [] { if (walkCherries()) for (auto& k : kKinds) if (!strcmp(k.name, "walk cherry")) k = {"walk cherry", 96, 102, 112, 120, 102, 124, 314, 331, 322, 333, {.50f, .43f, .24f}, {.64f, .50f, .22f}, {.72f, .41f, .18f}, {.62f, .34f, .17f}, {.85f, .80f, .85f}, 0, 1, .86f, .8f, .74f}; return true; }();
+static const bool kWalkSet = [] { if (walkCherries()) for (auto& k : kKinds) if (!strcmp(k.name, "walk cherry")) k = {"walk cherry", 96, 102, 112, 120, 102, 124, 314, 331, 313, 334, {.50f, .43f, .24f}, {.64f, .50f, .22f}, {.67f, .42f, .23f}, {.58f, .36f, .21f}, {.85f, .80f, .85f}, 0, 1, .86f, .8f, .74f}; return true; }();
 constexpr int kKindCount = int(sizeof(kKinds) / sizeof(kKinds[0]));      static_assert(kKindCount * 5 <= 200, "uLeafT in season.glsl is too short");
 static int kindOf(const char* n) { for (int k = 0; k < kKindCount; k++) if (!strcmp(kKinds[k].name, n)) return k; return 0; }
 static const int JMAPLE = kindOf("japanese maple");      // the red ones before Avery: wine red late in December, hardly thinned, bare on 21 February
