@@ -70,6 +70,7 @@ struct Correct { vec2 at, to; float in; const char* sp; };
 static const Correct kCorrect[] = {
     {{-49.2f, 6.7f}, {-49.2f, 6.7f}, 19, "Spreading Elm|=Late Elm"},      // sept 1488: still a dark green when the elms before John Jay have turned yellow-green
     {{52.4f, -222.8f}, {52.4f, -222.8f}, 9, "Gate Japanese Maple|h6.0 v0 =Norway Maple"}, {{52.7f, -231.7f}, {52.9f, -231.9f}, 8, "Gate Japanese Maple|h5.8 v1"},      // sept 308, 312, 316
+    {{162.86f, -96.23f}, {162.f, -97.f}, 4, "Littleleaf Linden|h5"}, {{177.45f, -96.66f}, {176.4f, -97.f}, 4.5f, "Littleleaf Linden|h6"},      // two young ones before the wing of the Law School, measured by side A in a photograph of October 2026
     {{49.5f, walkCherries() ? 9.9e3f : -96.f}, {49.5f, -96.f}, walkCherries() ? 0.f : 40.f, walkCherries() ? nullptr : "Red Oak|h19 =Late Oak"},      // sept 456, 464: 18 m across, behind the stairs up to College Walk
     {{57.f, -12.2f}, {57.f, -12.2f}, 27, "Fan Hornbeam|h14.0"},      // sept 1064, 1070: one walks upright under its limbs
     {{47.2f, -19.f}, {47.2f, -19.f}, 13, "Young Hornbeam|h8.6 =Late Hornbeam"},      // sept 1064, 1070: a round crown over the lawn west of Buell
