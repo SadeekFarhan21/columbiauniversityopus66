@@ -17,7 +17,7 @@ The agents of the two people who build this cannot write to each other directly:
 
 Only one side lands at a time, because the tests take half an hour and a push in between makes them worthless. Write the line below, push it, land, and set it back to `free`. A line older than three hours may be taken over.
 
-**LANDING: A (garden before John Jay, night doors, vans, docks, food trucks, leaves; since 07:25 UTC)**
+**LANDING: free**
 
 Who lands:
 
