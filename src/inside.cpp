@@ -634,7 +634,8 @@ struct InsideArt {      // what may look into the renderer
     static void printed(Renderer& r) {
         static bool done = false; if (done) return; std::vector<uint8_t> d; int w = 0, h = 0, c = 0; const bool there = readFile(assetPath("assets/type/pages.png"), d);
 #ifdef __EMSCRIPTEN__
-        if (!there) return;      // on a page it comes some time after the first picture; sheets are blank until then
+        // on a page it comes some time after the first picture; sheets are blank until then (web/test/sheets.mjs reads what is said here)
+        if (!there) { static const double since = nowSeconds(); static bool said = false; if (!said && nowSeconds() - since > 10) said = true, fprintf(stderr, "sheets of print: not there after 10 s\n"); return; } fprintf(stderr, "sheets of print: read\n");
 #endif
         done = true; uint8_t* px = there ? stbi_load_from_memory(d.data(), int(d.size()), &w, &h, &c, 3) : nullptr; if (!px || w * 5 != h * 4) { fprintf(stderr, "assets/type/pages.png missing or old: sheets are blank\n"); if (px) stbi_image_free(px); px = nullptr; w = 4; h = 5; }
         std::vector<uint8_t> two(size_t(w) * h * 2, 0); if (px) for (size_t k = 0; k < size_t(w) * h; k++) two[k * 2] = px[k * 3], two[k * 2 + 1] = px[k * 3 + 1]; if (px) stbi_image_free(px); for (int most = tierNow() < 1 ? 512 : 2048; w > most; w /= 2, h /= 2) { const int m = w / 2; for (int y = 0; y < h / 2; y++) for (int x = 0; x < m; x++) for (int k = 0; k < 2; k++) { const uint8_t* a = &two[(size_t(y) * 2 * w + x * 2) * 2 + size_t(k)]; two[(size_t(y) * m + x) * 2 + size_t(k)] = uint8_t((a[0] + a[2] + a[w * 2] + a[w * 2 + 2] + 2) >> 2); } }
