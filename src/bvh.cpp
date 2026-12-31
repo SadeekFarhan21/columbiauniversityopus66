@@ -1,7 +1,13 @@
 #include "bvh.h"
+#include <cstring>
 #include <numeric>
+void Bvh::pressTris(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, const std::vector<uint32_t>& ix) {
+    const size_t n = ix.size(), nb = (n + BLOCK - 1) / BLOCK; of.resize(n * 3); made.resize(n); base.assign(nb, 0); std::vector<std::vector<vec3>> own(nb); std::vector<Tri>().swap(tris);
+    parallelFor(int(nb), [&](int b) { static thread_local std::vector<uint32_t> tab; tab.assign(1 << 17, ~0u); auto& P = own[size_t(b)]; for (size_t k = size_t(b) * BLOCK; k < std::min(n, size_t(b + 1) * BLOCK); k++) { made[k] = uint8_t(ids[ix[k]]); for (size_t e = 0; e < 3; e++) { const vec3 p = v[size_t(ix[k]) * 3 + e]; uint32_t w[3]; memcpy(w, &p, 12); size_t h = ((w[0] * 0x9E3779B97F4A7C15ull ^ w[1]) * 0x9E3779B97F4A7C15ull ^ w[2]) * 0x9E3779B97F4A7C15ull >> 47; while (tab[h] != ~0u && memcmp(&P[tab[h]], &p, 12)) h = (h + 1) & (tab.size() - 1); if (tab[h] == ~0u) { tab[h] = uint32_t(P.size()); P.push_back(p); } of[k * 3 + e] = uint16_t(tab[h]); } } });
+    size_t sum = 0; for (size_t b = 0; b < nb; b++) { base[b] = uint32_t(sum); sum += own[b].size(); } at.resize(sum); parallelFor(int(nb), [&](int b) { std::copy(own[size_t(b)].begin(), own[size_t(b)].end(), at.begin() + long(base[size_t(b)])); std::vector<vec3>().swap(own[size_t(b)]); });
+}
 void Bvh::fill(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, const std::vector<uint32_t>& ix) {
-    const size_t n = ix.size(); const uint32_t P0 = 65536; tris.resize(n); parallelFor(int((n + P0 - 1) / P0), [&](int c) { for (size_t i = size_t(c) * P0; i < std::min(n, size_t(c + 1) * P0); i++) { const size_t q = ix[i]; tris[i] = {v[q * 3], v[q * 3 + 1] - v[q * 3], v[q * 3 + 2] - v[q * 3], ids.empty() ? ix[i] : ids[q]}; } });
+    const size_t n = ix.size(); const uint32_t P0 = 65536; if (slim) pressTris(v, ids, ix); else tris.resize(n), parallelFor(int((n + P0 - 1) / P0), [&](int c) { for (size_t i = size_t(c) * P0; i < std::min(n, size_t(c + 1) * P0); i++) { const size_t q = ix[i]; tris[i] = {v[q * 3], v[q * 3 + 1] - v[q * 3], v[q * 3 + 2] - v[q * 3], ids.empty() ? ix[i] : ids[q]}; } });
     const size_t N = nodes.size(); parallelFor(int((N + P0 - 1) / P0), [&](int c) { for (size_t k = size_t(c) * P0; k < std::min(N, size_t(c + 1) * P0); k++) { Node& d = nodes[k]; if (!d.count) continue; vec3 lo{1e30f, 1e30f, 1e30f}, hi = -lo; for (uint32_t i = d.first; i < d.first + d.count; i++) for (int e = 0; e < 3; e++) { const vec3 p = v[size_t(ix[i]) * 3 + size_t(e)]; lo = vmin(lo, p); hi = vmax(hi, p); } d.lo = lo; d.hi = hi; } });
     for (size_t k = N; k--;) { Node& d = nodes[k]; if (d.count) continue; const Node &a = nodes[d.first], &b = nodes[d.first + 1]; d.lo = vmin(a.lo, b.lo); d.hi = vmax(a.hi, b.hi); }      // what hangs on a node stands behind it
 }
@@ -51,15 +57,15 @@ bool Bvh::trace(vec3 o, vec3 d, float tm, Hit& h) const {
     if (also) { Hit g, q; const bool there = also->trace(o, d, tm, g), here = alone(o, d, there ? g.t : tm, q); h = here ? q : g; return here || there; } return alone(o, d, tm, h);
 }
 bool Bvh::alone(vec3 o, vec3 d, float tm, Hit& h) const {
-    if (empty()) return false; h.t = tm; const vec3 inv = inverse(d); bool any = nearest(nodes.size(), [&](uint32_t k) -> const Node& { return nodes[k]; }, [&](uint32_t k) -> const Tri& { return tris[k]; }, o, d, inv, h);
+    if (empty()) return false; h.t = tm; const vec3 inv = inverse(d); const auto node = [&](uint32_t k) -> const Node& { return nodes[k]; }; bool any = slim ? nearest(nodes.size(), node, [&](uint32_t k) { return slimTri(k); }, o, d, inv, h) : nearest(nodes.size(), node, [&](uint32_t k) -> const Tri& { return tris[k]; }, o, d, inv, h);
     for (auto& l : light) any |= nearest(l.knots.size(), [&](uint32_t k) { return l.node(k); }, [&](uint32_t k) { return l.tri(k); }, o, d, inv, h); if (any) h.n = normalize(h.n); return any;
 }
 bool Bvh::occluded(vec3 o, vec3 d, float tm) const {
-    if (also && also->occluded(o, d, tm)) return true; const vec3 inv = inverse(d); if (hidden(nodes.size(), [&](uint32_t k) -> const Node& { return nodes[k]; }, [&](uint32_t k) -> const Tri& { return tris[k]; }, o, d, inv, tm)) return true;
+    if (also && also->occluded(o, d, tm)) return true; const vec3 inv = inverse(d); const auto node = [&](uint32_t k) -> const Node& { return nodes[k]; }; if (slim ? hidden(nodes.size(), node, [&](uint32_t k) { return slimTri(k); }, o, d, inv, tm) : hidden(nodes.size(), node, [&](uint32_t k) -> const Tri& { return tris[k]; }, o, d, inv, tm)) return true;
     for (auto& l : light) if (hidden(l.knots.size(), [&](uint32_t k) { return l.node(k); }, [&](uint32_t k) { return l.tri(k); }, o, d, inv, tm)) return true; return false;
 }
-size_t Bvh::bytes() const { size_t n = nodes.size() * sizeof(Node) + tris.size() * sizeof(Tri); for (auto& l : light) n += l.knots.size() * sizeof(Light::Knot) + l.places.size() * 8 + l.of.size() * 4; return n; }
-size_t Bvh::many() const { size_t n = tris.size(); for (auto& l : light) n += l.of.size() / 3; return n; }
+size_t Bvh::bytes() const { size_t n = nodes.size() * sizeof(Node) + tris.size() * sizeof(Tri) + at.size() * sizeof(vec3) + of.size() * 2 + made.size(); for (auto& l : light) n += l.knots.size() * sizeof(Light::Knot) + l.places.size() * 8 + l.of.size() * 4; return n; }
+size_t Bvh::many() const { size_t n = tris.size() + made.size(); for (auto& l : light) n += l.of.size() / 3; return n; }
 bool Bvh::Light::make(const std::vector<int32_t>& p, float steps, std::vector<uint32_t>& i, const std::vector<uint8_t>& id, const std::vector<uint32_t>& first, const std::vector<uint8_t>& count) {
     const size_t np = p.size() / 3, nn = first.size(), nt = id.size(); if (!nn || np >= 1u << 24 || nn >= 1u << 28 || nt >= 1u << 28 || i.size() != nt * 3) return false; unit = 1 / steps; places.resize(np);
     for (size_t k = 0; k < np; k++) { const int64_t x = int64_t(p[k * 3]) + (1 << 21), y = int64_t(p[k * 3 + 1]) + (1 << 21), z = int64_t(p[k * 3 + 2]) + (1 << 19); if (x < 0 || y < 0 || z < 0 || x >= 1 << 22 || y >= 1 << 22 || z >= 1 << 20) return false; places[k] = uint64_t(x) | uint64_t(y) << 22 | uint64_t(z) << 44; }
