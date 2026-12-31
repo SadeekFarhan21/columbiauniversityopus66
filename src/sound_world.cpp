@@ -103,7 +103,7 @@ struct Sound {
         for (vec3 p : {vec3{-32, -22, 58}, vec3{34, -20, 58}, vec3{0, -186, 60}, vec3{-60, -30, 56}, vec3{104, -4, 58}, vec3{-146, -20, 60}}) site(p, COO, 63, 1);      // ledges: Low, Butler, Dodge, Philosophy, Barnard
         for (vec4 p : {vec4{2, -44, 0, 66}, vec4{-30, -104, 0, 63}, vec4{45, -104, 0, 63}, vec4{0, -172, 0, 64}, vec4{-60, -224, 0, 62}, vec4{-148, -112, 0, 66}, vec4{130, -104, 0, 63}, vec4{60, 44, 0, 60}, vec4{-190, -20, 0, 61}, vec4{-150, -190, 0, 65}, vec4{134, -300, 0, 63}}) site({p.x, p.y, W.groundZ(p.x, p.y) + 1.6f}, MURMUR, p.w, 9);
         for (float y = -660; y < 700; y += 60) site({-562, y, 1}, WATER, 58, 5);
-        for (const char* n : {"sh_awn", "bk_awn"}) if (const int k = W.proto(n); k >= 0) for (auto& i : W.inst[size_t(k)]) site(i.p, AWNING, *n == 's' ? 48.f : 44.f, 1.5f);
+        for (const char* n : {"sh_awn", "sh_awn1", "sh_awn2", "bk_awn"}) if (const int k = W.proto(n); k >= 0) for (auto& i : W.inst[size_t(k)]) site(i.p, AWNING, *n == 's' ? 48.f : 44.f, 1.5f);
         // water comes down from the roofs at some corners of every house
         for (auto& b : W.bld) if (std::fabs(b.c.x) < 420 && std::fabs(b.c.y) < 640) { float run = 99; for (auto& f : wallFaces(b)) { if (f.f.len < 6) continue; run += f.f.len; if (run < 45) continue; run = 0; const vec2 t{std::cos(f.f.yaw), std::sin(f.f.yaw)}; const vec2 p{f.f.o.x + t.x * .8f + t.y * .35f, f.f.o.y + t.y * .8f - t.x * .35f}; const float z = W.groundZ(p.x, p.y); if (f.z0 < z + 4) site({p.x, p.y, z + .3f}, GUTTER, 47, .8f); } }
         // machines that cool rooms, on walls of courts: put to the wall nearest to these points
