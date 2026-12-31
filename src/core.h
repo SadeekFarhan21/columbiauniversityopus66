@@ -14,7 +14,7 @@
 #include <thread>
 #include <vector>
 constexpr float PI = 3.14159265358979f;
-// v[c], never (&v.x)[c]: a step from one member to the next is undefined, and clang and emscripten made wrong code of it
+// By number only like this, v[c]. Never (&v.x)[c]: C++ lets a compiler think that this reads x alone, and the browser's does (the camera sat in the head, shut.cpp); tools/check_shaders.py refuses it
 struct vec2 { float x = 0, y = 0; constexpr float operator[](int c) const { return c == 0 ? x : y; } constexpr float& operator[](int c) { return c == 0 ? x : y; } };
 struct vec3 { float x = 0, y = 0, z = 0; constexpr float operator[](int c) const { return c == 0 ? x : c == 1 ? y : z; } constexpr float& operator[](int c) { return c == 0 ? x : c == 1 ? y : z; } };
 struct vec4 { float x = 0, y = 0, z = 0, w = 0; constexpr float operator[](int c) const { return c == 0 ? x : c == 1 ? y : c == 2 ? z : w; } constexpr float& operator[](int c) { return c == 0 ? x : c == 1 ? y : c == 2 ? z : w; } };
@@ -70,6 +70,8 @@ struct Rng {
     int i(int n) { return int(next() % uint32_t(n)); }
     float gauss() { return std::sqrt(-2 * std::log(1 - f() * .9999f)) * std::cos(2 * PI * f()); }
 };
+// Numbers that belong to a place (to the millimetre): what is strewn along one edge or over one triangle stays where it lies when something is changed elsewhere, and with it the files of the cooked world
+inline Rng rngAt(uint64_t seed, float x, float y, float z = 0, float w = 0) { uint64_t h = seed * 0x9E3779B97F4A7C15ull; for (float q : {x, y, z, w}) { h ^= uint64_t(int64_t(std::llround(double(q) * 1000))); h *= 0xBF58476D1CE4E5B9ull; h ^= h >> 31; } return Rng(h); }
 inline uint32_t hash2(int x, int y) { uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return h ^ (h >> 16); }
 inline float hashf(int x, int y) { return below1(hash2(x, y)); }
 float noise2(float x, float y);          // value noise 0..1
