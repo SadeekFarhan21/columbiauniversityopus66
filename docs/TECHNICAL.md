@@ -6,7 +6,7 @@ A walkable recreation of Columbia University's Morningside Heights campus and th
 
 Everything is placed from survey data: building shells and heights, street edges, trees, hydrants, bus stops and shop names come from public datasets. The campus buildings are then rebuilt in detail over those shells from photographs and a 2021 walking-tour video.
 
-Work that is free to take, for people and their agents: [docs/PACKAGES.md](PACKAGES.md); smaller things: [docs/BACKLOG.md](BACKLOG.md).
+Work that is free to take, for people and their agents: [docs/PACKAGES.md](PACKAGES.md); smaller things: [docs/BACKLOG.md](BACKLOG.md). The walk in a headset (PC VR over OpenXR, Windows) is on the branch `claude/vr` with its own page, `docs/VR.md`; nothing of it is in this tree.
 
 ## Build and run
 
@@ -20,7 +20,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j 8
 ./build/morningside
 ```
 
-Keep the number behind `-j` (the number of cores is a good choice): without it `make` starts all 270 files at once, which takes about 40 GB of memory and makes the build many times slower. "100%" then only means that the last file has been started.
+Keep the number behind `-j` (the number of cores is a good choice): without it `make` starts all of the nearly 500 files at once, which takes more memory than most computers have and makes the build many times slower. "100%" then only means that the last file has been started.
 
 Add `--fullscreen` or `--size 2560 1440` as needed.
 
@@ -77,7 +77,7 @@ Of the 3.8 ms for the still world on Low Plaza 3.2 are the surface shader, and o
 
 ## Things one can use
 
-`src/interact.cpp` is the one way for all of them ([INTERACT.md](INTERACT.md) is the list). A kind is a row of `ROW` (name, words, reach, how long it stays), a thing a place, a direction and its kind; four times a second, and when the key goes down, `use::step` looks for what is there: somebody who looks back, a thing before one, a seat. One line says what E would do, until one has done it three times (menu, Controls: "Say what E does"); the count is kept with the settings.
+`src/interact.cpp` is the one way for all of them (the list of what might come is `docs/INTERACT.md` on the branch `claude/interact`). A kind is a row of `ROW` (name, words, reach, how long it stays), a thing a place, a direction and its kind; four times a second, and when the key goes down, `use::step` looks for what is there: somebody who looks back, a thing before one, a seat. One line says what E would do, until one has done it three times (menu, Controls: "Say what E does"); the count is kept with the settings.
 
 - **Arms** (`src/gesture.cpp`) are laid over a finished pose, whoever made it, so nothing in `person.cpp` knows of them: a wrist to a place, each joint on its own arc, the shoulder first. Wave, point, clap, "come here", high five, a hand on a door or a button, sitting on steps and leaning back. What others do comes as one byte, a hand on a door is worked out from where they walk.
 - **Seats on steps**: `Player::perchStep` finds the edge of a tread, squares itself to it and sets the feet two steps down, or one where treads are deep.
@@ -95,7 +95,11 @@ Of the 3.8 ms for the still world on Low Plaza 3.2 are the surface shader, and o
 | --- | --- |
 | W A S D, mouse | Walk and look (click the window to capture the mouse) |
 | Esc | Pause: menu with day and weather, graphics, sound, controls; Esc again goes back. What is changed there is kept for the next start |
-| M | Day of the year, hour, weather and wind on a sheet beside the running picture; mouse or arrow keys |
+| T | Day of the year, hour, weather and wind on a sheet beside the running picture; mouse or arrow keys |
+| M | Map of the campus and the streets round it; a click on a place goes there (not in the browser) |
+| Q, held | The wheel of things: drone, skateboard, pogo stick, pressure washer, sled, snowball, chalk (not in the browser); a short tap puts the thing away or takes the last one again |
+| U or the right mouse button, held | Zoom; the wheel goes closer or back |
+| P | Flag a fault: picture and place into a zip in `flags/`; Shift P shows it |
 | Shift | Jog (3 m/s; plain walking is 1.4 m/s, 1.7 after some seconds); press it twice and hold to sprint (5.8 m/s) |
 | Left Alt | Stroll |
 | Space | Jump; with W before an edge of up to 1.3 m, climb onto it, or over a fence or a wall of that height |
@@ -106,18 +110,20 @@ Of the 3.8 ms for the still world on Low Plaza 3.2 are the surface shader, and o
 | C, mouse wheel | The wheel moves the camera from behind the shoulder nearer, through to the walker's eyes, and away again; C does the same in steps: far, near, first person. Who stands stays as they are while the camera goes round them |
 | O | Clothes of the walker: by season, summer, autumn, winter |
 | B, K | The walker's body on and off, their backpack on and off |
-| Gamepad | Left stick walks, right stick looks, A jumps, B crouches, right trigger jogs, left stick pressed sprints, Y changes the camera |
+| Gamepad | Left stick walks, right stick looks, A jumps, B crouches, X uses, right trigger or bumper jogs, left stick pressed sprints, Y changes the camera |
 | Tab (in the browser Y) | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
-| T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (off at the start) |
 | + and - | Render scale: how many of the pixels are drawn in each frame |
+| L | Holds 30, 40 or 60 frames a second by drawing fewer pixels, or lets the rate run |
 | [ and ], hold | Move the clock back and forward, about an hour a second; with Shift the date. A bar at the foot of the picture shows the hour, the sun's day and the place in the year |
 | V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain, mist, fog, light rain, heavy rain, thunderstorm, light snow, heavy snow, sunshine on lying snow |
 | N | Sound off and on |
 | , and . | Exposure |
 | J | HDR: highlights brighter than white, on Macs whose screen can show them ([docs/HDR.md](HDR.md)); off at the start. `--hdr-info` prints what the screen offers |
 | R, H | Toggle screen-space reflections, toggle help |
+
+The winter covers (film and burlap round hedges and shrubs, off at the start) have no key: menu, Graphics.
 
 ## Sound
 
@@ -202,8 +208,8 @@ Which of the 190,000 squares of placed things a frame draws is asked five times,
 - The shade of a sunny day is held near the film of September (25 patches of shade in 12 views: 4 L* too light and brick twice as red before, 1 L* too dark and 1 a* too red after; sunlit ground and walls within 1 L*). The light itself was not the reason: on paving and walls it lies within about a fifth of traced paths. The camera opened the shade up. What counts as shade is measured by the light that comes from a thing itself against the sun's (`uShade` in `shaders/camera.glsl`), so it fades out by itself with the sun, behind clouds and in the evening. `SHADELOOK=lower,upper,stops,colour` tries other numbers, `SHADELOOK=0,0,0,0` switches it off.
 - Curve per channel, in AgX's gamut: with y = (x / .18)^slope, the output is y (1 + shoulder y^3) / (y + half point). The film's curve is the same at every hour; it shows no sunshine.
 - Exposure follows the logarithmic mean of the picture, weighted to the centre. Into brighter light it goes in about .45 s, into darker in .75 s, as in the film of September. The evening's white balance comes in over the first third of its way.
-- Glare: 7 % of the light in a halo of 0.4 % of the picture's height, 1.6 % in one of 1.6 % and 0.3 % in one of 6 %. More of a wide halo looks like fog, because it lays the sky over everything.
-- Haze is .00015 per metre in the overcast; the film asks for no more. Sharpening .04, grain .012.
+- Glare: 2.6 % of the light in a halo of 0.4 % of the picture's height, 0.4 % in one of 1.6 % and 0.07 % in one of 6 % (since 30 December; before, 7, 1.6 and 0.3 %). More of a wide halo looks like fog, because it lays the sky over everything.
+- Haze is .000035 per metre in the overcast, .00015 in the blue hour after it. Sharpening .04, grain .012.
 - `LENS=slope,half,shoulder,saturation,vignette,sharpening,fade,bright,dark,darks` and `GLARE=a,b,c` in the environment try other numbers without a build.
 
 ### People
@@ -363,5 +369,5 @@ The names and marks of Columbia University and of the businesses shown belong to
 - **Its camera (`shaders/goggles.frag`, `Renderer::Air`):** one more pass over the finished picture, made only while one looks through it: an open shutter along each pixel's way since the last frame (depth and the two matrices), rows read one after the other and the wobble that comes of it, lens, soft and coloured corners, veil and ghosts of bright lights, grain that grows in the dark, and what a weak radio does, after recordings of real ones: a digital link (action camera, film) gets fewer bits, so that all that is fine or faint melts into flat blocks, strips lag behind and now and then no new picture comes at all (`Air::still`); an analog one (goggles) goes on moving: it loses its colour first, in wandering patches, and only strong greens and reds hold; short dashes of pure colour and hard white and black dots come in single rows; edges are drawn out into teeth in bands; flat strips of blue and green come in from the sides; snow and rolling only at the very end. `drone::trouble()` lets the strength flutter along the way flown; `DRONEWEAK="strength picture"` holds it at one value for tests, a third number lets it fall to nothing in so many seconds. Pictures: action camera, analog goggles, film, clean (F). The meter (`lum.frag`, `uAir`) then has weight: it waits until it is a third of a stop wrong, goes after the light and swings a little too far. `aircam KIND SHAKE WEAK` in lists of `--shots`.
 - **Skateboard (`src/board.*`):** steps of 1/240 s; pushes, slope, what the ground takes away (lawn, brick, stone), joints, kerbs, jumps, flips; the walker is carried with `Player::carry()` and the body takes its pose from `Walker::ride` (`Figure::riding`): soles, hips and, if wanted, hands are where the thing says. Any other thing one rides fills in the same `Rider`. Its course is in `--drone-test` too. The pogo stick (`src/pogo.*`) does the same with a spring under it and the hands on its handle.
 - **Only the ground:** `BARE=1` with `--film`, `--shots` leaves out halls, trees and streets: 2.7 GB and one and a half minutes instead of 8 GB, to look at things that move.
-- **Pressure washer (`src/washer.*`) and what it leaves (`src/washed.*`, `shaders/washing.frag`, `shaders/washed.*`):** 13 rays in a flat fan find what the water hits, within 6 m. What is washed is kept in squares of 2 m on the six sides of a grid (origin .37, .61, .113), 512 x 512 each, at most 64: red how clean, green how wet (dry after 75 s), blue chalk, alpha its colour (`washed::chalk`, for the sidewalk chalk to come; washing takes it off). They are laid over the picture of surfaces before the light: clean stone is lighter, wet stone much darker, with a sheen where water stands; plants and metal stay as they are. The palms go to the lance through `Walker::holds`. In films `take 3` takes it and the key `x` sprays.
+- **Pressure washer (`src/washer.*`) and what it leaves (`src/washed.*`, `shaders/washing.frag`, `shaders/washed.*`):** 13 rays in a flat fan find what the water hits, within 6 m. What is washed is kept in squares of 2 m on the six sides of a grid (origin .37, .61, .113), 512 x 512 each, at most 64: red how clean, green how wet (dry after 75 s), blue chalk, alpha its colour (`washed::chalk`, for the sidewalk chalk of `src/chalk.cpp`; washing takes it off). They are laid over the picture of surfaces before the light: clean stone is lighter, wet stone much darker, with a sheen where water stands; plants and metal stay as they are. The palms go to the lance through `Walker::holds`. In films `take 3` takes it and the key `x` sprays.
 
