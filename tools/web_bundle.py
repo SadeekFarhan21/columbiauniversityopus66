@@ -6,7 +6,7 @@ import concurrent.futures, hashlib, io, json, os, struct, subprocess, zlib
 import pack_rooms
 import numpy as np
 from PIL import Image
-import crowd_fit
+import crowd_fit, door_marks
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.join(R, 'build-web'); O = os.path.join(W, 'site'); T = os.path.join(W, 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
 PART = 8 << 20; HEAD = b'MORNINGSIDE PACK'  # A part must not begin with a picture's first bytes: hosts sniff them and refuse the file.
 PLAIN, DEFLATED, PICTURE, PLANES, WITHALPHA, PIECES, PAK, TWICE = range(8); TIGHT, TIGHTPIECES, TIGHTPAK = 10, 11, 12  # what loader-worker.js does with a file; PAK, TWICE: also what the engine would unpack in the page's thread (packWrite in src/render.cpp, face.bin; birds.bin)
@@ -225,7 +225,8 @@ for k in tiers:
     size = 512 if k == 0 else 1024; name = f'pictures{size}'; low = 'half' if k == 0 else 'full'
     if name not in sets: sets[f'base-{low}'] = write(base(k == 0)); sets[name] = write(pictures(size)); sets[f'overcast-{low}'] = write(light(OVERCAST, k == 0)); sets[f'sky-{low}'] = write(sky(k == 0))
     now, late, near = cooked(k); sets[f'tier{k}'] = write(blocks(k, now, True)); sets[f'more{k}'] = write(list(heads(size)) + list(blocks(k, late)) + list(later(size))); sets[f'near{k}'] = write(list(blocks(k, near)) + list(wanted(k == 0)), True)
-    index['tiers'][k] = ['first', f'tier{k}', f'base-{low}', name, f'sky-{low}']; days, gate = gates(k); there = {q[0] for q in sets[f'near{k}']['files']}; index.setdefault('gate', {})[k] = [q for q in gate if q[0] in there]; index['days'] = days;      # gate: of the pieces for those who come near, the ones that the first picture shows
+    unseen = {n: [px] for n, px in door_marks.marks(f'{R}/assets/world/unseen{k}.txt', f'{W}/cooked{k}').items()}      # a fourth thing in a line of `gate`: it shows nowhere from there, so the door does not wait for it
+    index['tiers'][k] = ['first', f'tier{k}', f'base-{low}', name, f'sky-{low}']; days, gate = gates(k); there = {q[0] for q in sets[f'near{k}']['files']}; index.setdefault('gate', {})[k] = [[*q, *unseen[n]] if (n := q[0].split('/')[-1]) in unseen else q for q in gate if q[0] in there]; index['days'] = days;      # gate: of the pieces for those who come near, the ones that the first picture shows
     index['later'][k] = [f'overcast-{low}']; index['hour'][k] = {'suns': 'suns', 'lamps': ['lamps-half'] + (['lamps-full'] if k else [])}
 # Whoever has been here has the blocks under the names that their old packing gave them. WAS=world-....json (of the version that is online; several with commas): the same blocks are packed the old way once more, and where that gives a part which that version had, its place there is told as well (known() in web/loader.js). Without it everybody fetches the whole world anew
 had = {q[3] if len(q) > 3 else q[0]: q for w in filter(None, os.environ.get('WAS', '').split(',')) for v in json.load(open(w))['sets'].values() for q in v['parts']}
@@ -263,5 +264,5 @@ mb = lambda s: sum(p[1] for p in sets[s]['parts']) / 1e6
 print(', '.join(f'{s} {mb(s):.1f}' for s in sets), f'MB; engine {packed / 1e6:.1f} MB')
 sun1 = max(p[1] for p in sets['suns']['parts']) / 1e6
 for k in tiers:
-    near = sets[f'near{k}']; at = {f[0]: f for f in near['files']}; size = lambda n: sum(near['parts'][q[0]][1] for q in at[n][8]) if len(at[n]) > 8 else near['parts'][at[n][1]][1]; base = sum(mb(s) for s in index['tiers'][k]) + packed / 1e6; g = [sum(size(n) for n, on, _ in index['gate'][k] if '1' in on[j:j + 2]) / 1e6 for j in range(len(index['days']))]; now = {d: g[max(j for j, q in enumerate(index['days']) if q <= d)] for d in (15, 121, 196, 307, 361)}
-    print(f'tier {k}: {base:.1f} MB before one enters, what the first picture shows {", ".join(f"{v:.1f} on day {d}" for d, v in now.items())}, and of the light {2 * sun1:.1f} to {4 * sun1:.1f} by day, {mb("lamps-half"):.1f} by night; {mb(f"more{k}"):.1f} MB after it, {mb(f"near{k}"):.1f} MB in {len(near["files"])} pieces for those who walk everywhere')
+    near = sets[f'near{k}']; at = {f[0]: f for f in near['files']}; size = lambda n: sum(near['parts'][q[0]][1] for q in at[n][8]) if len(at[n]) > 8 else near['parts'][at[n][1]][1]; base = sum(mb(s) for s in index['tiers'][k]) + packed / 1e6; g = [sum(size(n) for n, on, _, *px in index['gate'][k] if '1' in on[j:j + 2] and not px) / 1e6 for j in range(len(index['days']))]; after = [size(q[0]) for q in index['gate'][k] if len(q) > 3]; now = {d: g[max(j for j, q in enumerate(index['days']) if q <= d)] for d in (15, 121, 196, 307, 361)}
+    print(f'tier {k}: {base:.1f} MB before one enters, what the first picture shows {", ".join(f"{v:.1f} on day {d}" for d, v in now.items())}, and of the light {2 * sun1:.1f} to {4 * sun1:.1f} by day, {mb("lamps-half"):.1f} by night; {mb(f"more{k}"):.1f} MB after it, {mb(f"near{k}"):.1f} MB in {len(near["files"])} pieces for those who walk everywhere; {len(after)} pieces of the list, {sum(after) / 1e6:.1f} MB, show nowhere and come behind the door' + ('' if after else f' (no table for this world: assets/world/unseen{k}.txt, tools/door_marks.py)'))
