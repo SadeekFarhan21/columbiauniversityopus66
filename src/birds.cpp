@@ -1,5 +1,6 @@
 // What the birds do: who is about at which hour, in which season and weather, where each kind feeds and perches, how it walks, hops, startles and flies. See birds.h; the body is in birdbody.cpp.
 // All of them live in groups that belong to a square of the map. A square near the eye has its groups, always the same ones for the same day; squares left behind are forgotten.
+#include "stow.h"
 #include "cook.h"
 #include "birds.h"
 #include "aloft.h"
@@ -69,7 +70,7 @@ struct Life {
                 for (auto& i : W.inst[k]) if (in(i.p)) { if (n.find("chair") == std::string::npos && n != "tb_pbench") stuff.push_back({i.p.x, i.p.y, i.p.z, 3}); const float cs = std::cos(i.yaw), sn = std::sin(i.yaw); for (auto& s : on) { const vec3 o = s * i.scale; perch.push_back({{i.p.x + o.x * cs - o.y * sn, i.p.y + o.x * sn + o.y * cs, i.p.z + o.z}, q.f() * TAU, 8}); tables.push_back(int(perch.size()) - 1); } } continue; }
             if (has("bench") || has("cafetable") || has("bistro") || has("cart") || has("bin")) { if (!P.tree && !has("cabin")) for (auto& i : W.inst[k]) if (in(i.p)) stuff.push_back({i.p.x, i.p.y, i.p.z, 3}); continue; }
             const bool shrub = !tree && (P.foliage || P.tree) && P.radius < 3.2f && (has("shrub") || has("hydra") || has("azalea") || has("boxwood") || has("yew") || has("holly") || has("rhodo") || has("laurel") || has("bush") || has("rose") || has("sh_"));
-            if (!tree && !shrub) continue; const Mesh& g = P.lod[0]; struct Spot { vec3 p; float yaw; }; std::vector<Spot> spots; int seen = 0; const size_t want = tree ? 26 : 5; float top = 0; for (auto& v : g.v) top = std::max(top, v.p.z);
+            if (!tree && !shrub) continue; const stow::Open plain(W, k); const Mesh& g = P.lod[0]; struct Spot { vec3 p; float yaw; }; std::vector<Spot> spots; int seen = 0; const size_t want = tree ? 26 : 5; float top = 0; for (auto& v : g.v) top = std::max(top, v.p.z);
             for (size_t i = 0; i + 2 < g.i.size(); i += 3) {
                 const Vtx &a = g.v[g.i[i]], &b = g.v[g.i[i + 1]], &d = g.v[g.i[i + 2]]; const vec3 n2 = cross(b.p - a.p, d.p - a.p), mid = (a.p + b.p + d.p) * (1 / 3.f); const float l = length(n2); if (l < 1e-9f || n2.z / l < (tree ? .72f : .3f)) continue;
                 if (tree ? mid.z < 2.2f : mid.z < top * .55f) continue; vec3 e = b.p - a.p; for (vec3 f : {d.p - b.p, a.p - d.p}) if (length(f) > length(e)) e = f; const float wide = l / std::max(1e-4f, length(e)); if (tree && (wide > .11f || length(e) < .05f || std::fabs(e.z) > .45f * length(e))) continue;

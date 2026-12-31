@@ -154,3 +154,13 @@ Pictures: [clear_windows.jpg](img/giveaways/clear_windows.jpg). First two rows b
 - Fairchild, lower door: the strip over it at .85 (below .80 a window does not count as clear) and a gate for each narrow light beside the doors.
 - Law, plaza side: the ten west windows of the lobby and the library at .85.
 - Left, side A's: Law's green panel with the library's name (third row) goes with the lit sets, and one sees a sofa in the dark; it wants the mark 254.
+
+## 31 December, second round
+
+Read from the packs with two small counters (what stands above its floor, what hangs before its wall or is hidden by it), then looked at. The light of all 52 houses was baked anew with it.
+
+- **Furniture that stood above its floor:** desks, chairs and club chairs, the tables on Lerner's ramp (their legs reach down as far as the floor falls, `Kit::table` with legs 6), the chests and drums used as seats in Lerner and Law, treadmills and the rack of balls in the Dodge gym, tables in Mathematics, Mudd and Schapiro. Their foot was drawn a finger's breadth too high, or the floor falls under them.
+- **Mudd's pizza:** the menu over the counter had blocks for lines; it has words and prices now. Pies lie on trays.
+- **Signs for the way out, clocks, switches, sockets, alarms:** put down by a number for the wall behind them, many hung in the air before a glass wall or a recess, or stuck in a cornice. `src/in_settled.cpp`, new, looks at each of them once a house is built: what is hidden comes forward; what has a wall behind it goes back to it; a sign before glass hangs on two rods from the ceiling (17 places), and where the ceiling is more than 1.2 m above it and a wall stands within 2.5 m, it goes to that wall (Havemeyer, Northwest Corner). Small fittings with no wall at all are taken away. `NOSETTLED=1` turns it off; `--insidelight HOUSE` with `ASTRAY=1` prints what it does and bakes nothing.
+- **Chapel:** the four signs over the doors in the corners were inside the brickwork; they are on the wall above each arch.
+- **Hamilton's lobby:** three black laths stood in the light above each street door. They are oak like the door (`Kit::lintelBars`). Other houses keep the black ones, where the light over the doors shows little.
