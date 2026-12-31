@@ -194,7 +194,8 @@ vec4 wear(int mat, vec2 p, float px) {
         a.rgb = mix(a.rgb, vec3(1.62, 1.63, 1.60) * (p.x > 100. ? 1.15 : 1.), .85 * step(.94, run.x) * step(.5, h.x));      // cast anew this year, one or a few together, still pale (oct23 640, 2290)
         float jl = line(e, mix(.009, .017, wide), px); a.rgb *= 1. - .62 * jl; a.rgb = mix(a.rgb, vec3(1.25), .8 * step(.45, hash11(floor(sl.n * .25) + floor(sl.nb * .25) + 9.)) * line(e, .0055, px) * step(.2, wide) * smoothstep(.35, .5, vnoise(p * 3.1)));      /* what is left of a pale filling, between two dark edges: as wide as the joint it cancelled the joint, and the tones of two slabs met without a line */ a.rgb *= 1. + near * .07 * smoothstep(.050, .046, e) * step(.35, run.x) - .16 * exp(-e * 34.) - .05 * exp(-e * 7.); a.rgb *= lip;
         float s1 = vnoise(p * vec2(1.9, .55) + 31.), s2 = vnoise(p * 5.3 + 7.); a.rgb *= 1.06 - .17 * smoothstep(.42, .82, s1 * .7 + s2 * .3) - .10 * smoothstep(.35, .75, n);
-        if (px < .2) { a.rgb *= 1. - .50 * spots(p, .47, .011, .030, .60, px) - .42 * spots(p + 7.7, .21, .005, .013, .34, px); vec2 cv = cover(p + 3.1, 8.3, .21, .26, px); a.rgb *= (1. - cv.x) * (1. + .10 * cv.y); a.w = 1. - .25 * step(.4, cv.x); }
+        if (p.x < -117. || p.x > 118. || p.y < -262. || p.y > 200.) gFlag = vec2(sl.n, sl.nb);      // the streets: marks.glsl
+        else if (px < .2) { a.rgb *= 1. - .50 * spots(p, .47, .011, .030, .60, px) - .42 * spots(p + 7.7, .21, .005, .013, .34, px); vec2 cv = cover(p + 3.1, 8.3, .21, .26, px); a.rgb *= (1. - cv.x) * (1. + .10 * cv.y); a.w = 1. - .25 * step(.4, cv.x); }
     } else if (IS(SLABM)) {                               // smooth poured concrete: slow clouds of tone, scored joints outside the engineering plaza, little gum, a run of dirt here and there
         a.rgb *= .955 + .09 * smoothstep(.25, .75, n) - .045 * smoothstep(.60, .85, vnoise(p * vec2(.9, 2.7) + 13.)); a.rgb *= 1. - .30 * spots(p, .9, .008, .020, .30, px) - .09 * spots(p + 5.1, 1.7, .04, .16, .35, px);
         Slab sl; if (p.x > -53.3 && p.x < -43.3 && p.y > 97.9 && p.y < 124.72) a.rgb *= 1. - .10 * smoothstep(.52, .74, vnoise(p * vec2(1.1, .7) + 5.) * .6 + vnoise(p * 4.7) * .4);      // the walk above the gymnasium: broad bays, their joints are drawn in area_northplaza.cpp
@@ -495,6 +496,7 @@ void main() {
 #endif
 #endif
    else if (isMetal(mat) && !ONCAR) { metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal); closeMetal(mat, alb, N, rough);
+        if (IS(SASHM) && abs(vE.y * 255. - 112.) < .6 && vE.z > .01) { vec2 dx1 = dFdx(vUV), dy1 = dFdy(vUV); treadPlate(vUV, vP.xy, dFdx(vP.xy), dFdy(vP.xy), vE.x * 61., max(length(dx1), length(dy1)) * .7 + 1e-4, alb, rough, N, ao); }
 #ifdef INST
         if (IS(PAINTM) && doorPart()) doorPaint(doorAt(vL), vLN, gN, tint, dist, alb, rough, N, ao); if (IS(PAINTM) && metalPart()) doorMetal(doorAt(vL), vLN, gN, tint, dist, alb, rough, metal, N, ao); if (IS(ALUM) && abs(vE.w - .953) < .001) { doorSteel(vL, vLN, dist, alb, rough); metal = .40; }
 #endif
@@ -676,11 +678,12 @@ void main() {
 #endif
             if (gTilt != vec2(0.)) N = normalize(N + vec3(gTilt, 0.));
 #ifndef INST
-            if (IS(ASPH)) streetMarks(vP.xy, dx1, dy1, hgt, gN, alb, rough, N, ao);
+            if (IS(ASPH) || IS(WALKM)) streetMarks(vP.xy, dx1, dy1, hgt, gN, IS(WALKM), alb / max(wr.rgb, vec3(.05)), alb, rough, N, ao);
 #endif
         }
 #ifndef INST
         if (IS(KERB)) edgeStone(vP, vE.x > .998 ? 1. : vE.x > .995 ? 2. : vE.x * .5 - .16, max(length(dFdx(vP)), length(dFdy(vP))) * .7 + 1e-4, gN, textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint, alb, rough, ao, N);
+        if (IS(KERB) && vE.w > .02) steelEdge(vP, vE.w, gN, max(length(dFdx(vP)), length(dFdy(vP))) * .7 + 1e-4, alb, rough, ao);
 #endif
         if (IS(CATHST)) { cathStone(cb, vP, gN, T, B, c.rgb / max(textureLod(uAlb, vec3(st, m0.w), 9.).rgb, vec3(.05)), cpx, tint, alb, N, rough, ao); if (cb.m == 7) emit = cathGlow(cb, vP, cpx) * LAMPS * 5.5 * step(alb.r + alb.g, .5); }
         if (step1 || IS(PALEGR)) { vec3 q = textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint; float d = dot(alb, vec3(.3, .59, .11)) / dot(q, vec3(.3, .59, .11)); alb = mix(alb, q, laid || IS(PALEGR) ? .15 + .62 * smoothstep(.86, .45, d) : .52 + .30 * smoothstep(.86, .45, d)); }      // feet and grime even out the grain, the black mica most of all

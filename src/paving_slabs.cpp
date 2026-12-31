@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <functional>
 namespace {
 struct Slab { std::vector<vec2> p; std::vector<uint8_t> joint; vec2 lo, hi; uint8_t tone; };
 struct Line { float th, o, len, pos, neg; vec2 d, n; bool cross, open; };
@@ -64,6 +65,7 @@ static void onward(std::vector<Slab>& S, const World& w) {
             uint32_t h = uint32_t(int(s.p[0].x * 100) * 73856093) ^ uint32_t(int(s.p[0].y * 100) * 19349663); h = (h ^ h >> 15) * 2654435761u; s.tone = uint8_t(h >> 27); put(gs, s.lo, s.hi, int(S.size())); S.push_back(std::move(s)); rows++; } }
     fprintf(stderr, "slabs: pavement beyond the table: %d slabs widened, %d added, %d sides closed with a joint\n", grown, rows, shut);
 }
+void eachFlag(const std::function<void(const std::vector<vec2>&)>& f) { std::vector<Slab> S; if (readSlabs(S)) for (auto& s : S) f(s.p); }      // for what lies on single flags (walkmarks.cpp)
 static const World* gOnward = nullptr; void slabGround(const World* w) { gOnward = w; }
 void slabCells(PaveMap& m) {
     const int W = m.W, H0 = m.H, IR = (TW * TH / 4 + W) / W, PER = W / TC; std::vector<Slab> S; if (!readSlabs(S)) S.clear(); if (gOnward) onward(S, *gOnward); std::vector<std::vector<int>> tile(size_t(TW) * TH);
