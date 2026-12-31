@@ -1,4 +1,5 @@
 #include "train.h"
+#include "lettering.h"
 #include "inside_kit.h"
 #include "inside_mats.h"
 #include <algorithm>
@@ -68,6 +69,7 @@ struct Sheet {
 float bow(float x) { const float t = std::min(1.f, std::fabs(x) / W), q = t * t; return HL - NOSE * (.55f * q + .45f * std::pow(t, 9.f)); }      // how far out an end stands at x
 float crown(float x) { const float t = std::min(1.f, std::fabs(x) / W); return EAVE + (ROOF - EAVE) * std::pow(std::max(0.f, 1 - std::pow(t, 2.3f)), .62f); }      // the roof across
 #include "train_inside.inl"
+#include "train_cards.inl"
 }
 void cars(inside::Kit& k, float xc, float track, float P, float front, float back) {
     using namespace inside::look; (void)back;
@@ -152,7 +154,10 @@ void cars(inside::Kit& k, float xc, float track, float P, float front, float bac
     const int tail = k.thing("lampcar_tail", {40, 160}, [&](int l) { k.soft(true); Sheet F{k, place}; for (int s : {-1, 1}) F.disc({s * .765f, .76f}, 0, .086f, .037f, .030f, TAIL, l ? 10 : 28); round(l); });
     int shut[2]; for (int h = 0; h < 2; h++) shut[h] = k.thing(h ? "lampcar_shutb" : "lampcar_shuta", {16, 48}, [&](int l) { leaves(h, l); });
     int plate[5]; static const char* const NUMBER[5] = {"2041", "2047", "2193", "2118", "2036"}; for (int q = 0; q < 5; q++) plate[q] = k.thing("lampcar_no" + std::to_string(q), {12, 30}, [&](int l) { k.soft(true); if (l < 2) for (int s : {-1, 1}) for (int e : {-1, 1}) k.letters({s * (W + .0022f), e * 6.36f, 1.751f}, s > 0 ? PI / 2 : -PI / 2, NUMBER[q], .086f, WHITEP, 0, 1, 0); });
-    for (int s : {-1, 1}) for (int c = 0; c < CARS; c++) { const float x = xc + s * track, y = front - HL - c * PITCH; k.put(body, {x, y, P}, c % 2 ? PI : 0); k.put(plate[(c + (s > 0 ? 0 : 3)) % 5], {x, y, P}, 0);
+    // cards are things of their own, so that only those one stands before are set in full type
+    std::vector<int> card; for (int q = 0; q < int(deck().size()); q++) card.push_back(k.thing("lampcar_card" + std::to_string(q), {3.2f, 8, 45}, [&](int l) { const size_t i0 = k.i.size(); struct Told { Kit& k; size_t i0; int q, l; ~Told() { if (getenv("CARDSHEET")) printf("card %d, from %s: %zu triangles\n", q, l ? l > 1 ? "afar" : "some way" : "near", (k.i.size() - i0) / 3); } } told{k, i0, q, l}; k.soft(true); if (q < SLOPES) draw(k, q, l, {1, 0, 0}, {0, -.8517f, .5240f}, {0, -.5240f, -.8517f}); else draw(k, q, l, {1, 0, 0}, {0, 0, 1}, {0, -1, 0}); }));
+    if (getenv("CARDSHEET")) for (int q = 0; q < int(deck().size()); q++) { k.frame({xc + (q < SLOPES ? (q % 3 - 1) * .80f : (q - SLOPES - 1.5f) * .62f), back + 30, P + (q < SLOPES ? 2.2f - .46f * float(q / 3) : .60f)}, 0); draw(k, q, 0, {1, 0, 0}, {0, 0, 1}, {0, -1, 0}); k.frame({0, 0, 0}); }      // all of them side by side, for --insideplain
+    for (int s : {-1, 1}) for (int c = 0; c < CARS; c++) { const float x = xc + s * track, y = front - HL - c * PITCH; k.put(body, {x, y, P}, c % 2 ? PI : 0); hangCards(k, card.data(), {x, y, P}, c % 2, c + (s > 0 ? 0 : 10)); k.put(plate[(c + (s > 0 ? 0 : 3)) % 5], {x, y, P}, 0);
         for (int e : {-1, 1}) for (int h = 0; h < 2; h++) k.put(e == s ? leaf[h] : shut[h], {x + e * W, y, P}, e > 0 ? 0 : PI);
         if (c == (s > 0 ? 0 : CARS - 1)) k.put(head, {x, y + s * HL, P}, s > 0 ? 0 : PI); if (c == (s > 0 ? CARS - 1 : 0)) k.put(tail, {x, y - s * HL, P}, s > 0 ? PI : 0); }
 }
