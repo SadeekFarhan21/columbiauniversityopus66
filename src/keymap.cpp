@@ -34,7 +34,7 @@ bool give(int k, int want) {
 }
 void reset() { to.clear(); } bool changed() { for (auto& q : to) if (can(q.first)) return true; return false; }
 static std::string kept(int k) { return "key " + std::to_string(k); }
-void load() { to.clear(); for (int k = 0; k <= GLFW_KEY_LAST; k++) if (can(k)) if (const int v = int(panel::recall(kept(k).c_str())); v && (can(v) || spare(v))) { bool taken = false; for (auto& q : to) taken |= q.second == v; if (!taken) give(k, v); } }
+void load() { to.clear(); for (int k = 0; k <= GLFW_KEY_LAST; k++) if (can(k)) if (const int v = int(panel::recall(kept(k).c_str())); v && (can(v) || spare(v))) { bool taken = false; for (auto& q : to) taken |= q.second == v && q.first < k && can(q.first) /* else only holding the place of a key that comes later */; if (!taken) give(k, v); } }
 void save() { for (int k = 0; k <= GLFW_KEY_LAST; k++) if (can(k)) { const int v = at(k); if (const float was = panel::recall(kept(k).c_str()); was != 0 ? int(was) != v : v != k) panel::remember(kept(k).c_str(), float(v)); } }
 void page(bool alone) {
     static const char* MORE[][2] = {{"left Ctrl", "crouch while held"}, {"L", "hold the frame rate"}, {"O", "change clothes"}, {"B", "own body"}, {"K", "backpack"}, {"Backspace", "take back the last change of day, weather, place"}}; for (auto& q : MORE) if (alone || q[0][0] != 'l') panel::hint("Keys", q[0], q[1]);
