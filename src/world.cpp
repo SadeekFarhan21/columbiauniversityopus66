@@ -63,6 +63,7 @@ static bool readAny(const char* stem, std::vector<uint8_t>& d) { return readFile
 static bool readWorld(const char* stem, std::vector<uint8_t>& d) { std::string p = assetPath(std::string("assets/world/") + stem); return readFile(p + ".bin", d) || packRead(p + ".pak", d); }      // the web bundle ships these packed
 bool leafSlope(const SurfTri& t);      // area_p4edges.cpp
 void kerbJoins(World& w);      // area_kerbjoins.cpp
+void lowKerbs(World& w);      // area_lowkerbs.cpp: ramps where a crossing or a drive meets the kerb
 void northHeights(World& w); void driveGround(World& w); void driveLevel(World& w);      // area_north.cpp, area_drive.cpp, area_drivelevel.cpp
 bool loadWorld(World& w) {
     Reader r;
@@ -97,7 +98,7 @@ bool loadWorld(World& w) {
     if (const char* f = getenv("CURBDUMP")) if (FILE* o = fopen(f, "wb")) { fwrite(w.curbFaces.data(), 12, w.curbFaces.size(), o); fclose(o); }
     w.buildGroundIndex(); riversideStairs(w); morningsideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
-    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); { void groveGround(World&); groveGround(w); } muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); unionGround(w); dodgeGymGround(w); northGround(w); driveGround(w); viaductGround(w); gardenGround(w); seminaryGround(w); benchGround(w); driveLevel(w); w.buildGroundIndex(); northGaps(w); w.buildGroundIndex(); return true;
+    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); { void groveGround(World&); groveGround(w); } muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); unionGround(w); dodgeGymGround(w); northGround(w); driveGround(w); viaductGround(w); gardenGround(w); seminaryGround(w); benchGround(w); driveLevel(w); w.buildGroundIndex(); northGaps(w); lowKerbs(w); w.buildGroundIndex(); return true;
 }
 // To see how much of a cooked world a small change makes new (tools/cook_diff.py): NUDGE=tree:x,y,metres moves the tree next to that place (loadWorld), lamp:x,y sets one more lamp there, front:x,y,z,yaw lays a stone of a metre by sixty on a wall
 void nudge(World& w) {
