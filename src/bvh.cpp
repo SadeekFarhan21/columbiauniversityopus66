@@ -1,4 +1,5 @@
 #include "bvh.h"
+#include <array>
 #include <numeric>
 void Bvh::fill(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, const std::vector<uint32_t>& ix) {
     const size_t n = ix.size(); const uint32_t P0 = 65536; tris.resize(n); parallelFor(int((n + P0 - 1) / P0), [&](int c) { for (size_t i = size_t(c) * P0; i < std::min(n, size_t(c + 1) * P0); i++) { const size_t q = ix[i]; tris[i] = {v[q * 3], v[q * 3 + 1] - v[q * 3], v[q * 3 + 2] - v[q * 3], ids.empty() ? ix[i] : ids[q]}; } });

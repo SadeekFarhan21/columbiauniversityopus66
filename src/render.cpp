@@ -1,18 +1,17 @@
 #ifdef __linux__
-#include "cooked.h"
 #include <malloc.h>
 #endif
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
 #include <mutex>
+#include "cooked.h"
 #include "soles.h"
 #include "press.h"
 #include "tree_walls.h"
 #include "owneyes.h"
 #include "kept.h"
 #include "render.h"
-#include "soles.h"
 #include <set>
 static const float gVeilK = getenv("VEILK") ? float(atof(getenv("VEILK"))) : 1.6f;
 namespace Unseen { extern bool on; void tell(const World&); }      // lists.cpp
