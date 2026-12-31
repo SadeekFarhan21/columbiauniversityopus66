@@ -1,5 +1,6 @@
 // The pause menu and the settings: quiet dark sheets over the picture, worked with the mouse, the arrow keys or a gamepad. All of it is triangles and letters handed to Renderer::drawHud.
 #include "panel.h"
+#include "finite.h"
 #include "moment.h"
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -61,7 +62,7 @@ void load() {
 #else
     if (std::ifstream f(keepFile()); f) all.assign(std::istreambuf_iterator<char>(f), {});
 #endif
-    for (size_t p = 0; p < all.size();) { size_t e = all.find('\n', p); if (e == std::string::npos) e = all.size(); l = all.substr(p, e - p); p = e + 1; const size_t c = l.rfind('='); if (c == std::string::npos) continue; char* end = nullptr; const float v = std::strtof(l.c_str() + c + 1, &end); if (end != l.c_str() + c + 1 && std::isfinite(v)) s.kept[l.substr(0, c)] = v; }
+    for (size_t p = 0; p < all.size();) { size_t e = all.find('\n', p); if (e == std::string::npos) e = all.size(); l = all.substr(p, e - p); p = e + 1; const size_t c = l.rfind('='); if (c == std::string::npos) continue; char* end = nullptr; const float v = std::strtof(l.c_str() + c + 1, &end); if (end != l.c_str() + c + 1 && isNumber(v)) s.kept[l.substr(0, c)] = v; }
     s.loaded = true; for (auto& t : s.tabs) for (auto& r : t.rows) restore(t.name, r);
 }
 static void store();
@@ -117,7 +118,7 @@ void poll(GLFWwindow* w, float dt, int fbw, int fbh, bool free) {
 // ---- for a page with controls of its own
 std::string rows() {
     const auto quoted = [](const std::string& t) { std::string o = "\""; for (unsigned char c : t) { if (c == '"' || c == '\\') o += '\\'; o += c < 32 ? ' ' : char(c); } return o + '"'; };
-    const auto num = [](float v) { char b[32]; snprintf(b, sizeof b, "%.6g", std::isfinite(v) ? v : 0.f); return std::string(b); }; static const char* KIND[] = {"toggle", "slider", "choice", "button", "note", "hint"};
+    const auto num = [](float v) { char b[32]; snprintf(b, sizeof b, "%.6g", isNumber(v) ? v : 0.f); return std::string(b); }; static const char* KIND[] = {"toggle", "slider", "choice", "button", "note", "hint"};
     auto& s = S(); std::string o = "{\"big\":" + quoted(s.big ? s.big() : "") + ",\"small\":" + quoted(s.small ? s.small() : "") + ",\"pages\":["; bool page = false;
     for (auto& t : s.tabs) { std::string r; for (auto& q : t.rows) { if (q.kind == HINT) continue; const float v = q.get(); r += (r.empty() ? "{" : ",{") + ("\"kind\":" + quoted(KIND[q.kind])) + ",\"name\":" + quoted(q.name) + ",\"at\":" + num(v) + ",\"look\":" + num(q.look);
             if (q.kind == SLIDER) r += ",\"lo\":" + num(q.lo) + ",\"hi\":" + num(q.hi) + ",\"step\":" + num(q.step) + ",\"say\":" + quoted(q.show ? q.show(v) : number(v)); if (q.kind == NOTE) r += ",\"say\":" + quoted(q.say ? q.say() : "");
@@ -126,7 +127,7 @@ std::string rows() {
     return o + "]}";
 }
 bool press(const std::string& page, const std::string& name, float v) {
-    if (!std::isfinite(v)) return false; for (auto& t : S().tabs) if (t.name == page) for (auto& r : t.rows) if (r.name == name && r.kind != NOTE && r.kind != HINT) { r.set(r.kind == SLIDER ? std::max(r.lo, std::min(r.hi, v)) : r.kind == CHOICE ? std::max(0.f, std::min(float(r.opt.size()) - 1, v)) : v); return true; } return false;
+    if (!isNumber(v)) return false; for (auto& t : S().tabs) if (t.name == page) for (auto& r : t.rows) if (r.name == name && r.kind != NOTE && r.kind != HINT) { r.set(r.kind == SLIDER ? std::max(r.lo, std::min(r.hi, v)) : r.kind == CHOICE ? std::max(0.f, std::min(float(r.opt.size()) - 1, v)) : v); return true; } return false;
 }
 // ---- drawing --------------------------------------------------------------------------
 namespace {
