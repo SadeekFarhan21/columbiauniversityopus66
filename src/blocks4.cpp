@@ -34,5 +34,9 @@ void packBlock(uint8_t* o, const uint8_t* px, bool alpha, int mode, bool slopes)
 #ifdef DXT5_SIMD
     if (!gEtc && alpha && mode == STB_DXT_NORMAL) { dxt5simd::block(o, px); return; }
 #endif
-    if (!gEtc) { stb_compress_dxt_block(o, px, alpha, mode); return; } static const int see[3] = {77, 150, 29}, lean[3] = {40, 196, 20}; if (alpha) { opacity(o, px); o += 8; } colours(o, px, slopes ? lean : see);
+    if (!gEtc) { stb_compress_dxt_block(o, px, alpha, mode); return; } static const int see[3] = {77, 150, 29}, lean[3] = {40, 196, 20};
+#ifdef DXT5_SIMD
+    { const dxt5simd::Planes p = dxt5simd::planes(px); if (alpha) { dxt5simd::etcOpacity(o, p.c[3]); o += 8; } dxt5simd::etcColours(o, p, slopes ? lean : see); return; }
+#endif
+    if (alpha) { opacity(o, px); o += 8; } colours(o, px, slopes ? lean : see);
 }

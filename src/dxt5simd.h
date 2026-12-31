@@ -1,5 +1,5 @@
 // stb_dxt.h's block of colours and opacity (DXT5, one refinement), sixteen pixels at a time with the browser's 128-bit numbers: the same steps in the same order and the same bytes, so that a whole layer takes half the time. Only whole numbers are done side by side; what stb does in
-// floats is its own text, line for line. web/test/press.mjs compares the two. For blocks4.cpp alone, and only where there is SIMD in WebAssembly (tools/web_build.sh: -msimd128).
+// floats is its own text, line for line. web/test/press.mjs compares the two. Below it the blocks of telephones (ETC2), likewise. For blocks4.cpp alone, and only where there is SIMD in WebAssembly (tools/web_build.sh: -msimd128).
 #pragma once
 #if defined(__wasm_simd128__) && !defined(STB_ALONE)
 #define DXT5_SIMD
@@ -71,5 +71,32 @@ static void block(uint8_t* o, const uint8_t* px) {
     }
     uint32_t mask = spread(lo & 0xffff) | spread(hi & 0xffff) << 1; if (max16 < min16) { std::swap(max16, min16); mask ^= 0x55555555; } o[0] = uint8_t(max16); o[1] = uint8_t(max16 >> 8); o[2] = uint8_t(min16); o[3] = uint8_t(min16 >> 8); memcpy(o + 4, &mask, 4);
 }
+// the same for telephones: what `colours` and `opacity` of blocks4.cpp do, pixels side by side instead of one after the other
+static const int STEP[8][2] = {{2, 8}, {5, 17}, {9, 29}, {13, 42}, {18, 60}, {24, 80}, {33, 106}, {47, 183}}, GROW[4][8] = {{-3, -6, -9, -15, 2, 5, 8, 14}, {-1, -2, -3, -10, 0, 1, 2, 9}, {-2, -6, -8, -10, 1, 5, 7, 9}, {-3, -5, -7, -9, 2, 4, 6, 8}}, WHICH[4] = {0, 13, 8, 15};
+struct Lies { uint16_t at[2][2][256]; };      // eight pixels of a half as bits -> their places in the block, which go down and not across
+static const Lies& lies() { static Lies L; static const bool once = [] { for (int f = 0; f < 2; f++) for (int h = 0; h < 2; h++) for (int v = 0; v < 256; v++) { uint16_t o = 0; for (int k = 0; k < 8; k++) if (v >> k & 1) { const int at = f ? h * 8 + k : k / 2 * 4 + (k & 1) + h * 2; o |= uint16_t(1 << (at % 4 * 4 + at / 4)); } L.at[f][h][v] = o; } return true; }(); (void)once; return L; }
+struct Planes { v128_t c[4]; };
+static inline Planes planes(const uint8_t* px) { const v128_t p0 = wasm_v128_load(px), p1 = wasm_v128_load(px + 16), p2 = wasm_v128_load(px + 32), p3 = wasm_v128_load(px + 48);
+    const v128_t a0 = wasm_i8x16_shuffle(p0, p1, 0, 4, 8, 12, 16, 20, 24, 28, 1, 5, 9, 13, 17, 21, 25, 29), a1 = wasm_i8x16_shuffle(p2, p3, 0, 4, 8, 12, 16, 20, 24, 28, 1, 5, 9, 13, 17, 21, 25, 29), a2 = wasm_i8x16_shuffle(p0, p1, 2, 6, 10, 14, 18, 22, 26, 30, 3, 7, 11, 15, 19, 23, 27, 31), a3 = wasm_i8x16_shuffle(p2, p3, 2, 6, 10, 14, 18, 22, 26, 30, 3, 7, 11, 15, 19, 23, 27, 31);
+    return {{wasm_i64x2_shuffle(a0, a1, 0, 2), wasm_i64x2_shuffle(a0, a1, 1, 3), wasm_i64x2_shuffle(a2, a3, 0, 2), wasm_i64x2_shuffle(a2, a3, 1, 3)}}; }
+static inline int nearest(const v128_t (&q)[3], const int c[3], const int w[3], int& far, int& neg, int& table) {      // q: eight pixels of a half, 16 bits each
+    v128_t lo = wasm_i32x4_const_splat(0), hi = lo, so = lo, sh = lo; for (int j = 0; j < 3; j++) { const v128_t d = wasm_i16x8_sub(q[j], wasm_i16x8_splat(int16_t(c[j]))), m = wasm_i16x8_splat(int16_t(w[j])), W = wasm_i32x4_splat(w[j]); lo = wasm_i32x4_add(lo, wasm_i32x4_extmul_low_i16x8(d, m)); hi = wasm_i32x4_add(hi, wasm_i32x4_extmul_high_i16x8(d, m)); so = wasm_i32x4_add(so, wasm_i32x4_mul(wasm_i32x4_extmul_low_i16x8(d, d), W)); sh = wasm_i32x4_add(sh, wasm_i32x4_mul(wasm_i32x4_extmul_high_i16x8(d, d), W)); }
+    auto part = [](v128_t x) { return wasm_i32x4_shr(wasm_i32x4_add(x, wasm_u32x4_shr(wasm_i32x4_shr(x, 31), 24)), 8); }; const v128_t l = wasm_i16x8_narrow_i32x4(part(lo), part(hi)), m = wasm_i16x8_abs(l); const int own = sum4(wasm_i32x4_sub(wasm_i32x4_add(wasm_i32x4_shr(so, 8), wasm_i32x4_shr(sh, 8)), wasm_i32x4_dot_i16x8(l, l)));
+    int least = 1 << 30; v128_t over = lo; for (int t = 0; t < 8; t++) { const v128_t f = wasm_i16x8_gt(m, wasm_i16x8_splat(int16_t((STEP[t][0] + STEP[t][1]) / 2))), d = wasm_i16x8_sub(m, wasm_v128_bitselect(wasm_i16x8_splat(int16_t(STEP[t][1])), wasm_i16x8_splat(int16_t(STEP[t][0])), f)); const int e = sum4(wasm_i32x4_dot_i16x8(d, d)); if (e < least) least = e, table = t, over = f; }
+    far = int(wasm_i16x8_bitmask(over)); neg = int(wasm_i16x8_bitmask(l)); return least + own; }
+static void etcColours(uint8_t* o, const Planes& p, const int w[3]) {
+    const Lies& L = lies(); int least = 1 << 30; uint32_t hi = 0, lo = 0; for (int f = 0; f < 2; f++) {
+        v128_t q[2][3]; int m[2][3], c[2][3], u[2][3]; bool near = true; for (int j = 0; j < 3; j++) { const v128_t s = f ? p.c[j] : wasm_i8x16_shuffle(p.c[j], p.c[j], 0, 1, 4, 5, 8, 9, 12, 13, 2, 3, 6, 7, 10, 11, 14, 15); q[0][j] = wasm_u16x8_extend_low_u8x16(s); q[1][j] = wasm_u16x8_extend_high_u8x16(s);
+            for (int h = 0; h < 2; h++) m[h][j] = sum4(wasm_u32x4_extadd_pairwise_u16x8(q[h][j])), u[h][j] = (m[h][j] * 31 + 1020) / 2040; const int d = u[1][j] - u[0][j]; near &= d >= -4 && d <= 3; }
+        uint32_t head = 0; for (int j = 0; j < 3; j++) if (near) { for (int h = 0; h < 2; h++) c[h][j] = u[h][j] << 3 | u[h][j] >> 2; head |= uint32_t(u[0][j] << 3 | ((u[1][j] - u[0][j]) & 7)) << (24 - 8 * j); } else { for (int h = 0; h < 2; h++) u[h][j] = (m[h][j] * 15 + 1020) / 2040, c[h][j] = u[h][j] * 17; head |= uint32_t(u[0][j] << 4 | u[1][j]) << (24 - 8 * j); }
+        int far[2], neg[2], t[2]; const int e = nearest(q[0], c[0], w, far[0], neg[0], t[0]) + nearest(q[1], c[1], w, far[1], neg[1], t[1]); if (e >= least) continue; least = e; hi = head | uint32_t(t[0]) << 5 | uint32_t(t[1]) << 2 | uint32_t(near) << 1 | uint32_t(f);
+        lo = uint32_t(L.at[f][0][far[0]] | L.at[f][1][far[1]]) | uint32_t(L.at[f][0][neg[0]] | L.at[f][1][neg[1]]) << 16; }
+    for (int k = 0; k < 4; k++) o[k] = uint8_t(hi >> (24 - 8 * k)), o[4 + k] = uint8_t(lo >> (24 - 8 * k)); }
+static void etcOpacity(uint8_t* o, v128_t A) {
+    const int lo = dxt5simd::least(A), hi = dxt5simd::most(A); if (lo == hi) { static const uint8_t same[7] = {0x1D, 0x92, 0x49, 0x24, 0x92, 0x49, 0x24}; o[0] = uint8_t(lo); memcpy(o + 1, same, 7); return; }
+    int less = 1 << 30; v128_t bits = A; for (int n = 0; n < 4; n++) { const int* T = GROW[n]; const int down = T[3], up = T[7], mul = std::max(1, std::min(15, (hi - lo + (up - down) / 2) / (up - down))), base = std::max(0, std::min(255, lo - down * mul)); v128_t d0 = wasm_i8x16_const_splat(-1), i0 = wasm_i8x16_const_splat(0);
+        for (int i = 0; i < 8; i++) { const v128_t v = wasm_i8x16_splat(int8_t(uint8_t(std::max(0, std::min(255, base + T[i] * mul))))), d = wasm_v128_or(wasm_u8x16_sub_sat(v, A), wasm_u8x16_sub_sat(A, v)); if (i) i0 = wasm_v128_bitselect(wasm_i8x16_splat(int8_t(i)), i0, wasm_u8x16_lt(d, d0)); d0 = wasm_u8x16_min(d0, d); }
+        const v128_t a = wasm_u16x8_extmul_low_u8x16(d0, d0), b = wasm_u16x8_extmul_high_u8x16(d0, d0); const int e = sum4(wasm_i32x4_add(wasm_u32x4_extadd_pairwise_u16x8(a), wasm_u32x4_extadd_pairwise_u16x8(b))); if (e < less) less = e, bits = i0, o[0] = uint8_t(base), o[1] = uint8_t(mul << 4 | WHICH[n]); }
+    bits = wasm_i8x16_shuffle(bits, bits, 0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15); uint8_t i[16]; wasm_v128_store(i, bits); uint64_t b = 0; for (int k = 0; k < 16; k++) b = b << 3 | i[k]; for (int k = 0; k < 6; k++) o[2 + k] = uint8_t(b >> (40 - 8 * k)); }
 }
 #endif
