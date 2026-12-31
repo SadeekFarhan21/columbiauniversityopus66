@@ -146,3 +146,11 @@ g24 at:1203-1349:fair 252.21 -15.73 51.20 19.3 -3 62
 - **Tills:** `food::till`, with a page of its own on the screen (`deskPage` 3 in `shaders/inside.frag`), a printer and a reader for cards; Butler's was a white rectangle on a black box, Mudd's and Dodge's boxes. `food::pizza` for the rack in Mudd.
 - **Shelves behind counters:** `food::shelf` fills a board with bags of coffee, tins of tea, syrup, jars of beans and stacked cups in twos to fives, labels to the guest (`food::goods`); Milstein, Northwest Corner, Pulitzer, Uris. They were rows of cylinders and blocks.
 - **Coffee machines:** `food::espresso` (two groups with their handles, steam pipes, gauge, tray with a grille, cups to warm on top) in Uris, Milstein, Pulitzer and Northwest Corner, for boxes.
+
+## Windows that went black when the rooms came (30 December)
+
+Pictures: [clear_windows.jpg](img/giveaways/clear_windows.jpg). First two rows before and after, third row with rooms and without.
+
+- Fairchild, lower door: the strip over it at .85 (below .80 a window does not count as clear) and a gate for each narrow light beside the doors.
+- Law, plaza side: the ten west windows of the lobby and the library at .85.
+- Left, side A's: Law's green panel with the library's name (third row) goes with the lit sets, and one sees a sofa in the dark; it wants the mark 254.
