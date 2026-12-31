@@ -330,6 +330,25 @@ float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); re
 #include "deck.glsl"
 #include "bark.glsl"
 #include "edges.glsl"
+// The rim of the asphalt walks of Morningside Park (parkWay). On both sides lies a strip of concrete twelve centimetres wide, flush with them, here and there none. Feet and rain have broken the asphalt off in bites, a finger deep at the
+// strip and up to a hand where earth follows, and the bed of earth and stones comes out; along it runs a crack, and what lies outside of it has parted into pieces and sunk. Whole stretches are sound. d: metres to what follows
+void parkRim(vec2 p, float px, float d, bool strip, inout vec3 alb, inout float rough, inout float ao) {
+    float near = smoothstep(.055, .018, px), n0 = vnoise(p * .43 + 61.), n1 = vnoise(p * 2.3 + 17.), n2 = vnoise(p * 7.1 + 3.), n3 = vnoise(p * 23. + 9.), bad = smoothstep(.34, .66, n0 * .6 + n1 * .4), wide = strip ? .55 : 1.;
+    float e = d - ((strip ? .003 : .012) + wide * bad * (.030 + .19 * smoothstep(.42, .80, n1 * .55 + n2 * .45)) + wide * .025 * (n2 - .5) + bad * .030 * (n3 - .5) + .022 * wide * (vnoise(p.yx * 47. + 5.) - .5));      // e < 0: broken away
+    float crack = .13 + .16 * vnoise(p * .9 + 33.) + .05 * (n2 - .5), k = bad * near, w = max(.004 + .007 * n3, .5 * px);
+    alb *= 1. - .16 * k * smoothstep(crack + .02, crack - .02, d);      // sunk and dirty outside of the crack
+    alb *= 1. - .62 * k * smoothstep(w + px, w * .4, abs(d - crack)) * smoothstep(.30, .45, vnoise(p * 1.3 + 71.)) * min(1., .012 / px);
+    if (d < crack && k > .1) { vec2 u = p / .17 + .5 * vec2(n2, n1), id = floor(u), f = u - id; float a = 9., b = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(x, y), v = o + .15 + .7 * hash22(id + o + 77.) - f; float l = length(v); if (l < a) { b = a; a = l; } else b = min(b, l); } alb *= 1. - .50 * k * smoothstep(.10, .02, b - a) * smoothstep(.02, .012, px); }
+    alb *= 1. + .28 * near * smoothstep(.045, .010, e) * smoothstep(.35, .65, n3);      // the stones stand bare next to the break
+    float gone = clamp(.5 - e / max(px, .004), 0., 1.) * near; vec3 bed = mix(vec3(.062, .050, .037), vec3(.105, .088, .066), n2) * (.62 + .45 * vnoise(p * 61.)); bed = mix(bed, vec3(.17, .16, .145) * (.6 + .8 * hash12(floor(p * 53.))), crumbs(p * .7, .75, px)); if (strip) bed = mix(bed, vec3(.060, .072, .026) * (.7 + .6 * n3), .7 * smoothstep(.52, .68, vnoise(p * 3.1 + 81.)) * smoothstep(.35, .6, n3));      // moss and small weeds in the joint
+    float shade = smoothstep(-.022, -.002, e); alb = mix(alb, bed * (1. - .45 * shade), gone); ao *= 1. - .30 * gone * shade; rough = mix(rough, .95, gone);
+}
+// The strip itself: chipped along both arrises, cracked across every step or two, and for whole lengths the earth of the slope has crept over it, wholly or in tongues. o: metres to the earth on its outer side
+void parkStrip(vec2 p, float px, float o, inout vec3 alb, inout float rough, inout float ao) {
+    float near = smoothstep(.055, .018, px), n1 = vnoise(p * 1.7 + 7.), n2 = vnoise(p * 6.3 + 13.), n3 = vnoise(p * 21. + 2.), much = smoothstep(.38, .66, vnoise(p * .31 + 19.) * .65 + .35 * n1); alb *= 1. - .22 * smoothstep(.3, .7, n2) * (.5 + .5 * n1);
+    vec2 u = p / .85 + .3 * n1, id = floor(u), f = u - id; float a = 9., b = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 q = vec2(x, y), v = q + .15 + .7 * hash22(id + q + 43.) - f; float l = length(v); if (l < a) { b = a; a = l; } else b = min(b, l); } alb *= 1. - .55 * near * smoothstep(.012 + px, .003, (b - a) * .42 + .006 * n3) * min(1., .010 / px);
+    float e = o - (.17 * much + .055 * (n2 - .5) + .030 * (n3 - .5) - .012), c = clamp(.5 - e / max(px, .006), 0., 1.) * near; c = max(c, .5 * near * much * smoothstep(.05, .0, e) * n3); vec3 earth = mix(vec3(.060, .046, .032), vec3(.098, .078, .055), n2) * (.65 + .5 * vnoise(p * 67.)); earth = mix(earth, vec3(.070, .080, .030), .5 * smoothstep(.55, .72, n1) * smoothstep(.4, .6, n3)); alb = mix(alb, earth, c); rough = mix(rough, .95, c); ao *= 1. - .15 * smoothstep(.03, .0, abs(e)) * near;
+}
 #include "fountain.glsl"
 #ifndef INST
 #include "windscreen.glsl"
@@ -807,6 +826,9 @@ void main() {
 #endif
 #endif
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
+        if (edgy && level && vP.x > 262. && vP.y < 150. && rim.o >= 0 && abs(rim.dz) < .05) {      // walks of Morningside Park
+            if (IS(ASPH) && vE.x > .93 && vE.x < .95 && (creep(rim.o) > 0 || rim.o == CONCR)) parkRim(vP.xy, epx, rim.d, rim.o == CONCR, alb, rough, ao);
+            if (IS(CONCR) && (creep(rim.o) > 0 || rim.o == ASPH) && rim.d < .13) parkStrip(vP.xy, epx, rim.o == ASPH ? max(0., .12 - rim.d) : rim.d, alb, rough, ao); }
         if (SILT && !IS(WATERM) && level && !(IS(ABLOCK) && gN.z > .7) /* boards let the sand fall through */ && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); if (hexa || brk) rough = max(rough, IS(TANPAVER) ? .505 : .52); if (hexa) { alb = mix(alb, vec3(dot(alb, vec3(.3, .6, .1))), .6); if (IS(HEXP)) { alb *= vec3(.985, 1.01, 1.012) * mix(1.02, .76, smoothstep(-119.5, -117.5, vP.y) * step(vP.y, -84.)); if (uSunCol.w > 0. && hexa) { /* coarse grains and open joints hide their shade from an eye that has the sun behind it and turn it to one that looks against it: beside the steps the field is .55 as bright looking north, beside Butler's attic two thirds of a matt sheet's looking south (September film, 528 and 1838) */ vec3 e = normalize(uCam.xyz - vP); float q = dot(e.xy, uSunDir.xy); alb *= 1. + .55 * q * SUNNY * (1. - WET); rough = mix(max(rough, .988), rough, sat(WET * 3.)); } float l = dot(alb, vec3(.3, .6, .1)), l0 = dot(textureLod(uAlb, vec3(st, m0.w), 4.5).rgb * m0.rgb * tint, vec3(.3, .6, .1)); alb *= mix(1., clamp(l0 / max(l, 1e-4), .62, 1.7), .42); }      /* a neutral grey of fine grain: the sheet alone was warm and speckled (sept 44, 528, 1838) */ hexRim(st * 1.4245, vP.xy, gN, epx, alb, N, ao, sunVis); } else if (brk) openJoint(sat((.76 - c.a) * (IS(DECKBRICK) ? .9 : IS(HERRING) ? .6 : 1.) * .85), gN, N, ao, sunVis); }      // silt.glsl, detail.glsl
         if ((SILT || TIER < 1) && !IS(WATERM) && uLitterR.w > 0. && gN.z > .8 && dist < 260. && cls < .99) {      // swept walks carry fewer leaves than lawns, beds keep them
             vec2 gu = (vP.xy - uGzR.xy) * uGzR.zw; float lies = smoothstep(.74, .45, abs(vP.z - textureLod(uGz, gu, 0.).r)); if (lies > 0.) fallen(vP, gN, epx, lies * (IS(LAWN) ? 1. : IS(BANKM) || IS(LEAFBED) || IS(LITTERM) || IS(IVY) || IS(E_SOIL) ? 1.25 : IS(E_MULCH) ? .5 : swept(vP.xy, foot.d, foot.h)), IS(LAWN) ? mix(1., .62, smoothstep(3., 14., dist)) : 1., alb, N, rough, ao);
