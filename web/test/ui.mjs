@@ -1,7 +1,8 @@
 // Tries the whole page in Chromium without the engine (dev/mock.js) and with a server in memory (dev/serve.mjs); takes about a minute.
-//   NODE_PATH=$(npm root -g) node web/test/ui.mjs [folder for pictures]
+//   NODE_PATH=$(npm root -g) node web/test/ui.mjs [folder for pictures]      needs web/bodies (python3 tools/person/web_bodies.py) and assets/ownhead/shared: without them the door cannot draw a head, and four tries fail
 import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs'; import { start } from '../dev/serve.mjs';
 const { chromium } = createRequire(path.join(process.env.NODE_PATH || '/usr/lib/node_modules', 'x.js'))('playwright'), OUT = process.argv[2]; if (OUT) fs.mkdirSync(OUT, { recursive: true });
+if (!fs.existsSync(new URL('../bodies/0.bin', import.meta.url))) console.log('web/bodies is missing: make it first with python3 tools/person/web_bodies.py web/bodies');
 const site = await start({ mock: true }), browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }), t0 = Date.now(); let good = 0, bad = 0; const BACK = process.env.BACK ? '&back=' + process.env.BACK : '';
 const ok = (is, what) => { is ? good++ : bad++; console.log(`${is ? 'ok  ' : 'FAIL'} ${what}`); }, sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(f, what, ms = 6000) { const end = Date.now() + ms; let e = ''; for (;;) { try { if (await f()) return ok(true, what); } catch (x) { e = x.message.split('\n')[0]; } if (Date.now() > end) return ok(false, what + (e ? `  (${e})` : '')); await sleep(60); } }
