@@ -13,18 +13,21 @@ static const Quality T[3] = {
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  1.f, true,  1.f,  2, 8, 4096, 1.f, 220, 80}};
 float gFolkMore = 0; Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
 int tierNow() { return tier; } const Quality& tierOf(int k) { return T[std::clamp(k, 0, 2)]; }
+static int chosen = 0, mapsAt = 0; static float drawnAt = 0; float gFloor = .7f;      // what the player has chosen in the menu (grade.cpp): work left out for good, the shadow maps of this start, pixels; and the least share of the lines on a large screen, for resize()
 static void things(Renderer& r) {      // what may change from one frame to the next
-    static const float D[4] = {1, 1, .8f, .62f}, G[4] = {1, 1.25f, 1.7f, 2.4f}; const int e = std::max(0, eased); const Quality &q = T[tier], &up = T[std::min(tier + 1, 2)]; const float k = float(std::max(0, -eased)) / 3; auto to = [&](float a, float b) { return a + (b - a) * k; }; gQ = q;
+    static const float D[4] = {1, 1, .8f, .62f}, G[4] = {1, 1.25f, 1.7f, 2.4f}; const int e = std::max(chosen, eased); const Quality &q = T[tier], &up = T[std::min(tier + 1, 2)]; const float k = float(std::max(0, -eased)) / 3; auto to = [&](float a, float b) { return a + (b - a) * k; }; gQ = q;
     gQ.nearEvery = std::min(3, (k > 0 ? up : q).nearEvery + (e > 0)); gQ.tileEvery = (k > 0 ? up : q).tileEvery << std::min(e, 2); gQ.detail = to(q.detail, std::max(q.detail, up.detail)) * D[e]; gQ.lines = to(q.lines, std::max(q.lines, up.lines)); gQ.grass = to(q.grass, up.grass) * G[e]; gQ.cover = to(q.cover, up.cover) * G[e]; gQ.people = to(q.people, up.people) * (e > 1 ? 1.4f : 1.f);
     gQ.ssr = q.ssr && e < 2; gQ.sprigs = q.sprigs && e < 3; gQ.animals = e > 2 ? 0 : q.animals; { static const float C[4] = {1, 1, .6f, .36f}; gQ.crowd = to(q.crowd, up.crowd) * C[e]; gQ.reach = to(q.reach, up.reach); gQ.folk = std::max(3, int(to(float(q.folk), float(up.folk)) * C[e])); }      /* people_clock.cpp takes them away where nobody looks, and brings them back the same way */
     if (tier < 2) setSwitch("runs", 1);      // a third fewer triangles of the still world, for a tenth of a millisecond of asking
+    if (chosen) { gQ.drawn = drawnAt; gQ.ssr = q.ssr && eased < 2 /* a row of the menu switches it */; gQ.pictures = q.pictures && chosen < 2; }
     r.early = q.early; aloftShow(gQ.animals > 1);
 }
-void shadowsOf(Renderer& r) { static const int K[3] = {1280, 2048, 3072}; r.shadowSize = sw(SW_KEPT) ? K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, so a telephone can have finer ones
+void shadowsOf(Renderer& r) { static const int K[3] = {1280, 2048, 3072}; r.shadowSize = mapsAt ? mapsAt : sw(SW_KEPT) ? K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, so a telephone can have finer ones
 void quality(Renderer& r, int k) {
     k = std::clamp(k, 0, 2); const bool other = k != tier; const int was = r.shadowSize; tier = k; eased = 0; things(r); shadowsOf(r); r.split = gQ.split && r.canSplit() && !gCan.shares; if (other || was != r.shadowSize /* the programs know the size of the maps */) r.remake();
 }
 void ease(Renderer& r, int step) { step = std::clamp(step, -3, 3); if (step != eased) { eased = step; things(r); } }
+void spare(Renderer& r, int less, float drawn, float floor, int maps) { chosen = less; drawnAt = drawn; gFloor = floor; if (maps >= 0) mapsAt = maps; const int early = r.early; things(r); r.early = early; }
 float shownScale(int w, int h, float ratio) { return std::clamp(std::sqrt(gQ.shown * 1e6f / std::max(1.f, float(w) * float(h))), .5f, std::max(.5f, std::min(ratio, gQ.ratio))); }
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>

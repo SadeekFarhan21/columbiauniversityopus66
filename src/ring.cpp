@@ -1,4 +1,6 @@
 #include "ring.h"
+#include "keymap.h"
+#include "pad.h"
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 namespace ring {
@@ -39,13 +41,14 @@ void row(int k, Row r) { auto& w = S().all[k]; if (w.rows.size() < 12) { w.rows.
 void poll(GLFWwindow* win, float dt, bool free) {
     auto& s = S(); if ((!win && !keys) || s.still) return; const auto K = [&](int k) { return keys ? keys(k) : glfwGetKey(win, k) == GLFW_PRESS; }; GLFWgamepadstate g{}; bool pad = false;
 #ifndef __EMSCRIPTEN__
-    pad = !keys && glfwGetGamepadState(GLFW_JOYSTICK_1, &g);
+    pad = padState(g);
 #endif
-    const auto want = [&](const Wheel& w) { return K(w.key) || (pad && w.button >= 0 && g.buttons[w.button]); };
+    const auto want = [&](const Wheel& w) { return K(keymap::at(w.key)) || (pad && w.button >= 0 && g.buttons[w.button]); };
     if (s.shut) { bool any = K(GLFW_KEY_ESCAPE) || K(GLFW_KEY_ENTER); for (auto& w : s.all) any |= want(w); s.on = -1; if (!any) s.shut = false; return; }
     if (s.on < 0) { if (free) for (int k = 0; k < int(s.all.size()); k++) if (!s.all[k].rows.empty() && want(s.all[k])) { open(s, k); break; } return; }
     if (!free || K(GLFW_KEY_ESCAPE)) { close(s, false); return; } s.since += dt; s.polls++; const int n = int(s.all[s.on].rows.size());
     if (pad) { const float x = g.axes[GLFW_GAMEPAD_AXIS_RIGHT_X], y = g.axes[GLFW_GAMEPAD_AXIS_RIGHT_Y]; if (x * x + y * y > .3f) { s.dir = {x * REACH, y * REACH}; point(s); } }
+    if (pad) { padHold(false); static bool was = false; const int turn = g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_RIGHT] - g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_LEFT]; if (turn && !was) wheel(float(-turn)); was = turn; if (g.buttons[GLFW_GAMEPAD_BUTTON_B]) { close(s, false); return; } }
     int d = 0; for (int k = 0; k < 9; k++) if (K(GLFW_KEY_1 + k)) d = k + 1; if (K(GLFW_KEY_LEFT)) d = -1; if (K(GLFW_KEY_RIGHT)) d = -2; if (d != s.digit) { s.digit = d; if (d > 0 && d <= n) { s.at = d - 1; s.byHand = true; s.dir = {0, 0}; if (s.stay) { close(s, true); return; } } if (d < 0) { s.at = s.at < 0 ? 0 : (s.at + (d == -2 ? 1 : n - 1)) % n; s.byHand = true; s.dir = {0, 0}; } }
     const bool enter = K(GLFW_KEY_ENTER), now = enter && !s.enter; s.enter = enter; if (now && s.at >= 0) { close(s, true); return; }
     if (s.stay) { if (!want(s.all[s.on])) s.again = true; else if (s.again) close(s, false); return; }
@@ -88,7 +91,7 @@ void draw(std::vector<float>& v, int W, int full, float dt, panel::Text text) {
     if (s.on == shown && length(s.dir) > 4) { const float l = length(s.dir) / REACH; Pen p{v, {m.x + s.dir.x / REACH * (R0 - .035f * H), m.y + s.dir.y / REACH * (R0 - .035f * H)}, 1, fade(BLUE, .35f + .65f * l)}; p.disc({0, 0}, .0045f * H); }
     const float room = R0 * 1.55f; if (s.at >= 0 && s.at < n) {
         const Row& r = w.rows[s.at]; const std::string no = r.no ? r.no() : "", l = no.empty() ? r.line : no; put(r.name, m.x, m.y - .030f * H, .034f * H, fade(WHITE), room); std::vector<std::string> L(1); std::vector<float> none; const float C[4] = {1, 1, 1, 1}, px = .0185f * H; size_t a = 0; while (a < l.size()) { size_t b = l.find(' ', a); if (b == std::string::npos) b = l.size(); const std::string wd = l.substr(a, b - a), more = L.back().empty() ? wd : L.back() + " " + wd; if (!L.back().empty() && text(none, 0, 0, px, more, C, true) > room) L.push_back(wd); else L.back() = more; a = b + 1; }
-        for (size_t k = 0; k < std::min<size_t>(3, L.size()); k++) { put(L[k], m.x, m.y + (.012f + .024f * k) * H, px, fade(no.empty() ? vec4{.86f, .90f, .94f, 1} : vec4{1, .78f, .52f, 1}), room); } if (r.kinds.size() > 1) { put(r.kinds[size_t(w.kind[s.at]) % r.kinds.size()], m.x, m.y + .088f * H, .019f * H, fade(BLUE), room); put("mouse wheel changes it", m.x, m.y + .110f * H, .014f * H, fade(WHITE, .6f), room * .8f); }
+        for (size_t k = 0; k < std::min<size_t>(3, L.size()); k++) { put(L[k], m.x, m.y + (.012f + .024f * k) * H, px, fade(no.empty() ? vec4{.86f, .90f, .94f, 1} : vec4{1, .78f, .52f, 1}), room); } if (r.kinds.size() > 1) { put(r.kinds[size_t(w.kind[s.at]) % r.kinds.size()], m.x, m.y + .088f * H, .019f * H, fade(BLUE), room); put(padUsed() ? "D-pad left, right changes it" : "mouse wheel changes it", m.x, m.y + .110f * H, .014f * H, fade(WHITE, .6f), room * .8f); }
     } else { put(w.name, m.x, m.y - .012f * H, .030f * H, fade(WHITE), room); put(s.fingers ? "tap one" : s.stay ? "click one, or press its number" : "point and let go", m.x, m.y + .022f * H, .0175f * H, fade(WHITE, .7f), room); }
 }
 }
