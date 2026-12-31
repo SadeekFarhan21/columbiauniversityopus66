@@ -1,5 +1,6 @@
 // See out.h. The bytes: docs/ONLINE.md, "What is out"; server/src/out.js reads and writes the same.
 #include "out.h"
+#include "finite.h"
 #include "interact.h"
 #include <algorithm>
 #include <cmath>
@@ -40,7 +41,7 @@ void gone(int id) { tracks.erase(id); }
 void forget() { tracks.clear(); now_.clear(); told = false; sentAt = -9; }      // the line was cut: it is said again at once
 void heard(const uint8_t* d, int n) {
     if (n < 4 || d[0] != 5) return; const auto r16 = [](const uint8_t* p) { return int(p[0] | p[1] << 8); }; const int many = r16(d + 2); if (n < 4 + many * 28) return;
-    for (int k = 0; k < many; k++) { const uint8_t* q = d + 4 + k * 28; uint32_t id; memcpy(&id, q, 4); if (!id || id > 0x7fffffff) continue; if (!q[4]) { gone(int(id)); continue; } float p[3]; memcpy(p, q + 16, 12); if (!(std::fabs(p[0]) < 700 && std::fabs(p[1]) < 900 && p[2] > -20 && p[2] < 300)) continue;
+    for (int k = 0; k < many; k++) { const uint8_t* q = d + 4 + k * 28; uint32_t id; memcpy(&id, q, 4); if (!id || id > 0x7fffffff) continue; if (!q[4]) { gone(int(id)); continue; } float p[3]; memcpy(p, q + 16, 12); if (!isNumber(p[0]) || !isNumber(p[1]) || !isNumber(p[2]) || !(std::fabs(p[0]) < 700 && std::fabs(p[1]) < 900 && p[2] > -20 && p[2] < 300)) continue;
         Thing t; t.kind = q[4]; t.state = q[5]; t.speed = q[6] * .1f; const auto turn = [&](int o) { return float(int16_t(r16(q + o))) / 65536 * TAU; }; t.yaw = turn(8); t.pitch = turn(10); t.roll = turn(12); t.at = {p[0], p[1], p[2]};
         auto& h = tracks[int(id)].h; if (h.size() && now - h.back().at > 1) h.back().at = now - EVERY; /* it stood: it goes on from there, not in slow motion */ h.push_back({now, t}); if (h.size() > 8) h.erase(h.begin()); }
 }
@@ -52,6 +53,6 @@ int test() {
     ok(others().size() == 1 && others()[0].id == 9, "one drone is seen", double(others().size())); ok(went.size() >= 85 && went.size() <= 101, "ten messages a second at most", double(went.size()) / 10); ok(off < .08f, "metres off its way", off); ok(turn < .03f, "radians off its turn", turn); ok(leap < 14, "metres a second at most, of 12: nothing jumps", leap);
     went.clear(); const Thing still = was.back(); for (int f = 0; f < 600; f++, t += dt) { mine(still); const size_t k = went.size(); step(t, dt); pass(k); } ok(went.size() >= 4 && went.size() <= 6, "standing: messages in ten seconds", double(went.size())); ok(others().size() == 1, "and it still stands there", double(others().size()));
     went.clear(); away(); ok(went.size() == 1 && went[0][1] == 0, "put away is said once", double(went.size())); for (int f = 0; f < 400; f++, t += dt) step(t, dt); ok(others().empty(), "what one hears no more of goes", double(others().size()));
-    for (uint32_t k = 0, r = 1; k < 4000; k++) { uint8_t b[96]; for (auto& v : b) r = r * 1664525u + 1013904223u, v = uint8_t(r >> 24); b[0] = 5; b[2] = uint8_t(k % 4); b[3] = 0; heard(b, int(r >> 8) % 97 < 0 ? 0 : int((r >> 8) % 97)); step(t, dt); } bool sane = true; for (auto& o : others()) sane &= std::isfinite(o.t.at.x + o.t.yaw); ok(sane, "nonsense does no harm", double(others().size())); forget(); use::say = keep; return bad;
+    for (uint32_t k = 0, r = 1; k < 4000; k++) { uint8_t b[96]; for (auto& v : b) r = r * 1664525u + 1013904223u, v = uint8_t(r >> 24); b[0] = 5; b[2] = uint8_t(k % 4); b[3] = 0; heard(b, int(r >> 8) % 97 < 0 ? 0 : int((r >> 8) % 97)); step(t, dt); } bool sane = true; for (auto& o : others()) sane &= isNumber(o.t.at.x + o.t.at.y + o.t.at.z + o.t.yaw); ok(sane, "nonsense does no harm", double(others().size())); forget(); use::say = keep; return bad;
 }
 }

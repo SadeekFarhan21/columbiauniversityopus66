@@ -265,7 +265,7 @@ EMSCRIPTEN_KEEPALIVE void on_input(float ahead, float aside, float turn, float t
 EMSCRIPTEN_KEEPALIVE void on_server(int knows, int me) { use::server(knows != 0, me); }
 // the wheel of gestures, for the button of the page and for fingers: opens it or closes it; a place in heights of the picture from its middle, up when it is let go; is it there?
 EMSCRIPTEN_KEEPALIVE void on_ring() { if (emotes::wheel() >= 0) ring::show(emotes::wheel()); }
-EMSCRIPTEN_KEEPALIVE void on_ring_at(float x, float y, int up) { if (std::fabs(x) < 9 && std::fabs(y) < 9) ring::at(x, y, up != 0); }
+EMSCRIPTEN_KEEPALIVE void on_ring_at(float x, float y, int up) { if (isNumber(x) && isNumber(y) && std::fabs(x) < 9 && std::fabs(y) < 9) ring::at(x, y, up != 0); }
 EMSCRIPTEN_KEEPALIVE int ring_open() { return ring::open(); }
 EMSCRIPTEN_KEEPALIVE void on_use(const uint8_t* d, int n) { if (d) use::heard(d, n); }
 EMSCRIPTEN_KEEPALIVE const char* web_where(float x, float y, float z) { static std::string s; s = placeName({x, y, z}); return s.c_str(); }
