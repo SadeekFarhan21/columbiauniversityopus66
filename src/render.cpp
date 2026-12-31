@@ -1,5 +1,7 @@
 #ifdef __linux__
 #include <malloc.h>
+#elif defined(__APPLE__)
+#include <malloc/malloc.h>
 #endif
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -449,6 +451,8 @@ static void drop(Mesh& m) { std::vector<Vtx>().swap(m.v); std::vector<uint32_t>(
 void giveBack() {
 #ifdef __GLIBC__
     malloc_trim(0);
+#elif defined(__APPLE__)
+    malloc_zone_pressure_relief(nullptr, 0);
 #endif
 }
 // The meshes of all models go up one by one before anything else is loaded, and each is freed at once: textures and maps then fill the room that they leave. Only the coarsest version of a thing stays until the mirror map is made.

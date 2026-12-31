@@ -4,6 +4,7 @@
 #include "meshoptimizer/meshoptimizer.h"
 #include <atomic>
 #include <cstring>
+void giveBack();      // render.cpp
 namespace stow {
 bool on = false; static const size_t PIECE = 16384;      // so many corners in a piece
 struct Packed { uint32_t nv = 0, ni = 0; uint64_t mats[2] = {0, 0}; std::vector<uint32_t> end /* where each piece of corners ends */; std::vector<uint8_t> d /* the corners piece by piece, then the indices */; bool there() const { return nv || ni; } };
@@ -23,7 +24,7 @@ static void unpack(const Packed& p, Mesh& m) {
 void plants(World& w) {
     if (!on) return; const double t = nowSeconds(); P.resize(w.protos.size()); std::atomic<size_t> was{0}, is{0};
     parallelFor(int(w.protos.size()), [&](int k) { auto& Q = w.protos[size_t(k)]; if (!Q.tree && !Q.foliage) return; for (int l = 0; l < 3; l++) { Mesh& m = Q.lod[l]; if (m.v.empty() && m.i.empty()) continue; was += m.v.size() * sizeof(Vtx) + m.i.size() * 4; Packed& p = P[size_t(k)][size_t(l)]; p = {}; pack(m, p); is += p.d.size(); } });
-    fprintf(stderr, "plants packed: %.0f MB in %.0f, %.2fs\n", double(was) * 1e-6, double(is) * 1e-6, nowSeconds() - t);
+    giveBack(); fprintf(stderr, "plants packed: %.0f MB in %.0f, %.2fs\n", double(was) * 1e-6, double(is) * 1e-6, nowSeconds() - t);
 }
 bool has(size_t k) { return k < P.size() && (P[k][0].there() || P[k][1].there() || P[k][2].there()); }
 size_t corners(const World& w, size_t k, int l) { return has(k) ? P[k][size_t(l)].nv : w.protos[k].lod[l].v.size(); }
