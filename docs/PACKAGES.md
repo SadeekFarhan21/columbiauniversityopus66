@@ -16,21 +16,21 @@ The unfinished edits of 25 December (skyline, parks, signs, clutter, night, Dodg
 
 ## In work on 31 December
 
-One branch each, all of side A, for the next landing. Files named here are taken until it is through.
+State at 22:15 UTC. One branch each, all of side A, for the next landing. Files named here are taken until it is through.
 
 | Package | Branch | Files | State |
 |---|---|---|---|
-| Sound of people (T1) | `help/sound` | `src/sound_*` | begun |
+| Sound of people (T1) | `help/sound` | `src/sound_*`, `src/scenes.cpp`, `src/online.*` | written |
 | Menu, keys, gamepad, four levels of quality (T5) | `help/controls` | `src/panel.*`, `src/pad.*`, `src/keymap.*`, `src/grade.*`, `src/main.cpp`, `README.md` | written, tested |
 | People: feet on stairs, posture (T3, T4) | `help/people` | `src/people*`, `src/treads.*` | written |
 | Lit windows, banks and salons (T6, Y1, Y6) | `help/nightwin` | `shaders/facade.glsl`, `shaders/rooms.glsl`, `src/shops.cpp` | written; the windows wait for a yes |
 | Glow of the city, sunset, open shade (Y2, Y4) | `help/sky` | `src/daylight.cpp` | written; waits for a yes |
 | Sidewalks, tree pits, median, side streets (T2, T10, T11) | in help/batch | `shaders/marks.glsl`, `src/area_pits.cpp`, `src/area_plates.cpp`, `src/area_broadway.cpp` | written, not looked at |
-| Paving of College Walk and Revson Plaza (T13) | `help/plaza` | `shaders/plaza.glsl`, `src/area_revson*.cpp` | begun |
-| Rain at night, bugs of the snow (T7, T8) | `help/wet` | `shaders/soak.frag`, `shaders/streaks.glsl` | begun |
-| Underpass, yards (T12, T15) | `help/yards` | `src/bounce.cpp`, `src/area_barnardwest.cpp` | underpass written |
+| Paving of College Walk and Revson Plaza (T13) | `help/plaza` | `shaders/plaza.glsl`, `shaders/gbuffer.frag` | written in part |
+| Rain at night, bugs of the snow (T7, T8) | `help/wet` | `shaders/soak.frag`, `shaders/gtao.frag` | written |
+| Underpass, yards (T12, T15) | `help/yards` | `src/underpass.cpp`, `src/bounce.cpp`, `src/area_oldquad.cpp` | written |
 | Rock of the parks, holes (T9, S25) | `help/parks` | `src/area_morningside*.cpp`, `src/area_riverside*.cpp`, `shaders/schist.glsl` | begun |
-| Distance and roofs (T14) | `help/distance` | `src/skyline.cpp`, `shaders/skyline.frag`, `src/campus.cpp` | begun |
+| Distance and roofs (T14) | `help/distance` | `src/skyline.cpp`, `shaders/skyline.frag`, `src/campus.cpp` | written |
 | The ride at 116th Street (T16) | `help/subway` | `src/in_subway.cpp`, `src/train*`, `src/ride.*` | written, tested |
 | Browser and computer on one line (T18) | `help/webjoin`, `help/join` | `web/`, `server/`, engine | joined, tests under way |
 | Walking the campus in a headset (PC VR over OpenXR, Windows) | `claude/vr` | `src/vr.*`, `src/pad.cpp`, `src/winport.h`, `dist/windows`, `docs/VR.md` | written; owed: the walk with a real headset, speed, memory of a 4 GB card. `main` has none of it |
@@ -64,8 +64,8 @@ Hours are for one helper, estimated.
 | Insides of buildings: 52 houses | 25 to 31 Dec | `9380f9cfe` and before; [INTERIORS.md](INTERIORS.md), [GIVEAWAYS_INDOORS.md](GIVEAWAYS_INDOORS.md); S1 |
 | Trees and plants, first to third round | 27 to 31 Dec | `7b5feadaa`, `427fdf234`, `40def460b`; [TREES.md](TREES.md) |
 | Uris; Dodge's north front | 24, 25 Dec | `e37863251`, `14dafefa3` |
-| Law School bridge and International Affairs | 25, 30 Dec | branch revson-sipa, `39e27b257`; S12, C16 |
-| Realism pass, campus by day | 25 Dec | branch giveaways; four of 13 open finds left ([REALISM.md](REALISM.md)) |
+| Law School bridge and International Affairs | 25, 30 Dec | `06405d807`, `39e27b257`; S12, C16 |
+| Realism pass, campus by day | 25 Dec | `d5f668bd4`; four of 13 open finds left ([REALISM.md](REALISM.md)) |
 | Air conditioners | 25 Dec | `d625bc054`; left: covers and foam in winter, a cable, damp spots in summer, ducts beside roof machines |
 | Flyers and notices; accessibility door buttons | 25 Dec | `208a83c2d`; left: no plastic sleeves or light through paper; print on the plate at Hamilton's north door is a guess |
 | Places flagged on walks (142 and 19) and the streets round the campus | 26, 27 Dec | [FLAGS.md](FLAGS.md); left: P4, above |
