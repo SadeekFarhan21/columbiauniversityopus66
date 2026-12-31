@@ -111,6 +111,7 @@ void groundRims(World& w, MeshBuilder& b) {
           for (int j = 0; j + 1 < Y; j++) for (int i = 0; i + 1 < X; i++) { vec3 q[4]; bool all = true; for (int k = 0; k < 4; k++) { const int a = i + (k == 1 || k == 2), c = j + (k > 1); const float h = z[size_t(c * X + a)]; all = all && h < 1e8f; q[k] = {x0 + a * S, y0 + c * S, h - .012f}; } if (all) b.quad(q[0], q[1], q[2], q[3], M_SOIL); } };
       b.tint = {150, 138, 124}; earth(334.4f, 417.12f, 338.0f, 418.9f); earth(337.9f, 418.16f, 344.9f, 418.9f); earth(344.62f, 417.12f, 348.4f, 418.9f); earth(334.4f, 401.4f, 335.36f, 417.3f); earth(347.52f, 401.4f, 348.4f, 417.3f); earth(335.2f, 401.4f, 347.7f, 402.24f);
       b.tint = {186, 182, 175}; b.quad({147.7f, 51.10f, 48.37f}, {226.f, 51.10f, 48.37f}, {226.f, 51.95f, 48.37f}, {147.7f, 51.95f, 48.37f}, M_SLAB); b.tint = {}; }      // between the roof and the parapet of the house east of the Law School's terrace
+    b.frame({0, 0, 0}); b.tint = {176, 164, 144}; b.box({318.00f, 64.50f, 37.0f}, {318.62f, 65.06f, 39.872f}, M_GRANITE_PALE, 16); b.tint = {};      // Morningside Drive, head of the stairs: between the end of the stair wall and the parapet one looked down a gap into the park
     pitFloors(b); sunkWall(w, b);
     fprintf(stderr, "rims: %zu single edges, %zu faces\n", R.size(), n);
 }
