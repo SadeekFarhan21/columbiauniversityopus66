@@ -62,7 +62,7 @@ void riversideLoad(World& w) {
     for (int j = 0; j < g.h; j++) for (int i = 0; i < g.w; i++) { float x = g.x0 + i * g.st, y = g.y0 + j * g.st, k = keep(x, y); float& z = g.z[size_t(j) * g.w + i]; z = mixf(w.terrain.at(x, y), z, k); }
     r = Reader(); if (!readAny("riverpark", r.d)) { fprintf(stderr, "missing assets/world/riverpark.bin\n"); return; }
     J = Json::parse(readText(assetPath("assets/world/riverside.json"))); northJson(J); S.clear(); foot.clear();
-    int n = r.get<int>(); for (int k = 0; k < n; k++) { std::string nm = r.str(); Surf s; int nv = r.get<int>(); s.v.resize(size_t(nv)); memcpy(s.v.data(), &r.d[r.p], size_t(nv) * 12); r.p += size_t(nv) * 12; int ni = r.get<int>(); s.i.resize(size_t(ni)); memcpy(s.i.data(), &r.d[r.p], size_t(ni) * 4); r.p += size_t(ni) * 4; S[nm] = std::move(s); } relayDrive();
+    int n = r.get<int>(); for (int k = 0; k < n; k++) { std::string nm = r.str(); Surf s; int nv = r.get<int>(); r.many(s.v, nv); int ni = r.get<int>(); r.many(s.i, ni); S[nm] = std::move(s); } relayDrive();
     {   // the hatched strip along the Drive north of 640 is drawn by area_markings.cpp now
         auto& a = S["paint"]; auto& b = S["road"]; std::vector<uint32_t> stay; for (size_t k = 0; k + 2 < a.i.size(); k += 3) { const vec3 p[3] = {a.v[a.i[k]], a.v[a.i[k + 1]], a.v[a.i[k + 2]]}; if (p[0].x > -345 && p[0].y > 638 && p[0].y < 704) for (vec3 q : p) { b.i.push_back(uint32_t(b.v.size())); b.v.push_back(q); } else stay.insert(stay.end(), {a.i[k], a.i[k + 1], a.i[k + 2]}); } a.i.swap(stay); }
     {   // the bank between the two roadways north of 122nd Street is wooded

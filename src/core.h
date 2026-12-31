@@ -95,5 +95,8 @@ double nowSeconds();
 struct Reader {                          // little-endian cursor over a loaded file
     std::vector<uint8_t> d; size_t p = 0;
     template <class T> T get() { T v{}; if (p + sizeof(T) <= d.size()) memcpy(&v, &d[p], sizeof(T)); p += sizeof(T); return v; }
-    std::string str() { int n = get<uint8_t>(); std::string s((char*)&d[p], n); p += n; return s; }
+    std::string str() { const size_t n = get<uint8_t>(); if (p + n > d.size()) { p = d.size(); return ""; } std::string s((const char*)d.data() + p, n); p += n; return s; }
+    template <class T> bool many(std::vector<T>& v, int n) {      // n more of them behind those that are there; false, and none, if the file is cut short
+        if (n < 0 || p > d.size() || size_t(n) > (d.size() - p) / sizeof(T)) { p = d.size(); return false; } if (n) { const size_t at = v.size(); v.resize(at + size_t(n)); memcpy((void*)&v[at], &d[p], size_t(n) * sizeof(T)); p += size_t(n) * sizeof(T); } return true;
+    }
 };

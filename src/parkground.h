@@ -29,7 +29,7 @@ struct Ground {
     bool read(World& w, const char* stem) {      // leaves the reader's height grid in w.terrain.parkM
         Reader r; std::string p = assetPath(std::string("assets/world/") + stem); if (!readFile(p + ".bin", r.d) && !packRead(p + ".pak", r.d)) { fprintf(stderr, "missing assets/world/%s.bin\n", stem); return false; }
         S.clear(); foot.clear(); int n = r.get<int>();
-        for (int k = 0; k < n; k++) { std::string nm = r.str(); Surf s; int nv = r.get<int>(); s.v.resize(size_t(nv)); memcpy(s.v.data(), &r.d[r.p], size_t(nv) * 12); r.p += size_t(nv) * 12; int ni = r.get<int>(); s.i.resize(size_t(ni)); memcpy(s.i.data(), &r.d[r.p], size_t(ni) * 4); r.p += size_t(ni) * 4; S[nm] = std::move(s); }
+        for (int k = 0; k < n; k++) { std::string nm = r.str(); Surf s; int nv = r.get<int>(); r.many(s.v, nv); int ni = r.get<int>(); r.many(s.i, ni); S[nm] = std::move(s); }
         std::vector<vec3> kerb; n = r.get<int>(); for (int k = 0; k < n; k++) { float q[8]; for (float& f : q) f = r.get<float>(); for (vec3 v : {vec3{q[0], q[1], q[2]}, vec3{q[4], q[5], q[6]}, vec3{q[4], q[5], q[7]}, vec3{q[0], q[1], q[3]}}) kerb.push_back(v); }
         n = r.get<int>(); foot.resize(size_t(n)); for (auto& t : foot) { for (auto& q : t) { q.x = r.get<float>(); q.y = r.get<float>(); lo[0] = std::min(lo[0], q.x); lo[1] = std::min(lo[1], q.y); hi[0] = std::max(hi[0], q.x); hi[1] = std::max(hi[1], q.y); } if (cross(t[1] - t[0], t[2] - t[0]) < 0) std::swap(t[1], t[2]); }
         X = lo[0] - 1; Y = lo[1] - 1; W = int((hi[0] - X) / C) + 2; H = int((hi[1] - Y) / C) + 2; cell.assign(size_t(W) * H, {});

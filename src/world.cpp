@@ -67,7 +67,7 @@ void northHeights(World& w); void driveGround(World& w); void driveLevel(World& 
 bool loadWorld(World& w) {
     Reader r;
     if (!readWorld("terrain", r.d)) { fprintf(stderr, "missing assets/world/terrain.bin\n"); return false; }
-    for (auto* g : {&w.terrain.nearG, &w.terrain.farG}) { g->x0 = r.get<float>(); g->y0 = r.get<float>(); g->st = r.get<float>(); g->w = r.get<int>(); g->h = r.get<int>(); g->z.resize(size_t(g->w) * g->h); memcpy(g->z.data(), &r.d[r.p], g->z.size() * 4); r.p += g->z.size() * 4; }
+    for (auto* g : {&w.terrain.nearG, &w.terrain.farG}) { g->x0 = r.get<float>(); g->y0 = r.get<float>(); g->st = r.get<float>(); g->w = r.get<int>(); g->h = r.get<int>(); g->z.clear(); if (g->w < 1 || g->h < 1 || !r.many(g->z, g->w * g->h)) { fprintf(stderr, "assets/world/terrain.bin is cut short\n"); return false; } }
     northHeights(w);
     r = Reader(); if (!readWorld("buildings", r.d)) return false;
     int n = r.get<int>(); w.bld.resize(n);
@@ -80,7 +80,7 @@ bool loadWorld(World& w) {
     r = Reader(); if (readAny("rooftone", r.d)) { std::map<int, size_t> at; for (size_t k = 0; k < w.bld.size(); k++) at.emplace(w.bld[k].bin, k); int k = r.get<int>(); while (k-- > 0) { int bin = r.get<int>(), i = r.get<uint16_t>(); uint8_t t[3]; for (uint8_t& c : t) c = r.get<uint8_t>(); auto q = at.find(bin); if (q != at.end() && size_t(i) < w.bld[q->second].surf.size()) memcpy(w.bld[q->second].surf[size_t(i)].tone, t, 3); } }
     r = Reader(); if (!readWorld("ground", r.d)) return false;
     n = r.get<int>();
-    for (int k = 0; k < n; k++) { std::string name = r.str(); int t = r.get<int>(); auto& v = w.ground[name]; v.resize(t); if (t) memcpy(v.data(), &r.d[r.p], size_t(t) * 36); r.p += size_t(t) * 36; }
+    for (int k = 0; k < n; k++) { std::string name = r.str(); int t = r.get<int>(); auto& v = w.ground[name]; v.clear(); r.many(v, t); }
     n = r.get<int>(); for (int k = 0; k < n; k++) { float q[8]; for (float& f : q) f = r.get<float>(); w.curbFaces.push_back({q[0], q[1], q[2]}); w.curbFaces.push_back({q[4], q[5], q[6]}); w.curbFaces.push_back({q[4], q[5], q[7]}); w.curbFaces.push_back({q[0], q[1], q[3]}); }
     w.feat = Json::parse(readText(assetPath("assets/world/features.json")));
     auto& T = w.feat["trees"]; for (size_t k = 0; k < T.size(); k++) { auto& t = T[k]; bool twin = false; for (auto& o : w.trees) twin |= std::fabs(o.p.x - t[0].f()) < .9f && std::fabs(o.p.y - t[1].f()) < .9f; if (twin) continue;      // the registers list some trees twice
