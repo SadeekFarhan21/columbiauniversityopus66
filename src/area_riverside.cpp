@@ -8,6 +8,7 @@
 #include "vehicles.h"
 #include "render.h"
 #include "roads.h"
+#include "parkground.h"
 struct Surf { std::vector<vec3> v; std::vector<uint32_t> i; };
 static std::map<std::string, Surf> S; static std::vector<std::array<vec2, 3>> foot; static std::vector<std::vector<int>> footCell; static Json J;
 static const float FX = -660, FY = -720, FC = 10; static const int FW = 38, FH = 146;
@@ -21,11 +22,7 @@ static bool readAny(const char* stem, std::vector<uint8_t>& d) { std::string p =
 static float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 
 // ---- ground data -------------------------------------------------------------------------
-// what is left of a triangle after a convex footprint piece has been taken out of it
-static void subtract(const std::vector<vec3>& t, const std::array<vec2, 3>& c, std::vector<std::vector<vec3>>& out) {
-    std::vector<vec3> r = t; for (int e = 0; e < 3; e++) { vec2 a = c[size_t(e)], d = c[size_t((e + 1) % 3)] - a; auto side = [&](vec3 p) { return cross(d, vec2{p.x, p.y} - a); }; bool all = true; for (auto& p : r) all = all && side(p) <= 1e-4f; if (all) { out.push_back(t); return; } }
-    for (int e = 0; e < 3 && r.size() > 2; e++) { vec2 a = c[size_t(e)], d = c[size_t((e + 1) % 3)] - a; auto side = [&](vec3 p) { return cross(d, vec2{p.x, p.y} - a); }; std::vector<vec3> in, ex; for (size_t i = 0; i < r.size(); i++) { vec3 p = r[i], q = r[(i + 1) % r.size()]; float s = side(p), u = side(q); (s >= 0 ? in : ex).push_back(p); if ((s >= 0) != (u >= 0)) { vec3 m = p + (q - p) * (s / (s - u)); in.push_back(m); ex.push_back(m); } } if (ex.size() > 2) out.push_back(ex); r = in; }
-}
+using park::subtract;      // what is left of a polygon after a triangle has been taken out of it
 // Slivers are kept down to a square millimetre where the drive meets the streets: a kerb's curve fans out into thin triangles, and leaving their remains away opened white cracks at its corners. Not those of a kerb, which would stand in the road as a thread
 static float area2(const std::vector<vec3>& p) { float a = 0; for (size_t i = 1; i + 1 < p.size(); i++) a += std::fabs(cross(vec2{p[i].x - p[0].x, p[i].y - p[0].y}, vec2{p[i + 1].x - p[0].x, p[i + 1].y - p[0].y})); return a; }
 // part of one kind of ground becomes another: inside a convex outline, counter-clockwise
@@ -96,7 +93,7 @@ void riversideLoad(World& w) {
             if (std::min({t.a.x, t.b.x, t.c.x}) > -300 || std::max({t.a.y, t.b.y, t.c.y}) < -701 || std::min({t.a.y, t.b.y, t.c.y}) > 701) { o.push_back(t); continue; }
             for (vec3* p : {&t.a, &t.b, &t.c}) if (g.in(p->x, p->y)) p->z += g.at(p->x, p->y) - w.terrain.at(p->x, p->y);
             std::vector<std::vector<vec3>> cur{{t.a, t.b, t.c}}; float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y}); std::vector<int> id; for (int j = std::max(0, int((y0 - FY) / FC)); j <= std::min(FH - 1, int((y1 - FY) / FC)); j++) for (int i = std::max(0, int((x0 - FX) / FC)); i <= std::min(FW - 1, int((x1 - FX) / FC)); i++) for (int k : footCell[size_t(j) * FW + i]) id.push_back(k);
-            std::sort(id.begin(), id.end()); id.erase(std::unique(id.begin(), id.end()), id.end()); bool cut = false; for (int k : id) { std::vector<std::vector<vec3>> nx; for (auto& p : cur) { size_t c0 = nx.size(); subtract(p, foot[size_t(k)], nx); if (nx.size() != c0 + 1 || nx.back().size() != p.size() || area2(nx.back()) < area2(p) - 1e-5f) cut = true; } cur.swap(nx); if (cur.empty()) break; }
+            std::sort(id.begin(), id.end()); id.erase(std::unique(id.begin(), id.end()), id.end()); bool cut = false; for (int k : id) { std::vector<std::vector<vec3>> nx; for (auto& p : cur) { size_t c0 = nx.size(); subtract(p, foot[size_t(k)], nx); if (nx.size() != c0 + 1 || nx.back().size() != p.size() || area2(nx.back()) < area2(p) - 1e-5f) cut = true; } cur.swap(nx); if (cut) cur.erase(std::remove_if(cur.begin(), cur.end(), [&](const std::vector<vec3>& p) { return area2(p) <= (kv.first == "curb" ? 4e-3f : 2e-6f); }), cur.end()); /* thrown away below in any case, see parkground.h */ if (cur.empty()) break; }
             if (!cut) { o.push_back(t); continue; } for (auto& p : cur) if (area2(p) > (kv.first == "curb" ? 4e-3f : 2e-6f)) for (size_t i = 1; i + 1 < p.size(); i++) { SurfTri s = t; s.a = p[0]; s.b = p[i]; s.c = p[i + 1]; if (length(cross(s.b - s.a, s.c - s.a)) > 1e-6f) o.push_back(s); } } kv.second.swap(o); }
     std::vector<vec3> ck; for (size_t k = 0; k + 3 < w.curbFaces.size(); k += 4) { vec3 m = (w.curbFaces[k] + w.curbFaces[k + 1]) * .5f; bool in = false; for (vec2 d : {vec2{.05f, 0}, vec2{-.05f, 0}, vec2{0, .05f}, vec2{0, -.05f}}) in = in || inRiverside(m.x + d.x, m.y + d.y); if (in) continue; for (size_t i = 0; i < 4; i++) { vec3 p = w.curbFaces[k + i]; if (g.in(p.x, p.y)) p.z += g.at(p.x, p.y) - w.terrain.at(p.x, p.y); ck.push_back(p); } }
     // where a street runs into the drive its surface came from another survey and lies up to 10 cm off: road, kerbs and walks ease into the drive's road over the last six metres
