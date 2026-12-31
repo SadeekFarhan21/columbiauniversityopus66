@@ -1,4 +1,4 @@
-// Two builds of the helpers' module (src/press_module.cpp) must make the same bytes of every picture; and how long each takes. For src/dxt5simd.h: one of them built with -DSTB_ALONE for blocks4.cpp (tools/web_build.sh, the lines of `blocks4` and `press.wasm`), which leaves stb_dxt.h to itself. No browser needed.
+// Two builds of the helpers' module (src/press_module.cpp) must make the same bytes of every picture; and how long each takes. For src/dxt5simd.h and src/press.cpp: one of them built with -DSTB_ALONE for blocks4.cpp and press.cpp (tools/web_build.sh, the lines of `press`, `blocks4` and `press.wasm`), which leaves stb_dxt.h to itself. No browser needed.
 //   node web/test/press.mjs PRESS1.wasm PRESS2.wasm
 import fs from 'node:fs';
 const N = 1024, M = []; for (const f of process.argv.slice(2, 4)) { const m = await WebAssembly.instantiate(fs.readFileSync(f), { env: { loose_give() {}, emscripten_notify_memory_growth() {} }, wasi_snapshot_preview1: new Proxy({}, { get: () => () => 0 }) }), e = m.instance.exports; e._initialize?.(); M.push({ e, t: {} }); }

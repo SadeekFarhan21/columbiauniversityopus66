@@ -27,14 +27,14 @@ What comes before the first picture, MB: squares far away 27, packs 20.5, pictur
 | 2 | The light was unpacked in the page's own thread | about .7 s of the 1.29 s step | some .7 s on a machine like this, less on a quick one; the page does not stand still meanwhile | parts measured, sum reckoned | done, needs a new bundle |
 | 3 | The light in fewer bytes | 2.4 MB | 2 s at 10 Mbit, .4 s at 50 | bytes measured, time reckoned | done, needs a new bundle |
 | 4 | The list of the world was asked for only once the scripts ran | a pause at the very beginning | .9 to 1.6 s here at 80 ms to the server; most of that is this machine's slow WebGL, so less on a real card | measured, mock world | done |
-| 5 | Pressing pictures for the card (DXT) | 57 ms a layer of 1024, 79 with gloss | 27 and 58 ms, the same bytes | measured in node | done, needs a new engine and module |
+| 5 | Pressing pictures for the card | a layer of 1024: DXT 57 ms, 79 with gloss; telephones (ETC2) 116 with heights, 254 with gloss | about half: DXT 24 and 40 ms, ETC2 42 and 57 (the old ones beside them 50, 89, 129, 134: this machine is busy), the same bytes | measured in node; seconds of a start not | done, needs a new engine and module |
 | 6 | Only three helpers, however many cores | unpacking on quick lines and second visits | up to two fifths of that part from 10 cores on | reckoned | done |
 | 7 | GTX 1050/1650, small Quadros, RX 560, Radeon Pro 4xx/5xx began at High | 2.5 GB of a card with two to four | no fewer seconds: a start that fits | reckoned | done; the trial still lifts a quick card |
 | 8 | The finest bodies of people lie in `people.blk` | 7.5 MB before the door | 6 s at 10 Mbit | reckoned | open: cook and engine must split the file |
-| 9 | The engine is compiled from bytes, not from the stream, so the browser keeps nothing for next time | not known | not known | | open: time it with a real engine first |
+| 9 | The engine is compiled from bytes, not from the stream | 10 to 50 ms for another module of 2.5 MB, first or fifth visit | little | measured, but not with our engine | left alone |
 | 10 | The engine is packed with deflate, not brotli | some tenths of a MB | under half a second at 10 Mbit | guessed | open |
 
-Already right and left alone: programs are made in parallel and asked for first; all scripts of the page are named at its head (two were missing, mended); nothing is drawn in a hidden tab; what comes later is unpacked by helpers and handed in small steps. Telephones keep three helpers, Light and ETC2 as before.
+Already right and left alone: programs are made in parallel and asked for first; all scripts of the page are named at its head (two were missing, mended); nothing is drawn in a hidden tab; what comes later is unpacked by helpers and handed in small steps. Telephones keep three helpers and Light.
 
 Not looked at: stalls over 50 ms while walking. That needs a linked engine and a real card (`web/test/steady.mjs`, `worst.mjs`).
 
