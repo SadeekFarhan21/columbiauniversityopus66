@@ -3,11 +3,13 @@
 // tiles below the map of the brick walks, in the same texture, with a table of the tiles before them.
 #include "world.h"
 #include "core.h"
+#include "lowkerbs.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <unordered_map>
 namespace {
 struct Slab { std::vector<vec2> p; std::vector<uint8_t> joint; vec2 lo, hi; uint8_t tone; };
 struct Line { float th, o, len, pos, neg; vec2 d, n; bool cross, open; };
@@ -31,6 +33,26 @@ void refit(std::vector<Line>& ln, vec2 c) {
         ln.swap(out); if (ln.size() < 3) return; k = size_t(-1);
     }
 }
+// A ramp in the kerb is a pour of its own with a joint to either flare (area_lowkerbs.cpp); the flags round it end at it
+void rampSlabs(std::vector<Slab>& S) {
+    const auto& R = lowKerbsLaid(); if (R.empty()) return; std::unordered_map<int, std::vector<int>> at; auto key = [](float x, float y) { return (int(std::floor(x / 6)) + 4000) * 8192 + int(std::floor(y / 6)) + 4000; };
+    for (size_t k = 0; k < R.size(); k++) for (float x : {-6.f, 0.f, 6.f}) for (float y : {-6.f, 0.f, 6.f}) at[key(R[k].o.x + x, R[k].o.y + y)].push_back(int(k));
+    auto box = [](Slab& s) { s.lo = {1e9f, 1e9f}; s.hi = {-1e9f, -1e9f}; for (vec2 p : s.p) { s.lo = {std::min(s.lo.x, p.x), std::min(s.lo.y, p.y)}; s.hi = {std::max(s.hi.x, p.x), std::max(s.hi.y, p.y)}; } };
+    auto wide = [](const Slab& s) { float A = 0; for (size_t i = 0; i < s.p.size(); i++) A += cross(s.p[i], s.p[(i + 1) % s.p.size()]); return std::fabs(A) > .006f; };
+    std::vector<Slab> out; out.reserve(S.size() + R.size() * 16); std::vector<Slab> todo, next; for (auto& s0 : S) {
+        const vec2 c = (s0.lo + s0.hi) * .5f; auto it = at.find(key(c.x, c.y)); if (it == at.end()) { out.push_back(std::move(s0)); continue; } todo.assign(1, s0); for (int k : it->second) { const LowKerb& q = R[size_t(k)]; const float B = q.half + q.flare; const vec2 in = q.in, u{in.y, -in.x}; next.clear();
+            for (auto& s : todo) { float a0 = 1e9f, a1 = -1e9f, b0 = 1e9f, b1 = -1e9f; for (vec2 p : s.p) { const float a = dot(p - q.o, in), b = dot(p - q.o, u); a0 = std::min(a0, a); a1 = std::max(a1, a); b0 = std::min(b0, b); b1 = std::max(b1, b); } if (a0 > q.deep - .004f || a1 < -.1f || b0 > B - .004f || b1 < -B + .004f) { next.push_back(s); continue; }
+                // cut along the four sides of the ramp: what lies outside stays, with a joint where it touches the ramp
+                Slab rest = s; struct Side { vec2 n; float d; }; for (const Side& e : {Side{in, q.deep}, Side{in * -1.f, .1f}, Side{u, B}, Side{u * -1.f, B}}) { Slab off, on; off.tone = on.tone = s.tone; auto h = [&](vec2 p) { return dot(p - q.o, e.n) - e.d; }; const size_t m = rest.p.size(); for (size_t i = 0; i < m; i++) { const vec2 a = rest.p[i], b = rest.p[(i + 1) % m]; const float x = h(a), y = h(b); const uint8_t j = rest.joint[i]; auto give = [&](Slab& t, vec2 p, uint8_t f) { t.p.push_back(p); t.joint.push_back(f); };
+                        if (x >= 0) give(off, a, y >= 0 || x > 0 ? j : 0); if (x <= 0) give(on, a, y <= 0 || x < 0 ? j : 0); if (x * y < 0) { const vec2 c2 = a + (b - a) * (x / (x - y)); give(off, c2, x > 0 ? 0 : j); give(on, c2, x < 0 ? 0 : j); } }
+                    if (off.p.size() > 2 && wide(off)) { Slab f; f.tone = s.tone; for (size_t i = 0; i < off.p.size(); i++) { const vec2 a = off.p[i], b = off.p[(i + 1) % off.p.size()]; if (std::fabs(h(a)) > .002f || std::fabs(h(b)) > .002f || length(b - a) < .004f) { f.p.push_back(a); f.joint.push_back(off.joint[i]); continue; }      // on the line of this side: a joint only as far as the ramp reaches
+                            const vec2 t = std::fabs(dot(e.n, in)) > .5f ? u : in; const float lo = std::fabs(dot(e.n, in)) > .5f ? -B : -.1f, hi = std::fabs(dot(e.n, in)) > .5f ? B : q.deep, ta = dot(a - q.o, t), tb = dot(b - q.o, t); std::vector<float> x{0}; for (float v : ta < tb ? std::array<float, 2>{lo, hi} : std::array<float, 2>{hi, lo}) { const float g = (v - ta) / (tb - ta); if (g > .01f && g < .99f) x.push_back(g); } x.push_back(1); for (size_t w = 0; w + 1 < x.size(); w++) { const float mid = mixf(ta, tb, (x[w] + x[w + 1]) / 2); f.p.push_back(a + (b - a) * x[w]); f.joint.push_back(mid > lo && mid < hi ? uint8_t(1) : off.joint[i]); } }
+                        next.push_back(std::move(f)); } rest = std::move(on); if (rest.p.size() < 3) break; } }
+            todo.swap(next); }
+        for (auto& s : todo) { box(s); out.push_back(std::move(s)); } }
+    for (auto& q : R) { const float a = q.half, B = a + q.flare; const vec2 u{q.in.y, -q.in.x}; for (int k = 0; k < 3; k++) { const float t0 = k == 0 ? -a : k == 1 ? a : -B, t1 = k == 0 ? a : k == 1 ? B : -a; Slab s; for (vec2 v : {vec2{-.1f, t0}, vec2{-.1f, t1}, vec2{q.deep, t1}, vec2{q.deep, t0}}) s.p.push_back(q.o + q.in * v.x + u * v.y); s.joint = {0, 1, 1, 1}; const uint32_t h = (uint32_t(int(q.o.x * 100)) * 73856093u ^ uint32_t(int(q.o.y * 100) + k * 977) * 19349663u) * 2654435761u; s.tone = uint8_t(h >> 27); box(s); out.push_back(std::move(s)); } }
+    S.swap(out);
+}
 bool readSlabs(std::vector<Slab>& S) {
     std::vector<uint8_t> d; if (!readFile(assetPath("assets/world/paving.bin"), d) || d.size() < 8 || memcmp(&d[0], "SLB2", 4)) return false; size_t q = 12; int n, ng; memcpy(&n, &d[4], 4); memcpy(&ng, &d[8], 4); S.reserve(size_t(n) + 70000);
     for (int k = 0; k < n && q + 9 <= d.size(); k++) { int o[2]; memcpy(o, &d[q], 8); int m = d[q + 8]; q += 9; if (q + size_t(m) * 5 > d.size()) return false; Slab s; s.lo = {1e9f, 1e9f}; s.hi = {-1e9f, -1e9f};
@@ -43,7 +65,7 @@ bool readSlabs(std::vector<Slab>& S) {
         for (int i = 0; i < nr && q + 6 <= d.size(); i++, q += 6) { int16_t e[3]; memcpy(e, &d[q], 6); for (int x = 0; x < e[2]; x++) { const int a = e[0] + x, b = e[1]; auto at = [&](int i, int j) { return o + u * float(i) + v * float(j); }; auto open = [](int i) { return uint8_t((i & 3) == 0 ? 2 : 1); }; Slab s; s.p = {at(a, b), at(a + 1, b), at(a + 1, b + 1), at(a, b + 1)}; s.joint = {open(b), open(a + 1), open(b + 1), open(a)};
             s.lo = s.hi = s.p[0]; for (auto& c : s.p) { s.lo = {std::min(s.lo.x, c.x), std::min(s.lo.y, c.y)}; s.hi = {std::max(s.hi.x, c.x), std::max(s.hi.y, c.y)}; }
             auto hash = [&](int i, int j) { uint32_t h = uint32_t(i * 73856093) ^ uint32_t(j * 19349663) ^ uint32_t(k * 83492791); h = (h ^ h >> 15) * 2654435761u; return h ^ h >> 13; }; const int row = b >= 0 ? b / 3 : (b - 2) / 3; s.tone = uint8_t((hash((a + (row & 1)) >> 1, row + 9000) >> 29) << 2 | hash(a, b) >> 30); S.push_back(std::move(s)); } } }
-    return true;
+    rampSlabs(S); return true;
 }
 }
 // Sidewalk laid while the world is built (the strip before Lerner Hall along 114th Street, 2.8 m deep) is not in tools/paving.py's table: the tones there followed another grid, and where the two met a tone

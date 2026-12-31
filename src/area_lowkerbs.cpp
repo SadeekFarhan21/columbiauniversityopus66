@@ -2,6 +2,7 @@
 // first (Morningside Drive, Riverside Drive) half a ramp came back at its full height. Here every end of a crossing and every drive is looked at in the finished ground, and what is not low enough is laid again:
 // the kerb a finger over the gutter, behind it a slab that climbs to the pavement, a flare on either side that runs out in the kerb. As the city builds them: six feet wide, no steeper than one in twelve where there is room.
 #include "campus.h"
+#include "kept.h"
 #include "lowkerbs.h"
 #include <algorithm>
 #include <array>
@@ -13,7 +14,7 @@ namespace {
 const double CROSS[][10] = {      // as in area_markings.cpp
 #include "markings_cross.inc"
 };
-std::vector<LowKerb> added; const float LIP = .004f;      // the stones stand 6 mm over the plan (kerbstones.cpp)
+std::vector<LowKerb> added, all; const float FLUSH = .004f, DRIVE = .020f;      // the stones stand 6 mm over the plan (kerbstones.cpp); before a drive an inch is left
 struct Edge { vec2 a, b, in; float za, zb, ha, hb; size_t k; };      // a face of a kerb: its foot, the height of its top over that, the direction into the pavement
 struct Kerbs {
     std::vector<Edge> E; std::unordered_map<int, std::vector<int>> at; static int key(float x, float y) { return (int(std::floor(x / 4)) + 4000) * 8192 + int(std::floor(y / 4)) + 4000; }
@@ -21,7 +22,7 @@ struct Kerbs {
     // the first kerb in front of p on the way d that one steps up to, between lo and hi metres from p; how far, its foot and height there
     const Edge* ahead(vec2 p, vec2 d, float lo, float hi, float& t, float& foot, float& high) const { const Edge* best = nullptr; t = 1e9f; std::vector<int> seen; for (float s = lo - 2; s < hi + 2.1f; s += 2) for (float e : {-2.f, 0.f, 2.f}) { const vec2 c = p + d * s + vec2{-d.y, d.x} * e; const int h = key(c.x, c.y); if (std::find(seen.begin(), seen.end(), h) != seen.end()) continue; seen.push_back(h); auto it = at.find(h); if (it == at.end()) continue; for (int k : it->second) { const Edge& q = E[size_t(k)]; if (dot(q.in, d) < .25f) continue; const vec2 r = q.a - p, v = q.b - q.a; const float D = cross(d, v); if (std::fabs(D) < 1e-8f) continue; const float x = cross(r, v) / D, u = cross(r, d) / D; if (u < -1e-4f || u > 1.0001f || x < lo || x > hi) continue; const float h2 = mixf(q.ha, q.hb, u); if (std::fabs(x) < std::fabs(t) - .003f || (std::fabs(x - t) < .003f && h2 > high)) { t = x; foot = mixf(q.za, q.zb, u); high = h2; best = &q; } } } return best; }
 };
-const char* KINDS[] = {"sidewalk", "curb", "yard", "parkpath", "brick"};
+const char* KINDS[] = {"sidewalk", "curb", "yard", "parkpath", "brick", "closedrive", "concrete"};
 bool paving(const std::string& s) { for (const char* k : KINDS) if (s == k) return true; return false; }
 struct Ref { int kind; uint32_t tri; };
 int cellOf(float x, float y) { return Kerbs::key(x, y); }
@@ -39,8 +40,9 @@ float area(const Poly& p) { float s = 0; for (size_t i = 1; i + 1 < p.size(); i+
 struct Layer {
     World& w; Under& U; const Kerbs& K; const char* why = ""; int moved = 0, cutUp = 0, shut = 0; std::vector<std::array<vec3, 4>> faces;
     bool lay(const LowKerb& q, bool through) {
-        const vec2 in = q.in, u{in.y, -in.x}; const float a = q.half, B = q.half + q.flare, D = q.deep; const int N = 40; float off[N + 1], foot[N + 1], high[N + 1]; bool any = false; int good[N + 1];
-        for (int i = 0; i <= N; i++) { const float t = -B + 2 * B * i / N; float s, f, h = 0; good[i] = K.ahead(q.o + u * t, in, -1.5f, 1.2f, s, f, h) != nullptr; if (good[i]) { off[i] = s, high[i] = h, any = true; float z; const vec2 r = q.o + u * t + in * (s - .025f); if (U.kind(r, &z) == "road" && z < f && z > f - .06f) high[i] += f - z, f = z; foot[i] = f; } }      // where the asphalt lies lower than the foot of the kerb, its own height counts if (!any || !good[N / 2]) { why = "no kerb"; return false; }
+        const float LIP = q.kind == 2 ? DRIVE : FLUSH;
+        const vec2 in = q.in, u{in.y, -in.x}; const float a = q.half, B = q.half + q.flare, D = q.deep; const int N = 40; float off[N + 1], foot[N + 1], high[N + 1]; int good[N + 1];
+        for (int i = 0; i <= N; i++) { const float t = -B + 2 * B * i / N; float s, f, h = 0; good[i] = K.ahead(q.o + u * t, in, -1.5f, 1.2f, s, f, h) != nullptr; if (good[i]) { off[i] = s, high[i] = h; float z; const vec2 r = q.o + u * t + in * (s - .025f); if (U.kind(r, &z) == "road" && z < f && z > f - .06f) high[i] += f - z, f = z; foot[i] = f; } }      // where the asphalt lies lower than the foot of the kerb, its own height counts if (!good[N / 2]) { why = "no kerb"; return false; }
         for (int g = 1; g >= -1; g -= 2) for (int i = N / 2; i >= 0 && i <= N; i += g) if (!good[i]) off[i] = off[i - g], foot[i] = foot[i - g], high[i] = high[i - g];
         auto pick = [&](const float* v, float t) { const float x = clampf((t + B) / (2 * B) * N, 0, N - .001f); const int i = int(x); return mixf(v[i], v[i + 1], x - i); };
         std::vector<Ref> near; { std::vector<int> seen; for (float s = -2; s < D + 3; s += 2) for (float t = -B - 3; t < B + 3.1f; t += 2) { const vec2 p = q.o + in * s + u * t; const int h = cellOf(p.x, p.y); if (std::find(seen.begin(), seen.end(), h) != seen.end()) continue; seen.push_back(h); if (auto it = U.at.find(h); it != U.at.end()) for (auto& r : it->second) if (paving(U.name[size_t(r.kind)]) && !U.dead[size_t(r.kind)][r.tri] && std::none_of(near.begin(), near.end(), [&](const Ref& o) { return o.kind == r.kind && o.tri == r.tri; })) near.push_back(r); } }
@@ -72,12 +74,14 @@ struct Layer {
 };
 }
 const std::vector<LowKerb>& lowKerbsAdded() { return added; }
+const std::vector<LowKerb>& lowKerbsLaid() { return all; }
+void keepsLowKerbs(kept::File& f) { f(added, all); }      // the flags of the pavement are laid round them after the world was read (paving_slabs.cpp)
 void lowKerbs(World& w) {
-    added.clear(); const Kerbs K(w.curbFaces); Under U(w); Layer L{w, U, K}; std::vector<LowKerb> old; for (auto& r : kerbRamps()) old.push_back({{r[0], r[1]}, {r[2], r[3]}, .915f, 1.70f, 1.40f, 0}); int bad = 0;
-    auto climb = [&](const LowKerb& q, float d) { float t, f, h = 0, z; const vec2 p = q.o + q.in * d; return K.ahead(q.o, q.in, -1.5f, 1.2f, t, f, h) && paving(U.kind(p, &z)) && paving(U.kind(p + vec2{q.in.y, -q.in.x} * q.half)) && paving(U.kind(p - vec2{q.in.y, -q.in.x} * q.half)) ? (z - f - LIP) / (d - .2f) : 9.f; };
+    added.clear(); all.clear(); const Kerbs K(w.curbFaces); Under U(w); Layer L{w, U, K}; std::vector<LowKerb> old; for (auto& r : kerbRamps()) old.push_back({{r[0], r[1]}, {r[2], r[3]}, .915f, 1.70f, 1.40f, 0}); int bad = 0;
+    auto climb = [&](const LowKerb& q, float d) { float t, f, h = 0, z; const vec2 p = q.o + q.in * d; return K.ahead(q.o, q.in, -1.5f, 1.2f, t, f, h) && paving(U.kind(p, &z)) && paving(U.kind(p + vec2{q.in.y, -q.in.x} * q.half)) && paving(U.kind(p - vec2{q.in.y, -q.in.x} * q.half)) ? (z - f - FLUSH) / (d - .2f) : 9.f; };
     auto fit = [&](LowKerb& q) { for (float now = climb(q, q.deep); now > .088f && now < 1 && q.deep < 2.9f;) { const float next = climb(q, q.deep + .25f); if (next > now - .004f) break; now = next; q.deep += .25f; } /* a pavement that lies high: a longer slab */ const float d0 = q.deep, f0 = q.flare; for (float f : {f0, 1.1f, .7f}) if (f <= f0) for (float d = d0; d > .95f; d -= .25f) { q.flare = f; q.deep = d; if (L.lay(q, false)) return true; } return false; };      // less broad or less deep where there is no room
     size_t n0 = 0; for (auto& kv : w.ground) n0 += kv.second.size(); const bool say = getenv("LOWKERBS"); int n = 0;
-    for (auto& q : old) if (std::fabs(q.o.x) < 640 && std::fabs(q.o.y) < 1000 && !fit(q)) { bad++; if (say) printf("not laid: ramp at %.2f %.2f %s\n", q.o.x, q.o.y, L.why); }
+    for (auto& q : old) if (std::fabs(q.o.x) < 640 && std::fabs(q.o.y) < 1000 && (fit(q) ? all.push_back(q), false : true)) { bad++; if (say) printf("not laid: ramp at %.2f %.2f %s\n", q.o.x, q.o.y, L.why); }
     for (auto& c : CROSS) for (int e : {-1, 1}) { const vec2 a = normalize(vec2{float(c[2]), float(c[3])}) * float(e), side{-a.y, a.x}, end = vec2{float(c[0]), float(c[1])} + a * float(c[7]); const float half = float(c[4]);
         if (std::fabs(end.x) > 640 || std::fabs(end.y) > 1000) continue; bool has = false; for (auto& r : kerbRamps()) has |= std::hypot(r[0] - end.x, r[1] - end.y) < half + 2.6f && r[2] * a.x + r[3] * a.y > .1f; if (has) continue; n++;
         // the kerb nearest to the end of the marks, on the line of the way or a little beside it; the ramp stands square to it
@@ -86,7 +90,8 @@ void lowKerbs(World& w) {
             for (auto& q : old) if (length(q.o - o) < 2.35f && dot(q.in, in) > .2f) why = "beside another"; for (auto& q : added) if (length(q.o - o) < 2.35f && dot(q.in, in) > .2f) why = "beside another";
             float wide = 9; for (float s = .5f; s < 4.6f && wide > 8; s += .1f) { const std::string k = U.kind(o + in * s); if (!paving(k)) { float bt, bf, bh = 0; wide = (k == "road" || k == "curb") && K.ahead(o + in * s, in * -1.f, -.8f, .8f, bt, bf, bh) ? s - bt : s - .05f; if (bh == 0) kind = -1; else kind = 1; } }      // an island, or grass and beds behind the pavement
             if (kind == 1) deep = wide; else if (kind < 0) { kind = 0; deep = std::min(deep, wide - .1f); } if (!why && deep < 1.0f) why = "nothing paved behind it"; }
-        if (!why) { LowKerb q{o, in, .915f, deep, kind == 1 ? .6f : 1.4f, kind}; if (kind != 1 && climb(q, 1.95f) > .2f) why = "the pavement is a slope itself"; else if (!(kind == 1 ? L.lay(q, true) : fit(q))) why = "the ground behind it is not whole"; else added.push_back(q); if (!why && say) printf("laid %d: %.2f %.2f, in %.2f %.2f, %.2f deep\n", kind, o.x, o.y, in.x, in.y, q.deep); }
+        if (!why) { LowKerb q{o, in, .915f, deep, kind == 1 ? .6f : 1.4f, kind}; if (kind != 1 && climb(q, 1.95f) > .2f) why = "the pavement is a slope itself"; else if (!(kind == 1 ? L.lay(q, true) : fit(q))) why = "the ground behind it is not whole"; else added.push_back(q), all.push_back(q); if (!why && say) printf("laid %d: %.2f %.2f, in %.2f %.2f, %.2f deep\n", kind, o.x, o.y, in.x, in.y, q.deep); }
         if (why && say) printf("end %.2f %.2f without a ramp: %s (%s)\n", end.x, end.y, why, L.why); }
-    L.clean(); size_t n1 = 0; for (auto& kv : w.ground) n1 += kv.second.size(); printf("low kerbs: %zu ramps looked at, %d left as they were; %d ends of crossings without one, %zu laid; %d triangles into %d, %zu more in all; %d slits closed behind the stones\n", old.size(), bad, n, added.size(), L.moved, L.cutUp, n1 - n0, L.shut);
+    int drives = 0; for (auto& d : DRIVES) { float t, f, h = 0; if (!K.ahead(d.at, d.in, -9, 1, t, f, h) || h < .04f) { if (say) printf("drive at %.2f %.2f: %s\n", d.at.x, d.at.y, h > 0 ? "low already" : "no kerb"); continue; } LowKerb q{d.at + d.in * t, d.in, d.wide / 2, std::min(1.75f, -t - .1f), .9f, 2}; if (!fit(q)) { if (say) printf("drive at %.2f %.2f: %s\n", d.at.x, d.at.y, L.why); continue; } drives++; added.push_back(q); all.push_back(q); if (say) printf("drive: %.2f %.2f, %.2f deep\n", q.o.x, q.o.y, q.deep); }
+    L.clean(); size_t n1 = 0; for (auto& kv : w.ground) n1 += kv.second.size(); printf("low kerbs: %zu ramps looked at, %d left as they were; %d ends of crossings without one, %zu laid, and %d drives; %d triangles into %d, %zu more in all; %d slits closed behind the stones\n", old.size(), bad, n, added.size() - size_t(drives), drives, L.moved, L.cutUp, n1 - n0, L.shut);
 }

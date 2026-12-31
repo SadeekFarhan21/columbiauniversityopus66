@@ -30,7 +30,7 @@ const std::vector<Ramp>& cooked() {
     static const std::vector<Ramp> R = [] { std::vector<Ramp> r; std::vector<uint8_t> d; int n = 0; if (!readFile(assetPath("assets/world/ramps.bin"), d) || d.size() < 4) { fprintf(stderr, "missing assets/world/ramps.bin\n"); return r; } memcpy(&n, &d[0], 4); for (int k = 0; k < n && 20 + size_t(k) * 16 <= d.size(); k++) { float q[4]; memcpy(q, &d[4 + size_t(k) * 16], 16); r.push_back({{q[0], q[1]}, {q[2], q[3]}}); } return r; }(); return R;
 }
 // and with those laid when the world was loaded (area_lowkerbs.cpp)
-std::vector<Ramp> ramps(bool plates = false) { std::vector<Ramp> r = cooked(); for (auto& q : lowKerbsAdded()) if (!plates || q.kind == 0) r.push_back({q.o, q.in}); return r; }
+std::vector<Ramp> ramps(bool plates = false) { std::vector<Ramp> r = cooked(); for (auto& q : lowKerbsAdded()) if (q.kind != 2) { if (!plates || q.kind == 0) r.push_back({q.o, q.in}); } else if (!plates) { const int n = int(q.half / 1.6f) + 1; for (int i = 0; i < n; i++) r.push_back({q.o + vec2{q.in.y, -q.in.x} * (n > 1 ? (q.half - .8f) * (2.f * i / (n - 1) - 1) : 0), q.in}); } return r; }      // a drive counts over its whole breadth
 Tint shade(int k, vec2 o) { const float lot = hashf(int(std::floor(o.x / 24)), int(std::floor(o.y / 24))), old = hashf(k * 7 + 3, 41); Tint t = lot < .72f ? Tint{158, 74, 58} : lot < .90f ? Tint{206, 160, 62} : Tint{112, 84, 70}; const float g = .86f + .22f * old; return {uint8_t(t.r * g), uint8_t(t.g * g), uint8_t(t.b * g)}; }      // both ramps of a corner were laid together
 bool lay(World& w, vec2 c, vec2 u, vec2 in, Tint t, int& made) {      // one plate on the ground there; u: along the kerb, in: away from it
     const float e = .24f, yaw = std::atan2(u.y, u.x);
@@ -80,4 +80,4 @@ void clear(World& w) {
 Own reg({}, mats, 0); Own reg2({}, clear, 2);
 }
 bool studPlate(World& w, vec2 c, vec2 in, vec2 row) { int made = 0; return lay(w, c, {in.y, -in.x}, in, shade(int(row.y), row), made); }      // for the islands of Broadway (area_broadway.cpp)
-const std::vector<std::array<float, 4>>& kerbRamps() { static std::vector<std::array<float, 4>> K; const size_t n = cooked().size() + lowKerbsAdded().size(); if (K.size() != n) { K.clear(); for (auto& r : ramps()) K.push_back({r.o.x, r.o.y, r.in.x, r.in.y}); } return K; }      // middle on the edge of the road, direction into the pavement
+const std::vector<std::array<float, 4>>& kerbRamps() { static std::vector<std::array<float, 4>> K; static size_t known = ~size_t(0); if (known != lowKerbsAdded().size()) { known = lowKerbsAdded().size(); K.clear(); for (auto& r : ramps()) K.push_back({r.o.x, r.o.y, r.in.x, r.in.y}); } return K; }      // middle on the edge of the road, direction into the pavement
