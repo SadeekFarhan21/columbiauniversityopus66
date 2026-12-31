@@ -4,7 +4,6 @@
 #include "world.h"
 #include <algorithm>
 #include <functional>
-namespace cath { float closeZ(float x, float y); }      // b_close.cpp
 namespace {
 using Poly = std::vector<vec2>;      // convex, counter-clockwise
 void fan(const std::vector<vec3>& p, std::vector<SurfTri>& to) { for (size_t k = 2; k < p.size(); k++) { const vec3 a = p[0], b = p[k - 1], c = p[k]; if (std::fabs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) > 2e-5f) to.push_back({a, b, c}); } }
@@ -50,6 +49,9 @@ void towerGarden(World& w) {
 std::vector<vec2> closeTurn() { return {{150.5f, -557.4f}, {153.f, -557.1f}, {157.f, -555.f}, {160.f, -552.f}, {162.3f, -549.3f}, {163.f, -548.5f}, {164.4f, -545.f}, {165.2f, -541.8f}}; }      // the outer edge of the southern drive where it turns to the avenue
 void closeDrives(World& w) {
     const std::initializer_list<const char*> ANY{"closedrive", "lawn", "leafbed", "concrete", "sidewalk", "yard"};
+    // the pieces of the plan stop up to a centimetre short of each other along these lines: brought together
+    for (const char* n : ANY) for (auto& t : w.ground[n]) for (vec3* p : {&t.a, &t.b, &t.c}) if (p->x > 150 && p->x < 262) for (float y : {-484.6f, -485.9f, -541.76f, -549.3f}) if (std::fabs(p->y - y) < (y < -541 && y > -542 ? .045f : .016f)) p->y = y;
+    for (const char* n : ANY) for (auto& t : w.ground[n]) for (vec3* p : {&t.a, &t.b, &t.c}) { const float x = p->x - 140, y = -482.6f - x / 15, z = -471.f - x * 3 / 56; if (x > 10 && x < 29.9f && std::fabs(p->y - y) < .014f) p->y = y; if (x > 10 && x < 55.9f && std::fabs(p->y - z) < .014f) p->y = z; }
     name(w, rect(141.3f, -490, 150.5f, -466), {"lawn", "closedrive", "concrete"}, "sidewalk"); name(w, rect(141.3f, -557.3f, 150.5f, -539), {"closedrive", "lawn", "leafbed"}, "sidewalk");
     // the walk along the northern drive, and the asphalt up to it
     static const vec4 L[] = {{150.5f, -480.7f, -484.2f, 0}, {160.f, -481.2f, -484.7f, 0}, {170.f, -482.0f, -485.6f, 0}, {180.f, -483.0f, -486.3f, 0}, {200.f, -485.1f, -488.0f, 0}, {222.f, -486.3f, -489.5f, 0}, {237.7f, -487.f, -490.3f, 0}};
@@ -60,7 +62,5 @@ void closeDrives(World& w) {
     // paving between the drive and the steps of the house (the drive's edge there: the city's plan), a walk a metre wide along its southern side and one across to the porch (orthophotos)
     name(w, {{155.5f, -563.5f}, {160.f, -563.5f}, {160.f, -561.7f}}, {"closedrive"}, "concrete"); name(w, {{160.f, -565.4f}, {169.f, -565.4f}, {169.f, -549.2f}, {168.6f, -549.2f}, {166.f, -552.5f}, {163.2f, -556.6f}, {160.f, -561.7f}}, {"closedrive", "lawn", "leafbed"}, "concrete");
     name(w, rect(169.f, -550.3f, 248.f, -549.2f), {"lawn", "leafbed", "closedrive"}, "concrete"); name(w, rect(204.4f, -557.f, 208.3f, -550.3f), {"lawn", "leafbed"}, "concrete");
-    // two slits of the plan, two centimetres wide, between bed and drive: a strip just under them
-    for (vec2 x : {vec2{155.5f, 159.2f}, vec2{168.4f, 171.4f}}) for (int k = 0; k < 6; k++) { const float a = mixf(x.x, x.y, k / 6.f), b = mixf(x.x, x.y, (k + 1) / 6.f); auto V = [&](float u, float v) { return vec3{u, v, cath::closeZ(u, v) - .012f}; }; auto& g = w.ground["leafbed"]; g.push_back({V(a, -541.86f), V(b, -541.86f), V(b, -541.74f)}); g.push_back({V(a, -541.86f), V(b, -541.74f), V(a, -541.74f)}); }
     mouth(w, 141.115f, -478.81f, -470.31f); mouth(w, 141.04f, -563.45f, -557.5f);
 }
