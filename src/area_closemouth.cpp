@@ -57,6 +57,9 @@ void closeDrives(World& w) {
     // the southern drive: garden where it ran straight on, asphalt round the corner and before the house
     name(w, {{150.5f, -541.8f}, {150.5f, -549.3f}, {162.3f, -549.3f}, {163.f, -548.5f}, {164.4f, -545.f}, {165.2f, -541.8f}}, {"closedrive"}, "leafbed"); name(w, {{150.5f, -549.3f}, {150.5f, -557.4f}, {153.f, -557.1f}, {157.f, -555.f}, {160.f, -552.f}, {162.3f, -549.3f}}, ANY, "leafbed");
     const auto C = closeTurn(); for (int k = 0; k < 4; k++) name(w, {{C[k].x, -563.5f}, {C[k + 1].x, -563.5f}, C[k + 1], C[k]}, ANY, "closedrive"); name(w, rect(162.3f, -563.5f, 169.f, -549.2f), ANY, "closedrive");
+    // paving between the drive and the steps of the house (the drive's edge there: the city's plan), a walk a metre wide along its southern side and one across to the porch (orthophotos)
+    name(w, {{155.5f, -563.5f}, {160.f, -563.5f}, {160.f, -561.7f}}, {"closedrive"}, "concrete"); name(w, {{160.f, -565.4f}, {169.f, -565.4f}, {169.f, -549.2f}, {168.6f, -549.2f}, {166.f, -552.5f}, {163.2f, -556.6f}, {160.f, -561.7f}}, {"closedrive", "lawn", "leafbed"}, "concrete");
+    name(w, rect(169.f, -550.3f, 248.f, -549.2f), {"lawn", "leafbed", "closedrive"}, "concrete"); name(w, rect(204.4f, -557.f, 208.3f, -550.3f), {"lawn", "leafbed"}, "concrete");
     // two slits of the plan, two centimetres wide, between bed and drive: a strip just under them
     for (vec2 x : {vec2{155.5f, 159.2f}, vec2{168.4f, 171.4f}}) for (int k = 0; k < 6; k++) { const float a = mixf(x.x, x.y, k / 6.f), b = mixf(x.x, x.y, (k + 1) / 6.f); auto V = [&](float u, float v) { return vec3{u, v, cath::closeZ(u, v) - .012f}; }; auto& g = w.ground["leafbed"]; g.push_back({V(a, -541.86f), V(b, -541.86f), V(b, -541.74f)}); g.push_back({V(a, -541.86f), V(b, -541.74f), V(a, -541.74f)}); }
     mouth(w, 141.115f, -478.81f, -470.31f); mouth(w, 141.04f, -563.45f, -557.5f);

@@ -53,6 +53,17 @@ void rampSlabs(std::vector<Slab>& S) {
     for (auto& q : R) { const float a = q.half, B = a + q.flare; const vec2 u{q.in.y, -q.in.x}; for (int k = 0; k < 3; k++) { const float t0 = k == 0 ? -a : k == 1 ? a : -B, t1 = k == 0 ? a : k == 1 ? B : -a; Slab s; for (vec2 v : {vec2{-.1f, t0}, vec2{-.1f, t1}, vec2{q.deep, t1}, vec2{q.deep, t0}}) s.p.push_back(q.o + q.in * v.x + u * v.y); s.joint = {0, 1, 1, 1}; const uint32_t h = (uint32_t(int(q.o.x * 100)) * 73856093u ^ uint32_t(int(q.o.y * 100) + k * 977) * 19349663u) * 2654435761u; s.tone = uint8_t(h >> 27); box(s); out.push_back(std::move(s)); } }
     S.swap(out);
 }
+// The drives of the cathedral close (area_closemouth.cpp): flags across their mouths in line with those on both sides, and the walk beside the northern one in two rows. What the table still has there goes.
+void closeSlabs(std::vector<Slab>& S) {
+    auto lay = [&](const std::vector<std::array<vec2, 2>>& C, int rows, bool ends) {      // from line to line, each cut into rows
+        std::vector<vec2> o; for (auto& c : C) o.push_back(c[0]); for (size_t k = C.size(); k--;) o.push_back(C[k][1]); Slab all; all.p = o; S.erase(std::remove_if(S.begin(), S.end(), [&](const Slab& s) { vec2 c{0, 0}; for (vec2 q : s.p) c = c + q * (1.f / float(s.p.size())); return c.x > 141 && c.x < 238 && c.y < -469 && c.y > -565 && inside(all, c); }), S.end());
+        for (size_t i = 0; i + 1 < C.size(); i++) for (int j = 0; j < rows; j++) { auto at = [&](size_t a, int b) { return C[a][0] + (C[a][1] - C[a][0]) * (float(b) / float(rows)); }; Slab s; s.p = {at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)}; s.joint = {uint8_t(ends || j > 0), uint8_t(i + 2 < C.size()), uint8_t(ends || j + 1 < rows), uint8_t(i > 0)}; s.lo = s.hi = s.p[0]; for (vec2 q : s.p) { s.lo = {std::min(s.lo.x, q.x), std::min(s.lo.y, q.y)}; s.hi = {std::max(s.hi.x, q.x), std::max(s.hi.y, q.y)}; }
+            uint32_t h = uint32_t(i * 73856093) ^ uint32_t(j * 19349663) ^ uint32_t(int(C[0][0].y)); h = (h ^ h >> 15) * 2654435761u; s.tone = uint8_t(h >> 27); S.push_back(std::move(s)); } };
+    { std::vector<std::array<vec2, 2>> C; for (float x : {141.28f, 142.72f, 144.16f, 145.74f, 147.24f, 148.76f, 150.5f}) C.push_back({vec2{x, -470.14f - .0585f * (x - 141.3f)}, vec2{x, -479.f - .042f * (x - 141.28f)}}); lay(C, 6, true); }
+    lay({{vec2{141.22f, -557.73f}, vec2{141.22f, -563.62f}}, {vec2{142.58f, -557.78f}, vec2{142.69f, -563.64f}}, {vec2{144.02f, -557.84f}, vec2{144.18f, -563.64f}}, {vec2{145.45f, -557.89f}, vec2{145.66f, -563.65f}}, {vec2{146.88f, -557.67f}, vec2{147.2f, -563.68f}}, {vec2{148.32f, -557.37f}, vec2{148.73f, -563.69f}}, {vec2{150.5f, -556.92f}, vec2{150.5f, -563.71f}}}, 4, true);
+    { static const vec3 L[] = {{150.5f, -480.7f, -484.2f}, {160.f, -481.2f, -484.7f}, {170.f, -482.0f, -485.6f}, {180.f, -483.0f, -486.3f}, {200.f, -485.1f, -488.0f}, {222.f, -486.3f, -489.5f}, {237.7f, -487.f, -490.3f}}; auto y = [&](float x, bool s) { size_t k = 1; while (k + 1 < std::size(L) && L[k].x < x) k++; const float t = (x - L[k - 1].x) / (L[k].x - L[k - 1].x); return s ? mixf(L[k - 1].z, L[k].z, t) : mixf(L[k - 1].y, L[k].y, t); };
+      std::vector<std::array<vec2, 2>> C; const int n = 50; for (int k = 0; k <= n; k++) { const float x = mixf(150.5f, 237.7f, float(k) / n), u = std::max(150.5f, x - (k < n ? .28f : 0)); C.push_back({vec2{x, y(x, false)}, vec2{u, y(u, true)}}); } lay(C, 2, false); }
+}
 bool readSlabs(std::vector<Slab>& S) {
     std::vector<uint8_t> d; if (!readFile(assetPath("assets/world/paving.bin"), d) || d.size() < 8 || memcmp(&d[0], "SLB2", 4)) return false; size_t q = 12; int n, ng; memcpy(&n, &d[4], 4); memcpy(&ng, &d[8], 4); S.reserve(size_t(n) + 70000);
     for (int k = 0; k < n && q + 9 <= d.size(); k++) { int o[2]; memcpy(o, &d[q], 8); int m = d[q + 8]; q += 9; if (q + size_t(m) * 5 > d.size()) return false; Slab s; s.lo = {1e9f, 1e9f}; s.hi = {-1e9f, -1e9f};
@@ -65,7 +76,7 @@ bool readSlabs(std::vector<Slab>& S) {
         for (int i = 0; i < nr && q + 6 <= d.size(); i++, q += 6) { int16_t e[3]; memcpy(e, &d[q], 6); for (int x = 0; x < e[2]; x++) { const int a = e[0] + x, b = e[1]; auto at = [&](int i, int j) { return o + u * float(i) + v * float(j); }; auto open = [](int i) { return uint8_t((i & 3) == 0 ? 2 : 1); }; Slab s; s.p = {at(a, b), at(a + 1, b), at(a + 1, b + 1), at(a, b + 1)}; s.joint = {open(b), open(a + 1), open(b + 1), open(a)};
             s.lo = s.hi = s.p[0]; for (auto& c : s.p) { s.lo = {std::min(s.lo.x, c.x), std::min(s.lo.y, c.y)}; s.hi = {std::max(s.hi.x, c.x), std::max(s.hi.y, c.y)}; }
             auto hash = [&](int i, int j) { uint32_t h = uint32_t(i * 73856093) ^ uint32_t(j * 19349663) ^ uint32_t(k * 83492791); h = (h ^ h >> 15) * 2654435761u; return h ^ h >> 13; }; const int row = b >= 0 ? b / 3 : (b - 2) / 3; s.tone = uint8_t((hash((a + (row & 1)) >> 1, row + 9000) >> 29) << 2 | hash(a, b) >> 30); S.push_back(std::move(s)); } } }
-    rampSlabs(S); return true;
+    closeSlabs(S); rampSlabs(S); return true;
 }
 }
 // Sidewalk laid while the world is built (the strip before Lerner Hall along 114th Street, 2.8 m deep) is not in tools/paving.py's table: the tones there followed another grid, and where the two met a tone
