@@ -48,9 +48,11 @@ void mats(World& w) {
         const vec2 in = R[size_t(k)].in, u{in.y, -in.x}; vec2 o = R[size_t(k)].o;
         if (kerbJoined(o)) { float best = .7f, by = 0; for (size_t f = 0; f + 3 < w.curbFaces.size(); f += 4) { const vec3 &p = w.curbFaces[f], &q = w.curbFaces[f + 1]; const vec2 a{p.x - o.x, p.y - o.y}, d{q.x - p.x, q.y - p.y}; const float D = cross(d, in); if (std::fabs(D) < 1e-6f) continue; const float t = -cross(a, in) / D, s = dot(a + d * t, in); if (t < 0 || t > 1 || std::fabs(s) > best) continue; best = std::fabs(s); by = s; } o = o + in * (by + .03f); }      // the kerb was moved there: area_kerbjoins.cpp
         const Tint t = shade(k, o);
+        // the kerb bends away under a corner of the row: the row goes back a little, or that plate is left out
+        auto over = [&](vec2 c) { for (float x : {-.5f, .5f}) { const vec2 q = c + u * (SIDE * x) - in * (SIDE / 2); for (size_t f = 0; f + 3 < w.curbFaces.size(); f += 4) { const vec3 &a = w.curbFaces[f], &b = w.curbFaces[f + 1]; if (std::fabs(a.x - q.x) > 3 || std::fabs(a.y - q.y) > 3) continue; const vec2 d{b.x - a.x, b.y - a.y}, r{q.x - a.x, q.y - a.y}; const float t = clampf(dot(r, d) / std::max(1e-6f, dot(d, d)), 0, 1); if (length(r - d * t) < .15f || (length(r - d * t) < .6f && cross(d, r) * cross(d, in) < 0)) return true; } } return false; };
+        const bool own = size_t(k) >= cooked().size(); float back = BACK; if (own) for (; back < BACK + .5f; back += .06f) { int n = 0; for (int i = -1; i <= 1; i++) n += over(o + in * (back + SIDE / 2) + u * (SIDE * i)); if (!n) break; } if (back >= BACK + .5f) back = BACK;
         for (int i = -1; i <= 1; i++) {
-            const vec2 c = o + in * (BACK + SIDE / 2) + u * (SIDE * i);
-            if (kerbJoined(c) || size_t(k) >= cooked().size()) { bool on = false; for (float x : {-.5f, .5f}) { const vec2 q = c + u * (SIDE * x) - in * (SIDE / 2); for (size_t f = 0; f + 3 < w.curbFaces.size(); f += 4) { const vec3 &a = w.curbFaces[f], &b = w.curbFaces[f + 1]; if (std::fabs(a.x - q.x) > 3 || std::fabs(a.y - q.y) > 3) continue; const vec2 d{b.x - a.x, b.y - a.y}, r{q.x - a.x, q.y - a.y}; const float t = clampf(dot(r, d) / std::max(1e-6f, dot(d, d)), 0, 1); on = on || length(r - d * t) < .15f; } } if (on) continue; }      // the kerb bends away under it
+            const vec2 c = o + in * (back + SIDE / 2) + u * (SIDE * i); if ((own || kerbJoined(c)) && over(c)) continue;
             put += lay(w, c, u, in, t, made);
         }
     }
