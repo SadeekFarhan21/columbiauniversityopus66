@@ -47,6 +47,7 @@ float roomBusy(RoomUse u, float h) {
 }
 static vec3 homeLamp(float s) { return s < .52f ? mix(vec3{1, .60f, .27f}, vec3{1, .72f, .42f}, s / .52f) : s < .82f ? mix(vec3{1, .78f, .52f}, vec3{1, .88f, .70f}, (s - .52f) / .30f) : vec3{.90f, .97f, 1}; }      // bulbs of 2700 K, warm white, a few cold tubes or screens; as in shaders/facade.glsl
 // Lit windows after dark as rooms and not as cold oblongs: warm lamps in homes, at work tubes of one colour for a whole house with a desk lamp here and there, stairs alike from cellar to roof, few rooms bright and many low. Off until the owner has chosen: ON=nightrooms, or "set nightrooms 1" in a list of pictures. The shader reads the switch from a free cell of the table (gEve in shaders/rooms.glsl)
+int gShopDay = 0;      // 1: rooms of shops a stop lighter by day ("shopday"); off, they are as dark as in photographs of 2012 and 2024
 int gNightRooms = 0; static float gEve = 0;      // gEve: 0 by day, 1 once the lamps in the street burn
 static vec3 kelvin(float k) { static const float T[6][4] = {{2600, 1, .67f, .34f}, {2900, 1, .765f, .45f}, {3200, 1, .83f, .55f}, {3600, 1, .895f, .68f}, {4200, 1, .95f, .84f}, {5400, .95f, 1, 1.04f}}; k = clampf(k, 2600, 5400); int i = 0; while (i < 4 && k > T[i + 1][0]) i++; const float f = (k - T[i][0]) / (T[i + 1][0] - T[i][0]); return {mixf(T[i][1], T[i + 1][1], f), mixf(T[i][2], T[i + 1][2], f), mixf(T[i][3], T[i + 1][3], f)}; }      // as an eye used to about 4300 K sees them; in the picture 4200 is white
 static vec3 eveningLamp(const Room& r, size_t id) {
@@ -164,7 +165,7 @@ void Renderer::loadRooms(std::vector<float>& m, int& rows) {
 // Lamps go on and off room by room as the clock moves: one row of the table in every frame, all of them after a jump.
 void Renderer::stepRooms(bool dated, float hour, float lit) {
     const int n = int(gRooms.size()), rows = (n + TW - 1) / TW; if (n < 2 || !texMat) return; gEve = clampf(look.lamps * 3000 / std::max(day.rooms, 1e-4f), 0.f, 1.f);
-    { static int was = 0; if (was != gNightRooms) { was = gNightRooms; roomKey = -1e9f; const float f[4] = {float(was), 0, 0, 0}; glBindTexture(GL_TEXTURE_2D, texMat); glTexSubImage2D(GL_TEXTURE_2D, 0, 1001, M_COUNT, 1, 1, GL_RGBA, GL_FLOAT, f); } }
+    { static int was = 0; if (const int now = gNightRooms + 2 * gShopDay; was != now) { was = now; roomKey = -1e9f; const float f[4] = {float(gNightRooms), float(gShopDay), 0, 0}; glBindTexture(GL_TEXTURE_2D, texMat); glTexSubImage2D(GL_TEXTURE_2D, 0, 1001, M_COUNT, 1, 1, GL_RGBA, GL_FLOAT, f); } }
     const float key = dated ? hour : -1 - lit; const bool jump = roomKey < -1e8f || (key < 0) != (roomKey < 0) || std::fabs(key - roomKey) > .1f; if (!jump && !dated) return; if (dated && world) inside::markPanes(*world);
     static std::vector<float> v; const int a = jump ? 0 : roomNext % rows, c = jump ? rows : 1; roomNext = a + 1; roomKey = jump ? key : roomKey + (key - roomKey) * .1f; v.assign(size_t(c) * TW * 4, 0); for (int k = a * TW; k < std::min(n, (a + c) * TW); k++) { const int plan = dated && world ? inside::burnsPane(size_t(k), hour, look.el, day.m.day) : -1; const vec3 l = roomLamp(gRooms[size_t(k)], size_t(k), dated, hour, lit, plan); float* q = &v[size_t(k - a * TW) * 4]; q[0] = l.x; q[1] = l.y; q[2] = l.z; q[3] = plan < 0 ? 1 : 2; }      // 2: facade.glsl does not draw again whether somebody is in
    
