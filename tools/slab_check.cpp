@@ -1,12 +1,15 @@
 // Checks the joints of the poured slabs as the ground shader draws them (slabHere() in shaders/paving.glsl) against those laid by tools/paving.py. No graphics needed.
 //   g++ -std=gnu++17 -O2 -Isrc -Ithird_party tools/slab_check.cpp -o sc;  ./sc [x0 y0 x1 y1]      from the root of the project
+//   LAID=file: with the low kerbs in the grid, as tools/ramp_check.cpp writes them with the same variable
 // stub: a joint drawn where none is laid (it runs on into a slab); lost: one that is laid and not drawn. Metres of both, and every place with more than 15 cm of it
 #include "paving_slabs.cpp"
 #include <map>
+#include "lowkerbs.h"
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
 #include <unordered_map>
+const std::vector<LowKerb>& lowKerbsLaid() { static const std::vector<LowKerb> L = [] { std::vector<LowKerb> l; if (FILE* f = getenv("LAID") ? fopen(getenv("LAID"), "rb") : nullptr) { LowKerb q; while (fread(&q, sizeof q, 1, f) == 1) l.push_back(q); fclose(f); } return l; }(); return L; }
 std::string assetPath(const std::string& r) { return r; }
 bool readFile(const std::string& p, std::vector<uint8_t>& o) { FILE* f = fopen(p.c_str(), "rb"); if (!f) return false; fseek(f, 0, SEEK_END); o.resize(size_t(ftell(f))); rewind(f); const bool ok = fread(o.data(), 1, o.size(), f) == o.size(); fclose(f); return ok; }
 void parallelFor(int n, const std::function<void(int)>& f, int) { for (int i = 0; i < n; i++) f(i); }
