@@ -8,7 +8,7 @@ Gone through on 31 December 2026: every line was held against the source and the
 
 ## T. In work on 31 December 2026
 
-State at 22:15 UTC. A branch named here is not on `main` yet, and "written" does not mean looked at. "In help/batch" means joined for the next landing, compiled, and to be looked at in the joint round of pictures.
+State at 22:15 UTC. `help/controls`, `help/nightwin`, `help/subway`, `help/webjoin` and help/batch are joined in `help/join`. A branch named here is not on `main` yet, and "written" does not mean looked at. "In help/batch" means joined for the next landing, compiled, and to be looked at in the joint round of pictures.
 
 - **T1** Passers-by make no sound. Written: their steps by the ground under them, a murmur of groups down to an arm's length, a laugh, the wheels of the nearest suitcase (`d420a433d` on `help/sound`). To be listened to by a person.
 - **T2** Sidewalks off the campus too even; cellar plates and covers blank, tree pits a black hole. Written: flag by flag with cracks, patches, stains, tread plate, roots and litter in the pits (`01753772e`, `7e52b86f8`, `c03df1cfd`, in help/batch). Not looked at yet.
@@ -26,7 +26,7 @@ State at 22:15 UTC. A branch named here is not on `main` yet, and "written" does
 - **T14** Distance and roofs plain. Written on `help/distance`: cornices, parapets, fire escapes and party walls of the far city (`96ae3df72`), landings, straps, doors and outlets on the roofs of Butler and Uris (`4ccbc20c9`). Left: the far side of the river.
 - **T15** Barnard's old quadrangle (x -211 to -176, y -75 to -40), a bare sheet until now. Written: walks, steps, beds, lawn, trees and the cloister before Brooks after lidar and aerial picture (`213918d66` on `help/yards`, `src/area_oldquad.cpp`). Guesses until there is a photograph: front of the cloister, the tub in the middle, kinds of plants, benches, rails, drains. The yard behind Schermerhorn and Fairchild (80, 118), often named with it, was built on 26 December (`4d585204f`).
 - **T16** Getting on the train at 116th Street, turnstiles that turn, cards in the cars: `1e3918cfa`, `01a6d661c` on `help/subway`, its test passes. Left after it: the station on the map.
-- **T17** Vans and trucks: seven shapes, lamps, sheets, fleet colours (`09e1abe3c`, `3882a6454`, `777e24494`, in help/batch). A row for pictures (`39d4c552b`, `2dfefa959`) has to go out before landing; `help/join` has done so.
+- **T17** Vans and trucks: seven shapes, lamps, sheets, fleet colours (`09e1abe3c`, `3882a6454`, `777e24494`, in help/batch). A row for pictures is in `help/join` once more (`73d7280f9`, only with `VANSHOW` set) and has to go out before landing.
 - **T18** The browser version on one line with `main`: `help/webjoin` (its `docs/WEBJOIN.md`), with it whole far crowns, players' own heads, people through doors and at tables. The headset (PC): branch `claude/vr`.
 
 ## Y. Waits for a yes, because it changes a look that is known

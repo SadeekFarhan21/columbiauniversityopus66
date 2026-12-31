@@ -6,6 +6,8 @@ One line for each find: number, place (x, y, z, yaw, pitch as in `--shots`; z be
 
 Compared with the film of early autumn from about 40 of its places and looked over from about 60 more at eye level, grey sky and sunny afternoon. Not looked at in this round: night, rain, snow, the roofs, and the campus from the air (the roofs were gone through on 27 December, see BACKLOG, "From the air").
 
+What viewers who had seen nothing of the work named first in 24 pictures of 29 December: [outdoors](flags/outdoors/README.md).
+
 ### Open
 
 Gone through on 31 December 2026 against the source and the commits: four of thirteen are left. The numbers are the old ones; BACKLOG.md names them by these. In brackets the line of [BACKLOG.md](BACKLOG.md) where the same place stands with others.
