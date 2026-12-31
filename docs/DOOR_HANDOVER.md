@@ -1,5 +1,7 @@
 # Handover: the door that opens earlier (unfinished, 30 December 2026)
 
+**Since 31 December finished in `tools/web_bundle.py` and `tools/door_marks.py`: how, and what is still to do, stands in `docs/WEBSPEED.md`. What follows is how it stood before.**
+
 What nobody sees from the gate need not come before the first picture. The code is in this commit, but **switched off**: it only acts on files that carry a fourth field in the list `gate` of `world.json`, and `tools/web_bundle.py` does not write one. Without it nothing changes.
 
 ## How it works
