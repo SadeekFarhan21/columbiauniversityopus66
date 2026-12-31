@@ -20,7 +20,7 @@ Tint paintOf(Rng& g) { int k = g.i(100); return k < 26 ? BLACK : k < 40 ? WHITE 
 // firms paint their vans and trucks alike: most are white, some dark blue, dark brown, green or cream. h: 0 .. 1, drawn apart from the row's own numbers so that nobody parks elsewhere for it
 Tint fleet(int k, Tint t, float h) {
     if ((k != VAN && k != VANLOW && k != TRUCK) || t.r != WHITE.r || t.g != WHITE.g || t.b != WHITE.b) return t;
-    return h < .70f ? WHITE : h < .79f ? Tint{27, 37, 70} : h < .87f ? Tint{64, 44, 31} : h < .93f ? Tint{34, 62, 48} : Tint{204, 198, 180};
+    return h < .70f ? WHITE : h < .79f ? Tint{20, 28, 56} : h < .87f ? Tint{50, 34, 25} : h < .93f ? Tint{26, 48, 37} : Tint{204, 198, 180};
 }
 int fallback(int k) { return W->proto(K[k].n) >= 0 ? k : k == SUVL || k == SUVB || k == MINIVAN || k == PICKUP ? SUV : k == SEDANB ? SEDAN : k == KITCHEN ? FOOD : k == REFUSE ? TRUCK : k == COACH || k == SCHOOL ? BUS : VAN; }
 bool freeAt(vec2 p, vec2 d, float hl, float gap = .45f) { for (auto& t : taken) { if (std::fabs(t.p.x - p.x) > 16 || std::fabs(t.p.y - p.y) > 16) continue; for (float a = -1; a < 1.1f; a += .5f) for (float b = -1; b < 1.1f; b += .5f) { vec2 q = p + d * (a * (hl - .9f)) - (t.p + t.d * (b * (t.hl - .9f))); float al = std::fabs(dot(q, t.d)), ac = std::fabs(cross(q, t.d)); if (al < 1.8f + gap && ac < 2.0f) return false; } } return true; }
@@ -132,7 +132,7 @@ void build(World& w) {
     {      // both sides of the viaduct of Riverside Drive are full of parked cars; the streets run on below, so they are set by hand and only those south of 125th Street count as obstacles
         Rng g(1901); for (float e : {-1.f, 1.f}) for (float y = e > 0 ? 868.f : 872.f; y < 1172;) { int k = fallback(parkKind(g)); if (k == SHUTTLE || k == TRUCK) k = SUV; const float hl = K[k].hl, yc = y + hl, x = (e < 0 ? -424.6f : -405.9f) - e * (K[k].hw + g.range(.14f, .34f)), a = g.gauss() * .010f, s = (driveDeck(yc - 1) - driveDeck(yc + 1)) * .5f; const Tint t = colourOf(k, g); w.put(K[k].n, {x, yc, driveDeck(yc)}, (e > 0 ? PI : 0) + a, 0, e > 0 ? s : -s, t); w.inst[size_t(w.proto(K[k].n))].back().c[3] = uint8_t(128 + int(clampf(g.gauss() * 9, -60, 60))); if (yc < 930) taken.push_back({{x, yc}, {0, e}, hl}); parked++; y += 2 * hl + gapOf(g); }
     }
-    if (getenv("VANSHOW")) { const int Q[] = {VANLOW, VAN, SHUTTLE, TRUCK, KITCHEN, REFUSE, FOOD, SUV, SEDAN}; const Tint C[] = {WHITE, {70, 48, 34}, {26, 34, 62}, WHITE, {244, 178, 22}, WHITE, {44, 126, 206}, GREY, SILVER}; for (int k = 0; k < 9; k++) { const vec2 p{-72.f + 17.f * float(k), -104.7f}; const float z = w.groundZ(p.x, p.y); w.put(K[Q[k]].n, {p.x, p.y, z}, PI / 2, 0, 0, C[k], 1, .37f + .05f * float(k), getenv("VANSHOW")[0] - '0'); } }      // TEMPORARY
+    if (getenv("VANSHOW")) { const int Q[] = {VANLOW, VAN, SHUTTLE, TRUCK, KITCHEN, REFUSE, FOOD, SUV, SEDAN}; const Tint C[] = {WHITE, {50, 34, 25}, {20, 28, 56}, WHITE, {244, 178, 22}, WHITE, {44, 126, 206}, GREY, SILVER}; for (int k = 0; k < 9; k++) { const vec2 p{-72.f + 17.f * float(k), -104.7f}; const float z = w.groundZ(p.x, p.y); w.put(K[Q[k]].n, {p.x, p.y, z}, PI / 2, 0, 0, C[k], 1, .37f + .05f * float(k), getenv("VANSHOW")[0] - '0'); w.inst[size_t(w.proto(K[Q[k]].n))].back().c[3] = 128; } }      // TEMPORARY
     if (dump) fclose(dump);
     trafficBuild(w);
     fprintf(stderr, "vehicles: %d parked\n", parked);
