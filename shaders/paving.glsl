@@ -27,6 +27,9 @@ float slabLip(float n, float nb, float d, float px) { vec2 h = vec2(hash11(n * 3
 vec2 slabTilt(float n) { return (hash22(vec2(n, 907.)) - .5) * .018; }
 // no brick lies quite like its neighbours; one in sixty stands a few millimetres proud on one side and catches the low sun (film of early autumn, 1012, 1268)
 vec2 brickTilt(vec2 r) { vec2 q = fract(r * vec2(37.7, 53.3) + r.yx * 11.9) - .5; return q * (r.y > .983 ? .15 : .022); }
+// The sand under the bricks gives way: hollows and humps of 5 to 15 mm, one to three metres across. One height for the whole bed, and its slope from it, so that light, sheen and wet follow the same hollow (rise in metres per metre along x and y)
+float bedHigh(vec2 p) { return .024 * vnoise(p * .55 + 11.) + .010 * vnoise(p * 1.25 + 53.); }
+vec2 bedSlope(vec2 p) { float h = bedHigh(p); return vec2(bedHigh(p + vec2(.14, 0.)) - h, bedHigh(p + vec2(0., .14)) - h) / .14; }
 // 0 to 1: blots of grey-black resin or asphalt poured over lost or broken bricks, 20 to 50 cm across, two or three together (820, 1010: Revson's bridge)
 float resin(vec2 p) {
 #if TIER < 1
