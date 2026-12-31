@@ -15,10 +15,10 @@ void put(Bones& B, int build, int k, const Mat& a) { const vec3 r = personRestOf
 // turned so that direction a comes to b, by the shortest way
 Mat turned(const Mat& m, vec3 a, vec3 b) { a = normalize(a); b = normalize(b); const vec3 c = cross(a, b); const float d = dot(a, b), k = 1 / std::max(1e-3f, 1 + d); const auto go = [&](vec3 v) { return v * d + cross(c, v) + c * (dot(c, v) * k); }; return {go(m.x), go(m.y), go(m.z), m.p}; }
 // the ankle to a place, the knee where it was as nearly as that goes, the foot turned as it was -> what is missing when the leg is too short
-void leg(Bones& B, int build, int thigh, vec3 to) {
+void leg(Bones& B, int build, int thigh, vec3 to, float turn = 0 /* of the foot about its ankle, the knee goes half of the way with it */) {
     Mat T = bone(B, build, thigh), C = bone(B, build, thigh + 1), F = bone(B, build, thigh + 2), O = bone(B, build, thigh + 3); const vec3 h = T.p, d = to - h; const float l1 = length(C.p - h), l2 = length(F.p - C.p), D = length(d), L = clampf(D, .25f, (l1 + l2) * .998f); const vec3 u = d * (1 / std::max(D, 1e-4f));
-    vec3 f = C.p - h; f = f - u * dot(f, u); f = f + (F.x - u * dot(F.x, u)) * .02f; f = normalize(f); const float a = (l1 * l1 - l2 * l2 + L * L) / (2 * L), e = std::sqrt(std::max(0.f, l1 * l1 - a * a)); const vec3 knee = h + u * a + f * e, an = h + u * L;
-    const Mat T2 = turned(T, C.p - h, knee - h); Mat C2 = turned(C, F.p - C.p, an - knee); C2.p = knee; const vec3 toe = O.p - F.p; F.p = an; O.p = an + toe; put(B, build, thigh, T2); put(B, build, thigh + 1, C2); put(B, build, thigh + 2, F); put(B, build, thigh + 3, O);
+    vec3 f = C.p - h; f = f - u * dot(f, u); f = f + (F.x - u * dot(F.x, u)) * .02f; if (turn != 0) { const float c = std::cos(turn * .5f), n = std::sin(turn * .5f); f = f * c + cross(u * -1.f, f) * n; } f = normalize(f); const float a = (l1 * l1 - l2 * l2 + L * L) / (2 * L), e = std::sqrt(std::max(0.f, l1 * l1 - a * a)); const vec3 knee = h + u * a + f * e, an = h + u * L;
+    const Mat T2 = turned(T, C.p - h, knee - h); Mat C2 = turned(C, F.p - C.p, an - knee); C2.p = knee; vec3 toe = O.p - F.p; if (turn != 0) { const float c = std::cos(turn), n = std::sin(turn); const auto go = [&](vec3 v) { return vec3{v.x * c - v.y * n, v.x * n + v.y * c, v.z}; }; toe = go(toe); for (Mat* m : {&F, &O}) m->x = go(m->x), m->y = go(m->y), m->z = go(m->z); } F.p = an; O.p = an + toe; put(B, build, thigh, T2); put(B, build, thigh + 1, C2); put(B, build, thigh + 2, F); put(B, build, thigh + 3, O);
 }
 void lower(Bones& b, float by) { for (int k = 0; k < PB_BONES; k++) b.m[k][11] -= by; }
 // by how much the hips have to come down for a foot to get there
@@ -30,6 +30,17 @@ void sit(Bones& b, const PersonDraw& who, vec3 p, float yaw, vec3 seat, float se
     const vec3 F{std::cos(yaw), std::sin(yaw), 0}, N{-F.y, F.x, 0}, A{std::cos(seatYaw), std::sin(seatYaw), 0}; vec3 at[2]; float far[2]; for (int k = 0; k < 2; k++) { const vec3 a = bone(b, who.build, THIGH[k] + 2).p; at[k] = p + F * (a.x * who.wide) + N * (a.y * who.wide); far[k] = dot(at[k] - seat, A); }
     const float more = std::max(0.f, .615f - std::min(far[0], far[1])); vec3 to[2]; float need = 0; for (int k = 0; k < 2; k++) { const vec3 q = at[k] + A * more - p; to[k] = {dot(q, F) / who.wide, dot(q, N) / who.wide, personRestOf(who.build, THIGH[k] + 2).z + (seat.z - .312f - p.z) / who.height}; need = std::max(need, short_(b, who.build, THIGH[k], to[k])); }
     lower(b, std::min(need, .25f)); for (int k = 0; k < 2; k++) leg(b, who.build, THIGH[k], to[k]);
+}
+void stay(Planted& s, Bones& b, vec3 p, float yaw, const PersonDraw& who, bool stands, float dt, bool fresh) {
+    if (!stands && s.on <= 0) { s.any = false; return; } dt = std::min(dt, .1f); const vec3 F{std::cos(yaw), std::sin(yaw), 0}, N{-F.y, F.x, 0}; vec3 want[2]; float to[2], up[2], far[2];
+    for (int k = 0; k < 2; k++) { const Mat a = bone(b, who.build, THIGH[k] + 2); want[k] = p + F * (a.p.x * who.wide) + N * (a.p.y * who.wide); to[k] = yaw + std::atan2(a.x.y, a.x.x); up[k] = a.p.z; }
+    if (fresh || !s.any || length(vec2{want[0].x - s.f[0].at.x, want[0].y - s.f[0].at.y}) > .9f) { for (int k = 0; k < 2; k++) s.f[k] = {want[k], want[k], to[k], to[k], 1, 9}; s.on = stands && fresh ? 1.f : 0.f; s.drop = 0; s.any = true; }
+    s.on = clampf(s.on + (stands ? dt : -dt) / .16f, 0, 1); const float T = .36f;
+    for (int k = 0; k < 2; k++) { auto& f = s.f[k]; f.rests += dt; far[k] = length(vec2{want[k].x - f.at.x, want[k].y - f.at.y}) + .20f * std::fabs(std::remainder(to[k] - f.yaw, 2 * PI)); }
+    if (stands && s.f[0].t >= 1 && s.f[1].t >= 1) { const int k = far[1] > far[0]; auto& f = s.f[k]; if (far[k] > .055f && (f.rests > .18f || far[k] > .16f)) f.from = f.at, f.was = f.yaw, f.t = 0; }      // the one that stands worse; the other bears them meanwhile
+    float need = 0; vec3 at[2]; float turn[2]; for (int k = 0; k < 2; k++) { auto& f = s.f[k]; float lift = 0; if (f.t < 1) { f.t = std::min(1.f, f.t + dt / T); const float e = f.t * f.t * (3 - 2 * f.t), l = length(vec2{want[k].x - f.from.x, want[k].y - f.from.y}) + .20f * std::fabs(std::remainder(to[k] - f.was, 2 * PI)); f.at = mix(f.from, want[k], e); f.yaw = f.was + std::remainder(to[k] - f.was, 2 * PI) * e; lift = (.018f + .20f * std::min(l, .2f)) * std::sin(PI * f.t); if (f.t >= 1) f.rests = 0; }
+        const vec3 q = f.at - p; const float on = s.on * s.on * (3 - 2 * s.on); const Mat a = bone(b, who.build, THIGH[k] + 2); at[k] = mix(a.p, vec3{dot(q, F) / who.wide, dot(q, N) / who.wide, up[k] + lift / who.height}, on); turn[k] = std::remainder(f.yaw - to[k], 2 * PI) * on; need = std::max(need, short_(b, who.build, THIGH[k], at[k])); }
+    s.drop += (clampf(need, 0, .12f) - s.drop) * (fresh ? 1 : 1 - std::exp(-dt * 14)); lower(b, s.drop); for (int k = 0; k < 2; k++) leg(b, who.build, THIGH[k], at[k], turn[k]);
 }
 void walk(Feet& s, Bones& b, const Bvh* world, vec3 p, float yaw, const PersonDraw& who, float phase, float duty, bool stairs, float dt, bool fresh) {
     const float moved = length(vec2{p.x - s.was.x, p.y - s.was.y}); float turn = phase - s.phase; turn -= std::floor(turn); if (!s.any || moved > 1.5f) fresh = true;

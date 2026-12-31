@@ -9,6 +9,9 @@ struct Feet {      // what is remembered of one person between two pictures
 };
 // p, yaw: where they are, on the smooth height of the map. duty: the share of a stride for which a foot is down, 1 who stands. stairs: there are steps about here
 void walk(Feet& s, Bones& b, const Bvh* world, vec3 p, float yaw, const PersonDraw& who, float phase, float duty, bool stairs, float dt, bool fresh);
+// Who stands: shoes stay where they are, wherever hips and heading go; when a foot has come to stand too far from where the pose has it, it is lifted and set there, one after the other. So nobody turns like a figure on a disc, and nobody slides from one pose into the next
+struct Planted { struct Foot { vec3 at, from; float yaw = 0, was = 0 /* it had when it was lifted */, t = 1 /* 0 to 1: of its step */, rests = 9 /* seconds since the last one */; } f[2]; float on = 0 /* how much of it */, drop = 0; bool any = false; };
+void stay(Planted& s, Bones& b, vec3 p, float yaw, const PersonDraw& who, bool stands, float dt, bool fresh);
 void sit(Bones& b, const PersonDraw& who, vec3 p, float yaw, vec3 seat, float seatYaw);      // who sits on steps, sits down or gets up: the feet stay two steps down, before the edge of the one between, however small the body
 float share(float v);      // of a stride, for which a foot is down at that speed
 int asked();      // rays since the last call
