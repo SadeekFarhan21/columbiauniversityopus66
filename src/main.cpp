@@ -626,10 +626,11 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!stone.empty()) { buildAll(a.w, city); return stoneTest(a.w, stone); }
     if (robotCsv != "?") { buildAll(a.w, city); return robotTest(a, robotCsv); }
     if (!plain.empty()) { if (plainRoom) { if (!inside::drawing(a.w, insideOf)) return 1; } else fetch(); return plainViews(a.w, plain, shotDir, W, H); }
+    if (getenv("CONTROLSTEST")) return controlsTest();      // needs no world
     if (!listen.empty()) { fetch(); return soundListen(a.w, listen, listenTo); }
     if (getenv("PICSPOTS")) { void checkPictures(const World&); buildAll(a.w, city); checkPictures(a.w); return 0; }
     if (getenv("ONLINETEST")) return onlineTest();      // needs no world
-    if (getenv("CONTROLSTEST")) return controlsTest(); if (getenv("GESTURETEST")) return gesture::test(); if (getenv("USETEST")) return use::test(); if (getenv("PLACETEST")) { static World none; inside::open(none); return placeTest(); }      // neither do these
+    if (getenv("GESTURETEST")) return gesture::test(); if (getenv("USETEST")) return use::test(); if (getenv("PLACETEST")) { static World none; inside::open(none); return placeTest(); }      // neither do these
     if (getenv("PLANTBEDS")) { buildAll(a.w, city); plantsToEarth(a.w, true); return 0; }
     if (getenv("SHRUBWALLS")) { buildAll(a.w, city); shrubsInWalls(a.w, true); return 0; }
     if (getenv("TREEBEDS")) { buildAll(a.w, city); checkTreeBeds(a.w); return 0; }
