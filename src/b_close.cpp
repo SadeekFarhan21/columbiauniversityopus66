@@ -37,7 +37,7 @@ static void closeBay(World& w) {
     const vec3 S[4] = {{141.22f, -563.62f, 33.38f}, {144.f, -563.65f, 33.36f}, {145.68f, -563.66f, 33.37f}, {148.f, -563.69f, 33.39f}}, N[4] = {{141.22f, -557.73f, 33.52f}, {144.f, -557.84f, 33.52f}, {145.46f, -557.90f, 33.54f}, {148.f, -557.44f, 33.58f}}; auto& P = w.ground["sidewalk"]; for (int k = 0; k < 3; k++) { P.push_back({S[k], S[k + 1], N[k + 1]}); P.push_back({S[k], N[k + 1], N[k]}); }
     const vec3 a{X, -563.45f, 33.39f}, b{X, -557.90f, 33.52f}; C.push_back({a, S[0], N[0]}); C.push_back({a, N[0], b}); for (vec3 v : {vec3{X, -557.90f, 33.40f}, vec3{X, -563.45f, 33.24f}, a, b}) w.curbFaces.push_back(v);
 }
-void closeDrives(World& w); void towerGarden(World& w); void schoolTrees(World& w); void bankRim(World& w); void estatesGround(World& w); void hospitalHoles(World& w);      // area_estates.cpp
+void closeDrives(World& w); void closeFront(World& w); void towerGarden(World& w); void schoolTrees(World& w); void bankRim(World& w); void estatesGround(World& w); void hospitalHoles(World& w);      // area_estates.cpp
 void closeGround(World& w) {                    // called by loadWorld: the yard of this block gives way to the plan of tools/cook_close.py: drives, lawns, beds, paths and the plaza of the Peace Fountain
     estatesGround(w); if (!owned(1082706)) return;
     Reader r; if (!readFile(assetPath("assets/world/close_ground.bin"), r.d)) return;
@@ -55,5 +55,5 @@ void closeGround(World& w) {                    // called by loadWorld: the yard
     auto free = [&](vec2 q) { if (!in({"lawn", "leafbed"}, q)) return false; for (int k = 0; k < 8; k++) if (in({"closedrive", "concrete", "brick", "sidewalk", "road"}, q + vec2{std::cos(k * PI / 4), std::sin(k * PI / 4)} * .75f)) return false; return true; };
     int moved = 0; for (auto t : TR) { if (in({"closedrive", "concrete", "brick"}, {t.x, t.y})) for (float r = .5f; r < 7; r += .5f) { bool ok = false; for (int k = 0; k < 16 && !ok; k++) { const vec2 q{t.x + r * std::cos(k * PI / 8), t.y + r * std::sin(k * PI / 8)}; if (free(q)) t.x = q.x, t.y = q.y, ok = true; } if (ok) { moved++; break; } } w.trees.push_back({{t.x, t.y, cath::closeZ(t.x, t.y)}, t.dbh, t.sp}); } fprintf(stderr, "close: %d trees moved off the drives\n", moved);
     schoolTrees(w);
-    hospitalHoles(w);
+    hospitalHoles(w); closeFront(w);
 }
