@@ -43,7 +43,7 @@ void faces(World& w) {
     m.tint = {122, 108, 92}; m.quad({319.5f, -142.8f, 29.36f}, {321.f, -142.8f, 29.36f}, {321.f, -141.7f, 29.36f}, {319.5f, -141.7f, 29.36f}, M_SOIL);      // earth between two rocks of Morningside Park
     face({464.74f, -64.25f}, {464.74f, -63.5f}, 7.9f, 9.955f, 9.955f, {186, 182, 175}, M_CONCRETE);      // the wall of the sunk yard goes on to the house
     // slits at steps: the end of the slot between the steps and the wall with the tablet north of Pupin; beside the stairs before Dodge Hall; at a tree pit on 110th Street
-    m.tint = {}; m.box({27.19f, 156.08f, 46.1f}, {27.25f, 156.38f, 47.17f}, M_JURA); m.tint = {150, 146, 138}; m.box({-83.93f, -61.4f, 45.3f}, {-83.62f, -60.9f, 46.05f}, M_CONCRETE); m.tint = {122, 108, 92}; m.quad({359.95f, -477.75f, 29.88f}, {360.4f, -477.75f, 29.88f}, {360.4f, -477.05f, 29.88f}, {359.95f, -477.05f, 29.88f}, M_SOIL);
+    m.tint = {}; m.box({27.19f, 156.08f, 46.1f}, {27.25f, 156.38f, 47.17f}, M_JURA); m.tint = {150, 146, 138}; m.box({-83.93f, -61.4f, 45.3f}, {-83.62f, -60.9f, 46.05f}, M_CONCRETE); m.tint = {122, 108, 92}; m.quad({359.4f, -478.7f, 29.88f}, {361.1f, -478.7f, 29.86f}, {361.1f, -475.9f, 29.98f}, {359.4f, -475.9f, 29.98f}, M_SOIL);
     // the edge between that gravel (a sheet that rises .0132 a metre, area_southeast.cpp) and the pavement of Broadway, whichever lies higher there
     for (float y = 507.f; y < 515.9f; y += .5f) { float a, b; if (!groundAt(w, -133.55f, y, a) || !groundAt(w, -133.55f, y + .5f, b)) continue; const float g0 = 23.538f + .01318f * (y - 496), g1 = g0 + .0066f; face({-134.155f, y}, {-134.155f, y + .5f}, std::min(a, g0) - .12f, std::max(a - .012f, g0), std::max(b - .012f, g1), {150, 146, 138}, M_CONCRETE); }
     m.tint = {};

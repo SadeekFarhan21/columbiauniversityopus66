@@ -28,7 +28,7 @@ vec3 moved(vec3 p) {
 }
 }
 // ground: height of the earth there. at: where each piece of cliff stands; foot: takes the points at which the rock comes out of the earth
-size_t weatherRock(Mesh& m, vec3 at, bool cliff, const std::function<float(float, float)>& ground, std::vector<std::pair<vec3, vec2>>* foot) {
+static size_t weatherRock(Mesh& m, vec3 at, bool cliff, const std::function<float(float, float)>& ground, std::vector<std::pair<vec3, vec2>>* foot) {
     const size_t N = m.v.size(); if (N == 0) return 0; std::unordered_map<uint64_t, uint32_t> seen; std::vector<uint32_t> of(N); std::vector<vec3> P; seen.reserve(N);
     for (size_t k = 0; k < N; k++) { const vec3 p = m.v[k].p; const uint64_t key = uint64_t(uint32_t(int(std::lround(p.x * 2000)) + (1 << 20))) << 42 | uint64_t(uint32_t(int(std::lround(p.y * 2000)) + (1 << 20)) & 0x1fffff) << 21 | (uint32_t(int(std::lround(p.z * 2000)) + (1 << 20)) & 0x1fffff); auto r = seen.emplace(key, uint32_t(P.size())); if (r.second) P.push_back(p); of[k] = r.first->second; }
     const size_t M = P.size(); std::vector<uint8_t> rim(M, 0), seam(M, 0); std::unordered_map<uint64_t, int> edge; edge.reserve(m.i.size()); auto ek = [](uint32_t a, uint32_t b) { return uint64_t(std::min(a, b)) << 32 | std::max(a, b); };
@@ -55,7 +55,7 @@ size_t weatherRock(Mesh& m, vec3 at, bool cliff, const std::function<float(float
     return M;
 }
 // What lies along the foot: fans of earth, blocks that broke off, leaves blown against the rock. Fewer where no walk is near
-void rockFoot(World& w, const std::vector<std::pair<vec3, vec2>>& foot) {
+static void earthFoot(World& w, const std::vector<std::pair<vec3, vec2>>& foot) {
     Rng g(1873); const int dr = w.proto("leaf_drift"); auto& m = w.st; m.frame({0, 0, 0}); std::map<std::pair<int, int>, int> had; int fans = 0, blocks = 0, drifts = 0;
     for (auto& f : foot) { const vec3 p = f.first; const float walk = parkWalk(w, p); if (walk > 26) continue; const std::pair<int, int> c{int(std::floor(p.x / .62f)), int(std::floor(p.y / .62f))}; if (had[c]++) continue; const float r = g.f(), many = fbm2(p.x * .23f + 5, p.y * .23f, 2);
         // earth: a low cone against the rock, open to one side by the way the ground lies; at a walk it only spills over the edge of the asphalt
@@ -69,5 +69,5 @@ void rockFoot(World& w, const std::vector<std::pair<vec3, vec2>>& foot) {
 void weatherRocks(World& w) {
     const double t = nowSeconds(); std::vector<size_t> K; for (size_t k = 0; k < w.protos.size(); k++) if (!w.protos[k].name.compare(0, 8, "mp_rock_")) K.push_back(k); std::vector<std::vector<std::pair<vec3, vec2>>> foot(K.size()); w.groundZ(330, -60); const std::function<float(float, float)> z = [&](float x, float y) { return w.groundZ(x, y); };
     parallelFor(int(K.size()), [&](int j) { Proto& P = w.protos[K[size_t(j)]]; const bool cliff = P.name.find("cliff") != std::string::npos; if (cliff && w.inst[K[size_t(j)]].empty()) return; const vec3 at = cliff ? w.inst[K[size_t(j)]][0].p : vec3{0, 0, 0}; for (int l = 0; l < P.nlod; l++) weatherRock(P.lod[l], at, cliff, z, l || !cliff ? nullptr : &foot[size_t(j)]); if (cliff) P.radius += .4f; }, 1);
-    std::vector<std::pair<vec3, vec2>> all; for (auto& f : foot) all.insert(all.end(), f.begin(), f.end()); rockFoot(w, all); fprintf(stderr, "outcrops weathered: %zu pieces, %d crumbs let down, %.1f s\n", K.size(), fallen.load(), nowSeconds() - t);
+    std::vector<std::pair<vec3, vec2>> all; for (auto& f : foot) all.insert(all.end(), f.begin(), f.end()); earthFoot(w, all); fprintf(stderr, "outcrops weathered: %zu pieces, %d crumbs let down, %.1f s\n", K.size(), fallen.load(), nowSeconds() - t);
 }
