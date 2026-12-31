@@ -135,7 +135,7 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 - Not looked at closely: underside of the deck over Amsterdam Avenue, 118th Street below, court of Wien Hall, the lane by Casa Italiana behind its scaffold.
 
 ## Barnard's old quadrangle (Reid, Brooks, Hewitt): what is still open (25 December 2026)
-- The court (x -211 to -176, y -75 to -50) is one bare sheet of paving. The aerial picture has it in deep shade; to be made out are a light strip along the south side at y -71, one along the east at x -180.5, a paved middle and a roof terrace with a pergola in the north-west corner (x -209 to -192, y -58 to -40). A photograph is needed before anything is built.
+- The court (x -211 to -176, y -75 to -40) is built since 31 December (`src/area_oldquad.cpp`). Plan, levels, beds and trees come from the lidar and the aerial picture. Guesses until somebody has a photograph: the front of the one-storey cloister before Brooks with its door and lamps, the tub in the middle (something 1 x 2 m, 1.35 m high), kinds of trees and shrubs, benches, handrails, drains, bins.
 - Brooks on 116th Street: the stone base has a second moulding and the porch with the quoins (x about -185) is missing; films only show it blurred (tour 16). Its street windows were not measured.
 - Reid's street floor follows the drone film (drone1 106, 174). The film from the street (tour 16, 18) stands about half a metre too high there because of its camera, so do not take heights from it.
 
