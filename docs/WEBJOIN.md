@@ -37,7 +37,11 @@ What `main` had and the web line lacked (216 commits, 317 files): the campus aft
 | `src/shut.cpp`, `src/b_planting.cpp` | `main`'s; the same thing on both sides, newer here |
 | `CMakeLists.txt` | the web line's (`-DARCH=morningside-1` for cooking); `native` as before without it |
 
-From `claude/next2` two commits came on top: cooked worlds are version 13 (fbe4b4b26), and `tools/cook/world.sh` with its page `docs/world/HANDOVER.md`.
+On top of the merge:
+
+- from `claude/next2`: cooked worlds are version 13 (fbe4b4b26), and `tools/cook/world.sh` with its page `docs/world/HANDOVER.md`
+- `help/webfast`: a quicker start of the page, eleven commits (docs/WEBSPEED.md)
+- mended here: `cooked.h` was only included on Linux, so that neither the browser's engine nor a Mac could be built; two missing headers and one name in `face.cpp` for older clangs; the shade under a car waits where cars are made last; `web/test/ui.mjs` says when `web/bodies` is missing (that alone were its four failures on a fresh checkout)
 
 ## Not joined
 
@@ -51,3 +55,19 @@ Everything of `claude/interiors`, `claude/trees` and `claude/next4` is in. These
 | `claude/fast-load` f0f233de4 | what nobody sees from the gate comes after the first picture | unfinished, switched off |
 | `claude/passers-by` 0170b9dc3 | feet on the treads of stairs, the station's crowd without shadows in the street | finished by its own account, small |
 | `claude/day-cycle` ac60abe44, `claude/fast-light` bd88d89c1 | dark faces at noon; do both engines reckon alike | cause not found; half done |
+
+## Tested
+
+| What | Result |
+|---|---|
+| Syntax of all 504 files, Mac check of the 94 changed ones, `check_shaders.py`, `compile_shaders.py` | nothing to say |
+| Native build, whole | builds and links |
+| Browser: all 221 files, engine, `press.wasm`, maker of heads | compile and link, with emscripten 3.1.6 and a few stand-ins for what it does not know; `tools/web_build.sh` asks for 3.1.60 |
+@@RESULTS@@
+
+## Before it goes online
+
+1. Cook: a build with `-DARCH=morningside-1`, then `tools/cook/world.sh`, twice; 15 GB of memory. The blocks of the fifth (578e3c044) are refused, their version is older.
+2. `assets/world/seen.blk` is the web line's and does not know what changed on `main` since: `AGAIN=2 ... --see` over the new world first (docs/TECHNICAL.md), or things may be missing in the picture. The lists `gate0.txt` to `gate2.txt` come out of the first cook.
+3. Bundle, page, and the tests in `web/test` that want the real page: `draws`, `made`, `first`, `jump`, `rooms`, `layers`, `two`.
+4. The owner's word. Server first, then the page.
