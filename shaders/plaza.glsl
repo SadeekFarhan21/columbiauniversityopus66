@@ -34,7 +34,7 @@ Brick plazaBrick(vec2 p) {
         }
         gap = e - B;
     }
-    const mat2 M = mat2(0., -1., 1., 0.); vec2 q = M * p; vec3 id = herring(q, PW); vec2 n = id.xy + vec2(0., id.z * 5000. + 911.); Brick b; b.r = hash22(n + 1031.); b.at = q + floor(hash22(n + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M;
+    const mat2 M = mat2(0., -1., 1., 0.); vec2 q = M * p; vec3 id = herring(q, PW); vec2 n = id.xy + vec2(0., id.z * 5003. + 911.); Brick b; b.r = hash22(n + 1031.); b.at = q + floor(hash22(n + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M;
     float a = (q.x + q.y) * .70710678 - id.y * PL, c = (q.y - q.x) * .70710678 - id.y * PL; vec2 l = id.z < .5 ? vec2(a - id.x * PW, c + id.x * PW) : vec2(c + id.x * PW, a - PL - id.x * PW); b.gap = min(gap, open(min(l.x, PL - l.x), min(l.y, PW - l.y), b.r.x)); return b;      // herringbone, rows along y in every square
 }
 // The small square stones, 12 cm wide, that stand in the brick at the corners of every band. The result is the distance in from the edge of the nearest one, below 0 outside.
