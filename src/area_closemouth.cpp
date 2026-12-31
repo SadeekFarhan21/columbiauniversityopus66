@@ -30,11 +30,12 @@ void mouth(World& w, float Xf, float S, float N) {
     if (gut.size() < 2) return; std::sort(gut.begin(), gut.end(), [](vec2 a, vec2 b) { return a.x < b.x; }); auto G = [&](float y) { size_t k = 1; while (k + 1 < gut.size() && gut[k].x < y) k++; const vec2 a = gut[k - 1], b = gut[k]; return b.x - a.x < .01f ? a.y : mixf(a.y, b.y, clampf((y - a.x) / (b.x - a.x), 0, 1)); };
     name(w, rect(Xf, y0, E, y1), {"road", "closedrive", "sidewalk", "curb", "lawn", "leafbed", "yard", "concrete"}, nullptr);
     std::vector<float> X{Xf, Xf + KW}, Y; while (X.back() < E - .01f) X.push_back(std::min(E, X.back() + (X.back() < Xf + 2.2f ? .3f : .6f))); { const int n = int((y1 - y0) / .32f) + 1; for (int k = 0; k <= n; k++) Y.push_back(mixf(y0, y1, float(k) / n)); for (float v : {S, S + .95f, N - .95f, N}) *std::min_element(Y.begin() + 1, Y.end() - 1, [&](float a, float b) { return std::fabs(a - v) < std::fabs(b - v); }) = v; }
-    auto top = [&](size_t i, size_t j) { const float x = X[i], y = Y[j], v = (y - y0) / (y1 - y0), xs = std::max(x, Xf + .24f), rim = std::min(xs, E - .3f), h = mixf(.03f, .15f, std::max(clampf((y - (N - .95f)) / .95f, 0, 1), clampf(((S + .95f) - y) / .95f, 0, 1))); const float e = Z(E + .06f, y), g = G(y); auto P = [&](float q) { return mixf(Z(q, y0 - .02f), Z(q, y1 + .02f), v); }; if (i < 2) return g + h;
+    auto top = [&](size_t i, size_t j) { const float x = X[i], y = Y[j], v = (y - y0) / (y1 - y0), xs = std::max(x, Xf + .24f), rim = std::min(xs, E - .3f), h = mixf(.03f, .15f, std::max(clampf((y - (N - .95f)) / .95f, 0, 1), clampf(((S + .95f) - y) / .95f, 0, 1))); const float e = Z(E + .004f, y), g = G(y); auto P = [&](float q) { return mixf(Z(q, y0 - .02f), Z(q, y1 + .02f), v); }; if (i < 2) return g + h;
         float z = P(rim); const float s = smoothstep(E - 3.6f, E, x); z = mixf(z, e, s); const float dip = std::max(0.f, P(Xf + .24f) - g - h) * (1 - smoothstep(0, 1.7f, x - Xf - KW)); return z - dip; };
     std::vector<std::vector<float>> T(X.size(), std::vector<float>(Y.size())); for (size_t i = 0; i < X.size(); i++) for (size_t j = 0; j < Y.size(); j++) T[i][j] = top(i, j);
     for (size_t j = 0; j + 1 < Y.size(); j++) { for (size_t i = 0; i + 1 < X.size(); i++) { auto V = [&](size_t a, size_t b) { return vec3{X[a], Y[b], T[a][b]}; }; auto& g = w.ground[i ? "sidewalk" : "curb"]; g.push_back({V(i, j), V(i + 1, j), V(i + 1, j + 1)}); g.push_back({V(i, j), V(i + 1, j + 1), V(i, j + 1)}); }
-        const float a = Y[j + 1], b = Y[j]; for (vec3 q : {vec3{Xf, a, G(a)}, vec3{Xf, b, G(b)}, vec3{Xf, b, T[0][j]}, vec3{Xf, a, T[0][j + 1]}}) w.curbFaces.push_back(q); }
+        const float a = Y[j + 1], b = Y[j]; for (vec3 q : {vec3{Xf, a, G(a)}, vec3{Xf, b, G(b)}, vec3{Xf, b, T[0][j]}, vec3{Xf, a, T[0][j + 1]}}) w.curbFaces.push_back(q);
+        const size_t n = X.size() - 1; auto U = [&](float x, size_t b) { return vec3{x, Y[b], T[n][b] - .008f}; }; auto& g = w.ground["closedrive"]; if (j > 2 && j + 4 < Y.size()) g.push_back({U(E - .05f, j), U(E + .05f, j), U(E + .05f, j + 1)}), g.push_back({U(E - .05f, j), U(E + .05f, j + 1), U(E - .05f, j + 1)}); }      // under the seam towards the asphalt
 }
 }
 // The garden at the tip of the block, before the tower on Morningside Drive (orthophotos of 2022 and 2024): a grey court before the door, a ramp up to it from the pavement in the west and a broad walk in the south, a path to a round place in the lawn,
@@ -71,4 +72,16 @@ void closeDrives(World& w) {
     name(w, {{155.5f, -563.5f}, {160.f, -563.5f}, {160.f, -561.7f}}, {"closedrive"}, "concrete"); name(w, {{160.f, -565.4f}, {169.f, -565.4f}, {169.f, -549.2f}, {168.6f, -549.2f}, {166.f, -552.5f}, {163.2f, -556.6f}, {160.f, -561.7f}}, {"closedrive", "lawn", "leafbed"}, "concrete");
     name(w, rect(169.f, -550.3f, 248.f, -549.2f), {"lawn", "leafbed", "closedrive"}, "concrete"); name(w, rect(204.4f, -557.f, 208.3f, -550.3f), {"lawn", "leafbed"}, "concrete");
     mouth(w, 141.115f, -478.81f, -470.31f); mouth(w, 141.04f, -563.45f, -557.5f);
+}
+// The railing of the close on Amsterdam Avenue stood four metres too far east. In the orthophotos of 2022 and 2024 the pavement between 110th Street and the steps of the cathedral is 5.3 m wide from kerb to railing (both kerbs of the avenue lie there 0.6 m
+// further east than in the city's plan: measured from the kerb), and the city's plan ends its pavement at x 145.5 to 146.2 as well. The strip behind the line gets what the close has beside it, its heights stay. Called when everything else has named its ground.
+void closeFront(World& w) {
+    const float F = 146.3f, E = 150.62f; auto strip = [&](float y0, float y1, const char* to) { name(w, rect(F, y0, E, y1), {"sidewalk"}, to); };
+    strip(-577.17f, -568.1f, "lawn"); strip(-568.1f, -565.3f, "concrete"); strip(-565.3f, -563.5f, "lawn"); name(w, {{F, -563.5f}, {E, -563.5f}, {E, -557.4f}, {F, -557.6f}}, {"sidewalk"}, "closedrive"); strip(-557.7f, -537.6f, "leafbed"); strip(-537.6f, -525.f, "lawn"); strip(-525.f, -495.f, "leafbed");
+    name(w, {{F, -480.5f}, {E, -480.7f}, {E, -471.6f}, {F, -471.4f}}, {"sidewalk"}, "closedrive"); name(w, {{F, -483.9f}, {E, -484.2f}, {E, -480.7f}, {F, -480.5f}}, {"sidewalk"}, "concrete"); strip(-495.f, -483.8f, "lawn");
+    // between the northern drive and the steps of the cathedral a garden, no paving
+    name(w, rect(F, -471.7f, 182.f, -458.7f), {"sidewalk", "yard"}, "leafbed");
+    // two ways in to the fountain, and a bed like a lens between them
+    name(w, {{F, -518.4f}, {151.2f, -517.8f}, {153.9f, -516.7f}, {154.2f, -510.f}, {153.4f, -504.f}, {151.6f, -502.9f}, {F, -502.3f}}, {"sidewalk", "leafbed", "lawn"}, "concrete");
+    name(w, {{F, -515.7f}, {147.4f, -515.5f}, {149.4f, -513.7f}, {150.7f, -511.6f}, {150.8f, -510.f}, {150.f, -507.8f}, {148.7f, -505.8f}, {147.f, -504.9f}, {F, -504.8f}}, {"concrete"}, "leafbed");
 }
