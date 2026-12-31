@@ -212,5 +212,5 @@ bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, 
     if (WORKS(k) && dot(alb, vec3(.33)) > .2) alb = mix(alb, vec3(.075, .068, .058), .28 * runs(p, n, k, seed, dist * 1.4 / PIXH));
     if (IS(SASHM) && n.y > .35 && CT[k * 6].x > -8. && dot(alb, vec3(.33)) > .2 && lampEdge(vec2(abs(p.x), p.z), k * 6, true) < .004) { float px = dist * 1.4 / PIXH; alb = vec3(.40, .40, .39) * (.42 + .58 * mix(.5 + .5 * sin(p.x * 850.), .5, smoothstep(.0012, .0035, px))) * mix(.35, 1., smoothstep(.0, -.012, lampEdge(vec2(abs(p.x), p.z), k * 6, true))); rough = .073; return true; }      // clear part of the tail lamp
     if (IS(SASHM) && WORKS(k) && !BUSES(k) && dot(alb, vec3(.33)) < .03) { float px = dist * 1.4 / PIXH, g = smoothstep(.004, .0012, px); vec2 o = (abs(n.x) > .6 ? p.yz : abs(n.y) > .6 ? p.xz : p.xy) * 260.; N = normalize(N + (vec3(vnoise(o), vnoise(o.yx + 7.), vnoise(o + 3.)) - .5) * .16 * g); alb = min(alb, vec3(.020)) * (1. - .18 * g * vnoise(o * .7)); rough = max(rough, .62); alb = mix(alb, film, f * .22); return false; }      // bumpers and mirrors of grained plastic
-    alb = mix(alb, film, f * (WORKS(k) ? .62 : dot(alb, vec3(.33)) < .05 ? .24 : .46)); return false;
+    alb = mix(alb, film, f * (WORKS(k) ? (dot(alb, vec3(.33)) < .05 ? .24 : .62) : dot(alb, vec3(.33)) < .05 ? .24 : .46)); return false;
 }
