@@ -5,6 +5,7 @@
 #include "switches.h"
 #include <cstring>
 float roofAt(vec2 q, int skip);
+const int Occluder::RINGS;      // std::min wants its address: without this line a build with little optimisation, for looking for faults, does not link
 static const int AZ = 720;
 static float ringAt(int k) { return k < 90 ? 3.f + k * 1.5f : k < 170 ? 138.f + (k - 90) * 3.f : 378.f + (k - 170) * 6.f; }      // sample distances
 static int ringOf(float d) { return d < 138 ? int((d - 3.f) / 1.5f) : d < 378 ? 90 + int((d - 138.f) / 3.f) : 170 + int((d - 378.f) / 6.f); }  // last sample not beyond d
