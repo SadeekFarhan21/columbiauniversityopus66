@@ -66,7 +66,7 @@ void oldQuadGround(World& w) {
     for (size_t j = 0; j < N; j++) for (size_t i = 0; i < W; i++) { if (i + 1 < W) face(j * W + i, j * W + i + 1, {x[i + 1], y[j]}, {x[i + 1], y[j + 1]}); if (j + 1 < N) face((j + 1) * W + i, j * W + i, {x[i], y[j + 1]}, {x[i + 1], y[j + 1]}); }
     // trees: places, heights and widths from the lidar, kinds ours
     auto tree = [&](float tx, float ty, float dbh, const char* s) { Tree t; t.p = {tx, ty, court(tx, ty) + .36f}; t.dbh = dbh; t.species = s; w.trees.push_back(t); };
-    tree(-203.4f, -49.1f, .50f, "Thornless honeylocust|h19.6"); tree(-185.1f, -66.6f, .38f, "red maple|h11.8"); tree(-204.3f, -66.8f, .26f, "Callery pear|h10"); tree(-184.f, -52.7f, .10f, "Dogwood|h4.6");
+    tree(-203.4f, -49.1f, .50f, "maidenhair tree|h19.6"); tree(-185.1f, -66.6f, .38f, "Japanese zelkova|h11.8"); tree(-204.3f, -66.8f, .26f, "Callery pear|h10"); tree(-184.f, -52.7f, .10f, "Dwarf Maple|h4.6");
 }
 namespace {
 void box(World& w, vec3 a, vec3 b, Mat m, Tint t, int skip = 0) { w.st.frame({0, 0, 0}); w.st.tint = t; w.st.box(a, b, m, skip); w.st.tint = {}; }
