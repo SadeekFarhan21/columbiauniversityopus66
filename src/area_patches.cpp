@@ -60,7 +60,14 @@ void groundPatches(World& w) {
     { const float z = w.groundZ(-86.f, 71.f); auto Z = [z](float, float) { return z; }; patch("brick", -92.32f, 72.17f, -80.38f, 76.2f, Z, z + .3f); for (vec4 q : {vec4{-91.51f, 72.55f, -81.f, 73.3f}, vec4{-91.51f, 73.3f, -90.8f, 75.1f}, vec4{-81.7f, 73.3f, -81.f, 75.1f}, vec4{-92.32f, 74.4f, -91.51f, 75.1f}, vec4{-81.f, 74.4f, -80.38f, 75.1f}}) patch("palestone", q.x, q.y, q.z, q.w, Z, z + .3f); }
     // the strip between 116th Street's paving and the Law School's wall, open above the pit
     for (vec4 q : {vec4{-54.94f, -138.87f, -50.45f, -138.72f}, vec4{-50.45f, -138.31f, -49.25f, -138.05f}}) { const float z = w.groundZ(-48.f, -138.f); patch("brick", q.x, q.y, q.z, q.w, [z](float, float) { return z; }, z + .3f); }      // bed south of Journalism
-    patch("sidewalk", -119.06f, -188.36f, -117.98f, -186.95f, [&w](float, float y) { return w.groundZ(-119.25f, y) + .004f; }, 38.05f);      // before the dark door by Furnald's gate: the bricks of the passage ran out as a wedge over the sidewalk
+    // the bricks of the passage to Broadway end between the gate piers: before the dark door they ran out as a wedge over the sidewalk, before the piers and Lerner's corner a strip of 5 to 50 cm was left; the ground keeps its height
+    auto same = [&w](float x, float y) { return w.groundZ(x, y); };
+    for (vec4 q : {vec4{-118.9f, -189.40f, -117.98f, -187.40f}, vec4{-118.9f, -196.40f, -118.35f, -193.10f}}) patch("sidewalk", q.x, q.y, q.z, q.w, same, 38.05f, .5f);
+    patch("sidewalk", -118.9f, -196.63f, -118.35f, -196.40f, [&w](float x, float) { return mixf(w.groundZ(-118.95f, -196.5f), w.groundZ(-118.30f, -196.5f), (x + 118.9f) / .55f); }, 38.05f);      // no ground at all was left there between Lerner's (b_lerner.cpp) and the plan's
+    patch("sidewalk", -118.9f, -120.9f, -117.6f, -120.0f, same, 39.75f, .5f);      // the corner of Journalism: the flags of Broadway go straight to its wall, the bricks came round them in a tongue
+    // Uris, east of the front: half a metre of the terrace was missing down to the ground of the campus, a slot of eight centimetres outside the wall and a hole behind it
+    for (vec4 q : {vec4{24.21f, 70.30f, 24.70f, 72.20f}, vec4{24.21f, 72.70f, 24.70f, 75.14f}}) patch("brick", q.x, q.y, q.z, q.w, [](float, float) { return 47.80f; }, 47.f);
+    patch("limestone", 24.21f, 69.80f, 24.70f, 70.30f, [](float, float) { return 47.80f; }, 47.f);
     patch("yard", 150.2f, 20.0f, 163.4f, 23.2f, [](float x, float) { return 41.38f + .051f * (x - 154); }, 41.8f);
     // Morningside Drive beside the look-out at 112th Street: three cells of the pavement fell two metres below their neighbours
     { const auto south = beside(0, 0); std::vector<float> lo, hi; const float x0 = 366.2f, x1 = 373.7f, y0 = -435.3f, y1 = -432.2f; const int n = 13; for (int i = 0; i <= n; i++) { const float x = mixf(x0, x1, float(i) / n); lo.push_back(south(x, y0 - .05f)); hi.push_back(south(x, y1 + .05f)); }
