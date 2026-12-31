@@ -123,7 +123,7 @@ void planting(World& w) {
     // The hedges of the walk south of Earl Hall are gone since the spring of 2026: rows of clipped box balls, two feet high and touching each other, with the lamps standing in gaps of the southern one (two photographs of 11 April)
     { Rng h(411); auto ball = [&](float x, float y) { for (vec2 q : {vec2{-84.6f, -16.9f}, vec2{-75.7f, -16.4f}, vec2{-66.1f, -16.4f}, vec2{-55.8f, -16.35f}}) if (length(vec2{x - q.x, y - q.y}) < .52f) return; plant(w, "box", x + h.range(-.03f, .03f), y + h.range(-.03f, .03f), h.range(.34f, .39f), h.range(.61f, .71f), {u8(148 + h.f() * 18), u8(164 + h.f() * 14), 124}); };
       for (float x = -84.75f; x < -56.5f; x += .655f) ball(x, -16.15f); for (float x = -74.0f; x < -57.8f; x += .655f) ball(x, -13.32f); for (float y = -12.66f; y < -9.0f; y += .655f) ball(-57.95f, y); for (float x = -54.95f; x < -44.9f; x += .655f) ball(x, -13.30f); for (float y = -12.62f; y < -10.6f; y += .655f) ball(-54.75f, y); }
-    plant(w, "magnolia", -64.9f, -10.4f, 1.25f, 4.6f, {}); plant(w, "rhodo", -77.4f, -9.6f, 1.05f, 1.85f, {236, 244, 214}); plant(w, "rhodo", -73.6f, -9.4f, .95f, 1.75f, {236, 244, 214});
+    plant(w, "magyoung", -64.9f, -10.4f, 1.30f, 4.3f, {}); plant(w, "rhodo", -77.4f, -9.6f, 1.05f, 1.85f, {236, 244, 214}); plant(w, "rhodo", -73.6f, -9.4f, .95f, 1.75f, {236, 244, 214});
     // before Lewisohn: a row of box balls along the north edge of the lawn; low hoops where the walk south of Earl Hall meets the bricks (autumn 2026, 1538 to 1546)
     for (int k = 0; k < 9 * 5; k++) g.f();      // the row of box balls stands at the kerb, in area_lewisohncourt.cpp
     rk::hoops(w, {{-83.2f, -13.40f}, {-85.5f, -13.40f}}, .40f, .20f);      // along the concrete only, the bricks have a kerb (1539, 1542)
