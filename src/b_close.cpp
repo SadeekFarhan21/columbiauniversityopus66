@@ -37,7 +37,7 @@ static void closeBay(World& w) {
     const vec3 S[4] = {{141.22f, -563.62f, 33.38f}, {144.f, -563.65f, 33.36f}, {145.68f, -563.66f, 33.37f}, {148.f, -563.69f, 33.39f}}, N[4] = {{141.22f, -557.73f, 33.52f}, {144.f, -557.84f, 33.52f}, {145.46f, -557.90f, 33.54f}, {148.f, -557.44f, 33.58f}}; auto& P = w.ground["sidewalk"]; for (int k = 0; k < 3; k++) { P.push_back({S[k], S[k + 1], N[k + 1]}); P.push_back({S[k], N[k + 1], N[k]}); }
     const vec3 a{X, -563.45f, 33.39f}, b{X, -557.90f, 33.52f}; C.push_back({a, S[0], N[0]}); C.push_back({a, N[0], b}); for (vec3 v : {vec3{X, -557.90f, 33.40f}, vec3{X, -563.45f, 33.24f}, a, b}) w.curbFaces.push_back(v);
 }
-void schoolTrees(World& w); void bankRim(World& w); void estatesGround(World& w); void hospitalHoles(World& w);      // area_estates.cpp
+void closeDrives(World& w); void schoolTrees(World& w); void bankRim(World& w); void estatesGround(World& w); void hospitalHoles(World& w);      // area_estates.cpp
 void closeGround(World& w) {                    // called by loadWorld: the yard of this block gives way to the plan of tools/cook_close.py: drives, lawns, beds, paths and the plaza of the Peace Fountain
     estatesGround(w); if (!owned(1082706)) return;
     Reader r; if (!readFile(assetPath("assets/world/close_ground.bin"), r.d)) return;
@@ -45,12 +45,7 @@ void closeGround(World& w) {                    // called by loadWorld: the yard
     { std::vector<vec3> f; auto& q = w.curbFaces; for (size_t k = 0; k + 3 < q.size(); k += 4) { vec3 c = (q[k] + q[k + 1] + q[k + 2] + q[k + 3]) * .25f; if (!closeTile(c.x, c.y)) f.insert(f.end(), {q[k], q[k + 1], q[k + 2], q[k + 3]}); } q.swap(f); }      // the kerbs of the old drives go with them
     closeMouth(w); closeBay(w);
     int n = r.get<int>(); for (int k = 0; k < n; k++) { std::string name = r.str(); int t = r.get<int>(); auto& g = w.ground[name]; size_t v0 = g.size(); r.many(g, t); for (size_t q = v0; q < g.size(); q++) for (vec3* v : {&g[q].a, &g[q].b, &g[q].c}) v->z = cath::level(v->x, v->y, v->z); }
-    // where the drives leave the close a strip of its lawn was left over on the pavement of the avenue, beyond the fence at x = 150.3: flags there
-    { auto& L = w.ground["lawn"]; auto& P = w.ground["sidewalk"]; for (auto& t : L) if ((t.a.x + t.b.x + t.c.x) / 3 < 150.32f && t.a.x < 152 && t.a.x > 143 && t.a.y < -466 && t.a.y > -490) P.push_back(t); L.erase(std::remove_if(L.begin(), L.end(), [](const SurfTri& t) { return (t.a.x + t.b.x + t.c.x) / 3 < 150.32f && t.a.x < 152 && t.a.x > 143 && t.a.y < -466 && t.a.y > -490; }), L.end()); }
-    // at the drive beside the cathedral the gutter of the survey's road met the drive a hand's breadth too low, and the face of its kerb ran on over the asphalt: the road rises to the drive, the kerb ends there
-    for (auto& t : w.ground["road"]) for (vec3* p : {&t.a, &t.b, &t.c}) if (std::fabs(p->x - 148) < .03f && p->y < -479.2f && p->y > -479.7f) p->z = 36.035f;
-    { auto& C = w.ground["curb"]; auto& R = w.ground["road"]; auto end = [](const SurfTri& t) { const vec3 c = (t.a + t.b + t.c) * (1 / 3.f); return std::min({t.a.x, t.b.x, t.c.x}) > 145.7f && c.x < 151 && c.y < -478.9f && c.y > -480.4f; }; for (auto t : C) if (end(t)) { for (vec3* p : {&t.a, &t.b, &t.c}) p->z = mixf(35.90f, 36.035f, clampf((p->x - 145.74f) / 2.26f, 0, 1)); R.push_back(t); } C.erase(std::remove_if(C.begin(), C.end(), end), C.end()); }
-    { std::vector<vec3> f; auto& q = w.curbFaces; for (size_t k = 0; k + 3 < q.size(); k += 4) { const vec3 c = (q[k] + q[k + 1]) * .5f; if (!(c.x > 145.8f && c.x < 151 && c.y < -479.2f && c.y > -480.4f)) f.insert(f.end(), {q[k], q[k + 1], q[k + 2], q[k + 3]}); } q.swap(f); }
+    closeDrives(w);      // area_closemouth.cpp: where the drives meet the avenue, and the walk beside the northern one
     parkwayGround(w); { auto& q = w.ground["closewall"]; rimWalls().assign(q.begin(), q.end()); w.ground.erase("closewall"); }      // not a surface: the low walls where the close stands higher or lower than the ground next door
     bankRim(w);
     // trees of the lawns: places and heights from the lidar, kinds guessed (the city's list only has those on the streets)

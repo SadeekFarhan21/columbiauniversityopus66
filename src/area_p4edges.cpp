@@ -4,6 +4,7 @@
 #include "tuft.h"
 #include <set>
 std::vector<std::pair<vec3, vec3>> gCloseRim;      // edges where rock of the close meets softer ground (b_parkway110.cpp)
+std::vector<vec2> closeTurn();                        // area_closemouth.cpp
 bool bankBare(float x, float y);                   // area_bankrock.cpp: rock, a path or the wall there
 static std::vector<SurfTri> gLeafSlope;            // beds of leaves too steep for a texture that lies in the plan
 void leafPiece(const SurfTri& t) { gLeafSlope.push_back(t); }
@@ -64,6 +65,8 @@ void slopes(World& w) {
 }
 // the railing of the close stopped at the corner of 110th Street with its last post in the lawn: it turns the corner and runs up to Synod House (a guess; no picture of this corner shows it clearly)
 void corner(World& w) { auto run = [&](vec2 a, vec2 c) { const vec2 d = c - a; const float L = length(d), y = std::atan2(d.y, d.x); const int n = std::max(1, int(L / 2.4f + .5f)); for (int k = 0; k < n; k++) { const vec2 p = a + d * (float(k) / n), q = a + d * (float(k + 1) / n); w.put("cl_fence", {p.x, p.y, std::max(w.groundZ(p.x, p.y), w.groundZ(q.x, q.y) - .06f) + .01f}, y, 0, 0, {}, L / n / 2.4f); } { const float z = w.groundZ(c.x, c.y); MeshBuilder& b = w.st; b.frame({c.x, c.y, z}, y); b.tint = {52, 54, 52}; b.box({-.035f, -.035f, -.1f}, {.035f, .035f, 2.12f}, M_IRON, 16); b.sphere({0, 0, 2.17f}, {.055f, .055f, .055f}, 8, M_IRON); b.tint = {}; b.frame({0, 0, 0}); } }; run({150.7f, -576.75f}, {150.7f, -574.5f}); run({150.7f, -576.75f}, {169.0f, -577.0f}); }
-void all(World& w) { corner(w); enclaveBeds(w); rim(w); slopes(w); turfEdge(w); }
+// stone edge of the garden round which the southern drive turns to the avenue: pale and a hand high in the orthophotos (the height is a guess)
+void turn(World& w) { const auto C = closeTurn(); for (size_t k = 0; k + 1 < C.size(); k++) { const vec2 a = k ? C[k] : vec2{151.1f, -557.33f}; kerb(w, a, C[k + 1], .16f, .12f, {206, 202, 192}, M_GRANITE_PALE, 1.1f, 61 + int(k)); } }
+void all(World& w) { turn(w); corner(w); enclaveBeds(w); rim(w); slopes(w); turfEdge(w); }
 }
 static Own reg({}, all, 2);
