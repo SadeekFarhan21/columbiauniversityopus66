@@ -63,7 +63,6 @@ Everything of `claude/interiors`, `claude/trees` and `claude/next4` is in. These
 | Syntax of all 504 files, Mac check of the 94 changed ones, `check_shaders.py`, `compile_shaders.py` | nothing to say |
 | Native build, whole | builds and links |
 | Browser: all 221 files, engine, `press.wasm`, maker of heads | compile and link, with emscripten 3.1.6 and a few stand-ins for what it does not know; `tools/web_build.sh` asks for 3.1.60 |
-@@RESULTS@@
 
 ## Before it goes online
 
