@@ -1,6 +1,7 @@
 // Leaves that come down one by one. How many a tree lets go follows from its calendar (seasons.cpp): the share of its foliage that is gone from one day to the next, spread over the day as the wind asks for it. Each is on its
 // way for some ten seconds, in one of three ways that real leaves have: it swings from side to side like a boat, turns over and over about its long axis, or spirals round its stalk. It lands on whatever is there and lies as
 // the painted litter does (litter.glsl), until the next gust picks it up again or nobody is near.
+#include "stow.h"
 #include "cook.h"
 #include "tree_walls.h"
 #include "aloft.h"
@@ -31,7 +32,7 @@ struct Air {
     void build(const World& W, const Bvh& c) {
         w = &W; col = &c; Rng q(31);
         for (size_t k = 0; k < W.protos.size(); k++) {
-            const Proto& P = W.protos[k]; if (P.name.rfind("leaf_", 0) != 0 || W.inst[k].empty() || P.lod[0].v.empty()) continue; std::vector<vec3> s; float wide = 0; for (int i = 0; i < 160; i++) { const vec3 p = P.lod[0].v[size_t(q.i(int(P.lod[0].v.size())))].p; s.push_back(p); wide += length(vec2{p.x, p.y}); } wide *= 1.5f / 160;
+            const Proto& P = W.protos[k]; if (P.name.rfind("leaf_", 0) != 0 || W.inst[k].empty()) continue; const stow::Open plain(W, k); if (P.lod[0].v.empty()) continue; std::vector<vec3> s; float wide = 0; for (int i = 0; i < 160; i++) { const vec3 p = P.lod[0].v[size_t(q.i(int(P.lod[0].v.size())))].p; s.push_back(p); wide += length(vec2{p.x, p.y}); } wide *= 1.5f / 160;
             for (auto& i : W.inst[k]) if (i.ex[0]) { at[key(i.p.x, i.p.y)].push_back(int(tree.size())); tree.push_back({i.p, i.yaw, i.scale, i.seed, wide * i.scale, int(crown.size()), i.ex[0]}); } crown.push_back(std::move(s));
         }
         if (getenv("BIRDLIST")) fprintf(stderr, "leaves may fall from %zu trees\n", tree.size());
