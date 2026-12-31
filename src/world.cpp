@@ -119,14 +119,15 @@ std::vector<SurfTri> World::laid(const std::string& k) const {      // leaves ar
     auto add = [&](const SurfTri& v) { if (all || (std::max({v.a.x, v.b.x, v.c.x}) > -190 && std::min({v.a.x, v.b.x, v.c.x}) < 214 && std::max({v.a.y, v.b.y, v.c.y}) > -330 && std::min({v.a.y, v.b.y, v.c.y}) < 330)) o.push_back(v); };
     for (size_t r = 0; r + 1 < runs.size(); r += 2) for (size_t j = runs[r]; j < runs[r + 1] && j < gAll.size(); j++) add(gAll[j]); for (auto& v : own) add(v); return o; }
 void World::buildGroundIndex() { gAll = {}; for (auto& kv : ground) if (kv.first != "paint" && kv.first != "crosswalk") gAll.own.insert(gAll.own.end(), kv.second.begin(), kv.second.end()); indexGround(*this); }
-bool groundAt(const World& w, float x, float y, float& best) {      // the laid ground alone: false where there is none
+bool groundUnder(const World& w, float x, float y, float most, float& best) {      // the laid ground alone, no higher than `most` (under a bridge); false where there is none
     int i = int((x - GX0) / GS), j = int((y - GY0) / GS); best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return false;
     for (int id : w.gIdx[size_t(j) * GW + i]) {
         const SurfTri t = w.gAll[size_t(id)]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
-        float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::max(best, u * t.a.z + v * t.b.z + q * t.c.z);
+        float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; const float z = u * t.a.z + v * t.b.z + q * t.c.z; if (z <= most) best = std::max(best, z);
     }
     return best > -1e8f;
 }
+bool groundAt(const World& w, float x, float y, float& best) { return groundUnder(w, x, y, 1e9f, best); }
 float World::groundZ(float x, float y) const {
     int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return terrain.at(x, y);
     for (int id : gIdx[size_t(j) * GW + i]) {

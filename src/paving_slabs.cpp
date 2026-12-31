@@ -53,6 +53,18 @@ void rampSlabs(std::vector<Slab>& S) {
     for (auto& q : R) { const float a = q.half, B = a + q.flare; const vec2 u{q.in.y, -q.in.x}; for (int k = 0; k < 3; k++) { const float t0 = k == 0 ? -a : k == 1 ? a : -B, t1 = k == 0 ? a : k == 1 ? B : -a; Slab s; for (vec2 v : {vec2{-.1f, t0}, vec2{-.1f, t1}, vec2{q.deep, t1}, vec2{q.deep, t0}}) s.p.push_back(q.o + q.in * v.x + u * v.y); s.joint = {0, 1, 1, 1}; const uint32_t h = (uint32_t(int(q.o.x * 100)) * 73856093u ^ uint32_t(int(q.o.y * 100) + k * 977) * 19349663u) * 2654435761u; s.tone = uint8_t(h >> 27); box(s); out.push_back(std::move(s)); } }
     S.swap(out);
 }
+// Joints that ended in the middle of a slab, where the grids of two streets meet: each is cut on to the far side of its slab, as a mason does with the saw. The list is what tools/slab_check.cpp finds with ENDS=1: end and direction
+const float ENDS[][4] = {
+#include "slab_ends.inc"
+};
+void cutOn(std::vector<Slab>& S) {
+    std::vector<Slab> more; const int n = int(sizeof ENDS / sizeof *ENDS); for (auto& s : S) for (int k = 0; k < n; k++) { const vec2 p{ENDS[k][0], ENDS[k][1]}, d = normalize(vec2{ENDS[k][2], ENDS[k][3]}), h{-d.y, d.x}, in = p + d * .02f; if (in.x < s.lo.x || in.x > s.hi.x || in.y < s.lo.y || in.y > s.hi.y || !inside(s, in)) continue;
+        // the slab in two along the line; only where it is cut once each way
+        const size_t m = s.p.size(); std::vector<std::pair<size_t, vec2>> x; for (size_t i = 0; i < m; i++) { const vec2 a = s.p[i], b = s.p[(i + 1) % m]; const float u = dot(a - p, h), v = dot(b - p, h); if ((u > 0) != (v > 0)) x.push_back({i, a + (b - a) * (u / (u - v))}); } if (x.size() != 2) break;
+        Slab t[2]; for (int e : {0, 1}) { Slab& q = t[e]; q.tone = s.tone; const size_t i0 = x[size_t(e)].first, i1 = x[size_t(1 - e)].first; auto give = [&](vec2 c, uint8_t j) { if (!q.p.empty() && length(q.p.back() - c) < .002f) { q.joint.back() = j; return; } q.p.push_back(c); q.joint.push_back(j); }; give(x[size_t(e)].second, s.joint[i0]); for (size_t i = (i0 + 1) % m;; i = (i + 1) % m) { give(s.p[i], s.joint[i]); if (i == i1) break; } give(x[size_t(1 - e)].second, 1); q.lo = {1e9f, 1e9f}; q.hi = {-1e9f, -1e9f}; for (vec2 c : q.p) { q.lo = {std::min(q.lo.x, c.x), std::min(q.lo.y, c.y)}; q.hi = {std::max(q.hi.x, c.x), std::max(q.hi.y, c.y)}; } }
+        if (t[0].p.size() < 3 || t[1].p.size() < 3) break; s = std::move(t[0]); more.push_back(std::move(t[1])); break; }
+    for (auto& s : more) S.push_back(std::move(s));
+}
 bool readSlabs(std::vector<Slab>& S) {
     std::vector<uint8_t> d; if (!readFile(assetPath("assets/world/paving.bin"), d) || d.size() < 8 || memcmp(&d[0], "SLB2", 4)) return false; size_t q = 12; int n, ng; memcpy(&n, &d[4], 4); memcpy(&ng, &d[8], 4); S.reserve(size_t(n) + 70000);
     for (int k = 0; k < n && q + 9 <= d.size(); k++) { int o[2]; memcpy(o, &d[q], 8); int m = d[q + 8]; q += 9; if (q + size_t(m) * 5 > d.size()) return false; Slab s; s.lo = {1e9f, 1e9f}; s.hi = {-1e9f, -1e9f};
@@ -65,7 +77,7 @@ bool readSlabs(std::vector<Slab>& S) {
         for (int i = 0; i < nr && q + 6 <= d.size(); i++, q += 6) { int16_t e[3]; memcpy(e, &d[q], 6); for (int x = 0; x < e[2]; x++) { const int a = e[0] + x, b = e[1]; auto at = [&](int i, int j) { return o + u * float(i) + v * float(j); }; auto open = [](int i) { return uint8_t((i & 3) == 0 ? 2 : 1); }; Slab s; s.p = {at(a, b), at(a + 1, b), at(a + 1, b + 1), at(a, b + 1)}; s.joint = {open(b), open(a + 1), open(b + 1), open(a)};
             s.lo = s.hi = s.p[0]; for (auto& c : s.p) { s.lo = {std::min(s.lo.x, c.x), std::min(s.lo.y, c.y)}; s.hi = {std::max(s.hi.x, c.x), std::max(s.hi.y, c.y)}; }
             auto hash = [&](int i, int j) { uint32_t h = uint32_t(i * 73856093) ^ uint32_t(j * 19349663) ^ uint32_t(k * 83492791); h = (h ^ h >> 15) * 2654435761u; return h ^ h >> 13; }; const int row = b >= 0 ? b / 3 : (b - 2) / 3; s.tone = uint8_t((hash((a + (row & 1)) >> 1, row + 9000) >> 29) << 2 | hash(a, b) >> 30); S.push_back(std::move(s)); } } }
-    rampSlabs(S); return true;
+    rampSlabs(S); cutOn(S); return true;
 }
 }
 // Sidewalk laid while the world is built (the strip before Lerner Hall along 114th Street, 2.8 m deep) is not in tools/paving.py's table: the tones there followed another grid, and where the two met a tone
