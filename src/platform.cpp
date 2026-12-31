@@ -8,6 +8,7 @@
 #include "person.h"
 #include "quality.h"
 #include "train.h"
+#include "ride.h"
 #include <algorithm>
 #include <unordered_map>
 namespace {
@@ -24,7 +25,9 @@ struct Go { float d, v; };      // how far one has come after t seconds who star
 Go go(float t, float L, float v, bool from, bool rest) { const float A = .7f; float d, w = v; if (from && t < A) d = .5f * v / A * t * t, w = v * t / A; else d = v * (t - (from ? A / 2 : 0)); if (t <= 0) d = 0, w = from ? 0 : v; if (rest) { const float T = L / v + (from ? A / 2 : 0) + A / 2, r = T - t; if (r <= 0) d = L, w = 0; else if (r < A) d = L - .5f * v / A * r * r, w = v * r / A; } return {std::min(d, L), d >= L && !rest ? 0 : w}; }
 float lasts(float L, float v, bool from, bool rest) { return L / v + (from ? .35f : 0) + (rest ? .35f : 0); }
 float turned(float a) { return std::remainder(a, 2 * PI); }
-struct Who { vec3 p; float yaw = 0, v = 0, gone = 0 /* metres walked */, rest = 0 /* seconds they have stood */, left = 99 /* seconds until they go */; float down = 0 /* 0 stands, 1 sits */; bool sits = false, rides = false, light = false /* without a bag: they sit at some time, and the benches have arms */; };
+struct Who { vec3 p; float yaw = 0, v = 0, gone = 0 /* metres walked */, rest = 0 /* seconds they have stood */, left = 99 /* seconds until they go */; float down = 0 /* 0 stands, 1 sits */; bool sits = false, rides = false, light = false /* without a bag: they sit at some time, and the benches have arms */; vec2 pole{0, 0}; bool holds = false /* on to that pole of the car, in the same numbers as p; it goes with the train */; };
+// beside pole n of the car whose middle is at mid, seen from it at the angle a: where one stands who holds it with the right hand (arm_umbrella: 23 cm from the feet, 36 degrees to the right of ahead)
+void holdOn(Who& q, int side, float mid, int n, float a) { const vec2 p = train::pole(n); q.pole = {3.6f + float(side) * p.x, mid + p.y}; q.holds = true; q.p = {q.pole.x + .25f * std::cos(a), q.pole.y + .25f * std::sin(a), P}; q.yaw = a + PI + (side > 0 ? .63f : -.63f); }
 float doorY(int k) { return FRONT - HL - (k / 3) * PITCH + (1 - k % 3) * 4.95f; }
 int doorNear(float y) { int b = 0; for (int k = 0; k < 30; k++) if (std::fabs(doorY(k) - y) < std::fabs(doorY(b) - y)) b = k; return b; }
 // ---- who comes with a train ----------------------------------------------------------------------------------------------
@@ -63,7 +66,7 @@ void platformDraw(const Camera& cam, vec3 feet, const PlatformSky& sky, int leve
     struct Last { PersonDraw d, look /* what they have on: put on once, or a coat goes in sight when the hour turns, and a head when its file comes */; bool dressed = false; int seen = 0; }; static std::unordered_map<uint32_t, Last> last; static int turn = 0; turn++; gWho.clear(); static double before = 0; const float dt = clampf(float(train::clock() - before), 0, .25f); before = train::clock();
     struct One { float far; uint32_t id; Who w; int side; float warm; }; static std::vector<One> o; o.clear(); float wm = 0;      // what they dress for: the hour of their train, as its number of people
     const auto add = [&](uint32_t id, int side, Who w) { if (!tierNow() && hashf(int(id), 977) > (id % 200 >= 100 ? .10f : .30f)) return; /* a telephone draws some of them, always the same ones from the street to the train, and fewer of those who only ride through: the nearest ten in every picture came and went in sight */      // from the platform's own numbers into the world
-        w.p.x = XC + side * w.p.x; if (side < 0) w.yaw = PI - w.yaw; const vec3 d = w.p + vec3{0, 0, 1.f} - eye; const float L = length(d); if (L > 130 || (above && w.p.z < M - .4f)) return; const bool in = dot(d, cam.dir()) > .25f * L || L < 4; o.push_back({in ? L : L + 40, id, w, side, wm}); };
+        w.p.x = XC + side * w.p.x; w.pole.x = XC + side * w.pole.x; if (side < 0) w.yaw = PI - w.yaw; if (w.v > 0 && std::fabs(w.p.y - train::FARE) < .4f) ride::passes(w.p); const vec3 d = w.p + vec3{0, 0, 1.f} - eye; const float L = length(d); if (L > 130 || (above && w.p.z < M - .4f)) return; const bool in = dot(d, cam.dir()) > .25f * L || L < 4; o.push_back({in ? L : L + 40, id, w, side, wm}); };
     for (int side : {1, -1}) {
         const double C = train::clock() + (side > 0 ? 0 : 55); const long n0 = long(std::floor(C / ROUND)); const float keep = side * .42f;      // everybody keeps to the right
         for (long n = n0 - 1; n <= n0 + 2; n++) {
@@ -78,12 +81,12 @@ void platformDraw(const Camera& cam, vec3 feet, const PlatformSky& sky, int leve
                 if (t < there) { along(w, go(t - c.begins, w.all(), K, false, true), q); q.gone += 3 * h(10); }
                 else if (t < off) { q.p = from; q.yaw = PI + (c.sits ? 0 : (h(11) - .5f) * 1.1f); q.rest = t - there; q.left = off - t; if (c.sits && off - there > 6) { q.down = smoothstep(.6f, 2.0f, q.rest) * smoothstep(.1f, 1.4f, q.left); q.sits = q.down > 0; q.p = mix(from, seat, q.down); } }
                 else {
-                    const vec3 by{6.45f + .25f * h(12), yd + z * (1.05f + .62f * float(c.rank / 2)), P}, stand{3.0f + 1.1f * h(15), yd + (float(c.rank) - 1) * .8f, P}; e.clear(); e.to(from.x, from.y, P).to(by.x, by.y, P); const float te = lasts(e.all(), 1.2f, true, true), in = std::max(off + te + .1f, STOPS + 5.8f + 1.15f * float(c.rank) + .4f * h(14));
+                    const vec3 by{6.45f + .25f * h(12), yd + z * (1.05f + .62f * float(c.rank / 2)), P}; const Who mine = [&] { Who w2; static const int BY[3][2] = {{6, 7}, {4, 3}, {1, 0}}; holdOn(w2, side, yd - (1 - c.door % 3) * 4.95f, BY[c.door % 3][c.rank & 1], (c.rank < 2 ? .15f : PI - .5f) + .5f * h(15)); if (c.rank > 3) w2.holds = false, w2.p = {3.25f + .7f * h(15), yd + (h(16) - .5f) * .7f, P}; return w2; }(); const vec3 stand = mine.p; e.clear(); e.to(from.x, from.y, P).to(by.x, by.y, P); const float te = lasts(e.all(), 1.2f, true, true), in = std::max(off + te + .1f, STOPS + 5.8f + 1.15f * float(c.rank) + .4f * h(14));
                     if (t < off + te) along(e, go(t - off, e.all(), 1.2f, true, true), q);
                     else if (t < in) { q.p = by; q.yaw = PI - z * .5f * r; q.rest = t - off - te; q.left = in - t; if (side < 0) q.yaw = PI - z * .5f; }
                     else { e.clear(); e.to(by.x, by.y, P).to(5.55f, yd + z * .15f, P).to(4.70f, yd + z * .10f, P).to(stand.x, stand.y, P); const float tg = lasts(e.all(), 1.05f, true, true);
-                        if (t < in + tg) along(e, go(t - in, e.all(), 1.05f, true, true), q); else { if (!his || !tr.here) continue; q.p = stand; q.yaw = h(17) < .5f ? 0 : PI; q.rest = t - in - tg; q.rides = true; }
-                        if (t > LEAVES) { if (!his || !tr.here) continue; q.p.y += tr.y * side; } } }
+                        if (t < in + tg) along(e, go(t - in, e.all(), 1.05f, true, true), q); else { if (!his || !tr.here) continue; q.p = stand; q.yaw = mine.holds ? mine.yaw : h(17) < .5f ? 0 : PI; q.pole = mine.pole; q.holds = mine.holds; q.rest = t - in - tg; q.rides = true; }
+                        if (t > LEAVES) { if (!his || !tr.here) continue; q.p.y += tr.y * side; q.pole.y += tr.y * side; } } }
                 add(id, side, q);
             }
             // those who get out: each at a door of their own, and slow enough on the platform not to meet at the stairs
@@ -94,20 +97,22 @@ void platformDraw(const Camera& cam, vec3 feet, const PlatformSky& sky, int leve
                 if (t - c.out > lasts(w.all(), K, true, false)) continue; along(w, go(t - c.out, w.all(), K, true, false), q); q.gone += 3 * h(6); add(id, side, q);
             }
             if (his && tr.here) for (int i = 0; i < std::min(34, int(6 + 26 * many)); i++) { const uint32_t id = base + 100 + uint32_t(i); const auto h = [&](int k) { return hashf(int(id), 900 + k); }; Who q; const int car = i % 10; const float mid = FRONT - HL - car * PITCH; q.rides = true; q.rest = 9;
-                if (h(1) < .72f) { static const float S[6] = {-3.6f, -2.7f, -1.8f, 1.8f, 2.7f, 3.6f}; const bool near = h(2) < .5f; q.sits = q.light = true; q.down = 1; q.p = {near ? 3.6f + .80f : 3.6f - .80f, mid + S[(i / 10 + int(h(3) * 3) * 2) % 6], P + .44f}; q.yaw = near ? PI : 0; } else { q.p = {3.6f + (h(4) - .5f) * .5f, mid + (h(5) - .5f) * 8.4f, P}; q.yaw = h(6) * 2 * PI; }
-                q.p.y += tr.y * side; add(id, side, q); }
+                if (h(1) < .72f) { static const float S[6] = {-3.455f, -2.475f, -1.495f, 1.495f, 2.475f, 3.455f}; const bool near = h(2) < .5f; q.sits = q.light = true; q.down = 1; q.p = {near ? 3.6f + .98f : 3.6f - .98f, mid + S[(i / 10 + int(h(3) * 3) * 2) % 6], P + .42f}; q.yaw = near ? PI : 0; } else { static const int BY[4] = {2, 5, 7, 0}; holdOn(q, side, mid, BY[i / 10 % 4], (h(4) < .5f ? PI / 2 : -PI / 2) + (h(6) - .5f) * 1.2f); }
+                q.p.y += tr.y * side; q.pole.y += tr.y * side; add(id, side, q); }
         } }
     const size_t most = std::min<size_t>(tierNow() ? 46 : 16, to.size() < 80 ? 80 - to.size() : 0); if (o.size() > most) { for (auto& q : o) if (const auto i = last.find(q.id); i != last.end() && i->second.seen == turn - 1) q.far -= 5; /* whoever is drawn stays until another is 5 m nearer */ std::nth_element(o.begin(), o.begin() + long(most), o.end(), [](const One& a, const One& b) { return a.far < b.far; }); o.resize(most); }
-    static int CL[6], SIT[4], PHONE = -1; static bool named = false; if (!named) { named = true; personLoad(); const char* A[6] = {"wait", "wait_lean", "wait_pockets", "wait_pocket", "wait_hip", "wait_clasp"}; const char* S[4] = {"sit_bench_a", "sit_bench_b", "sit_bench_c", "sit_bench_d"}; for (int k = 0; k < 6; k++) CL[k] = personClip(A[k]); for (int k = 0; k < 4; k++) SIT[k] = personClip(S[k]); PHONE = personClip("arm_phone"); }
+    static int CL[6], SIT[4], PHONE = -1, POLE = -1; static bool named = false; if (!named) { named = true; personLoad(); const char* A[6] = {"wait", "wait_lean", "wait_pockets", "wait_pocket", "wait_hip", "wait_clasp"}; const char* S[4] = {"sit_bench_a", "sit_bench_b", "sit_bench_c", "sit_bench_d"}; for (int k = 0; k < 6; k++) CL[k] = personClip(A[k]); for (int k = 0; k < 4; k++) SIT[k] = personClip(S[k]); PHONE = personClip("arm_phone"); POLE = personClip("arm_umbrella"); }
     const float clock = float(std::fmod(train::clock(), 3600.)); for (auto& q : o) {
         const uint32_t id = q.id; Who& w = q.w; Last& l = last[id]; if (!l.dressed || l.seen != turn - 1) l.look = PersonDraw(), dress(l.look, id, q.warm, false), l.dressed = true; PersonDraw d = l.look; if (w.light) d.bag = d.tote = false; PersonIn in; in.build = d.build; const float wide = personStep(id), v = w.v; in.speed = v / wide; const float len = 2 * (.36f * wide + .26f * std::max(1.2f, .3f)); in.phase = w.gone / len; in.phase -= std::floor(in.phase); in.time = clock * (.92f + .16f * hashf(int(id), 6)) + id % 97 * 1.7f;
         // where they look: about, along the tunnel while a train comes in, at the player who comes close
         const int beat = int((clock + hashf(int(id), 41) * 5) / 3.7f); float look = hashf(int(id), beat) < .5f ? 0 : (hashf(beat, int(id)) - .5f) * 1.6f; const train::Now tr = train::now(q.side); if (!w.rides && w.rest > 0 && tr.here && tr.y < -1 && tr.v > .5f && hashf(int(id), 42) < .75f) { const vec2 f{XC + q.side * 3.6f - w.p.x, (q.side > 0 ? FRONT : FRONT - 10 * PITCH) + tr.y * q.side - w.p.y}; look = clampf(turned(std::atan2(f.y, f.x) - w.yaw), -1.15f, 1.15f); }
         const vec3 e = feet - w.p; const float near = length(vec2{e.x, e.y}); if (near < 2.5f && std::fabs(e.z) < 1) { const float a = turned(std::atan2(e.y, e.x) - w.yaw); if (std::fabs(a) < 1.4f) look = clampf(a, -1.1f, 1.1f); } if (!w.rides && !w.sits && near < .75f && near > .01f && std::fabs(e.z) < 1) w.p = w.p - vec3{e.x, e.y, 0} * ((.75f - near) / near);
-        const bool fresh = still || l.seen != turn - 1 || length(l.d.at - w.p) > 2.5f; if (!fresh) look = mixf(l.d.own - 4, look, 1 - std::exp(-dt * 3.5f)); const bool phone = PHONE >= 0 && w.v < .05f && hashf(int(id), 43) < .42f;
+        const bool fresh = still || l.seen != turn - 1 || length(l.d.at - w.p) > 2.5f; if (!fresh) look = mixf(l.d.own - 4, look, 1 - std::exp(-dt * 3.5f)); const bool phone = PHONE >= 0 && !w.holds && w.v < .05f && hashf(int(id), 43) < .42f;
         in.lookYaw = look; if (v < .05f) { const float k = smoothstep(0, .7f, w.rest) * smoothstep(0, .6f, w.left); in.clip = w.sits ? SIT[id % 4] : CL[(id / 3) % 6]; if (w.sits || k >= 1) in.phase = in.time / personClipTime(in.clip); in.clipW = w.sits ? w.down : k; if (in.clipW <= 0) in.clip = -1; if (phone) { in.over = PHONE; in.overW = smoothstep(.6f, 1.6f, w.rest) * smoothstep(.3f, 1.2f, w.left); if (in.overW <= 0) in.over = -1; else in.lookPitch = -.62f * in.overW, in.lookYaw *= 1 - in.overW, d.thing = in.overW > .3f; } }
-        personManner(in, d, id); const bool up = d.tote && toteUp(id); in.laden = d.tote && !up; in.under = up; if (w.sits) in.stoop = 0, d.tote = false;
+        const float held = w.holds && POLE >= 0 ? smoothstep(0, .8f, w.rest) : 0; if (held > 0) in.over = POLE, in.overW = held;
+        personManner(in, d, id); if (held > 0) in.curl = std::max(in.curl, held), in.sway = 0; const bool up = d.tote && toteUp(id); in.laden = d.tote && !up; in.under = up; if (w.sits) in.stoop = 0, d.tote = false;
         if (fresh || q.far < 45 || (turn + int(id)) % 2 == 0) { personPose(in, d.now); if (d.tote) personTote(d.now, d.build, up); } else d.now = l.d.now;
+        if (held > 0) { const vec3 h = personHand(d.now, d.build) * d.height; const float c = std::cos(w.yaw), s = std::sin(w.yaw); w.p.x = mixf(w.p.x, w.pole.x - h.x * c + h.y * s, held); w.p.y = mixf(w.p.y, w.pole.y - h.x * s - h.y * c, held); }      // the hand is where the pole is, whoever's arm it is
         d.at = w.p; if (fresh) d.yaw = w.yaw; else d.yaw = l.d.yaw + turned(w.yaw - l.d.yaw) * (1 - std::exp(-dt * 8)); d.at0 = fresh ? d.at : l.d.at; d.yaw0 = fresh ? d.yaw : l.d.yaw; d.before = fresh ? d.now : l.d.now; const float own = d.own; d.own = look + 4; l.d = d; l.seen = turn; d.own = own; to.push_back(d); if (gWho.size() < 256) gWho.push_back({id, w.rides});
     }
     if (turn % 600 == 0) for (auto i = last.begin(); i != last.end();) i = i->second.seen < turn - 600 ? last.erase(i) : std::next(i);

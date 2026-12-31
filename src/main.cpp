@@ -45,6 +45,7 @@ int plainViews(World& w, const std::string& list, const std::string& dir, int W,
 #include "gesture.h"
 #include "chapel_inside.h"
 #include "inside.h"
+#include "ride.h"
 #include "stacks.h"
 #include "people.h"
 #include "interact.h"
@@ -203,7 +204,7 @@ static void padKeys(App& a, Intent& in, float dt) {
 }
 static std::vector<inside::Goer> gBeside;      // for tests: somebody else at the doors
 static void update(App& a, float dt) {
-    train::step(dt);
+    train::step(dt); if (const vec3 d = ride::step(a.me, dt); dot(d, d) > 0) { a.me.shift(d); a.body.shift(d); a.cam.p = a.cam.p + d; if (ride::aboard()) a.r.shift({0, d.y, 0}); }      // the car he stands in carries him along (ride.h)
     auto K = [&](int k) { return down(a, k); }; Camera& c = a.cam; float f = (K(GLFW_KEY_W) || K(GLFW_KEY_UP)) - (K(GLFW_KEY_S) || K(GLFW_KEY_DOWN)), s = (K(GLFW_KEY_D) || K(GLFW_KEY_RIGHT)) - (K(GLFW_KEY_A) || K(GLFW_KEY_LEFT)); bool run = K(GLFW_KEY_LEFT_SHIFT);
     for (int k = 0; k < kPresetCount; k++) if (pressed(a, GLFW_KEY_1 + k) && !ring::busy()) choosePreset(a, k); if (pressed(a, GLFW_KEY_F) && kAlone && !drone::out()) { a.me.fly(!a.me.s.flying); } if (pressed(a, GLFW_KEY_H)) a.help = !a.help; if (pressed(a, GLFW_KEY_J)) hdrAsk(!hdrAsked()); if (pressed(a, GLFW_KEY_N)) soundSet(SND_MUTE, 1 - soundGet(SND_MUTE)); if (pressed(a, kAlone ? GLFW_KEY_TAB : GLFW_KEY_Y /* there Tab is the page's list of people */)) { static int sp = 0; sp = (sp + 1) % int(sizeof(kSpots) / sizeof(kSpots[0])); teleport(a, kSpots[sp].x, kSpots[sp].y, kSpots[sp].yaw); a.placeName = kSpots[sp].n; a.place = 4; }
     // From what the player has set, not from what hold.cpp has made of it for now: each press would have kept its lower size for good. With Cmd, Ctrl or Alt they belong to the browser and the system
@@ -225,10 +226,10 @@ static void update(App& a, float dt) {
 #ifndef __EMSCRIPTEN__
     in.duck = K(GLFW_KEY_LEFT_CONTROL);      // not in a browser, where Ctrl and W close the page
 #endif
-    { static std::vector<inside::Goer> o; o.clear(); for (auto& q : gOthers.all) { const Others::Guest& g = q.second; if (g.d2 > 1e17f) continue; o.push_back(g.away ? inside::Goer{g.p, vec3{std::cos(g.yaw), std::sin(g.yaw), 0} * g.walk.v} : inside::Goer{g.p, g.is.v, q.first, use::opens(q.first)}); } for (auto& q : gBeside) o.push_back(q); inside::follow(a.me.s.feet, dt, o, a.me.s.vel); } a.me.col.also = inside::solid();
+    { static std::vector<inside::Goer> o; o.clear(); for (auto& q : gOthers.all) { const Others::Guest& g = q.second; if (g.d2 > 1e17f) continue; o.push_back(g.away ? inside::Goer{g.p, vec3{std::cos(g.yaw), std::sin(g.yaw), 0} * g.walk.v} : inside::Goer{g.p, g.is.v, q.first, use::opens(q.first)}); } for (auto& q : gBeside) o.push_back(q); inside::follow(a.me.s.feet, dt, o, a.me.s.vel); } a.me.col.also = ride::walls(inside::solid());
     {      // E uses what is there (interact.h), X does on a gamepad; I, 7, 8 and 9 are one's own hands, there the left bumper, with the cross for the others
         static bool padWas = false, bump = false, cross = false; static float bumped = 0, waved = 0; Pad g; const bool pad = !gHeadless && !panel::paused() && readPad(g); use::Keys k; const bool x = pad && g.x; if (pad && g.any()) use::lastKey(true); else if (isE || f != 0 || s != 0) use::lastKey(false);
-        k.use = nowE || (x && !padWas) || online::use(); padWas = x; const int h = online::hands(); k.wave = K(GLFW_KEY_I) || h & 1; k.point = K(GLFW_KEY_7) || h & 2; k.clap = K(GLFW_KEY_8) || h & 4; k.come = K(GLFW_KEY_9) || h & 8;
+        k.use = nowE || (x && !padWas) || online::use(); if (k.use && ride::use()) k.use = false; padWas = x; const int h = online::hands(); k.wave = K(GLFW_KEY_I) || h & 1; k.point = K(GLFW_KEY_7) || h & 2; k.clap = K(GLFW_KEY_8) || h & 4; k.come = K(GLFW_KEY_9) || h & 8;
         waved -= dt; if (const bool b = pad && g.hand) { if (!bump) bumped = 0, cross = false; bumped += dt; k.point |= g.up; k.clap |= g.left; k.come |= g.right; cross |= g.up || g.left || g.right; k.wave |= !cross && bumped > .28f; bump = true; } else { if (bump && !cross && bumped <= .28f) waved = .1f; bump = false; } k.wave |= waved > 0;
         use::step(a.me, c, in, k, a.r.people, dt);
     } }
@@ -252,7 +253,7 @@ static float penText(std::vector<float>& o, float x, float y, float px, const st
 static void drawHud(App& a, int w, int h, float dt, GLuint out = 0) {
     std::vector<float> v; mapview::draw(out, w, h, dt, v, penText); if (mapview::covers()) { a.r.drawHud(v, w, h); return; }      // the map lies over everything else
     const std::vector<float> over = std::move(v); v.clear(); float k = std::max(1.f, h / 900.f); vec4 c{1, 1, 1, .92f}, sh{0, 0, 0, .55f}; auto T = [&](float x, float y, float px, const std::string& s, float al = 1) { text(v, x + k, y + k, px, s, {0, 0, 0, sh.w * al}); text(v, x, y, px, s, {1, 1, 1, c.w * al}); };
-    float stay = 1;
+    float stay = 1; if (const float d = ride::dark(); d > 0 && !panel::paused()) { for (vec2 p : {vec2{0, 0}, vec2{1, 0}, vec2{1, 1}, vec2{0, 0}, vec2{1, 1}, vec2{0, 1}}) v.insert(v.end(), {p.x * w, p.y * h, -1, -1, 0, 0, 0, d}); if (const std::string t = ride::words(); !t.empty()) T(w * .5f - text(v, 0, 0, 17 * k, t, c, true) * .5f, h * .74f, 17 * k, t, .85f); }      // the train is out of the station
 #ifdef __EMSCRIPTEN__      // the page has told the keys while it was loading: here they go by themselves after a while, and H brings them back; speed and size are at ?fps=1 (web/fps.js)
     { static float left = 24; static bool was = true; if (a.help && !was) left = 1e9f; was = a.help; left -= dt; stay = online::thumbs() ? 0 : clampf(left * .5f, 0, 1); }
 #endif
@@ -595,7 +596,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (getenv("PLANTBEDS")) { buildAll(a.w, city); plantsToEarth(a.w, true); return 0; }
     if (getenv("SHRUBWALLS")) { buildAll(a.w, city); shrubsInWalls(a.w, true); return 0; }
     if (getenv("TREEBEDS")) { buildAll(a.w, city); checkTreeBeds(a.w); return 0; }
-    if (!walkFile.empty() && !insideOf.empty()) { gHeadless = true; a.me.build(a.w); std::istringstream f(readText(walkFile)); int bad = 0, n = 0; for (std::string l; std::getline(f, l);) if (l.rfind("route ", 0) == 0) bad += route(a, l), n++; printf("%d of %d ways\n", n - bad, n); return bad; }      // --insidewalk NAME FILE: only the interior, without the campus
+    if (!walkFile.empty() && !insideOf.empty()) { gHeadless = true; a.me.build(a.w); std::istringstream f(readText(walkFile)); int bad = 0, n = 0; for (std::string l; std::getline(f, l);) if (l.rfind("route ", 0) == 0) bad += route(a, l), n++; else if (l == "ride") inside::settle({-142, -128, 35}), n++, bad += ride::test(a.me, [](float dt, float ahead, float yaw) { std::fill(gFake, gFake + 512, 0); gFake[GLFW_KEY_W] = ahead > 0; A->cam.yaw = yaw; A->cam.pitch = 0; update(*A, dt); }) > 0; /* gets on the train, rides and gets off (ride.h) */ printf("%d of %d ways\n", n - bad, n); return bad; }      // --insidewalk NAME FILE: only the interior, without the campus
     if (!walkFile.empty() && cooked.empty()) { fetch(); if (load::table) load::done(); return walkFile == "doors" ? doorTest(a) : walkFile == "doorway" ? doorwayTest(a) : walkTest(a, walkFile); }
     if (!bakeId.empty()) { World w; if (bakeId.compare(0, 3, "sky")) buildAll(w, 1e9f); return bake(w, bakeId); }
     if (!glfwInit()) { fprintf(stderr, "could not start the window system\n"); return 1; }
