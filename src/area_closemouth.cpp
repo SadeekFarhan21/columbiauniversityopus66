@@ -46,6 +46,13 @@ void towerGarden(World& w) {
     name(w, {{358.5f, -578.2f}, {362.2f, -578.2f}, {361.f, -571.3f}, {357.f, -573.65f}}, G, W); name(w, {{361.f, -571.3f}, {370.2f, -568.6f}, {370.2f, -567.f}, {361.2f, -569.2f}}, G, W); Poly r; for (int k = 0; k < 24; k++) r.push_back({370.2f + 2.6f * std::cos(k * PI / 12), -564.7f + 2.6f * std::sin(k * PI / 12)}); name(w, r, G, W);
     name(w, {{357.4f, -568.7f}, {361.2f, -569.2f}, {362.f, -568.8f}, {360.8f, -565.6f}, {357.8f, -566.6f}}, P, "bedsoil");
 }
+// The plaza of the Peace Fountain is smaller than the plan had it (12 m from its middle, 11 to the south), and no brick runs from it to the round place in the lawn: beds lie between (orthophotos of 2022 and 2024).
+std::vector<vec2> closePlaza() { std::vector<vec2> p; for (int k = 0; k < 36; k++) { const float a = k * PI / 18, s = std::sin(a); p.push_back({164.2f + 12.2f * std::cos(a), -509.4f + (s > 0 ? 11.6f : 10.9f) * s}); } return p; }
+void plazaGround(World& w) {
+    name(w, rect(150.4f, -526, 196, -494), {"brick"}, "leafbed"); name(w, {{150.4f, -513.2f}, {153.5f, -515.f}, {153.5f, -504.4f}, {150.4f, -506.8f}}, {"leafbed", "lawn"}, "concrete"); name(w, closePlaza(), {"leafbed", "lawn", "concrete"}, "brick");
+    name(w, rect(172, -507, 187, -503.9f), {"lawn"}, "leafbed"); name(w, {{173.f, -519.8f}, {183.6f, -515.f}, {184.6f, -511.8f}, {174.4f, -515.6f}}, {"lawn"}, "leafbed");
+    Poly r; for (int k = 0; k < 24; k++) r.push_back({189.8f + 2.4f * std::cos(k * PI / 12), -507.6f + 2.4f * std::sin(k * PI / 12)}); name(w, r, {"leafbed", "lawn"}, "brick");
+}
 std::vector<vec2> closeTurn() { return {{150.5f, -557.4f}, {153.f, -557.1f}, {157.f, -555.f}, {160.f, -552.f}, {162.3f, -549.3f}, {163.f, -548.5f}, {164.4f, -545.f}, {165.2f, -541.8f}}; }      // the outer edge of the southern drive where it turns to the avenue
 void closeDrives(World& w) {
     const std::initializer_list<const char*> ANY{"closedrive", "lawn", "leafbed", "concrete", "sidewalk", "yard"};
@@ -56,6 +63,7 @@ void closeDrives(World& w) {
     // the walk along the northern drive, and the asphalt up to it
     static const vec4 L[] = {{150.5f, -480.7f, -484.2f, 0}, {160.f, -481.2f, -484.7f, 0}, {170.f, -482.0f, -485.6f, 0}, {180.f, -483.0f, -486.3f, 0}, {200.f, -485.1f, -488.0f, 0}, {222.f, -486.3f, -489.5f, 0}, {237.7f, -487.f, -490.3f, 0}};
     for (int k = 0; k < 6; k++) { const vec4 a = L[k], b = L[k + 1]; name(w, {{a.x, a.y}, {b.x, b.y}, {b.x, -476}, {a.x, -476}}, {"concrete", "lawn"}, "closedrive"); name(w, {{a.x, -494}, {b.x, -494}, {b.x, b.z}, {a.x, a.z}}, {"concrete", "closedrive"}, "lawn"); name(w, {{a.x, a.z}, {b.x, b.z}, {b.x, b.y}, {a.x, a.y}}, ANY, "concrete"); }
+    plazaGround(w);
     // the southern drive: garden where it ran straight on, asphalt round the corner and before the house
     name(w, {{150.5f, -541.8f}, {150.5f, -549.3f}, {162.3f, -549.3f}, {163.f, -548.5f}, {164.4f, -545.f}, {165.2f, -541.8f}}, {"closedrive"}, "leafbed"); name(w, {{150.5f, -549.3f}, {150.5f, -557.4f}, {153.f, -557.1f}, {157.f, -555.f}, {160.f, -552.f}, {162.3f, -549.3f}}, ANY, "leafbed");
     const auto C = closeTurn(); for (int k = 0; k < 4; k++) name(w, {{C[k].x, -563.5f}, {C[k + 1].x, -563.5f}, C[k + 1], C[k]}, ANY, "closedrive"); name(w, rect(162.3f, -563.5f, 169.f, -549.2f), ANY, "closedrive");
