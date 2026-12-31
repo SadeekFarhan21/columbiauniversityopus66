@@ -63,6 +63,7 @@ void groundPatches(World& w) {
     // the bricks of the passage to Broadway end between the gate piers: before the dark door they ran out as a wedge over the sidewalk, before the piers and Lerner's corner a strip of 5 to 50 cm was left; the ground keeps its height
     auto same = [&w](float x, float y) { return w.groundZ(x, y); };
     for (vec4 q : {vec4{-118.9f, -189.40f, -117.98f, -187.40f}, vec4{-118.9f, -196.40f, -118.35f, -193.10f}}) patch("sidewalk", q.x, q.y, q.z, q.w, same, 38.05f, .5f);
+    patch("sidewalk", -118.9f, -196.63f, -118.35f, -196.40f, [&w](float x, float) { return mixf(w.groundZ(-118.95f, -196.5f), w.groundZ(-118.30f, -196.5f), (x + 118.9f) / .55f); }, 38.05f);      // no ground at all was left there between Lerner's (b_lerner.cpp) and the plan's
     patch("sidewalk", -118.9f, -120.9f, -117.6f, -120.0f, same, 39.75f, .5f);      // the corner of Journalism: the flags of Broadway go straight to its wall, the bricks came round them in a tongue
     // Uris, east of the front: half a metre of the terrace was missing down to the ground of the campus, a slot of eight centimetres outside the wall and a hole behind it
     for (vec4 q : {vec4{24.21f, 70.30f, 24.70f, 72.20f}, vec4{24.21f, 72.70f, 24.70f, 75.14f}}) patch("brick", q.x, q.y, q.z, q.w, [](float, float) { return 47.80f; }, 47.f);
