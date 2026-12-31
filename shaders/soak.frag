@@ -40,8 +40,10 @@ float corner(vec3 P, vec3 n) {
 }
 #if TIER > 0
 #define LOOKS 9
+#define RAY 6
 #else
 #define LOOKS 5
+#define RAY 4
 #endif
 #if TIER > 0
 // Where a band of brick has settled a little: one shallow place in half of the squares of 13 m, one and a half to three metres long, lying as the bands lie and ending at the joint where the slabs begin. x: above 0 inside, 1 in the middle, below 0 outside; y: over 0 on the side away from the eye.
@@ -78,11 +80,11 @@ float snowOn(vec3 P, float rnd) {
 }
 // Snow on sills, cornices and the irons of fire escapes, seen from below: of what lies on top one sees only the front, a white line as high as the snow is deep, before the wall or the pane behind. Q: metres over the top that the snow would fall on there
 float over(vec3 Q) { vec3 u = (uRainM * vec4(Q, 1.)).xyz * .5 + .5; return any(lessThan(u.xy, vec2(.01))) || any(greaterThan(u.xy, vec2(.99))) ? 99. : (textureLod(uRain, u.xy, 0.).r - u.z) * uDown.w * -uDown.z; }
-bool broad(vec3 Q, vec3 n, float r) { float a = over(Q - n) - r, b = over(Q + n) - r; return abs(a) < .035 || (a > .6 && b > .6); }      // a top as broad as a hand, or a bar, and not the side of a wall that the slanting snow meets: that climbs from texel to texel
+bool broad(vec3 Q, vec3 n, float r) { float a = over(Q - n) - r, b = over(Q + n) - r; return abs(a) < .035 || min(a, b) > .6; }      // a top as broad as a hand, or a bar, and not the side of a wall that the slanting snow meets: that climbs from texel to texel
 float ledge(vec3 P, vec3 n, vec3 v, float deep, float px, float rnd) {
-    n = vec3(n.xy / max(length(n.xy), .1), 0.); vec3 n5 = n * .05; float soft = max(.008, px * .7), c = 0.;
-    for (int i = 0; i < 2; i++) { vec3 Q = P - n * (i == 0 ? .055 : .018); float r = over(Q); if (r < .02 && r > -.10 && broad(Q, n5, r)) { c = smoothstep(.5 * deep + soft, .5 * deep - soft, -r); break; } } if (c > .9) return c;      // it hangs a little over the edge
-    float k = 1. / max(dot(v, n), .12), t0 = 0., t1 = 0., r0 = 99., top = 0.; for (int i = 0; i < 6; i++) { float t = .027 * exp2(float(i) + rnd); if (t * k > 2.5) break; vec3 Q = P + v * (t * k); float q = over(Q); if (t0 > 0. && abs(Q.z - q - top) > .04) { t1 = t; break; } if (q > -.02 && q < 1.2) { t0 = t; r0 = q; top = Q.z - q; } }
+    n = vec3(n.xy / max(length(n.xy), .1), 0.); float tx = max(96. / float(textureSize(uRain, 0).x), .05) /* a browser has the coarser map */; vec3 n5 = n * (tx > .06 ? 1.4 : 1.) * tx; float soft = max(.008, px * .7), c = 0.;
+    for (int i = 0; i < 2; i++) { vec3 Q = P - n * (i == 0 ? 1.1 * tx : .018); float r = over(Q); if (r < .02 && r > -.10 && broad(Q, n5, r)) { c = smoothstep(.5 * deep + soft, .5 * deep - soft, -r); break; } } if (c > .9) return c;      // it hangs a little over the edge
+    float k = 1. / max(dot(v, n), .12), t0 = 0., t1 = 0., r0 = 99., top = 0.; for (int i = 0; i < RAY; i++) { float t = .027 * exp2(float(i) + rnd); if (t * k > 2.5) break; vec3 Q = P + v * (t * k); float q = over(Q); if (t0 > 0. && abs(Q.z - q - top) > .04) { t1 = t; break; } if (q > -.02 && q < 1.2) { t0 = t; r0 = q; top = Q.z - q; } }
     if (t0 <= 0.) return c; if (t1 > 0.) for (int j = 0; j < 4; j++) { float m = .5 * (t0 + t1); vec3 Q = P + v * (m * k); float q = over(Q); if (abs(Q.z - q - top) < .04) { t0 = m; r0 = q; } else t1 = m; }      // its front edge lies between the last two looks
     return r0 < deep + soft && broad(P + v * (t0 * k), n5, r0) ? max(c, smoothstep(deep + soft, deep - soft, r0)) : c;
 }
