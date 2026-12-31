@@ -33,6 +33,7 @@ const std::vector<Ramp>& cooked() {
 std::vector<Ramp> ramps(bool plates = false) { std::vector<Ramp> r = cooked(); for (auto& q : lowKerbsAdded()) if (q.kind != 2) { if (!plates || q.kind == 0) r.push_back({q.o, q.in}); } else if (!plates) { const int n = int(q.half / 1.6f) + 1; for (int i = 0; i < n; i++) r.push_back({q.o + vec2{q.in.y, -q.in.x} * (n > 1 ? (q.half - .8f) * (2.f * i / (n - 1) - 1) : 0), q.in}); } return r; }      // a drive counts over its whole breadth
 Tint shade(int k, vec2 o) { const float lot = hashf(int(std::floor(o.x / 24)), int(std::floor(o.y / 24))), old = hashf(k * 7 + 3, 41); Tint t = lot < .72f ? Tint{158, 74, 58} : lot < .90f ? Tint{206, 160, 62} : Tint{112, 84, 70}; const float g = .86f + .22f * old; return {uint8_t(t.r * g), uint8_t(t.g * g), uint8_t(t.b * g)}; }      // both ramps of a corner were laid together
 bool lay(World& w, vec2 c, vec2 u, vec2 in, Tint t, int& made) {      // one plate on the ground there; u: along the kerb, in: away from it
+    for (size_t k = 0; k < w.protos.size(); k++) if (w.protos[k].name.rfind("studmat_", 0) == 0) for (auto& i : w.inst[k]) if (length(vec2{i.p.x - c.x, i.p.y - c.y}) < .5f) return false;      // there is one already: the islands of Broadway have a hand of their own
     const float e = .24f, yaw = std::atan2(u.y, u.x);
     float z, x0, x1, y0, y1; if (!groundAt(w, c.x, c.y, z) || !groundAt(w, c.x - u.x * e, c.y - u.y * e, x0) || !groundAt(w, c.x + u.x * e, c.y + u.y * e, x1) || !groundAt(w, c.x - in.x * e, c.y - in.y * e, y0) || !groundAt(w, c.x + in.x * e, c.y + in.y * e, y1)) return false;
     if (std::fabs(x1 - x0) > .10f || std::fabs(y1 - y0) > .14f || std::fabs(x0 + x1 + y0 + y1 - 4 * z) > .05f) return false;      // something else was built here
@@ -49,7 +50,7 @@ void mats(World& w) {
         const Tint t = shade(k, o);
         for (int i = -1; i <= 1; i++) {
             const vec2 c = o + in * (BACK + SIDE / 2) + u * (SIDE * i);
-            if (kerbJoined(c)) { bool on = false; for (float x : {-.5f, .5f}) { const vec2 q = c + u * (SIDE * x) - in * (SIDE / 2); for (size_t f = 0; f + 3 < w.curbFaces.size(); f += 4) { const vec3 &a = w.curbFaces[f], &b = w.curbFaces[f + 1]; if (std::fabs(a.x - q.x) > 3 || std::fabs(a.y - q.y) > 3) continue; const vec2 d{b.x - a.x, b.y - a.y}, r{q.x - a.x, q.y - a.y}; const float t = clampf(dot(r, d) / std::max(1e-6f, dot(d, d)), 0, 1); on = on || length(r - d * t) < .15f; } } if (on) continue; }      // the kerb bends away under it
+            if (kerbJoined(c) || size_t(k) >= cooked().size()) { bool on = false; for (float x : {-.5f, .5f}) { const vec2 q = c + u * (SIDE * x) - in * (SIDE / 2); for (size_t f = 0; f + 3 < w.curbFaces.size(); f += 4) { const vec3 &a = w.curbFaces[f], &b = w.curbFaces[f + 1]; if (std::fabs(a.x - q.x) > 3 || std::fabs(a.y - q.y) > 3) continue; const vec2 d{b.x - a.x, b.y - a.y}, r{q.x - a.x, q.y - a.y}; const float t = clampf(dot(r, d) / std::max(1e-6f, dot(d, d)), 0, 1); on = on || length(r - d * t) < .15f; } } if (on) continue; }      // the kerb bends away under it
             put += lay(w, c, u, in, t, made);
         }
     }
