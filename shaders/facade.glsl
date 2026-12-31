@@ -96,8 +96,11 @@ const float CLOTH = .375;      // what comes back of the daylight from a drawn b
 // A shade that hangs behind its pane as cloth of its own (bk_shade, src/area_blocks.cpp). The model hangs before the pane, which is not seen through, so what the glass takes from the daylight, twice, is taken here (CLOTH).
 // q: metres from its lower left corner, S: its size, along: metres along the wall. part 0: a shade that ends above the lower sash, 1: the upper half of a longer one, 2: its lower half
 void drawnShade(vec2 q, vec2 S, float part, float along, float z, float px, inout vec3 alb) {
+    float sort = floor(part * .25); part -= sort * 4.;      // 0 cloth on a roller, 1 slats on cords, 2 curtains in folds (area_blocks.cpp)
     vec4 e = clamp(vec4((S.y - q.y) * 2.4, min(q.x, S.x - q.x) * 33., abs(q.y - .034) / max(px, .003), (q.y - .034) / px + .5), 0., 1.); bvec2 has = lessThan(abs(vec2(part) - vec2(.5, 1.)), vec2(.6, .1));      // has: a head of its own; no hem
     alb *= CLOTH * vec3(1., .99, .977) * (1. + .07 * sin(along * 5.3 + z * .4) + .05 * sin(along * 12.1 - z * .3)) * (has.x ? .76 + .24 * e.x : 1.) * (.78 + .22 * e.y) * (has.y ? 1. : (1. - (1. - e.z) * min(.28, .0011 / px)) * (.87 + .13 * e.w));      // slack cloth: slow waves across, nearly the same from top to hem; under the head of the window; beside the frame; the bar in the hem
+    if (sort > 1.5) { float a = 6.2832 * (q.x / (S.x / floor(S.x * 9. + 1.5)) + .35 * sin(z * 1.1 + along) * q.x); alb *= mix(.80, .80 + .26 * sin(a) + .07 * sin(a * 2.3 + 1.), clamp(1.6 - px * 26., 0., 1.)); }
+    else if (sort > .5) { float y = z / .05, near = clamp(1.7 - px * 45., 0., 1.), f = fract(y), cord = min(abs(q.x - S.x * .2), abs(q.x - S.x * .8)); alb *= mix(.80, (.62 + .42 * f) * (1. - .55 * smoothstep(.14, .02, f)), near); alb *= 1. - .25 * clamp(.5 - (cord - .006) / max(px, .002), 0., 1.) * near; }
 }
 #include "grime.glsl"
 float gDirt = 0.; vec2 gWave = vec2(0);

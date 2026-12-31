@@ -21,6 +21,7 @@ bool slabHere(vec2 p, out Slab s) {
     if (kind > 0) { s.d = abs(o1); s.dir = u; s.wide = float(e.w >> 15u) * .45 /* the filling has weathered: a little paler than the slab, never white */; if (o1 > 0.) r = 1; } if (kind == 2 || kind == 3 && o1 > 0. || kind == 4 && o1 <= 0.) { if (abs(o2) < s.d) { s.d = abs(o2); s.dir = v; s.wide = 0.; two = true; } if (o2 > 0.) r += 2; }
     int o = two ? r ^ 2 : kind == 3 ? (r == 0 ? (o2 > 0. ? 3 : 1) : 0) : kind == 4 ? (r == 1 ? (o2 > 0. ? 2 : 0) : 1) : r ^ 1; s.n = slabNo(e, r); s.nb = kind == 0 ? s.n : slabNo(e, o); return true;
 }
+vec2 gFlag = vec2(-1.);      // number of the flag here and of the one across the nearest joint (slabHere() in paving.glsl); -1: no flag of a street
 vec2 gTilt = vec2(0.);      // slabs settle, each a little its own way: added to the normal
 // one slab in three has sunk or risen by up to 8 mm: a dark line of shade and grit under the lip of the higher one, whose own edge is worn pale
 float slabLip(float n, float nb, float d, float px) { vec2 h = vec2(hash11(n * 3.7 + 5.), hash11(nb * 3.7 + 5.)); h = sign(h - .5) * max(abs(h - .5) - .33, 0.) * .048; float s = h.y - h.x, near = clamp(1.5 - px * 60., 0., 1.); return s > 0. ? 1. - near * min(1., s * 170.) * .60 * exp(-d / (s * 1.6 + .002)) : 1. + near * min(1., -s * 170.) * .22 * smoothstep(.010, .003, d); }
