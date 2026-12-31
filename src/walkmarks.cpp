@@ -13,7 +13,8 @@ vec2 around(float a) { return {std::cos(a), std::sin(a)}; }
 bool street(vec2 p) { return !(p.x > -117.5f && p.x < 118.5f && p.y > -262.5f && p.y < 200.5f) && p.x > -540 && p.x < 460 && p.y > -930 && p.y < 975; }      // the campus is swept and mended: shaders/gbuffer.frag, wear()
 }
 void walkMarks(World& w, const WalkPut& out) {
-    int n[8] = {}; auto put = [&](vec2 o, vec2 d, float hu, float hv, int kind, vec4 a, vec4 b, int layer) { b.w = 1; out(o, d, hu, hv, kind, a, b, layer); };
+    int n[8] = {}; std::vector<vec2> feet; for (size_t k = 0; k < w.protos.size() && k < w.inst.size(); k++) { const std::string& m = w.protos[k].name; if (m.rfind("nyc_lamp", 0) == 0 || m.rfind("parking_", 0) == 0 || m == "hydrant" || m.find("signal") != std::string::npos) for (auto& i : w.inst[k]) feet.push_back({i.p.x, i.p.y}); }
+    auto put = [&](vec2 o, vec2 d, float hu, float hv, int kind, vec4 a, vec4 b, int layer) { b.w = 1; if (kind == COVER) for (vec2 f : feet) if (std::fabs(f.x - o.x) < hu + .28f && std::fabs(f.y - o.y) < hu + .28f) return; /* nobody sets a post on a lid */ out(o, d, hu, hv, kind, a, b, layer); };
     auto stain = [&](vec2 c, float a, float r, float s, float tone, int type) { put(c, around(a), r, r * s, STAIN, {tone, float(type), 0, 0}, {}, 3); n[4]++; };
     auto gum = [&](vec2 c, vec2 along, float hx, float hy, float many) { if (street(c)) { put(c, along, hx, hy, GUM, {many, 0, 0, 0}, {}, 1); n[5]++; } };
     // flags moved by roots: under old trees more often and more
