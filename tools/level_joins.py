@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""python3 tools/level_joins.py [--write]      Where the campus' own paving meets the city's pavement at a gate, both lie level.
+"""python3 tools/level_joins.py [--even] [--write]      Where the campus' own paving meets the city's pavement at a gate, both lie level.
 The heights of the campus come from its survey, those of the pavements from the streets; at the gates they missed each other by 3 to 20 cm, and the engine closed the difference with a
 stone riser: every gate stood on a little platform. Here the campus' side is bent towards the pavement within a few metres of the join. Run again, it finds nothing left to do.
-Called by tools/lay_walks.sh after the paving has been written."""
+Called by tools/lay_walks.sh after the paving has been written. --even: only the corners at the gates and the humps, without bending anything (on ground that is bent already)."""
 import os, struct, sys, numpy as np
 FILE, FLOORS = "assets/world/ground.bin", "assets/world/floors.txt"
 # the join from A to B, a point on the campus' side, how far the paving is bent, the highest difference that counts as a miss
