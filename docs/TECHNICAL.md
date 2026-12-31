@@ -89,6 +89,9 @@ Of the 3.8 ms for the still world on Low Plaza 3.2 are the surface shader, and o
 
 `GESTURETEST=1`, `USETEST=1` and `PLACETEST=1` try all of this in some seconds without a window or a world. In lists for `--shots`: `gesture wave .8`, `gesture meet .66` (the last two persons), `gesture touch SECONDS X Y Z`; there and in scripts for `--film` lines `use ...` (end of `src/interact.cpp`), and the keys `e i 7 8 9` in `go`.
 
+**Quality, keys and gamepad, natively.** `src/grade.cpp` offers four levels in the menu: Lowest, Low, Medium, High; High is tier 2 as it always was. The lower ones use the way of `ease()` (work left out by uniforms and lists, fewer pixels) and never make a program anew while one plays; textures of 1024 and smaller shadow maps follow at the next start. The first level comes from the name of the card, its memory and that of the computer (`grade::guess`); what is not known gets High, a machine that draws without a card gets Lowest, also in a test under Xvfb: `QUALITY=3` asks for High there. `--shots`, `--bench` and all other runs without the window are always High.
+`src/keymap.cpp` keeps which key does what: the program asks for the key that a thing has from the start, `keymap::at` gives the one it has now. New keys go through `down()` in `src/main.cpp` or through `keymap::at`, then they can be changed in the menu by themselves if the row on the page "Keys" begins with their letter. `tell()` in `src/main.cpp` says what a key has changed (`notice::say`). `src/pad.cpp` reads the gamepad; `padKey` says which button stands for which key, `padHold` keeps a button that was pressed in a menu from doing something in the world. `CONTROLSTEST=1` tries all that without a window, `tools/try_controls.py` presses real keys in the real one.
+
 ## Controls
 
 | Key | Action |
