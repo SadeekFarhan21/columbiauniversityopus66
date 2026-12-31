@@ -50,7 +50,7 @@ void towerGarden(World& w) {
 std::vector<vec2> closePlaza() { std::vector<vec2> p; for (int k = 0; k < 36; k++) { const float a = k * PI / 18, s = std::sin(a); p.push_back({164.2f + 12.2f * std::cos(a), -509.4f + (s > 0 ? 11.6f : 10.9f) * s}); } return p; }
 void plazaGround(World& w) {
     name(w, rect(150.4f, -526, 196, -494), {"brick"}, "leafbed"); name(w, {{150.4f, -513.2f}, {153.5f, -515.f}, {153.5f, -504.4f}, {150.4f, -506.8f}}, {"leafbed", "lawn"}, "concrete"); name(w, closePlaza(), {"leafbed", "lawn", "concrete"}, "brick");
-    name(w, rect(172, -507, 187, -503.9f), {"lawn"}, "leafbed"); name(w, {{173.f, -519.8f}, {183.6f, -515.f}, {184.6f, -511.8f}, {174.4f, -515.6f}}, {"lawn"}, "leafbed");
+    name(w, rect(172, -507, 187, -503.9f), {"lawn"}, "leafbed"); name(w, {{172.f, -522.f}, {184.f, -517.f}, {186.f, -511.8f}, {174.4f, -515.6f}}, {"lawn"}, "leafbed");
     Poly r; for (int k = 0; k < 24; k++) r.push_back({189.8f + 2.4f * std::cos(k * PI / 12), -507.6f + 2.4f * std::sin(k * PI / 12)}); name(w, r, {"leafbed", "lawn"}, "brick");
 }
 std::vector<vec2> closeTurn() { return {{150.5f, -557.4f}, {153.f, -557.1f}, {157.f, -555.f}, {160.f, -552.f}, {162.3f, -549.3f}, {163.f, -548.5f}, {164.4f, -545.f}, {165.2f, -541.8f}}; }      // the outer edge of the southern drive where it turns to the avenue
