@@ -73,6 +73,8 @@ The middle one of three runs; in brackets one run from before the three savings 
 
 Of the 3.8 ms for the still world on Low Plaza 3.2 are the surface shader, and of the 1.6 for things 1.1; corners are the rest.
 
+**What a frame leaves out without a change to the picture.** The leaks on the walls and the clear glass are one mesh each for the whole campus. `src/sheets.cpp` cuts their lists into stretches of 64 to 1,024 triangles with a box each and draws only those in sight, in the old order; leaks end at 75 m, where `stain.frag` fades them out (`NOSTAINCUT=1`, `NOGLASSCUT=1`: everything, as before). The two far shadow maps are renewed by turns, two tiles of one and in the next frame two of the other (`NOSHADETURN=1`: a tile of both in every frame). `light.frag` looks for the bright part of the sky round the sun only while there is one (`TRYDEFS=NOLOBESKIP`: always).
+
 **Light by the hour** (`lightFor` in `render.cpp`). A chip sets registers aside for the longest way through a program, whether anybody goes it or not, so a day without lamps paid for the lamps of the night. `light.frag` is therefore also made without lamps (`LAMPLESS`), without lamps and sun (`SUNLESS` too) and without the sun alone; the sums are the same. They are made while one already walks (`warm.cpp`), in browsers not at all; until then, in rooms and at sundown, when lamps and sun are there together, the whole program draws. The second pass of the light, for people, goes only over the part of the picture in which a body can be seen (`peopleBox`): one's own is as a rule below it. `ONEHOUR=1` switches both off, for comparing: the pictures must be equal.
 
 ## Things one can use
