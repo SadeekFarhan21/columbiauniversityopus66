@@ -38,6 +38,15 @@ void mouth(World& w, float Xf, float S, float N) {
         const float a = Y[j + 1], b = Y[j]; for (vec3 q : {vec3{Xf, a, G(a)}, vec3{Xf, b, G(b)}, vec3{Xf, b, T[0][j]}, vec3{Xf, a, T[0][j + 1]}}) w.curbFaces.push_back(q); }
 }
 }
+// The garden at the tip of the block, before the tower on Morningside Drive (orthophotos of 2022 and 2024): a grey court before the door, a ramp up to it from the pavement in the west and a broad walk in the south, a path to a round place in the lawn,
+// a planted bed along the house, and between the low walls and the pavement a bank of stones and plants. The walls and what grows there: garden() in b_parkway110.cpp.
+void towerGarden(World& w) {
+    const std::initializer_list<const char*> G{"lawn", "leafbed", "concrete"}, P{"lawn", "leafbed", "concrete", "greywalk"}; const char* W = "greywalk";
+    name(w, {{338.9f, -576.9f}, {352.5f, -572.95f}, {351.3f, -570.f}, {338.9f, -571.f}}, {"lawn"}, "leafbed"); name(w, {{343.f, -578.2f}, {358.5f, -578.2f}, {357.f, -573.65f}}, {"lawn"}, "leafbed"); name(w, {{362.2f, -578.2f}, {383.6f, -578.2f}, {381.6f, -570.2f}, {361.7f, -575.5f}}, {"lawn"}, "leafbed"); name(w, {{381.6f, -570.2f}, {383.6f, -578.2f}, {387.6f, -578.2f}, {383.6f, -560.7f}, {379.1f, -560.7f}}, {"lawn"}, "leafbed");
+    name(w, {{339.f, -578.2f}, {343.f, -578.2f}, {357.f, -573.65f}, {352.5f, -572.95f}, {339.f, -576.9f}}, G, W); name(w, {{352.5f, -572.95f}, {357.f, -573.65f}, {361.f, -571.3f}, {361.2f, -569.2f}, {358.f, -567.5f}, {352.f, -567.5f}, {351.3f, -570.f}}, G, W);
+    name(w, {{358.5f, -578.2f}, {362.2f, -578.2f}, {361.f, -571.3f}, {357.f, -573.65f}}, G, W); name(w, {{361.f, -571.3f}, {370.2f, -568.6f}, {370.2f, -567.f}, {361.2f, -569.2f}}, G, W); Poly r; for (int k = 0; k < 24; k++) r.push_back({370.2f + 2.6f * std::cos(k * PI / 12), -564.7f + 2.6f * std::sin(k * PI / 12)}); name(w, r, G, W);
+    name(w, {{357.4f, -568.7f}, {361.2f, -569.2f}, {362.f, -568.8f}, {360.8f, -565.6f}, {357.8f, -566.6f}}, P, "bedsoil");
+}
 std::vector<vec2> closeTurn() { return {{150.5f, -557.4f}, {153.f, -557.1f}, {157.f, -555.f}, {160.f, -552.f}, {162.3f, -549.3f}, {163.f, -548.5f}, {164.4f, -545.f}, {165.2f, -541.8f}}; }      // the outer edge of the southern drive where it turns to the avenue
 void closeDrives(World& w) {
     const std::initializer_list<const char*> ANY{"closedrive", "lawn", "leafbed", "concrete", "sidewalk", "yard"};
