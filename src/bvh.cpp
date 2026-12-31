@@ -57,11 +57,11 @@ bool Bvh::trace(vec3 o, vec3 d, float tm, Hit& h) const {
     if (also) { Hit g, q; const bool there = also->trace(o, d, tm, g), here = alone(o, d, there ? g.t : tm, q); h = here ? q : g; return here || there; } return alone(o, d, tm, h);
 }
 bool Bvh::alone(vec3 o, vec3 d, float tm, Hit& h) const {
-    if (empty()) return false; h.t = tm; const vec3 inv = inverse(d); const auto node = [&](uint32_t k) -> const Node& { return nodes[k]; }; bool any = slim ? nearest(nodes.size(), node, [&](uint32_t k) { return slimTri(k); }, o, d, inv, h) : nearest(nodes.size(), node, [&](uint32_t k) -> const Tri& { return tris[k]; }, o, d, inv, h);
+    if (empty()) return false; h.t = tm; const vec3 inv = inverse(d); const auto node = [&](uint32_t k) -> const Node& { return nodes[k]; }; Tri one; bool any = nearest(nodes.size(), node, [&](uint32_t k) -> const Tri& { if (!slim) return tris[k]; one = slimTri(k); return one; } /* one piece of code for both, so that both round alike */, o, d, inv, h);
     for (auto& l : light) any |= nearest(l.knots.size(), [&](uint32_t k) { return l.node(k); }, [&](uint32_t k) { return l.tri(k); }, o, d, inv, h); if (any) h.n = normalize(h.n); return any;
 }
 bool Bvh::occluded(vec3 o, vec3 d, float tm) const {
-    if (also && also->occluded(o, d, tm)) return true; const vec3 inv = inverse(d); const auto node = [&](uint32_t k) -> const Node& { return nodes[k]; }; if (slim ? hidden(nodes.size(), node, [&](uint32_t k) { return slimTri(k); }, o, d, inv, tm) : hidden(nodes.size(), node, [&](uint32_t k) -> const Tri& { return tris[k]; }, o, d, inv, tm)) return true;
+    if (also && also->occluded(o, d, tm)) return true; const vec3 inv = inverse(d); const auto node = [&](uint32_t k) -> const Node& { return nodes[k]; }; Tri one; if (hidden(nodes.size(), node, [&](uint32_t k) -> const Tri& { if (!slim) return tris[k]; one = slimTri(k); return one; }, o, d, inv, tm)) return true;
     for (auto& l : light) if (hidden(l.knots.size(), [&](uint32_t k) { return l.node(k); }, [&](uint32_t k) { return l.tri(k); }, o, d, inv, tm)) return true; return false;
 }
 size_t Bvh::bytes() const { size_t n = nodes.size() * sizeof(Node) + tris.size() * sizeof(Tri) + at.size() * sizeof(vec3) + of.size() * 2 + made.size(); for (auto& l : light) n += l.knots.size() * sizeof(Light::Knot) + l.places.size() * 8 + l.of.size() * 4; return n; }

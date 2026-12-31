@@ -8,7 +8,8 @@ struct Bvh {
     std::vector<Node> nodes; std::vector<Tri> tris;
     // The same triangles in a third of the room, to the last bit: every BLOCK of them has its corners once each. For the walker's tree, which is made once and has millions (player.cpp); ids go up to 255 there
     static const uint32_t BLOCK = 16384; bool slim = false /* what is built from now on is kept so */; std::vector<uint32_t> base; std::vector<vec3> at; std::vector<uint16_t> of; std::vector<uint8_t> made;
-    Tri slimTri(uint32_t k) const { const vec3* p = &at[base[k / BLOCK]]; const uint16_t* q = &of[size_t(k) * 3]; const vec3 a = p[q[0]]; return {a, p[q[1]] - a, p[q[2]] - a, made[k]}; }
+    Tri slimTri(uint32_t k) const { const vec3* p = &at[base[k / BLOCK]]; const uint16_t* q = &of[size_t(k) * 3]; const vec3 a = p[q[0]]; Tri t{a, p[q[1]] - a, p[q[2]] - a, made[k]};
+        __asm__("" : "+m"(t)); return t; }      // the edges are rounded here, as they are where whole triangles are kept: with -ffast-math the compiler would otherwise work on with the corners, and one ray in two answers differently in the last places (three seats of 778 were gone)
     const Bvh* also = nullptr;      // a second mesh that counts as part of this one: the interior one is in (inside.cpp)
     // A finished tree in less than half the room, for a cooked world (walkArk in cook.cpp): places as whole steps, each once, boxes in 65535ths of the whole, rounded outwards. Such trees stand side by side, and beside the one above
     struct Light {
