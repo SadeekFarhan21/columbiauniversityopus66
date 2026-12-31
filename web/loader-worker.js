@@ -35,6 +35,11 @@ async function loose(parts) {
 }
 // What takes seconds and comes out the same at every visit, the sheets of fine grain, lies in the browser's store under a name of what it is made from (memo: [store, name]). It is looked for there first; if it is not whole there it is made as ever. It is laid there only when the page needs the helper no more
 const keep = []; const ready = async ([store, name]) => { try { const c = await caches.open(store), [a, b] = await Promise.all(['c', 'n'].map(k => c.match(name + k))); return a && b && await Promise.all([a, b].map(async r => new Uint8Array(await r.arrayBuffer()))); } catch { return null; } };
+// packWrite in src/render.cpp, unpacked: how much, in steps of how many bytes; t from `at` on: the first bytes of all steps, each less the one before, then all second bytes. The highest bit of the second number tells the engine that it lies here as it is
+function rows(n, by, t, at = 0) {
+  const m = n / by; if (t.length !== n + at || m % 1) throw Error('damaged'); const o = new Uint8Array(8 + n), v = new DataView(o.buffer); v.setUint32(0, n, true); v.setUint32(4, (by | 0x80000000) >>> 0, true);
+  for (let k = 0, q = at; k < by; k++) for (let a = 0, i = 0, to = 8 + k; i < m; i++, to += by) o[to] = a = a + t[q++] & 255; return o;
+}
 onmessage = async e => {
   if (e.data.end) { try { for (const [store, name, c, n] of keep) { const s = await caches.open(store); await s.put(name + 'c', new Response(c)); await s.put(name + 'n', new Response(n)); } } catch { /* no room: made anew next time */ } return postMessage({ended: true}); }
   if (e.data.press) { if (P) return; const none = () => 0, env = {env: {loose_give: (d, n) => give(d >>> 0, n)}}; for (const {module, name} of WebAssembly.Module.imports(e.data.press)) (env[module] ||= {})[name] ||= none; P = new WebAssembly.Instance(e.data.press, env).exports; P._initialize?.(); have(); return; }
@@ -47,10 +52,8 @@ onmessage = async e => {
     else if (kind === 5) {      // in several parts, each packed for itself
       const all = []; for (const b of bytes) { all.push(await inflate(b)); done(b); } out = new Uint8Array(all.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of all) { out.set(a, at); at += a.length; done(a); }
     }
-    else if (kind === 6) {      // packWrite in src/render.cpp: how much, in steps of how many bytes, then packed the first bytes of all steps, each less the one before, then all second bytes; the highest bit of the second number says that it lies here as it is
-      const v = new DataView(bytes.buffer, bytes.byteOffset), n = v.getUint32(0, true), by = v.getUint32(4, true), t = await inflate(bytes.subarray(8)), m = n / by; if (t.length !== n) throw Error('damaged'); out = new Uint8Array(8 + n); const o = new DataView(out.buffer); o.setUint32(0, n, true); o.setUint32(4, (by | 0x80000000) >>> 0, true);
-      for (let k = 0, q = 0; k < by; k++) for (let a = 0, i = 0, at = 8 + k; i < m; i++, at += by) out[at] = a = a + t[q++] & 255; done(t);
-    }
+    else if (kind === 6) { const v = new DataView(bytes.buffer, bytes.byteOffset), t = await inflate(bytes.subarray(8)); out = rows(v.getUint32(0, true), v.getUint32(4, true), t); done(t); }
+    else if (kind === 12) { const t = await loose([bytes]), v = new DataView(t.buffer); out = rows(v.getUint32(0, true), v.getUint32(4, true), t, 8); done(t); }      // the same, packed the tight way: the light of the campus
     else if (kind === 7) {      // the birds: packed once more inside; the first letter is small when it lies here as it is
       const z = await inflate(bytes), t = await inflate(z.subarray(8)); if (t.length !== new DataView(z.buffer).getUint32(4, true)) throw Error('damaged'); out = new Uint8Array(8 + t.length); out.set(z.subarray(0, 8)); out[0] |= 32; out.set(t, 8); done(z); done(t);
     }

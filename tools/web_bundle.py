@@ -6,10 +6,10 @@ import concurrent.futures, hashlib, io, json, os, struct, subprocess, zlib
 import pack_rooms
 import numpy as np
 from PIL import Image
-import crowd_fit
+import crowd_fit, door_marks
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.join(R, 'build-web'); O = os.path.join(W, 'site'); T = os.path.join(W, 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
 PART = 8 << 20; HEAD = b'MORNINGSIDE PACK'  # A part must not begin with a picture's first bytes: hosts sniff them and refuse the file.
-PLAIN, DEFLATED, PICTURE, PLANES, WITHALPHA, PIECES, PAK, TWICE = range(8); TIGHT, TIGHTPIECES = 10, 11  # what loader-worker.js does with a file; PAK, TWICE: also what the engine would unpack in the page's thread (packWrite in src/render.cpp, face.bin; birds.bin)
+PLAIN, DEFLATED, PICTURE, PLANES, WITHALPHA, PIECES, PAK, TWICE = range(8); TIGHT, TIGHTPIECES, TIGHTPAK = 10, 11, 12  # what loader-worker.js does with a file; PAK, TWICE: also what the engine would unpack in the page's thread (packWrite in src/render.cpp, face.bin; birds.bin)
 ONCE, AGAIN, OPEN = range(3)  # the engine reads it once; it may ask again; the same, and it stays unpacked
 def cached(key, make):  # results of slow work, kept under a hash of what went in
     p = os.path.join(T, hashlib.sha1(repr(key).encode()).hexdigest())
@@ -54,6 +54,10 @@ def tightly(raw, whole, window):      # the parts of a file, each packed for its
 def world(p, what, tight, tier, before=False):      # a block or a piece of the cooked world, whichever way is shorter. How far the unpacker looks back is the memory that it takes: a megabyte on telephones, four elsewhere, which the bodies of the people need (a tenth less)
     whole = os.path.basename(p).startswith(('square', 'pack')) or os.path.getsize(p) < 3 << 19; raw = open(p, 'rb').read() if tighter and not before else b''; o = tightly(raw, whole, 20 if tier == 0 else 22) if raw else []
     return (deflate if whole else pieces)(p, what, tight) if not o or sum(map(len, o)) > len(zlib.compress(raw, 6)) * .97 else (TIGHT, o[0], None, what) if whole else (TIGHTPIECES, o, None, what)
+def lit(d, tier0=False, before=False):      # light, and how open the sky is: numbers as packWrite in src/render.cpp lays them. The helpers unpack them, not the page's own thread, which stood still for half a second over it; with brotli 13 to 21 % fewer bytes. before: as it was until December 2026
+    if before: return PLAIN, d, None, OPEN
+    o = tightly(d[:8] + zlib.decompress(d[8:]), True, 20 if tier0 else 22) if tighter else []
+    return (TIGHTPAK, o[0], None, AGAIN) if o and len(o[0]) < len(d) * .97 else (PAK, d, None, AGAIN)
 def unpack(p): d = open(p, 'rb').read(); n, st = struct.unpack('<II', d[:8]); return np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, n // st), axis=1, dtype=np.uint8).T.reshape(-1), st
 def repack(raw, st): o = np.frombuffer(bytes(raw), np.uint8).reshape(-1, st).T; return struct.pack('<II', o.size, st) + squeeze(np.diff(o, axis=1, prepend=np.uint8(0)).astype(np.uint8).tobytes())      # as packWrite in render.cpp
 def again(p): return cached(('again', bool(slowly), stamp(p)), lambda: repack(*unpack(p)))      # the program itself packs in haste
@@ -75,10 +79,10 @@ def under(d, skip=()): return [os.path.relpath(os.path.join(a, f), R) for a, _, 
 def first():  # comes with the engine, before everything else: with these the programs are made, which the driver does beside the page, on Windows for longer than the world is on its way
     for f in under('shaders') + ['assets/ui/font.json']: yield f, lambda f=f: deflate(f'{R}/{f}', OPEN)
     yield 'assets/ui/font.png', lambda: exact(f'{R}/assets/ui/font.png', 4096)
-def base(low):
+def base(low, before=False):
     yield from inside('.plan')
     for f in ['assets/world/sprigs.bin', 'assets/textures/rooms/rooms.txt']: yield f, lambda f=f: deflate(f'{R}/{f}', ONCE)
-    for f in ('assets/light/open.pak', 'assets/world/doors.txt'): yield f, lambda f=f: quarter(f'{R}/{f}') if low and f.endswith('open.pak') else deflate(f'{R}/{f}', OPEN)
+    p = f'{R}/assets/light/open.pak'; yield 'assets/light/open.pak', lambda: (*lit(quarter(p) if low else again(p), low, before)[:3], OPEN if before else ONCE); yield 'assets/world/doors.txt', lambda: deflate(f'{R}/assets/world/doors.txt', OPEN)
 def wanted(low):      # what nobody sees in the first picture, and the engine asks for by its name when it is time: the map for passers-by and for the characters of those who are gone, the maps of the cars
     yield 'assets/world/nav.bin', lambda: deflate(f'{R}/assets/world/nav.bin', OPEN)
     for c in ('sedan', 'suv', 'hatch'): yield f'assets/models/car_{c}.tex', lambda c=c: carMaps(f'{R}/assets/models/car_{c}.tex', low)
@@ -106,14 +110,14 @@ def halved(p):  # the light of the campus with probes every four metres instead 
         d = open(p, 'rb').read(); n, st = struct.unpack('<II', d[:8]); raw = np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, n // st), axis=1, dtype=np.uint8).T.reshape(-1); nx, ny, nz = struct.unpack('<iii', raw[:12].tobytes()); head = bytearray(raw[:48].tobytes()); cell = struct.unpack_from('<3f', head, 24)
         v = raw[48:].reshape(nz, ny, nx, st).astype(np.uint16); v = np.pad(v, ((0, 0), (0, ny & 1), (0, nx & 1), (0, 0)), 'edge'); v = (v[:, ::2, ::2] + v[:, 1::2, ::2] + v[:, ::2, 1::2] + v[:, 1::2, 1::2] + 2) // 4; struct.pack_into('<iii', head, 0, v.shape[2], v.shape[1], nz); struct.pack_into('<3f', head, 24, cell[0] * 2, cell[1] * 2, cell[2])
         return repack(np.concatenate([np.frombuffer(bytes(head), np.uint8), v.astype(np.uint8).reshape(-1)]), st)
-    return PLAIN, cached(('halved', bool(slowly), stamp(p)), make), None, OPEN
-def light(names, half=False):
-    for n in names: yield f'assets/light/{n}.pak', lambda n=n: halved(f'{R}/assets/light/{n}.pak') if half and n.startswith('gi0') else deflate(f'{R}/assets/light/{n}.pak', OPEN)
+    return cached(('halved', bool(slowly), stamp(p)), make)
+def light(names, half=False, before=False):
+    for n in names: yield f'assets/light/{n}.pak', lambda n=n: deflate(f'{R}/assets/light/{n}.pak', OPEN) if n.startswith('sky_') else lit(halved(f'{R}/assets/light/{n}.pak') if half and n.startswith('gi0') else again(f'{R}/assets/light/{n}.pak'), half, before)
 def quarter(p):  # how open the sky is over the ground, 32 cm instead of 16
     def make():
         d = open(p, 'rb').read(); n, st = struct.unpack('<II', d[:8]); raw = np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, n // st), axis=1, dtype=np.uint8).T.reshape(-1); w, h = struct.unpack('<ii', raw[:8].tobytes()); v = raw[24:24 + w * h].reshape(h, w).astype(np.uint16); v = np.pad(v, ((0, h & 1), (0, w & 1)), 'edge'); v = ((v[::2, ::2] + v[1::2, ::2] + v[::2, 1::2] + v[1::2, 1::2] + 2) // 4).astype(np.uint8)
         o = np.concatenate([np.frombuffer(struct.pack('<ii', v.shape[1], v.shape[0]) + raw[8:24].tobytes(), np.uint8), v.reshape(-1)]); return struct.pack('<II', o.size, 1) + zlib.compress(np.diff(o, prepend=np.uint8(0)).astype(np.uint8).tobytes(), 9)
-    return PLAIN, cached(('quarter', stamp(p)), make), None, OPEN
+    return cached(('quarter', stamp(p)), make)
 SOON = ['walkring', 'grass', 'horizon', 'copies0', 'copies1', 'copies2', 'copies3', 'walkfar']  # in the order in which the engine takes them (Cook::lates), whichever program has cooked the world
 def cooked(tier):  # names of the blocks: those one waits for, those that follow, pieces that come when somebody gets near
     d = os.path.join(W, f'cooked{tier}'); late = open(f'{d}/late.txt').read().split(); late.sort(key=lambda n: SOON.index(n) if n in SOON else len(SOON)); order = {'world.blk': 0, 'walk.blk': 1, 'life.blk': 2, 'maps.blk': 3, 'people.blk': 4, 'turf.blk': 5}; all = sorted((f for f in os.listdir(d) if f.endswith('.blk')), key=lambda f: (order.get(f, 9), f)); near = [f for f in all if f.startswith(('square', 'pack', 'crowns.', 'rainmap.', 'snowmap.', 'seenrest.'))]
@@ -209,15 +213,20 @@ def suns():
     for r in raw: n = struct.unpack('<3i', r[:12].tobytes()); n = n[0] * n[1] * n[2]; at.append(48 + (n // 8 // 6 + 1) * 6)
     yield 'cells', np.concatenate([np.frombuffer(struct.pack('<2i', *at), np.uint8)] + [r[:a] for r, a in zip(raw, at)]), 1
     for k in range(21): yield f'{k:02d}', np.concatenate([r[a:].reshape(21, -1)[k] for r, a in zip(raw, at)]), 6
-sun = {n: (lambda r=r, st=st: (PLAIN, cached(('sun', bool(slowly), hashlib.sha1(r.tobytes()).hexdigest()), lambda: repack(r, st)), None, AGAIN)) for n, r, st in suns()}
+def sunlit(before=False):      # the cells stay as they are: two hundred kilobytes, which the engine wants at once
+    for n, r, st in suns(): yield f'assets/light/sun_{n}.pak', lambda n=n, r=r, st=st: (lambda d: (PLAIN, d, None, AGAIN) if n == 'cells' or before else lit(d))(cached(('sun', bool(slowly), hashlib.sha1(r.tobytes()).hexdigest()), lambda: repack(r, st)))
 OVERCAST, SKY = ['sky_overcast', 'gi0_open', 'gi1_open', 'gi0_overcast', 'gi1_overcast'], ['gi0_open', 'gi1_open', 'gi0_sky', 'gi1_sky']; LAMP = f'{R}/assets/light/gi0_lamps.pak'
-sets = {'first': write(first()), 'sound': write(sounds()), 'suns': write([(f'assets/light/sun_{n}.pak', f) for n, f in sun.items() if n != 'cells'], True), 'lamps-half': write(list(light(['gi1_lamps'])) + [('assets/light/gi0_lamps_half.pak', lambda: halved(LAMP))]), 'lamps-full': write([('assets/light/gi0_lamps.pak', lambda: deflate(LAMP, OPEN))])}
+def places(before=False): return [q for q in sunlit(before) if not q[0].endswith('_cells.pak')]
+def sky(low, before=False): return [q for q in sunlit() if q[0].endswith('_cells.pak')] + list(light(SKY, low, before))
+def lampHalf(before=False): return list(light(['gi1_lamps'], False, before)) + [('assets/light/gi0_lamps_half.pak', lambda: lit(halved(LAMP), True, before))]
+sets = {'first': write(first()), 'sound': write(sounds()), 'suns': write(places(), True), 'lamps-half': write(lampHalf()), 'lamps-full': write(light(['gi0_lamps']))}
 tiers = [k for k in range(3) if os.path.exists(os.path.join(W, f'cooked{k}', 'late.txt'))]; index = {'v': 1, 'tiers': {}, 'later': {}, 'hour': {}}      # later: the light of the looks as filmed on a grey day; hour: what goes by the clock, lamps in the order in which they come
 for k in tiers:
     size = 512 if k == 0 else 1024; name = f'pictures{size}'; low = 'half' if k == 0 else 'full'
-    if name not in sets: sets[f'base-{low}'] = write(base(k == 0)); sets[name] = write(pictures(size)); sets[f'overcast-{low}'] = write(light(OVERCAST, k == 0)); sets[f'sky-{low}'] = write([('assets/light/sun_cells.pak', sun['cells'])] + list(light(SKY, k == 0)))
+    if name not in sets: sets[f'base-{low}'] = write(base(k == 0)); sets[name] = write(pictures(size)); sets[f'overcast-{low}'] = write(light(OVERCAST, k == 0)); sets[f'sky-{low}'] = write(sky(k == 0))
     now, late, near = cooked(k); sets[f'tier{k}'] = write(blocks(k, now, True)); sets[f'more{k}'] = write(list(heads(size)) + list(blocks(k, late)) + list(later(size))); sets[f'near{k}'] = write(list(blocks(k, near)) + list(wanted(k == 0)), True)
-    index['tiers'][k] = ['first', f'tier{k}', f'base-{low}', name, f'sky-{low}']; days, gate = gates(k); there = {q[0] for q in sets[f'near{k}']['files']}; index.setdefault('gate', {})[k] = [q for q in gate if q[0] in there]; index['days'] = days;      # gate: of the pieces for those who come near, the ones that the first picture shows
+    unseen = {n: [px] for n, px in door_marks.marks(f'{R}/assets/world/unseen{k}.txt', f'{W}/cooked{k}').items()}      # a fourth thing in a line of `gate`: it shows nowhere from there, so the door does not wait for it
+    index['tiers'][k] = ['first', f'tier{k}', f'base-{low}', name, f'sky-{low}']; days, gate = gates(k); there = {q[0] for q in sets[f'near{k}']['files']}; index.setdefault('gate', {})[k] = [[*q, *unseen[n]] if (n := q[0].split('/')[-1]) in unseen else q for q in gate if q[0] in there]; index['days'] = days;      # gate: of the pieces for those who come near, the ones that the first picture shows
     index['later'][k] = [f'overcast-{low}']; index['hour'][k] = {'suns': 'suns', 'lamps': ['lamps-half'] + (['lamps-full'] if k else [])}
 # Whoever has been here has the blocks under the names that their old packing gave them. WAS=world-....json (of the version that is online; several with commas): the same blocks are packed the old way once more, and where that gives a part which that version had, its place there is told as well (known() in web/loader.js). Without it everybody fetches the whole world anew
 had = {q[3] if len(q) > 3 else q[0]: q for w in filter(None, os.environ.get('WAS', '').split(',')) for v in json.load(open(w))['sets'].values() for q in v['parts']}
@@ -231,6 +240,10 @@ def before(name, items, alone=False):
         if len(g) > 8 and g[8]: g[8] = [[at[k], a, n] for k, a, n in g[8]]
         files.append(g)
     if files: sets[name]['was'] = {'files': files, 'parts': parts}
+if had:
+    before('suns', places(True), True); before('lamps-half', lampHalf(True)); before('lamps-full', light(['gi0_lamps'], False, True))
+    for low, k in (('half', 0), ('full', 1)):
+        if f'sky-{low}' in sets: before(f'base-{low}', base(k == 0, True)); before(f'sky-{low}', sky(k == 0, True)); before(f'overcast-{low}', light(OVERCAST, k == 0, True))
 if had and tighter:
     for k in tiers: now, late, near = cooked(k); before(f'tier{k}', blocks(k, now, True, True)); before(f'more{k}', list(heads(512 if k == 0 else 1024)) + list(blocks(k, late, before=True)) + list(later(512 if k == 0 else 1024))); before(f'near{k}', list(blocks(k, near, before=True)) + list(wanted(k == 0)), True)
 # interiors: their plans are in the cooked world, their packs are brought when somebody comes near (needInside in web/loader.js)
@@ -251,5 +264,5 @@ mb = lambda s: sum(p[1] for p in sets[s]['parts']) / 1e6
 print(', '.join(f'{s} {mb(s):.1f}' for s in sets), f'MB; engine {packed / 1e6:.1f} MB')
 sun1 = max(p[1] for p in sets['suns']['parts']) / 1e6
 for k in tiers:
-    near = sets[f'near{k}']; at = {f[0]: f for f in near['files']}; size = lambda n: sum(near['parts'][q[0]][1] for q in at[n][8]) if len(at[n]) > 8 else near['parts'][at[n][1]][1]; base = sum(mb(s) for s in index['tiers'][k]) + packed / 1e6; g = [sum(size(n) for n, on, _ in index['gate'][k] if '1' in on[j:j + 2]) / 1e6 for j in range(len(index['days']))]; now = {d: g[max(j for j, q in enumerate(index['days']) if q <= d)] for d in (15, 121, 196, 307, 361)}
-    print(f'tier {k}: {base:.1f} MB before one enters, what the first picture shows {", ".join(f"{v:.1f} on day {d}" for d, v in now.items())}, and of the light {2 * sun1:.1f} to {4 * sun1:.1f} by day, {mb("lamps-half"):.1f} by night; {mb(f"more{k}"):.1f} MB after it, {mb(f"near{k}"):.1f} MB in {len(near["files"])} pieces for those who walk everywhere')
+    near = sets[f'near{k}']; at = {f[0]: f for f in near['files']}; size = lambda n: sum(near['parts'][q[0]][1] for q in at[n][8]) if len(at[n]) > 8 else near['parts'][at[n][1]][1]; base = sum(mb(s) for s in index['tiers'][k]) + packed / 1e6; g = [sum(size(n) for n, on, _, *px in index['gate'][k] if '1' in on[j:j + 2] and not px) / 1e6 for j in range(len(index['days']))]; after = [size(q[0]) for q in index['gate'][k] if len(q) > 3]; now = {d: g[max(j for j, q in enumerate(index['days']) if q <= d)] for d in (15, 121, 196, 307, 361)}
+    print(f'tier {k}: {base:.1f} MB before one enters, what the first picture shows {", ".join(f"{v:.1f} on day {d}" for d, v in now.items())}, and of the light {2 * sun1:.1f} to {4 * sun1:.1f} by day, {mb("lamps-half"):.1f} by night; {mb(f"more{k}"):.1f} MB after it, {mb(f"near{k}"):.1f} MB in {len(near["files"])} pieces for those who walk everywhere; {len(after)} pieces of the list, {sum(after) / 1e6:.1f} MB, show nowhere and come behind the door' + ('' if after else f' (no table for this world: assets/world/unseen{k}.txt, tools/door_marks.py)'))

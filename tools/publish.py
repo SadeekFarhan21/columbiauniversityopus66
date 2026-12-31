@@ -93,7 +93,9 @@ page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': 
 here, _ = folder('v/', page)
 for f, b in page.items(): lay(f'{SITE}/{here}/{f}', b)
 index = re.sub(r'\b(href|src)="([^"]+)"', lambda m: f'{m[1]}="{here}/{m[2]}"' if m[2] in page else m[0], index); index = re.sub(r'content="([^"]+)"', lambda m: f'content="{a.page}{here}/{m[1]}"' if m[1] in page else m[0], index)
-index = re.sub(r"'\./([\w.-]+)'", lambda m: f"'./{here}/{m[1]}'" if m[1] in page else m[0], index); origin = re.match(r'https?://[^/]+', a.data)[0]; index = index.replace('<link rel="icon"', f'<link rel="preconnect" href="{origin}" crossorigin><link rel="icon"', 1)
+# the list of the world comes with the page's own scripts and not only once they run and have looked at the graphics card (web/loader.js, list: the same address in the same way, so it is asked for once)
+early = f'<link rel="preload" as="fetch" type="application/json" href="{names["world"] if OVER else (a.page if a.list_beside else a.data) + names["world"]}" crossorigin>'
+index = re.sub(r"'\./([\w.-]+)'", lambda m: f"'./{here}/{m[1]}'" if m[1] in page else m[0], index); origin = re.match(r'https?://[^/]+', a.data)[0]; index = index.replace('<link rel="icon"', f'<link rel="preconnect" href="{origin}" crossorigin>{early}<link rel="icon"', 1)
 for f in page:  # nothing may still point to where the files were
     if re.search(r'''["'](\./)?''' + re.escape(f) + r'''["']''', index): sys.exit(f'index.html still asks for {f}')
 if OVER and not a.live: index = index.replace('<link rel="icon"', '<meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><link rel="icon"', 1)
