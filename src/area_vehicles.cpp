@@ -126,17 +126,13 @@ void broadway() {
     static const float F[][3] = {{1, -258, -204}, {1, -176, -152}, {1, 77, 127}, {1, 155, 183}, {1, 236, 284}, {1, 316, 362}, {0, -253, -206}, {0, -173, -160}, {0, -83, -14}, {0, 78, 127}, {0, 155, 160}, {0, 188, 194}, {0, 238, 284}, {0, 318, 362}};
     for (auto& f : F) { bool e = f[0] > 0; for (float y = f[1] + .4f; y < f[2];) { int k = parkKind(g); if (k == SHUTTLE) k = SUV; float hl = K[k].hl, yc = y + hl; if (y + 2 * hl > f[2]) break; vec2 p{broadwayKerb(e, yc), yc}; bool bad = false; for (auto h : hyd) bad |= std::fabs(h.x - p.x) < 5 && std::fabs(h.y - yc) < hl + 3.3f; if (bad) { y += 1.6f; continue; } Tint t = !e && yc < 0 && yc > -40 ? (k == VAN || k == VANLOW || k == TRUCK ? (k = SUV, DARK) : g.f() < .5f ? BLACK : DARK) : colourOf(k, g); float x = p.x + (e ? -1 : 1) * (K[k].hw + g.range(.12f, .32f)); set(k, {x, yc}, (e ? N : S) + vec2{g.gauss() * .010f, 0}, t); parked++; y += 2 * hl + gapOf(g); } }
 }
-void showRow(World& w) {      // TEMPORARY
-    W = &w;
-    if (getenv("VANSHOW")) { const int Q[] = {VANLOW, VAN, SHUTTLE, TRUCK, KITCHEN, REFUSE, FOOD, SUV, SEDAN}; const Tint C[] = {WHITE, {70, 48, 34}, {26, 34, 62}, WHITE, {244, 178, 22}, WHITE, {44, 126, 206}, GREY, SILVER}; for (int k = 0; k < 9; k++) { const vec2 p{-72.f + 17.f * float(k), -104.7f}; const float z = w.groundZ(p.x, p.y); w.put(K[Q[k]].n, {p.x, p.y, z}, PI / 2, 0, 0, C[k], 1, .37f + .05f * float(k), getenv("VANSHOW")[0] - '0'); } }      // TEMPORARY
-}
 void build(World& w) {
     W = &w; const char* f = getenv("VEHDUMP"); dump = f ? fopen(f, "w") : nullptr; init(); broadway(); angledRow(); lots(); auto R = roads(w); std::vector<Way> ways; for (auto& r : R) ways.emplace_back(r.p);
     for (size_t k = 0; k < R.size(); k++) { Rng g(uint64_t(hash2(int(R[k].p[0].x * 4), int(R[k].p[0].y * 4))) + 77); for (float s : {1.f, -1.f}) row(R[k], ways[k], s, g); }
     {      // both sides of the viaduct of Riverside Drive are full of parked cars; the streets run on below, so they are set by hand and only those south of 125th Street count as obstacles
         Rng g(1901); for (float e : {-1.f, 1.f}) for (float y = e > 0 ? 868.f : 872.f; y < 1172;) { int k = fallback(parkKind(g)); if (k == SHUTTLE || k == TRUCK) k = SUV; const float hl = K[k].hl, yc = y + hl, x = (e < 0 ? -424.6f : -405.9f) - e * (K[k].hw + g.range(.14f, .34f)), a = g.gauss() * .010f, s = (driveDeck(yc - 1) - driveDeck(yc + 1)) * .5f; const Tint t = colourOf(k, g); w.put(K[k].n, {x, yc, driveDeck(yc)}, (e > 0 ? PI : 0) + a, 0, e > 0 ? s : -s, t); w.inst[size_t(w.proto(K[k].n))].back().c[3] = uint8_t(128 + int(clampf(g.gauss() * 9, -60, 60))); if (yc < 930) taken.push_back({{x, yc}, {0, e}, hl}); parked++; y += 2 * hl + gapOf(g); }
     }
-    if (getenv("VANSHOW")) showRow(w);      // TEMPORARY
+    if (getenv("VANSHOW")) { const int Q[] = {VANLOW, VAN, SHUTTLE, TRUCK, KITCHEN, REFUSE, FOOD, SUV, SEDAN}; const Tint C[] = {WHITE, {70, 48, 34}, {26, 34, 62}, WHITE, {244, 178, 22}, WHITE, {44, 126, 206}, GREY, SILVER}; for (int k = 0; k < 9; k++) { const vec2 p{-72.f + 17.f * float(k), -104.7f}; const float z = w.groundZ(p.x, p.y); w.put(K[Q[k]].n, {p.x, p.y, z}, PI / 2, 0, 0, C[k], 1, .37f + .05f * float(k), getenv("VANSHOW")[0] - '0'); } }      // TEMPORARY
     if (dump) fclose(dump);
     trafficBuild(w);
     fprintf(stderr, "vehicles: %d parked\n", parked);
@@ -151,4 +147,3 @@ bool laneAt(const Rd& r, vec2 c, vec2 d, int lane, float& x, float other) {     
     const float lo = r.oneway ? -std::min(edge(hl, -1), other * .5f - .15f) : .15f, hi = edge(hr, 1), wd = hi - lo; const int nl = std::max(1, int(wd / 2.95f)); if (wd < 2.3f) return false; x = lo + wd * (std::min(lane, nl - 1) + .5f) / nl;
     if (float at; painted(c + n * x, d, at)) { if (at > 1e8f) return false; vec2 q = std::fabs(d.x) > .7f ? vec2{c.x, at} : vec2{at, c.y}; x = dot(q - c, n); } return true;
 }
-void vansAtLow(World& w) { if (getenv("VANSHOW")) showRow(w); }      // TEMPORARY
