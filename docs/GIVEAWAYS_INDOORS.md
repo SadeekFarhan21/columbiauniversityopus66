@@ -57,7 +57,7 @@ Windows seen from outside, from the list of the day-cycle session: [before and a
 - **Plants (14):** ferns with fronds, leaves with lobes and veins (Carman).
 - **Shade that nothing casts (3):** looked for in the baked light of Carman and Broadway Residence: none left. Rough light, as `--inside` draws it before a bake, still shows wedges.
 
-Left: glass (4), lamps (5), pieces that do not meet (8), EXIT (10), hovering furniture (16), the emblem (18).
+Looked at again and right: the glasses of Faculty House and the bottles of Havemeyer (4), lampshades (5). Left: pieces that do not meet (8), EXIT (10), hovering furniture (16), the emblem (18).
 
 ## The pictures
 
