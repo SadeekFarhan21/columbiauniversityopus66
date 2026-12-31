@@ -41,6 +41,7 @@ On top of the merge:
 
 - from `claude/next2`: cooked worlds are version 13 (fbe4b4b26), and `tools/cook/world.sh` with its page `docs/world/HANDOVER.md`
 - `help/webfast`: a quicker start of the page, eleven commits (docs/WEBSPEED.md)
+- `help/memory`: walls, trees and plants lie packed while the world is made; with it came tonight's repairs in the rooms, whose packs in `assets/inside` are not here yet. A cook packs nothing, as it reads the plain meshes
 - mended here: `cooked.h` was only included on Linux, so that neither the browser's engine nor a Mac could be built; two missing headers and one name in `face.cpp` for older clangs; the shade under a car waits where cars are made last; `web/test/ui.mjs` says when `web/bodies` is missing (that alone were its four failures on a fresh checkout)
 
 ## Not joined
@@ -52,7 +53,7 @@ Everything of `claude/interiors`, `claude/trees` and `claude/next4` is in. These
 | `claude/own-heads-page` 5fa3913a7 (with `own-heads` 7071a62ce) | next version of heads from photographs: skin, waves, hats | released up to 654575808, not yet tried in this join |
 | `claude/streets-p4` 29115a40b | docks on 116th Street, tree pits, gratings, food trucks | not checked |
 | `claude/threshold` 30199f463 | Law's and Fairchild's rooms through their windows by day | on trial, needs a bake |
-| `claude/fast-load` f0f233de4 | what nobody sees from the gate comes after the first picture | unfinished, switched off |
+| `claude/fast-load` f0f233de4 | what nobody sees from the gate comes after the first picture | not merged as a branch; `help/webfast` took its content over (611f54937, 4c7e86040) |
 | `claude/passers-by` 0170b9dc3 | feet on the treads of stairs, the station's crowd without shadows in the street | finished by its own account, small |
 | `claude/day-cycle` ac60abe44, `claude/fast-light` bd88d89c1 | dark faces at noon; do both engines reckon alike | cause not found; half done |
 
@@ -63,7 +64,20 @@ Everything of `claude/interiors`, `claude/trees` and `claude/next4` is in. These
 | Syntax of all 504 files, Mac check of the 94 changed ones, `check_shaders.py`, `compile_shaders.py` | nothing to say |
 | Native build, whole | builds and links |
 | Browser: all 221 files, engine, `press.wasm`, maker of heads | compile and link, with emscripten 3.1.6 and a few stand-ins for what it does not know; `tools/web_build.sh` asks for 3.1.60 |
-@@RESULTS@@
+| `press.wasm` against the slow way, light of the campus through the helper, cards, preload | the same bytes; all good |
+| All 104 programs of an outdoor view as WebGL2 in Chromium (`check_webgl.js`), before `help/memory` | none refused |
+| Page with the stand-in for the engine: `check`, `again`, `short`, `line`, `loader` | good |
+| `ui` | not once to its end without a fault: last whole run 124 good, 1 bad (a wait of 60 s at 640 x 400), others broke off for want of memory. To be run again on a calm machine |
+| Full world built, walking map made anew, `--scenes-test`, before `help/memory` | good |
+
+**Not tested:** the walks (`tests/walks.txt`; the run was killed for want of memory before the first was judged), `--platform-test`, whether the cook still works, the page with the real engine, a real graphics card, Windows, Mac, telephones; the server's tests (they want packages that are not installed here).
+
+## The network, read through (31 December, not attacked)
+
+- **The native program has no network.** `src/online.cpp`, `out.cpp` and `ownonline.cpp` are only fed by the page; there is no socket and no address in it. A server that is away changes nothing there.
+- **The page without the server:** every call has a time limit and ends in "The server cannot be reached", and one walks alone; the line is tried again after 0.7 to 30 seconds, not by everybody at once.
+- **What comes in is measured before it is used:** places (`moved` in `web/net.js`, `Others::move`), hands and seats (`use::heard`), things (`out::heard`), sound (`readVoice`, the same file at both ends), faces (`decodeFace`), heads (`headmath.cpp`, and before them the server, which writes each file anew). No gap found in the reading.
+- **Voice** is off until somebody turns it on. As it begins, sound goes out only while V or the button is held; losing the window lets go of the key. Two other ways are meant so: "leave my microphone open", which one has to choose, and on touch screens a short tap that stays on until the next. The sign says "Microphone open" for exactly as long.
 
 ## Before it goes online
 
