@@ -14,9 +14,10 @@
 #include <thread>
 #include <vector>
 constexpr float PI = 3.14159265358979f;
-struct vec2 { float x = 0, y = 0; };
-struct vec3 { float x = 0, y = 0, z = 0; };
-struct vec4 { float x = 0, y = 0, z = 0, w = 0; };
+// v[c], never (&v.x)[c]: a step from one member to the next is undefined, and clang and emscripten made wrong code of it
+struct vec2 { float x = 0, y = 0; constexpr float operator[](int c) const { return c == 0 ? x : y; } constexpr float& operator[](int c) { return c == 0 ? x : y; } };
+struct vec3 { float x = 0, y = 0, z = 0; constexpr float operator[](int c) const { return c == 0 ? x : c == 1 ? y : z; } constexpr float& operator[](int c) { return c == 0 ? x : c == 1 ? y : z; } };
+struct vec4 { float x = 0, y = 0, z = 0, w = 0; constexpr float operator[](int c) const { return c == 0 ? x : c == 1 ? y : c == 2 ? z : w; } constexpr float& operator[](int c) { return c == 0 ? x : c == 1 ? y : c == 2 ? z : w; } };
 inline vec2 operator+(vec2 a, vec2 b) { return {a.x + b.x, a.y + b.y}; }
 inline vec2 operator-(vec2 a, vec2 b) { return {a.x - b.x, a.y - b.y}; }
 inline vec2 operator*(vec2 a, float s) { return {a.x * s, a.y * s}; }

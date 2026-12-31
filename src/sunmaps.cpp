@@ -27,7 +27,7 @@ constexpr int APART = 2, CROWNS = MAPS + 3; constexpr float EVERY = .5f;      //
 // CROWNS: the layer of those of the second map; those of the first lie with what else moves there
 L down(L a, L n) { return a >= 0 ? a / n : -((n - 1 - a) / n); } int slot(L i, L j) { return int(((j % G) + G) % G * G + ((i % G) + G) % G); }
 mat4 about(vec3 p, vec3 from, vec3 to) {      // the shortest turn round p that takes one direction into the other
-    const vec3 a = cross(from, to); const float c = dot(from, to), k = 1 / (1 + c); mat4 m; const float* v = &a.x; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) m.at(i, j) = v[i] * v[j] * k + (i == j ? c : 0); m.at(0, 1) -= a.z; m.at(1, 0) += a.z; m.at(0, 2) += a.y; m.at(2, 0) -= a.y; m.at(1, 2) -= a.x; m.at(2, 1) += a.x;
+    const vec3 a = cross(from, to); const float c = dot(from, to), k = 1 / (1 + c); mat4 m; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) m.at(i, j) = a[i] * a[j] * k + (i == j ? c : 0); m.at(0, 1) -= a.z; m.at(1, 0) += a.z; m.at(0, 2) += a.y; m.at(2, 0) -= a.y; m.at(1, 2) -= a.x; m.at(2, 1) += a.x;
     const vec4 q = m * vec4{p.x, p.y, p.z, 0}; m.at(0, 3) = p.x - q.x; m.at(1, 3) = p.y - q.y; m.at(2, 3) = p.z - q.z; return m; }
 bool over(const std::vector<vec4>& more, vec3 lo, vec3 hi) { for (auto& p : more) if (p.x * (p.x > 0 ? hi.x : lo.x) + p.y * (p.y > 0 ? hi.y : lo.y) + p.z * (p.z > 0 ? hi.z : lo.z) + p.w < 0) return false; return true; }
 bool within(const vec4 pl[6], vec3 lo, vec3 hi) { for (int k = 0; k < 6; k++) if (pl[k].x * (pl[k].x > 0 ? lo.x : hi.x) + pl[k].y * (pl[k].y > 0 ? lo.y : hi.y) + pl[k].z * (pl[k].z > 0 ? lo.z : hi.z) + pl[k].w < 0) return false; return true; }
