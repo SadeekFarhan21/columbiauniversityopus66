@@ -18,7 +18,7 @@ const Join JOINS[] = {
     {{-318.11f, -91.09f}, {-317.36f, -93.39f}},        // 116th, its north side
     {{-317.14f, 133.41f}, {-316.30f, 135.82f}},        // 119th
     {{-317.20f, 150.65f}, {-316.42f, 147.37f}},
-    {{-334.48f, -360.52f}, {-334.50f, -363.95f}, "parkgrass", true},      // the grass islands at 111th and 112th
+    {{-334.48f, -360.52f}, {-334.50f, -363.95f}, "parkgrass", true},      // the islands at 113th
     {{-317.22f, -341.74f}, {-316.71f, -342.83f}, "sidewalk", true},
     {{-323.72f, -339.81f}, {-324.33f, -340.52f}, "parkpath", true},
     {{-335.08f, -335.56f}, {-334.53f, -336.61f}, "parkgrass", true},
