@@ -71,7 +71,8 @@ struct Sound {
     float amp(int clip, float spl) const { const Clip& c = mixer().bank.clips[size_t(clip)]; return gainOf(spl + adapt - FULL - (c.loop ? LOOP : SHOT) + c.add); }
     // St Paul's Chapel from within: what sounds outside comes in through the open door (nine to five), or hardly at all through the walls
     float nave = 0 /* any house */, church = 0 /* the chapel alone, whose tail was measured */; vec3 portal{69.8f, -.3f, 48.4f}; bool house = false; float houseDoor = 0; /* another building one can enter (inside.cpp) */ float ajar() const { return house ? houseDoor : m.hour >= 9 && m.hour < 17 ? 1.f : 0.f; }
-    float walled(vec3 p, bool diffuse) const { return nave < .01f || (!diffuse && chapel::within(p)) ? 0 : nave * mixf(23, 12 + 8 * std::log10(1 + length(portal - ear) / 4), ajar()); }      // decibels lost on the way in
+    bool within = false;      // what is asked for now sounds in the same house as the ear: set for the steps of others
+    float walled(vec3 p, bool diffuse) const { return nave < .01f || within || (!diffuse && chapel::within(p)) ? 0 : nave * mixf(23, 12 + 8 * std::log10(1 + length(portal - ear) / 4), ajar()); }      // decibels lost on the way in
     // how a sound at p with so many decibels at the ear arrives: which ear first, which duller, how much of it is the place's answer
     Ears hear(vec3 p, float g0, float o, float cut, bool diffuse) const {
         if (const float lost = walled(p, diffuse); lost > 0) { g0 *= gainOf(-lost); cut = std::min(cut, mixf(20000, mixf(650, 5000, ajar()), nave)); p = mix(p, portal, nave); o *= 1 - nave; diffuse = false; }
@@ -148,7 +149,7 @@ struct Sound {
             if (l < 18) continue; const int cl = r.w->kind == 3 ? one("bed_fast") : one("bed_street"); const float own = r.e < 70 ? -5 * driving : 0;
             for (int k = 0; k < 3; k++) if (gp->part[k] > .004f) { const vec3 p{gp->mid[k].x, gp->mid[k].y, r.z}; const float x = l + lg(gp->part[k]) - far * 3 + own; add(key + uint32_t(k), cl, p, x, -1, false, mixf(r.w->kind == 1 ? 6000.f : 20000.f, 3200, far), 1 + .03f * float(k)); if (k == 0 && a.wet > .05f) add(key + 4, one("bed_wet"), p, x - 1 - 4 * far + 6 * (a.wet - 1), -1, false, mixf(20000, 2400, far)); }
             if (gp->part[3] > .02f) add(key + 3, cl, {r.c.x, r.c.y, r.z}, l + lg(gp->part[3]) - mixf(11, 25, smoothstep(20, 90, r.e)), -1, false, mixf(1500, 520, smoothstep(20, 110, r.e)), .97f); }      // what comes over the roofs is weak and dark
-        cars(add, one);
+        cars(add, one); company(add, one);
         // things with a place of their own
         const float warm = season(m.day, 135, 288, 15), dayl = smoothstep(-.05f, .12f, light), hot = season(m.day, 190, 252, 10), late = season(m.day, 208, 276, 10), calm = 1 - smoothstep(5, 11, a.wind), dry = 1 - smoothstep(.2f, 2, a.rain), nite = 1 - smoothstep(-.12f, .02f, light);
         // no insect sings without end, and the owner of these ears dislikes an even hiss: cicadas start one another off and fall silent together for longer than they sang, choirs of crickets swell and die down, each katydid takes long rests
@@ -177,6 +178,21 @@ struct Sound {
             const vec3 v = vec3{std::cos(a.blow), std::sin(a.blow), 0} * a.wind - s->vel, from = normalize(v) * -1, side = from + R * (.5f * std::copysign(1.f, dot(from, R))); const float k = std::max(a.wind * open_ > 3.2f ? gale : 0.f, std::min(1.f, own)), l = 28 + 55 * std::log10(u / 4) + 2 * lg(k) + swell(61, 4), c = 150 + 14 * u + 170 * k * fbm2(float(now) * .9f, 5.5f, 2) * 2;
             add(240, one("wind_ear"), ear + side * 2, l, 1, true, c); add(241, one("wind_ear"), ear - side * 2, l - 4, 1, true, c * .8f, .9f); } }
     }
+    // ---- people who stand together: a low murmur from the mouth of the one who is speaking just now, at any distance down to an arm's length; the four nearest within twenty metres. Now and then one of them laughs
+    struct Says { uint32_t id; vec3 p; bool woman; uint32_t party; float d; }; std::vector<Says> says; struct Turn { uint32_t id; int n; double last; }; std::vector<Turn> turns; struct Fun { uint32_t party; double next, last; }; std::vector<Fun> fun;
+    void speaks(uint32_t id, vec3 mouth, bool woman, uint32_t party) { if (const float d = length(mouth - ear); d < 20 && says.size() < 32) says.push_back({id, mouth, woman, party, d}); }
+    template <class A, class O> void company(A add, O one) {
+        const auto& P = gPeople.all; for (const Folk& f : P) if (f.on && f.act == Folk::TALK && (f.pose == Folk::SPEAK || f.pose == Folk::SPEAK2) && std::fabs(f.p.x - ear.x) < 20) speaks(f.id, f.p + vec3{std::cos(f.yaw) * .1f, std::sin(f.yaw) * .1f, f.wears & 32 ? 1.52f : 1.62f}, f.wears & 32, f.lead >= 0 && size_t(f.lead) < P.size() ? P[size_t(f.lead)].id : f.id);
+        const size_t n = std::min<size_t>(says.size(), 4); std::partial_sort(says.begin(), says.begin() + long(n), says.end(), [](const Says& x, const Says& y) { return x.d < y.d; }); const float over = clampf(.3f * (amb - 52), -2, 4);      // in noise one speaks up a little
+        for (size_t k = 0; k < n; k++) { const Says& s_ = says[k]; const int own = int(s_.id & 0xffffff); auto t = std::find_if(turns.begin(), turns.end(), [&](const Turn& q) { return q.id == s_.id; }); if (t == turns.end()) { if (turns.size() > 31) turns.erase(turns.begin()); turns.push_back({s_.id, 0, now}); t = turns.end() - 1; } if (now - t->last > .5) t->n++; t->last = now;      // every time they begin anew it is with other syllables
+            const auto& C = mixer().bank.of(s_.woman ? "talk_f" : "talk_m"); if (C.empty()) continue; add(0x80000000u | (hash2(own, t->n) >> 1), C[size_t(hash2(own, 5) % C.size())], s_.p, 59 + over + 3 * (hashf(own, 6) - .5f), .9f, false, 2600, .94f + .12f * hashf(own, 7));
+            auto j = std::find_if(fun.begin(), fun.end(), [&](const Fun& q) { return q.party == s_.party; }); if (j == fun.end()) { if (fun.size() > 15) fun.erase(fun.begin()); fun.push_back({s_.party, now + g.range(12, 70), now}); j = fun.end() - 1; } j->last = now; if (now < j->next) continue; j->next = now + g.range(35, 110);
+            const Folk* other = nullptr; for (const Folk& f : P) if (f.on && f.act == Folk::TALK && f.id != s_.id && length(f.p - s_.p) < 2.6f) other = &f; shot(s_.woman ? "laugh_f" : "laugh_m", s_.p, 63 + over, {}, 0, 0, .1f, g.range(.94f, 1.06f), 3400); if (other && g.f() < .6f) shot(other->wears & 32 ? "laugh_f" : "laugh_m", other->p + vec3{0, 0, 1.55f}, 61 + over, {}, 0, 0, .1f, g.range(.94f, 1.06f), 3000, -1, true, -1, g.range(.15f, .5f)); }
+        says.clear();
+        // the suitcase that somebody draws behind them, the nearest one: hard little wheels over the joints
+        const Folk* c = nullptr; float near = 14; for (const Folk& f : P) if (f.on && f.beside == 2 && f.act == Folk::WALK && f.v > .3f) if (const float d = length(f.p - ear); d < near) near = d, c = &f; if (!c) return; const vec3 p = c->p - vec3{std::cos(c->yaw), std::sin(c->yaw), 0} * .6f + vec3{0, 0, .1f}; Bvh::Hit h; const GroundSound& G = groundSound(walls->trace(p + vec3{0, 0, .5f}, {0, 0, -1}, 1.4f, h) && h.id < M_COUNT ? int(h.id) : int(M_SIDEWALK));
+        add(0x40000000u | c->id, one("rolling"), p, 46 + 20 * std::log10(clampf(c->v / 1.35f, .4f, 1.5f)) - (G.soft ? 12.f : 0.f) - 8 * smoothstep(.1f, .5f, a.cover), .8f, false, 4200, (std::strcmp(G.name, "brick") ? 1.1f : 1.35f) * clampf(c->v / 1.35f, .6f, 1.4f));
+    }
     std::unordered_map<int, int> carDoors; std::unordered_map<int, float> carV; float driving = 0;      // doors and speeds as they were; how much of the street is played car by car
     template <class A, class O> void cars(A add, O one) {
         const auto& C = movingCars(); struct N { float d; size_t i; }; std::vector<N> n; const float dt = std::max(frameDt, .001f);
@@ -193,9 +209,9 @@ struct Sound {
         for (auto& h : held) h.seen = false; struct Q { float db; size_t i; }; std::vector<Q> q; for (size_t i = 0; i < W.size(); i++) { Want& x = W[i]; if (!x.diffuse && x.size > 0) x.spl -= 20 * std::log10(std::max(length(x.p - ear), x.size)); if (x.spl > std::max(14.f, amb - 24)) q.push_back({x.spl, i}); }
         for (auto& e : q) for (auto& h : held) if (h.key == W[e.i].key) e.db += 3 - 8 * h.occ.o; std::sort(q.begin(), q.end(), [](const Q& x, const Q& y) { return x.db > y.db; }); if (q.size() > 24) q.resize(24); float sum = 1e3f;
         for (auto& e : q) { const Want& x = W[e.i]; Held* h = nullptr; for (auto& k : held) if (k.key == x.key) h = &k; const bool fresh = !h; if (fresh) { held.push_back({x.key, -1, {}, true, x.clip, -60, now + g.range(20, 60)}); h = &held.back(); if (!x.diffuse && x.size > 0) h->occ.o = h->occ.to = blocked(x.p); } h->seen = true; h->db = x.spl - 8 * h->occ.o; h->occ.o += (h->occ.to - h->occ.o) * std::min(1.f, dt / .45f);
-            sum += std::pow(10.f, (x.spl - std::max(8 * h->occ.o, walled(x.p, x.diffuse))) / 10); Ears E = hear(x.p, amp(x.clip, x.spl) * vol(group[size_t(x.clip)]), x.diffuse ? 0 : h->occ.o, x.cut, x.diffuse); E.rate = x.rate; if (h->v < 0 || !mixer().busy(h->v)) { const Clip& c = mixer().bank.clips[size_t(x.clip)]; h->v = mixer().play(x.clip, E, now < 1.5 ? .4f : 1.5f, hashf(int(x.key), 17) * c.count / 32000.); if (h->v < 0) h->seen = false; } else mixer().set(h->v, E);
+            sum += std::pow(10.f, (x.spl - std::max(8 * h->occ.o, walled(x.p, x.diffuse))) / 10); Ears E = hear(x.p, amp(x.clip, x.spl) * vol(group[size_t(x.clip)]), x.diffuse ? 0 : h->occ.o, x.cut, x.diffuse); E.rate = x.rate; if (h->v < 0 || !mixer().busy(h->v)) { const Clip& c = mixer().bank.clips[size_t(x.clip)]; h->v = mixer().play(x.clip, E, now < 1.5 || x.key >> 31 /* who begins to speak */ ? .3f : 1.5f, hashf(int(x.key), 17) * c.count / 32000.); if (h->v < 0) h->seen = false; } else mixer().set(h->v, E);
             if (now > h->again && h->v >= 0) { h->again = now + g.range(25, 60); const Clip& c = mixer().bank.clips[size_t(x.clip)]; const int nv = c.count > 32000 * 9 ? mixer().play(x.clip, E, 2.5f, g.f() * c.count / 32000.) : -1; if (nv >= 0) { mixer().stop(h->v, 2.5f); h->v = nv; } } }      // goes on from another place of the recording, so that its forty seconds never come round again in the same order
-        for (size_t i = 0; i < held.size();) if (!held[i].seen) { if (held[i].v >= 0) mixer().stop(held[i].v, .9f); held[i] = held.back(); held.pop_back(); } else i++;
+        for (size_t i = 0; i < held.size();) if (!held[i].seen) { if (held[i].v >= 0) mixer().stop(held[i].v, held[i].key >> 31 ? .35f : .9f); held[i] = held.back(); held.pop_back(); } else i++;
         if (!held.empty()) { Held& h = held[turn++ % held.size()]; for (auto& x : W) if (x.key == h.key && !x.diffuse && x.size > 0) h.occ.to = blocked(x.p); }      // one ray a frame goes round among them
         const float L = lg(sum); amb = now < 2 ? L : amb + (L - amb) * std::min(1.f, dt / 2.5f); adapt = clampf(.42f * (42 - amb), -11, 1);      // the ear gets used to a loud street; a quiet place stays quiet
     }
@@ -346,8 +362,12 @@ struct Sound {
     }
     void toe(const std::string& fam, float spl, float rate, float cut, bool left, float after = 0) { const float loud = vol(SND_STEPS); if (loud <= 0 || spl < 10) return; const int c = pickFoot(fam, left); if (c < 0) return; Ears e; const float x = amp(c, spl) * loud, pan = left ? -.10f : .10f; e.gl = x * (1 - pan); e.gr = x * (1 + pan); e.cl = e.cr = cut; e.send = .5f * slap; e.rate = rate * (left ? .985f : 1.015f) * g.range(.97f, 1.03f); mixer().play(c, e, 0, after > 0 ? -double(after) : 0., true); }
     int underfoot() const { return church > .5f ? int(M_MARBLE) : s->mat; }      // terrazzo in the chapel, marble in its choir: both polished stone
+    int ground(int mat, vec3 p) {      // what lies there, for the ear
+        if (mat == M_LITTER && season(m.day, 120, 285, 12) > g.f()) mat = M_MULCH; /* last year's leaves have crumbled by the summer */ if (mat == M_ASPHALT && std::fabs(p.x) < 116 && p.y > -240 && p.y < 190) mat = GROUND_COURT; /* no road */ if (mat == M_GRAVEL && p.y < -152 && p.x > 79 && p.x < 93) mat = GROUND_DUST; /* the seats round the memorial */ if (mat == M_GRAVEL && std::fabs(p.x - 57.9f) < 1 && std::fabs(p.y + 20) < 4) mat = M_AGGREGATE; /* pebbles bound in cement on Buell's ramp */ return mat;
+    }
+    float calm(const Gait& q) const { return nave * (5 + .85f * std::max(0.f, treadLevel(q) - 44)); }      // decibels less in a house, where nothing covers a step: a voice stays some ten above it, also when somebody runs
     void sole(int mat, const Gait& q, float more = 0) {      // one foot comes down
-        if (church > .5f) mat = M_MARBLE; if (mat == M_LITTER && season(m.day, 120, 285, 12) > g.f()) mat = M_MULCH; /* last year's leaves have crumbled by the summer */ if (mat == M_ASPHALT && std::fabs(s->feet.x) < 116 && s->feet.y > -240 && s->feet.y < 190) mat = GROUND_COURT; /* no road */ if (mat == M_GRAVEL && s->feet.y < -152 && s->feet.x > 79 && s->feet.x < 93) mat = GROUND_DUST; /* the seats round the memorial */ if (mat == M_GRAVEL && std::fabs(s->feet.x - 57.9f) < 1 && std::fabs(s->feet.y + 20) < 4) mat = M_AGGREGATE; /* pebbles bound in cement on Buell's ramp */ const GroundSound& G = groundSound(mat);
+        if (church > .5f) mat = M_MARBLE; mat = ground(mat, s->feet); const GroundSound& G = groundSound(mat);
         const float roof = smoothstep(.6f, .95f, cover), wet = a.wet * (1 - roof), snow = smoothstep(.12f, .6f, a.cover) * (1 - roof); const char how = gaitOf(q, G.soft); const bool L = q.left; const std::string f = std::string("step_") + G.name + "." + how; shoes = std::max(wet, shoes - .035f);
         const float moody = !VARIED_STEPS ? 0 : 2.2f * (fbm2(float(now) * .35f, 7.3f, 2) - .5f) + g.range(-.9f, .9f) + (L ? .35f : -.35f), late = !VARIED_STEPS ? 0 : q.stair || how == 'r' ? g.range(0, .008f) : g.range(0, .022f);      // one treads now a little harder, now softer, and not like a clock
         const float spl = treadLevel(q) + clampf(.2f * (amb - 55), 0, 2) + more + moody, rate = how == 'w' ? clampf(std::pow(q.speed / 1.4f, .3f), .9f, 1.1f) : 1, slow = q.speed < 1 && how == 'w' ? 6000.f : 20000.f, cut = mixf(std::min(G.cut, slow), 1300, snow), crisp = !strcmp(G.name, "leaves") ? 7 * wet : 0, down = spl + G.spl - 12 * snow - crisp;      // a slow step is a dull one
@@ -359,6 +379,21 @@ struct Sound {
         if (G.smooth && shoes > .15f && g.f() < .22f * shoes) toe("squeak", spl - 6 + g.range(-5, 2), 1, 14000, L, g.range(.10f, .20f)); float under = 0; for (int i : nearTrees) if (length(vec2{trees[size_t(i)].x - ear.x, trees[size_t(i)].y - ear.y}) < 9) { under = 1; break; }
         const float fallen = season(m.day, 300, 352, 8) * (1 - wet) * (1 - snow); if (fallen > .1f && mat != M_LEAFBED && mat != M_LITTER && roof < .5f && g.f() < (mat == M_LAWN ? .55f : under > 0 ? .28f : .05f) * fallen) toe("step_leaves.w", spl - (mat == M_LAWN ? 2.f : 6.f), 1, 16000, L);
         toe("cloth", spl - 14 + (how == 'r' ? 3.f : 0.f) + g.range(-2, 2), 1, 9000, L); if (logging) { char b[160]; snprintf(b, sizeof b, "step %s %s.%c %.1f m/s (ground %d)", L ? "L" : "R", G.name, how, q.speed, mat); note(b, down, s->feet); }
+    }
+    // ---- the steps of others: of the four nearest within twelve metres, at two metres and nearer two decibels under one's own, and less each the more there are. They fall off more slowly than in the open air: the slider for steps starts so low that at five metres nothing would be left
+    struct Goes { uint32_t id; vec3 p; float v; int foot; float d; }; std::vector<Goes> goes; struct Trod { uint32_t id; int foot; double t; float z; }; std::vector<Trod> trod;      // trod: the last step of each
+    void walksBy(uint32_t id, vec3 p, float v, int foot) { const float d = length(p + vec3{0, 0, .8f} - ear); if (d < 12 && v > .25f && goes.size() < 64) goes.push_back({id, p, v, foot, d}); }
+    void othersWalk() {
+        for (const Folk& f : gPeople.all) if (f.on && f.act == Folk::WALK && std::fabs(f.p.x - ear.x) < 12) walksBy(f.id | 0x80000000u, f.p, f.v, f.foot); if (goes.empty()) return; const size_t n = std::min<size_t>(goes.size(), 4); std::partial_sort(goes.begin(), goes.begin() + long(n), goes.end(), [](auto& a, auto& b) { return a.d < b.d; });
+        for (size_t k = 0; k < n && !s->flying; k++) { const Goes& o = goes[k]; if (o.foot < 0) continue; auto it = std::find_if(trod.begin(), trod.end(), [&](auto& q) { return q.id == o.id; }); if (it == trod.end()) { if (trod.size() > 24) trod.erase(trod.begin()); trod.push_back({o.id, -1, -9, o.p.z}); it = trod.end() - 1; } if (it->foot == o.foot && now - it->t < 1 && now >= it->t) { it->t = now; continue; } /* a world that stands still says the same foot again and again */ Gait q; q.speed = o.v; q.left = !o.foot; q.rise = now - it->t < 1.2 ? o.p.z - it->z : 0; q.stair = std::fabs(q.rise) > .10f; it->foot = o.foot; it->t = now; it->z = o.p.z; treadAt(o.p, q, o.d, 3 * std::log10(float(n))); }
+        goes.clear();
+    }
+    void treadAt(vec3 p, const Gait& q, float far, float less) {
+        Bvh::Hit h; int mat = M_SIDEWALK; if (walls->trace(p + vec3{0, 0, .4f}, {0, 0, -1}, 1.1f, h) && h.id < M_COUNT) mat = int(h.id); const GroundSound& G = groundSound(ground(church > .5f ? int(M_MARBLE) : mat, p)); const float roof = smoothstep(.6f, .95f, cover), wet = a.wet * (1 - roof), snow = smoothstep(.12f, .6f, a.cover) * (1 - roof); const char how = gaitOf(q, G.soft);
+        within = nave > .01f && inside::within(p + vec3{0, 0, .5f}); const float l = treadLevel(q) - calm(q) + clampf(.2f * (amb - 55), 0, 2) - 2 - less - 13 * std::log10(std::max(far, 2.f) / 2) + g.range(-1.5f, 1.5f), o = blocked(p + vec3{0, 0, .5f}), loud = vol(SND_STEPS); if (loud <= 0 || l < 8) { within = false; return; }
+        const auto put = [&](const std::string& fam, float spl, float rate, float cut) { const int c = pick(fam); if (c < 0 || !mixer().bank.ready(c)) return; Ears e = hear(p, amp(c, spl) * loud, o, cut, false); e.send *= 1 + 2 * (1 - smoothstep(2, 12, far)); e.rate = rate * g.range(.95f, 1.05f); mixer().play(c, e); };
+        put(std::string("step_") + G.name + "." + how, l + G.spl - 12 * snow, G.rate, mixf(G.cut, 1300, snow)); if (G.over) put(std::string("step_") + G.over + (how == 'r' ? ".r" : ".w"), l + G.overSpl - 5 * wet, 1.05f, 14000); if (snow > .02f) put(how == 'r' ? "step_snow.r" : "step_snow.w", l + 1 + 2 * lg(snow), 1, 15000); else if (wet > .08f) put("step_wet", l - (G.soft ? 4.f : 7.f) + 6 * (wet - 1), 1.05f, 14000);
+        within = false; if (logging) { char b[160]; snprintf(b, sizeof b, "other %s.%c %.1f m/s", G.name, how, q.speed); note(b, l + G.spl - 8 * o, p); }
     }
     void walkerSounds() {
         if (!any || s->flying) { feet = s->footfalls; jumps = s->jumps; lands = s->landings; any = true; wasView = s->heading; walking = false; return; } const std::string f = std::string("step_") + groundSound(underfoot()).name;
@@ -373,7 +408,7 @@ struct Sound {
         if (!started) return; if (!open.load(std::memory_order_acquire)) return; if (!threaded) mixer().bank.step(.002);      // on the web a little of the recordings is unpacked in every frame
         if (group.empty()) groups(); dt = clampf(dt, .0005f, .1f); now += dt; s = &S; ear = eye; yaw = yw; F = {std::cos(yaw), std::sin(yaw), 0}; R = {F.y, -F.x, 0}; m = mo; a = airNow(mo, now); light = sunAt(mo).z; { const float x = smoothstep(.02f, .28f, a.wind / std::max(a.mean, .4f) - 1); puff += (x - puff) * std::min(1.f, dt / .7f); } if (length(ear - was) > 25) { probed = false; roomAt = 0; nearAt = {1e9f, 1e9f}; waysAt = -9; singers.clear(); settled = false; } was = ear;
         const float g0 = row[SND_MUTE] > .5f ? 0.f : hush * (row[SND_MASTER] / .7f) * (row[SND_MASTER] / .7f); if (g0 != master) { master = g0; mixer().gain(g0); }
-        around(); streets(); through(dt); weathered(dt); look(dt); goOn(dt); events(dt); birds(dt); perched(); bells(dt); thunder(); moveShots(dt); walkerSounds();
+        around(); streets(); through(dt); weathered(dt); look(dt); goOn(dt); events(dt); birds(dt); perched(); bells(dt); thunder(); moveShots(dt); walkerSounds(); othersWalk();
     }
 } S;
 }
@@ -400,6 +435,7 @@ static bool heard() { return S.started && S.open.load(std::memory_order_acquire)
 struct Once { const char* name; vec3 at; float spl; }; static std::vector<Once> gOnce;
 void soundAt(const char* n, vec3 at, float spl) { if (gOnce.size() < 16) gOnce.push_back({n, at, spl}); }
 void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt) { if (heard()) for (auto& q : gOnce) S.once(q.name, q.at, q.spl); gOnce.clear(); S.frame(s, eye, yaw, m, dt); }
+void soundWalks(uint32_t id, vec3 feet, float speed, int foot) { if (S.started && S.goes.size() < 64) S.walksBy(id, feet, speed, foot); }
 void soundRotors(float turns, float push) {
     static int ticket = -1; Mixer& m = mixer(); if (!heard()) return; if (turns < 4) { if (ticket >= 0) m.stop(ticket, .15f), ticket = -1; return; }
     Ears e; e.gl = e.gr = clampf(turns / 100, 0, 1.4f) * (.30f + .75f * push); e.rate = clampf(turns / 100, .08f, 2); e.cl = e.cr = 3500 + 9000 * push; e.send = .10f; if (ticket >= 0 && m.busy(ticket)) { m.set(ticket, e); return; } const auto& c = m.bank.of("rotors"); if (!c.empty()) ticket = m.play(c[0], e, .08f);
@@ -410,6 +446,7 @@ void soundLoop(const char* clip, float level, float rate, float cut) {
 }
 void soundHit(const char* clip, float level, float rate) { if (!heard()) return; Ears e; e.gl = e.gr = level * soundGet(SND_STEPS) / SND_FEET; e.rate = rate; e.send = .25f; const auto& c = mixer().bank.of(clip); if (!c.empty()) mixer().play(c[0], e, 0, 0, true); }
 float birdVoice(int id) { return S.voiceOf(id); }
+void soundTalks(uint32_t id, vec3 mouth, bool woman, uint32_t party) { if (heard()) S.speaks(id | 0x800000u, mouth, woman, party | 0x80000000u); }
 void soundHush(float l) { hush = clampf(l, 0, 1); }
 void soundStop() { if (!S.started) return; S.quit = true; if (S.loader.joinable()) S.loader.join(); deviceClose(); S.started = false; }
 
@@ -439,6 +476,6 @@ void soundArk(Ark& a, World& w, const Bvh& walls) { if (a.out && S.ways.empty())
 // The recordings are there (web/loader.js brings them after the start). Some milliseconds of what has to be done; true: once more, please. The loudspeaker itself is opened in one go
 bool soundReady() {
     static int at = 0; Bank& b = mixer().bank; if (!at) { if (S.started) return false; menu(); S.started = true; some(); b.later = true; at = b.open() ? 1 : 3; return at == 1; }
-    if (at == 1) { if (!b.windsBit(12000)) at = 2; return true; } if (at == 2) { at = 3; S.open = true; deviceOpen(); } return false;
+    if (at == 1) { static bool winds = true; if (winds) winds = b.windsBit(12000); else if (!b.voicesBit()) at = 2; return true; } if (at == 2) { at = 3; S.open = true; deviceOpen(); } return false;
 }
 #endif

@@ -7,9 +7,11 @@ struct Bvh; struct Walker; struct World;
 void soundStart(World& w, const Bvh& walls, bool device = true);      // before the plans of the world are dropped (roads); returns at once: recordings and loudspeaker are fetched behind its back
 void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt);
 void soundAt(const char* name, vec3 at, float spl);      // one short sound of that family at a place, so loud (dB(A) at a metre): things that are used, hands
+void soundWalks(uint32_t id, vec3 feet, float speed, int foot);      // somebody else walks near by; foot: which came down in this frame, 0 left, 1 right, -1 none. To be said in every frame. The people of people.h need not be told
 void soundHush(float level);      // 1 as it is, 0 nothing: fades there in a third of a second (menu open, window not in front)
 void soundStop();
 void soundRotors(float turns, float push);      // the drone one flies: turns a second of its motors, share of their strength; 0, 0 when it is not in the air
+void soundTalks(uint32_t id, vec3 mouth, bool woman, uint32_t party);      // somebody speaks who is not in people.h (scenes.cpp): to be said in every frame in which they do; party: the same number for all who stand together
 void soundLoop(const char* clip, float level, float rate, float cut);      // a sound of the bank that goes on at the walker while its level is over 0 (board.cpp); rate 1 as recorded, cut: corner in Hz
 void soundHit(const char* clip, float level, float rate);
 float birdVoice(int id);      // how loud the bird of this number (birds.h) is at this moment, 0 silent .. 1: its beak and throat follow

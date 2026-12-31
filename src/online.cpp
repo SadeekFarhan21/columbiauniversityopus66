@@ -7,6 +7,7 @@
 #include "interact.h"
 #include "places.h"
 #include "panel.h"
+#include "sound.h"
 #include <algorithm>
 #include <cmath>
 #ifdef __EMSCRIPTEN__
@@ -121,6 +122,7 @@ void Others::draw(const Camera& eye, float dt, std::vector<PersonDraw>& to, bool
             if (first || still || q.first < 60 || use::moves(id) || (turn + id) % 2 == 0) { personPose(in, d.now); if (d.tote) personTote(d.now, d.build, up); } else d.now = S.bones;
             if (sits) { static const int SIT = personClip("sit_bench_b"); PersonIn i; i.build = d.build; i.time = in.time; i.lookYaw = in.lookYaw; i.lookPitch = in.lookPitch; i.clip = SIT; i.phase = in.time / personClipTime(SIT); if (d.build) personManner(i, d, uint32_t(id)); d.tote = false; if (SIT >= 0) personPose(i, d.now); if (d.bag) d.bagDown = true, personBagDown(d.now, d.build, -1, 7); }
             d.at = sits ? g.p : vec3{g.p.x, g.p.y, g.w.feet.z + (g.p.z - g.w.feet.z) * (n.state & STAND ? 1.f : .5f)}; d.yaw = n.heading; d.noHead = false; if (sits && g.figure >= 0) figs[size_t(g.figure)].forget(); }
+        if (const int half = int(g.w.phase * 2) & 1; !still && !first && q.first < 80 && g.d2 < 14 * 14 && !sits && n.speed > .25f && !(n.state & STAND)) soundWalks(uint32_t(g.id), {g.p.x, g.p.y, g.w.feet.z}, n.speed, half == g.trod ? -1 : half), g.trod = half; else g.trod = half;      // a heel comes down at 0 and at .5 of the cycle
         g.w.sit = sits ? 1 : 0; g.w.seat = g.p; use::other(g.id, d, g.w, still ? 0 : dt);      // waves, points, leans back (interact.h)
         // from the one kind of movement into the other within a quarter of a second
         if (S.how && S.how != how) { S.from = S.bones; S.mix = 1; S.dz = clampf(S.at.z - d.at.z, -.4f, .4f); } S.how = how; if (S.mix > 0) { S.mix = std::max(0.f, S.mix - dt / .28f); const float k = smoothstep(0, 1, S.mix); for (int b = 0; b < PB_BONES; b++) for (int e = 0; e < 12; e++) d.now.m[b][e] += (S.from.m[b][e] - d.now.m[b][e]) * k; d.at.z += S.dz * k; }
