@@ -24,7 +24,7 @@ A branch named here is not on `main` yet. "In help/batch" means joined for the n
 - **T12** Underpass of Amsterdam Avenue: pillars too bright between the stored places of the sun (18 October 14:30: traced .008, ours .107). Written: the patches of sun are worked out for the moment (`0c476a6f4` on `help/yards`), error on the west pillars less than half.
 - **T13** College Walk and the plazas: fine white dashes on the brick near (4, -90) from standing height; pavers of the upper plaza read as planks, each with the same darker band; dark blotches with a sharp edge near (141.4, -46.1), (141.4, -44.7) and (137.5, -46); mint-green creeper. `help/plaza`.
 - **T14** Distance and roofs plain: far blocks are boxes with window grids. `help/distance`.
-- **T15** Empty yards: Barnard's old quadrangle (S24) and the yard behind Schermerhorn and Fairchild (REALISM 4). `help/yards`.
+- **T15** Empty yard: Barnard's old quadrangle (S24). `help/yards`, nothing committed for it yet. The yard behind Schermerhorn and Fairchild (80, 118), often named with it, was built on 26 December (`4d585204f`).
 - **T16** Getting on the train at 116th Street, turnstiles that turn, cards in the cars: `1e3918cfa`, `01a6d661c` on `help/subway`, its test passes. Left after it: the station on the map.
 - **T17** Vans and trucks: seven shapes, lamps, sheets, fleet colours (`09e1abe3c`, `3882a6454`, `777e24494`, in help/batch). A row for pictures (`39d4c552b`, `2dfefa959`) has to go out before landing; `help/join` has done so.
 - **T18** The browser version on one line with `main`: `help/webjoin` (its `docs/WEBJOIN.md`), with it whole far crowns, players' own heads, people through doors and at tables. The headset (PC): branch `claude/vr`.
