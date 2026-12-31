@@ -2,6 +2,7 @@
 // are sorted into a few classes of materials, and each class has its own program, from which everything else has been struck out while compiling (HAS, IS and FLAG in frame.glsl). The sums stay the same.
 // Two things make a triangle dearer than its material: an outside corner that is cut round (cornerCut in gbuffer.frag; only such programs can throw pixels away, which keeps the chip from sorting out
 // hidden surfaces by itself), and a border where grass, leaves or earth creep over the neighbour (edgeSwap in edges.glsl): there a pixel may show the neighbour's material, which the class must know too.
+#include "stow.h"
 #include "matclass.h"
 #include <algorithm>
 #include <array>
@@ -48,7 +49,7 @@ std::string kindDefs(int kind, bool plain) { Class C{"", {}, !plain, !plain}; fo
 std::string kindLacks(const World& w, const std::vector<uint8_t>& kind, int k) {      // names of what a kind is made of and its program does not know
     Set s, know; for (int m : kindList(k)) know.set(size_t(m)); static const char* names[] = {
 #include "material_names.inc"
-    }; for (size_t p = 0; p < w.protos.size() && p < kind.size(); p++) if (k == 4 ? kind[p] >> 2 == 4 : (kind[p] & 3) == k && kind[p] >> 2 != 4) for (int l = 0; l < std::min(3, int(w.protos[p].nlod)); l++) for (auto& v : w.protos[p].lod[l].v) s.set(size_t(v.mat)); if (k == 4) for (uint32_t i : w.st.i) s.set(size_t(w.st.v[i].mat)); if (k == 1 && s[M_BARK_PLANE]) s.set(M_BARK_SCALE);      // the plane's bark is shed (gbuffer.frag)
+    }; for (size_t p = 0; p < w.protos.size() && p < kind.size(); p++) if (k == 4 ? kind[p] >> 2 == 4 : (kind[p] & 3) == k && kind[p] >> 2 != 4) { if (stow::has(p)) { s |= stow::mats(w, p); continue; } for (int l = 0; l < std::min(3, int(w.protos[p].nlod)); l++) for (auto& v : w.protos[p].lod[l].v) s.set(size_t(v.mat)); } if (k == 4) for (uint32_t i : w.st.i) s.set(size_t(w.st.v[i].mat)); if (k == 1 && s[M_BARK_PLANE]) s.set(M_BARK_SCALE);      // the plane's bark is shed (gbuffer.frag)
     if (getenv("KINDLIST")) { std::string o = "    {"; for (int m = 0; m < M_COUNT; m++) if (s[size_t(m)]) o += std::string(o.size() > 5 ? ", M_" : "M_") + names[m]; fprintf(stderr, "%s},      // %d\n", o.c_str(), k); }
     std::string o; if (know.any()) for (int m = 0; m < M_COUNT; m++) if (s[size_t(m)] && !know[size_t(m)]) o += std::string(o.empty() ? "M_" : ", M_") + names[m]; return o;
 }
