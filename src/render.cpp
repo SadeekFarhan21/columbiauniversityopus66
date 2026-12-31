@@ -37,6 +37,7 @@ namespace Unseen { extern bool on; void tell(const World&); }      // lists.cpp
 #include "matclass.h"
 #include "meter.h"
 #include "seasons.h"
+#include "sheets.h"
 #include "switches.h"
 #include "looks.h"
 #include "sight.h"
@@ -623,8 +624,8 @@ void Renderer::uploadWorld(World& w) {
     glBindVertexArray(vaoS); glGenBuffers(1, &iboS); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboS); if (Slabs::turned()) turnTriangles(idx.data(), idx.size()), Slabs::large = true; stillBuffer(GL_ELEMENT_ARRAY_BUFFER, idx.size() * 4, idx.data()); std::vector<uint32_t>().swap(idx);
     std::vector<uint32_t>().swap(m.i); load::pump();
     const size_t nv = m.v.size(); glGenBuffers(1, &vboS); glBindBuffer(GL_ARRAY_BUFFER, vboS); stillBuffer(GL_ARRAY_BUFFER, nv * 32, m.v.data()); vtxLayout(); drop(m);
-    nGlass = int(w.gl.i.size()); if (nGlass) { glGenVertexArrays(1, &vaoG); glBindVertexArray(vaoG); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, w.gl.v.size() * 32, w.gl.v.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, w.gl.i.size() * 4, w.gl.i.data()); vtxLayout(); } drop(w.gl);
-    nStain = int(w.stains.i.size()); if (nStain) { glGenVertexArrays(1, &vaoSt); glBindVertexArray(vaoSt); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, w.stains.v.size() * 32, w.stains.v.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, w.stains.i.size() * 4, w.stains.i.data()); vtxLayout(); fprintf(stderr, "stains: %zu\n", w.stains.i.size() / 6); } drop(w.stains); Skyline::load(*this, w); giveBack(); rss("still world sent");
+    nGlass = int(w.gl.i.size()); if (nGlass) { glGenVertexArrays(1, &vaoG); glBindVertexArray(vaoG); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, w.gl.v.size() * 32, w.gl.v.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, w.gl.i.size() * 4, w.gl.i.data()); vtxLayout(); sheets::cut(sheets::GLASS, w.gl); } drop(w.gl);
+    nStain = int(w.stains.i.size()); if (nStain) { glGenVertexArrays(1, &vaoSt); glBindVertexArray(vaoSt); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, w.stains.v.size() * 32, w.stains.v.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, w.stains.i.size() * 4, w.stains.i.data()); vtxLayout(); fprintf(stderr, "stains: %zu\n", w.stains.i.size() / 6); sheets::cut(sheets::STAINS, w.stains); } drop(w.stains); Skyline::load(*this, w); giveBack(); rss("still world sent");
     fprintf(stderr, "static %zu tris, %zu verts, %zu chunks; %zu prototypes, %zu instances, %zu lights\n", nt, nv, chunks.size(), w.protos.size(), ni, w.lights.size());
     lampGrid(w);
 }
@@ -680,7 +681,9 @@ void Renderer::placeShadows(const Camera& cam) {      // where the maps lie in t
                     const long bx = s.bx + i * N, by = s.by + j * N, a0 = std::max(x0, bx), a1 = std::min(x1, bx + N), b0 = std::max(y0, by), b1 = std::min(y1, by + N);
                     draw(ortho((a0 - 1) * tx, (a1 + 1) * tx, (b0 - 1) * tx, (b1 + 1) * tx, -q.z - range * .6f, -q.z + range * .4f) * v, int(ox - bx), int(oy - by), int(a0 - bx), int(b0 - by), int(a1 - a0), int(b1 - b0)); } };
             fill(ox, X, oy, oy + N); fill(X1, ox + N, oy, oy + N); fill(X, X1, oy, Y); fill(X, X1, Y1, oy + N); s.ox = ox; s.oy = oy;
-            const long i0 = down(ox - s.bx), j0 = down(oy - s.by); if (test != 2 && (frameNo + c) % gQ.tileEvery == 0) { const int g = grid[c], t = s.tile++ % (g * g), tx0 = N * (t % g) / g, tx1 = N * (t % g + 1) / g, ty0 = N * (t / g) / g, ty1 = N * (t / g + 1) / g;
+            const long i0 = down(ox - s.bx), j0 = down(oy - s.by);      // The two far maps by turns, two tiles of the one, then two of the other: each is as fresh as with one of both in every frame, but only one is asked for, taken in and written out
+            static const bool both = getenv("NOSHADETURN") != nullptr; const int every = std::max(1, int(gQ.tileEvery)), turns = !both && c > 1 && every == 1 ? 2 : 1;
+            if (test != 2 && (frameNo + c) % (every * turns) == 0) for (int left = turns; left > 0;) { const int g = grid[c], t = s.tile % (g * g), wide = std::min(left, g - t % g), tx0 = N * (t % g) / g, tx1 = N * (t % g + wide) / g, ty0 = N * (t / g) / g, ty1 = N * (t / g + 1) / g; s.tile += wide; left -= wide;
                 for (long j = j0; j < j0 + 2; j++) for (long i = i0; i < i0 + 2; i++) fill(std::max(ox, s.bx + i * N + tx0), std::min(ox + N, s.bx + i * N + tx1), std::max(oy, s.by + j * N + ty0), std::min(oy + N, s.by + j * N + ty1)); }
             if (c == 1 && look.sun.x > .05f && (gQ.nearEvery < 2 || frameNo % gQ.nearEvery)) for (auto& m : shadowMovers(cam.p, 46, 5)) {      // cars under way take their shadows along: the squares round the nearest ones, too, every frame
                 float lo[2] = {1e9f, 1e9f}, hi[2] = {-1e9f, -1e9f}; const vec2 l{-m.d.y, m.d.x}; for (int i = 0; i < 8; i++) { const float a = i & 1 ? m.hl + .2f : -m.hl - .2f - m.v * .05f, b = i & 2 ? m.hw + .25f : -m.hw - .25f; const vec4 g = v * vec4{m.p.x + m.d.x * a + l.x * b, m.p.y + m.d.y * a + l.y * b, m.p.z + (i & 4 ? (m.hl > 2.75f ? 3.4f : 2.1f) : 0), 1}; lo[0] = std::min(lo[0], g.x); hi[0] = std::max(hi[0], g.x); lo[1] = std::min(lo[1], g.y); hi[1] = std::max(hi[1], g.y); }
@@ -779,7 +782,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
         static const bool all3 = getenv("STAINALL") != nullptr; if (all3) glEnable(GL_BLEND); else { for (int k = 1; k < 3; k++) glColorMaski(k, 0, 0, 0, 0); glEnablei(GL_BLEND, 0); }
 #endif
         glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -6); glEnable(GL_CULL_FACE);
-        glBindVertexArray(vaoSt); glDrawElements(GL_TRIANGLES, nStain, GL_UNSIGNED_INT, nullptr); glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); gMeter.draws++; gMeter.tris += nStain / 3;
+        glBindVertexArray(vaoSt); sheets::draw(*this, sheets::STAINS, nStain, plAll, cam.p, 76); /* stain.frag: from 75 m on nothing is left of them */ glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE);
     }
     if (!idPass && !(skip & SKIP_INST)) carShade();
     drawPrint(pl, cam);
@@ -797,7 +800,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
     drawVeil(seenList, cam); Plants::veil(*this, cam); tick("veil"); drawStrings(pl, cam); inside::glass(*this);
     if (nGlass && !(skip & SKIP_GLASS)) {   // clear glass: darken what is behind it, then add what it reflects
         for (int q = 0; q < (gCan.shares ? 5 : 1); q++) { Prog& p = gCan.shares ? pPane[q] : pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); mirrorMaps(p, 7); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x); paneFor(*this, &p);
-        glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = gCan.shares && q ? 1 : 0; k < (gCan.shares && !q ? 1 : 2); k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glBindVertexArray(vaoG); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); inside::windows(); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST); }
+        glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = gCan.shares && q ? 1 : 0; k < (gCan.shares && !q ? 1 : 2); k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glBindVertexArray(vaoG); sheets::draw(*this, sheets::GLASS, nGlass, plAll, cam.p, 1e9f); inside::windows(); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST); }
     }
     if (!(skip & SKIP_GLASS)) carGlass();
     tick("glass"); Waters::drops(*this, false);
