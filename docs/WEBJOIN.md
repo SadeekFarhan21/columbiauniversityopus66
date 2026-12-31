@@ -36,3 +36,18 @@ What `main` had and the web line lacked (216 commits, 317 files): the campus aft
 | `src/render.*`, `main.cpp`, `daylight.cpp`, `lists.cpp`, `trees.cpp` | word by word, both. Three statements that both sides had brought in stood there twice; one was taken out each time |
 | `src/shut.cpp`, `src/b_planting.cpp` | `main`'s; the same thing on both sides, newer here |
 | `CMakeLists.txt` | the web line's (`-DARCH=morningside-1` for cooking); `native` as before without it |
+
+From `claude/next2` two commits came on top: cooked worlds are version 13 (fbe4b4b26), and `tools/cook/world.sh` with its page `docs/world/HANDOVER.md`.
+
+## Not joined
+
+Everything of `claude/interiors`, `claude/trees` and `claude/next4` is in. These hold work that is in neither line and was left where it is, because its own session calls it unfinished or on trial:
+
+| Branch | What | Its state |
+|---|---|---|
+| `claude/own-heads-page` 5fa3913a7 (with `own-heads` 7071a62ce) | next version of heads from photographs: skin, waves, hats | released up to 654575808, not yet tried in this join |
+| `claude/streets-p4` 29115a40b | docks on 116th Street, tree pits, gratings, food trucks | not checked |
+| `claude/threshold` 30199f463 | Law's and Fairchild's rooms through their windows by day | on trial, needs a bake |
+| `claude/fast-load` f0f233de4 | what nobody sees from the gate comes after the first picture | unfinished, switched off |
+| `claude/passers-by` 0170b9dc3 | feet on the treads of stairs, the station's crowd without shadows in the street | finished by its own account, small |
+| `claude/day-cycle` ac60abe44, `claude/fast-light` bd88d89c1 | dark faces at noon; do both engines reckon alike | cause not found; half done |

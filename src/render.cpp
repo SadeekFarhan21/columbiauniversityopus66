@@ -167,7 +167,7 @@ static int takes(const char* fs, const std::string& def) {
     if (const size_t at = def.find("#define TAKES "); at != std::string::npos) return atoi(def.c_str() + at + 14); for (auto& t : T) if (!strcmp(t.fs, fs) && def.find(t.def) != std::string::npos) return t.s; return 0;
 }
 // Vehicles take the longest but two, and at the gate none is in sight: their programs come last, one enters without them, and until they are made drawInst leaves out what they draw. Only for Direct3D, where the driver says when it is done.
-static bool mayWait(const char* fs, const std::string& def) { return gCan.shares && gCan.parallel && def.find("#define KIND 3\n") != std::string::npos && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "carglass.frag")); }
+static bool mayWait(const char* fs, const std::string& def) { return gCan.shares && gCan.parallel && def.find("#define KIND 3\n") != std::string::npos && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "carglass.frag") || !strcmp(fs, "carshade.frag")); }
 static void handSome() {
     static size_t most = 0; if (!most) {
 #ifdef __EMSCRIPTEN__
