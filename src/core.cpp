@@ -47,7 +47,7 @@ float fbm2(float x, float y, int o) { float s = 0, a = .5f, n = 0; for (int i = 
 
 namespace {
 struct JP {
-    const char* p; const char* e; int deep = 0;      // what comes over the network goes through here too (look.cpp): a row of a thousand brackets used up the stack, which is 64 kB in a browser
+    const char* p; const char* e; int deep = 0;      // what comes over the network goes through here too (look.cpp): eight thousand brackets, which look.cpp lets through, used up a stack of 1 MB, as the browser build has it
     void ws() { while (p < e && (*p == ' ' || *p == '\n' || *p == '\t' || *p == '\r')) p++; }
     Json val() {
         ws(); Json j; if (p >= e) return j; if (deep >= 40) { p = e; return j; } deep++;
