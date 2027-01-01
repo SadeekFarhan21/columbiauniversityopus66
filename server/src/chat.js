@@ -51,7 +51,7 @@ export class Chat {
         if (p.times.length >= MOST) return no("often", "That was a lot at once. Please wait a few seconds."); p.times.push(now);
         const same = (dm ? m.to : 0) + text.toLowerCase(); if (p.last === same && now - p.at < SAME) return no("twice", "You have just said that.");
         if (dm && to === me) return no("away", "That would be a message to yourself.");
-        if (dm && !them) return no("away", to ? `${to.name} has left the campus. The character walks on by itself and cannot read messages.` : "This person is no longer there."); if (dm && !them.chat) return no("off", `${to.name} cannot get messages at the moment.`);
+        if (dm && !them) return no("away", to ? `${to.name} is offline and cannot read messages.` : "This person is no longer there."); if (dm && !them.chat) return no("off", `${to.name} cannot get messages at the moment.`);
         const wrong = judge(text, { before: now - p.at < MINUTE ? p.tail : "" }); if (wrong) { p.tail = ""; return this.offence(s, wrong, now, no, m.again === true ? p.born : 0); }
         const link = hasLink(text); if (link && now - p.link < LINKS) return no("link", "One line with a link a minute is enough."); if (link) p.link = now;
         p.tail = [...text].length <= SHORT ? ((now - p.at < MINUTE ? p.tail : "") + " " + text).slice(-TAIL).trim() : ""; p.last = same; p.at = now;      // a word may come in pieces, a line for each

@@ -66,7 +66,7 @@ export class Voice {
         if (until > now) return { why: "reported", words: "Several people have reported what you said. You cannot speak for an hour. You can still walk about, listen and write.", until };
         if (this.campus.brake.is("voice")) return { why: "closed", words: WORDS.voice };
         if (chat.fresh(s.id, now)) return { why: "new", words: "You can speak in a moment. A new character waits for a minute." };
-        if (this.usedUp(now)) return { why: "day", words: "Voice is resting until tomorrow. So much has been said today that nothing is left for it; walking and writing go on.", until: (this.today + 1) * DAY };
+        if (this.usedUp(now)) return { why: "day", words: "Voice is unavailable until tomorrow. Today’s limit has been reached. You can still walk and chat.", until: (this.today + 1) * DAY };
         return null;
     }
     stop(s, no, now) { if (no.why === "day" && this.rested !== this.today) { this.rested = this.today; for (const o of this.campus.here.values()) if (o !== s && o.voice) this.no(o, no, now); }      // whoever only listens should know why it is so quiet

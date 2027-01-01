@@ -22,7 +22,7 @@ test("everybody hears a public line, two a private one, and pages of before noth
     for (let k = 0; k < 25; k++) { old.send({ t: "say", text: "x" + k }); await pause(70); } assert.equal((await old.gone())?.code, 1008, "who did not say that they know it is treated as before"); await leave(a, b, c, off);
 });
 test("who has gone gets none, and nobody writes to themselves", async () => {
-    const a = await visitor(), b = await visitor("Mei Lin"); await b.close(); await a.next(m => m.t === "out" && m.p.id === b.id); dm(a, b, "are you there"); const no = await told(a, "away"); assert.match(no.words, /Mei Lin has left the campus/); a.all = []; dm(a, 99999999, "hello"); assert.match((await told(a, "away")).words, /no longer/); a.all = []; dm(a, a, "me"); assert.match((await told(a, "away")).words, /yourself/);
+    const a = await visitor(), b = await visitor("Mei Lin"); await b.close(); await a.next(m => m.t === "out" && m.p.id === b.id); dm(a, b, "are you there"); const no = await told(a, "away"); assert.match(no.words, /Mei Lin is offline/); a.all = []; dm(a, 99999999, "hello"); assert.match((await told(a, "away")).words, /no longer/); a.all = []; dm(a, a, "me"); assert.match((await told(a, "away")).words, /yourself/);
     const seen = JSON.stringify((await ask("GET", "/api/lines")).json); assert.ok(!seen.includes("are you there")); await a.close();
 });
 test("private lines are written down nowhere", async () => {

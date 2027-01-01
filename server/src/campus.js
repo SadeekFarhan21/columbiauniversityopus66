@@ -105,7 +105,7 @@ export class Campus extends DurableObject {
         const hash = sha(token), [row] = this.sql.exec("SELECT hash, person FROM tokens WHERE hash = ?", hash).toArray();
         return row && same(row.hash, hash) ? this.person(row.person) : undefined;
     }
-    me(request) { const p = this.whose(bearer(request)); if (!p) throw new Refusal(401, "We do not know this account any more. Please make a new one."); return p; }
+    me(request) { const p = this.whose(bearer(request)); if (!p) throw new Refusal(401, "This character no longer exists. Please make a new one."); return p; }
     newToken(id) {
         const token = randomBytes(32).toString("base64url");
         this.sql.exec("INSERT INTO tokens(hash, person, made) VALUES(?, ?, ?)", sha(token), id, seconds());
@@ -242,7 +242,7 @@ export class Campus extends DurableObject {
     async change(request) {
         const { id } = this.me(request); if (this.quick("change:" + this.from(request), 300, 1)) throw new Refusal(429, "Many changes have just come from where you are. Please wait a moment.", { "Retry-After": "5" });      // everybody is told of each
         const b = await readJson(request), p = this.person(id);      // again: they may have been deleted while the rest was on its way
-        if (!p) throw new Refusal(401, "We do not know this account any more. Please make a new one.");
+        if (!p) throw new Refusal(401, "This character no longer exists. Please make a new one.");
         const name = "name" in b && b.name !== p.name ? checkName(b.name) : p.name /* one they have already stays theirs, whatever the rules are today */, school = "school" in b ? checkSchool(b.school) : p.school, look = "look" in b ? checkLook(b.look) : { ...p.look };
         if (b.face != null) this.brake.photo();
         if (name !== p.name && this.chat.hush(id)?.until > Date.now()) throw new Refusal(403, "You cannot change your name while you cannot write.");
@@ -326,7 +326,7 @@ export class Campus extends DurableObject {
     async hello(s, { token, seat, again, use, find, out, chat, key }) {
         if (!fits(this.env, key)) return this.end(s, 4003);
         const p = this.whose(token), old = p && this.here.get(p.id);
-        if (!p) return this.end(s, 4003, { t: "no", why: "account", error: "We do not know this account any more. Please make a new one." });
+        if (!p) return this.end(s, 4003, { t: "no", why: "account", error: "This character no longer exists. Please make a new one." });
         if (this.quick("hello:" + p.id, 20, 3)) return this.end(s, 4004, { t: "bye", why: "flood" });      // each time costs a list of everybody
         // The last tenth of the places is not for those who come from an address that has half of them already: one machine alone cannot fill the campus, and a university behind one address gets nearly all of it.
         const crowd = this.here.size >= this.most * .9 && [...this.here.values()].filter(o => o.from === s.from).length >= this.most / 2;
