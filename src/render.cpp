@@ -291,6 +291,7 @@ static void grain(int which, int size, bool slopes, std::vector<uint8_t>& im) {
     auto& L = gSlopes[which]; if (slopes && L.size == size) im.swap(L.px); else { L.px.clear(); detailSheet(which, size, slopes ? L.px : im, slopes ? im : L.px); }
     if (slopes) L = {}; else L.size = size;      // colours are asked for first, always
 }
+bool gNoSheets = false;      // a cook draws nothing: it reads every sheet for its mean colour (gMean, which the map of mirror images wants), but none goes to the card, which without a graphics card is two gigabytes of the computer's own memory
 // One layer with all its levels, out of the memory of an earlier start or made now and kept. On any thread
 static std::vector<uint8_t>* gLayer = nullptr;      // made already, beside the walk (layerBeside)
 static void layerMade(const std::string& name, int k, int size, bool bc, int kind, const std::vector<size_t>& at, std::vector<uint8_t>& file, std::vector<uint8_t>& out) {
@@ -310,7 +311,8 @@ void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bo
 #ifdef __EMSCRIPTEN__
     if (!first) glTexStorage3D(GL_TEXTURE_2D_ARRAY, levels, fmt, size, size, n);      // the other way wants the page to hand over a hundred megabytes of nothing, and what its memory has grown to it keeps
 #else
-    for (int l = 0; l < levels && !first; l++) { load::pump(); const int s = std::max(1, size >> l), b = std::max(1, s / 4); if (!bc) glTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); else { void* zero = calloc(size_t(b) * b * n, bs0); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, bs0 * b * b * n, zero); free(zero); } }
+    if (gNoSheets && !first) glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 1, 1, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    for (int l = 0; l < levels && !first && !gNoSheets; l++) { load::pump(); const int s = std::max(1, size >> l), b = std::max(1, s / 4); if (!bc) glTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); else { void* zero = calloc(size_t(b) * b * n, bs0); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, bs0 * b * b * n, zero); free(zero); } }
 #endif
     const int BATCH = 12; for (int from = first; from < last; from += BATCH) { const int many = std::min(BATCH, last - from); load::away([&] { parallelFor(many, [&](int q) {
         const int k = from + q; std::vector<uint8_t> file;
@@ -321,13 +323,13 @@ void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bo
         if (gLayer) out[k].swap(*gLayer); else layerMade(files[k], k, size, bc, kind, at, file, out[k]);
     }); });
     for (int k = from; k < from + many; k++) {
-        glGenBuffers(1, &pbo); glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo); glBufferData(GL_PIXEL_UNPACK_BUFFER, GLsizeiptr(at[levels]), out[k].data() + skip[k], GL_STREAM_DRAW);      // by way of a buffer: a driver may keep a second copy of what it takes from ordinary memory
+        if (!gNoSheets) { glGenBuffers(1, &pbo); glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo); glBufferData(GL_PIXEL_UNPACK_BUFFER, GLsizeiptr(at[levels]), out[k].data() + skip[k], GL_STREAM_DRAW);      // by way of a buffer: a driver may keep a second copy of what it takes from ordinary memory
         for (int l = 0; l < levels; l++) { const int s = std::max(1, size >> l); if (bc) glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, k, s, s, 1, fmt, GLsizei(at[l + 1] - at[l]), (void*)at[l]); else glTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, k, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, (void*)at[l]); }
-        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0); glDeleteBuffers(1, &pbo);
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0); glDeleteBuffers(1, &pbo); }
         if (kind == 0) meanOf(&out[k][skip[k] + at[levels - 1]], n, k, bc); if (getenv("LAYERHASH")) fprintf(stderr, "layer %d %d %d %d %016llx\n", n, k, kind, size, (unsigned long long)hashBytes(14695981039346656037ull, out[k]));      // LAYERHASH=1: to compare what is sent to the card before and after a change
         std::vector<uint8_t>().swap(out[k]); load::pump(); } }
     if (last < n) return; glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); 
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, levels - 1); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(gQ.aniso, gCan.aniso)); glWell("programs and textures");
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, gNoSheets ? 0 : levels - 1); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(gQ.aniso, gCan.aniso)); glWell("programs and textures");
 }
 #ifndef __EMSCRIPTEN__
 // The same with a processor's whole work on another thread: a layer is sent in the picture after it is finished. True: there is more to do. wait: now, whatever it takes
@@ -484,13 +486,13 @@ void Renderer::programs(bool mine) {
     if (mine) { glGenBuffers(1, &ubo); glGenVertexArrays(1, &vaoE); progFile(""); return; }
     for (int k = 0, n = programs(-1); k < n; k++) programs(k);
 }
-void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); birdsLoad(*this); dogsLoad(*this); gear::load(*this); Soles::load(*this); aloftLoad(*this); load::pump(); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
+void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); rss("people"); birdsLoad(*this); dogsLoad(*this); gear::load(*this); Soles::load(*this); aloftLoad(*this); load::pump(); rss("birds, things in hand"); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
 bool Renderer::init(World& w) {
     world = &w; double t0 = nowSeconds(), t1 = 0; auto clampOf = [](GLenum kind, GLenum how) { for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(kind, p, GLint(how)); };
     { load::Step now("Counting the leaves"); load::away([&] { canopy.build(w); }); } if (!programsOn) { programs(true); programsOn = true; }
     if (sw(SW_BLOCKERS) || weldOn) kept::part("blockers", [&] { front.build(w); }, front.face, front.cell); /* else for tests only */ gCost[SW_BLOCKERS] = double(front.face.capacity() * sizeof(Blockers::Face) + front.cell.capacity() * sizeof(Blockers::Cell)) * 1e-6; rss("blockers"); { load::Step now("Preparing the light"); warmWait(); programs(false); /* never two at once who send and draw: a driver crashed at that, once in some thirty starts */ } { load::Step now("Carrying in statues and trees"); sendModels(w); } rss("models sent"); { load::Step now("Rounding the corners of the stones"); sendCorners(w); } rss("corners");
-    stuffs(); loadSprigs(); { load::Step now("Laying the paving"); loadGroundMap(w); loadOpenMap(); loadPaving(w); }
-    mapsAndLetters();
+    stuffs(); if (gNoSheets) giveBack(); rss("sheets"); loadSprigs(); { load::Step now("Laying the paving"); loadGroundMap(w); rss("ground map"); loadOpenMap(); loadPaving(w); } rss("paving");
+    mapsAndLetters(); if (gNoSheets) giveBack();
     rss("materials"); t1 = nowSeconds(); { load::Step now("Sowing the lawns"); markPanes(w); loadGrass(w); } rss("grass"); { load::Step now("Drawing the edges of the paths"); loadEdges(w); } rss("edges"); { load::Step now("Spreading dust and dry leaves"); loadSilt(w); load::pump(); loadMarks(w); loadPrint(w); load::pump(); loadCover(w); } rss("ground cover");
     { load::Step now("Looking round corners"); occOn = !getenv("NOOCCLUDE"); double t2 = nowSeconds(); if (occOn) kept::part("occluder", [&] { occ.build(w); }, occ.h, occ.out, occ.land, occ.hz), Cores::load(occ); fprintf(stderr, "occluder %.2fs\n", nowSeconds() - t2); }
     { load::Step now("Polishing the windows"); double t3 = nowSeconds(); MirrorMap M; kept::part(("mirror " + std::to_string(texSize) + (bc ? "" : " plain")).c_str(), [&] { M.build(w, gMean); }, M.hgt, M.wall, M.roof); mirR = M.rect(); auto mk = [&](GLuint& t, GLenum in, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, in, M.nx(), M.ny(), 0, GL_RGBA, ty, d); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); clampOf(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE); }; mk(texHgt, GL_RGBA16F, GL_FLOAT, M.hgt.data()); mk(texWallC, GL_RGBA8, GL_UNSIGNED_BYTE, M.wall.data()); mk(texRoofC, GL_RGBA8, GL_UNSIGNED_BYTE, M.roof.data()); fprintf(stderr, "mirror map %.2fs\n", nowSeconds() - t3); }
@@ -574,7 +576,7 @@ if (!stow::on) crownsWhole(w); /* while the meshes are here; only a cook asks fo
     const bool sort = sw(SW_ORDER) || weldOn; const size_t copies = weldOn ? 2 : 1; ordered = weldOn ? npi : 0; std::vector<std::vector<uint32_t>> near; double told[2] = {0, 0};      // for tests both orders, one behind the other
     std::vector<double> was(need.size() * 3, 0), is(was); auto order = [&](size_t q) { auto& P = w.protos[q / 3]; if (!need[q / 3] || int(q % 3) >= P.nlod) return; auto& M = P.lod[q % 3]; auto o = neighbours(M.i, M.v.size()); const double n = double(M.i.size() / 3); was[q] = n * corners(M.i, M.v.size(), 16); is[q] = n * corners(o, M.v.size(), 16); (weldOn ? near[q] : M.i).swap(o); };
     if (sort) { near.resize(weldOn ? need.size() * 3 : 0); load::away([&] { parallelFor(int(need.size() * 3), [&](int q) { if (!stow::has(size_t(q) / 3)) order(size_t(q)); }); }); }      // what is packed comes when it is its turn
-    glGenVertexArrays(1, &vaoP); glBindVertexArray(vaoP); glGenBuffers(1, &vboP); glBindBuffer(GL_ARRAY_BUFFER, vboP); stillBuffer(GL_ARRAY_BUFFER, npv * 32, nullptr); GLuint iboQ = 0; if (weldOn) { glGenBuffers(1, &iboQ); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboQ); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, npi * copies * 4, nullptr); } glGenBuffers(1, &iboP); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboP); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, npi * copies * 4, nullptr); npv = npi = 0; size_t left[2] = {0, 0};
+    glGenVertexArrays(1, &vaoP); glBindVertexArray(vaoP); glGenBuffers(1, &vboP); glBindBuffer(GL_ARRAY_BUFFER, vboP); stillBuffer(GL_ARRAY_BUFFER, stow::card.on ? 0 : npv * 32, nullptr); GLuint iboQ = 0; if (weldOn) { glGenBuffers(1, &iboQ); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboQ); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, npi * copies * 4, nullptr); } glGenBuffers(1, &iboP); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboP); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, stow::card.on ? 0 : npi * copies * 4, nullptr); npv = npi = 0; size_t left[2] = {0, 0};
     // worked out for some models at a time, all processors at once, then sent in their order
     struct Sent { std::vector<uint32_t> pi, qi, pn, qn /* the same in the order of neighbours */; size_t v = 0, i = 0, left[2] = {0, 0}; bool on = false; }; std::vector<Sent> out(w.protos.size() * 3); for (size_t k = 0; k < w.protos.size(); k++) for (int l = 0; l < 3; l++) { auto& M = w.protos[k].lod[l]; Sent& o = out[k * 3 + size_t(l)]; o.v = npv; o.i = npi; const size_t mi = stow::indices(w, k, l); o.on = need[k] && l < w.protos[k].nlod && mi; if (o.on) npv += stow::corners(w, k, l), npi += mi; }
     auto prepare = [&](size_t k) {
@@ -587,7 +589,7 @@ if (!stow::on) crownsWhole(w); /* while the meshes are here; only a cook asks fo
         size_t some = 0; for (k1 = k0; k1 < w.protos.size() && (k1 == k0 || some < 1500000); k1++) for (int l = 0; l < 3; l++) if (out[k1 * 3 + size_t(l)].on) some += stow::corners(w, k1, l);
         load::away([&] { parallelFor(int(k1 - k0), [&](int q) { prepare(k0 + size_t(q)); }); });
         for (size_t k = k0; k < k1; k++) { auto& P = w.protos[k]; int last = P.nlod - 1; while (last > 0 && P.lod[last].v.empty()) last--; /* of a tree the far model is a thing of its own */ for (int l = 0; l < 3; l++) { auto& M = P.lod[l]; Sent& o = out[k * 3 + size_t(l)]; if (o.on) { if (Slabs::turned()) for (auto* q : {&o.pi, &o.pn, &o.qi, &o.qn}) turnTriangles(q->data(), q->size()); if (weldOn) { glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboQ); stillPart(GL_ELEMENT_ARRAY_BUFFER, o.i * 4, o.qi.size() * 4, o.qi.data()); stillPart(GL_ELEMENT_ARRAY_BUFFER, (ordered + o.i) * 4, o.qn.size() * 4, o.qn.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboP); }
-            stillPart(GL_ARRAY_BUFFER, o.v * 32, M.v.size() * 32, M.v.data()); stillPart(GL_ELEMENT_ARRAY_BUFFER, o.i * 4, o.pi.size() * 4, o.pi.data()); if (weldOn) stillPart(GL_ELEMENT_ARRAY_BUFFER, (ordered + o.i) * 4, o.pn.size() * 4, o.pn.data()); for (int e = 0; e < 2; e++) left[e] += o.left[e]; } o = {}; if (l != last) drop(M); } if (!(k & 15)) load::pump(); }
+            if (stow::card.on) stillPart(GL_ARRAY_BUFFER, 0, 0, nullptr) /* only so that the buffers after it keep their numbers, which are written down with the world */, stow::card.put(o.v, M.v.data(), M.v.size()), stow::card.put(o.i, o.pi.data(), o.pi.size()); else stillPart(GL_ARRAY_BUFFER, o.v * 32, M.v.size() * 32, M.v.data()), stillPart(GL_ELEMENT_ARRAY_BUFFER, o.i * 4, o.pi.size() * 4, o.pi.data()); if (weldOn) stillPart(GL_ELEMENT_ARRAY_BUFFER, (ordered + o.i) * 4, o.pn.size() * 4, o.pn.data()); for (int e = 0; e < 2; e++) left[e] += o.left[e]; } o = {}; if (l != last) drop(M); } if (!(k & 15)) load::pump(); }
         if (slices() && !(++turn & 3)) giveBack();      // what is sent lay in small pieces that the C library keeps
     }
     stow::drop(); if (sort) { for (double q : was) told[0] += q; for (double q : is) told[1] += q; fprintf(stderr, "order: corners worked out for a triangle %.2f, in the order of neighbours %.2f\n", told[0] / std::max<size_t>(1, npi / 3), told[1] / std::max<size_t>(1, npi / 3)); }

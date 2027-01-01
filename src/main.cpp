@@ -88,6 +88,7 @@ int plainViews(World& w, const std::string& list, const std::string& dir, int W,
 #include "flags.h"
 std::string momentCode(const Moment& m);      // daylight.cpp
 extern float gFilmed;      // render.cpp
+extern bool gNoSheets;      // render.cpp
 int crowdTest(const std::string& out, World& w);      // people_test.cpp
 bool headLine(const std::string& l, struct Renderer& r);      // ownhead.cpp
 const int kReady = W_COUNT;      // weathers that can be chosen
@@ -707,6 +708,7 @@ extern "C" {
 static Cook *gCook = nullptr, *gWish = nullptr /* the same for good */, *gMore = nullptr /* the same when one is in: more is on its way */; static const char* gWords = "Reading the maps";
 EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tier) {
     static App app; A = &app; App& a = app; setAssetRoot(""); if (!glfwInit()) return -1; glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API); glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_ALPHA_BITS, 0); glfwWindowHint(GLFW_DEPTH_BITS, 0); glfwWindowHint(GLFW_STENCIL_BITS, 0); a.win = glfwCreateWindow(W, H, "Morningside", nullptr, nullptr); if (!a.win) return -2; glfwMakeContextCurrent(a.win);
+    EM_ASM({ if (typeof Browser === "object" && typeof GLFW === "object") Browser.requestFullscreen = () => { Browser.setCanvasSize(screen.width, screen.height); if (GLFW.active) { GLFW.active.width = screen.width; GLFW.active.height = screen.height; } }; });      // emscripten's GLFW takes a picture of exactly the size of the screen for a wish for full screen, and the canvas then lies over the door, the button and the chat. So it was in a browser without bars, at a scale of 1
     auto ctx = emscripten_webgl_get_current_context(); a.r.web = true; gShort = EM_ASM_INT({ return Module.day === 30 ? 1 : 0; }) != 0; panel::dev() = EM_ASM_INT({ return Module.dev ? 1 : 0; }) != 0; if (gShort) a.r.sunSetsOut(); a.me.whole = false; if (!webCan()) return -3; tier = gCan.float32 ? std::max(0, std::min(2, tier)) : 0; a.r.webTier = tier; quality(a.r, tier); if (int pw = 0, ph = 0; webSize(0, pw, ph)) glfwSetWindowSize(a.win, pw, ph);      // how much of everything goes by the tier: quality.h
     a.r.bc = emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc") && emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc_srgb"); if (!a.r.bc && emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_etc")) a.r.bc = gEtc = true; a.r.texSize = tier ? 1024 : 512; inside::gLighter = tier ? tier == 1 ? 2 : 0 : inside::TELEPHONE; static Cook cook{a.w, a.me, a.r}; cook.tier = tier; gCook = gWish = &cook; gPacked = true; /* every world that a browser gets is: known here already, for the programs are asked for before the first block of it has come */ return 0;
 }
@@ -838,7 +840,7 @@ int main(int argc, char** argv) { if (argc > 1 && getenv("HEADTEST")) return hea
     if (!mapList.empty()) { if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; return mapview::test(mapList, shotDir, W, H, a.win, penText); }
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; sumsBegin(); glfwSwapInterval(1); if (walk) load::screen(a.win, penText);
     gCan.shares = getenv("SHARES") != nullptr; gCan.once = getenv("ONCE") != nullptr; gCan.half = getenv("HALFDEPTH") != nullptr; gCan.clamps = !getenv("NOCLAMP") /* as a browser without EXT_depth_clamp has it */; gCan.first = getenv("FIRST") && cookTo.empty();
-    if (!cookTo.empty()) setLooks("all"), setSwitch("farworld", 0); if (!cooked.empty()) setSwitch("seen", 1); looks();      // what is cooked is for the browser (looks.h)
+    if (!cookTo.empty()) setLooks("all"), setSwitch("farworld", 0), gNoSheets = true, stow::card.on = cookTiers == "3"; if (!cooked.empty()) setSwitch("seen", 1); looks();      // what is cooked is for the browser (looks.h)
     { const char* v = (const char*)glGetString(GL_VENDOR); if (v && strstr(v, "Apple")) { setSwitch("twin", 1); setSwitch("blockers", 1); setSwitch("runs", 1); setSwitch("strips", 1); setSwitch("farshade", 1); if (!getenv("EARLY")) a.r.early = 0; } }      // measured on an M5 on 25 December, mean of 14 places at 29.8 ms: blockers -.7, wedge (on everywhere) -.8, strips -.4, farshade -.4 ms, the pictures the same; the depth laid down first costs .2 ms since each class of materials has its own program
     if (const char* e = getenv("OFF")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 0)) fprintf(stderr, "no switch %s\n", n.c_str()); }      // OFF=wedge,strips: without these ways of saving work (switches.h); ON= likewise
     if ((walk || getenv("HUDSHOT")) && cooked.empty()) grade::start(a.r, tex);
