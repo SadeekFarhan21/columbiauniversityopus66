@@ -38,11 +38,11 @@ Known flaws of A: gaps in Low's steps for some seconds after a jump; the Law Sch
 
 **Way back**: the same as in A, with the version that was online before.
 
-## B: what is missing (state of 1 January, 07:15 UTC)
+## B: what is missing (state of 1 January, 08:00 UTC)
 
 | | what | who |
 |---|---|---|
-| 1 | The world is not cooked. Two tries ended for want of memory (9.8 GB and no end); the cook has been made smaller since, a whole one has still to go through. Then an hour or two for the far squares, the tiers, the lists and the bundle | ours |
+| 1 | The world is not cooked. The third try went through with its memory (8.5 GB at most, three minutes until the writing; 9.8 GB and no end before the cook was made smaller), but the guard of the far crowns refused it: it measured the wrong model of the trees. That is mended, the cook has still to be finished. Then an hour or two for the far squares, the tiers, the lists and the bundle | ours |
 | 2 | `assets/world/seen.blk` is older than the campus of today: what now shows where a house hid it before may be missing in the picture. Looking again (`--see`) takes a quarter of an hour on four processors | ours |
 | 3 | emscripten 3.1.60. Here is 3.1.6, with stand-ins for what it does not know; such an engine is for trying, not for visitors | owner's yes, or the partner builds the engine |
 | 4 | `web/vision` (17 MB, `tools/fetch_vision.sh`): without it `tools/publish.sh` refuses, and no face could be made from a photograph | owner's yes |
