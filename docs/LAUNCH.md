@@ -52,11 +52,14 @@ Measured in the night of 1 January on four processors without a graphics card, w
 | see | what houses hide, for the changed campus | not tried; some 15 min by its description | | `assets/world/seen.blk` |
 | tiers | the world for one tier, then what the first picture shows | tier 1: 3 min and 6 min. Tier 2 takes longer for the second part (13 min by its description) | 5.4 GB | 1.1 GB, nearly all of it new |
 | second | the same again if the list of the first picture is new | 7 min; after that the list stood | 4.7 GB | |
-| bundle | the pieces as they are fetched | running as this is written | | |
-| page, visit | the page; Chromium walks through it | | | |
+| bundle | the pieces as they are fetched | tier 1 from nothing, packed the quick way (`QUICK=1`): some 25 min with one to two cores beside other work; what has not changed is taken again. Packed in full about ten times as long, by its description, for some percent fewer bytes | 3.4 GB for a moment at the start, then 1.5 GB | 0.9 GB, and as much again in `build-web/tmp` |
+| page | the page's own files, the maker of heads | 45 s | 0.4 GB | |
+| visit | Chromium walks through it (`VISIT=`) | | | |
 | publish | the two folders | not tried: `web/vision` is missing | | |
 
 **Far squares that are missing leave no hole:** the cook makes the older light version for them, coarser and about twice as large on the card. What is finished is kept in `build-web/farkeep` and taken again as long as the square itself has not changed: a changed house costs its square, shaders and the page cost none. `FARNOW=1 ONLY=1 tools/cook/launch.sh far` says in half a minute how many still hold.
+
+**What a visitor fetches at Standard** (packed the quick way): 77.6 MB before one enters, 136.5 MB after that, 498 MB in 3,045 pieces for those who walk everywhere, 155 MB for all rooms together.
 
 **Only tier 1 ready at noon?** Tier 1 is Standard. Telephones (Low) and strong cards (High) ask for worlds of their own, tiers 0 and 2. By the page's code (`web/loader.js`), not tried: where a tier is missing it takes the next lower one, and a telephone, for which there is none, takes tier 1. So a strong card would only see Standard: coarser pictures, and the full buildings in a smaller ring. **A telephone would have to carry a world that is too large for it** and may be thrown out while loading. So version B needs tier 0 as well: `launch.sh` makes 1 and 0, and 2 only when it is asked (`TIERS="1 0 2"`).
 
