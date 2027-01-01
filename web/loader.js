@@ -6,7 +6,7 @@
 //   anything else would be the same with less detail. `raw`: the words as the program said them, for "Send what went wrong". onLost brings the same kinds of errors while one walks.
 // Downloading begins at once. go: a promise that comes true when the player enters; until then the world is only put together while nobody types or points, and the first picture waits for it. onStage: 'download', 'world', 'programs', 'picture', for whoever writes down how far it came (web/tries.js). onNews(text, kind): while one walks. 'light': the light of another hour is on its way ('' without a kind when it has come); 'old': this version of the page is gone from the server.
 // The engine lies beside this file, everything else at the address DATA of config.js. The list of it all (world.json) says for each part [name, bytes], and for some a third thing: a list of [name, bytes] when the part is cut into several files, or the place where it begins when it lies in a larger one.
-import {guessTier} from './tier.js';
+import {guessTier, memoryOf} from './tier.js';
 import {SPACE, WORLD, big, SHORT_DAY} from './config.js';
 const here = new URL('.', import.meta.url), CACHE = SPACE.slice(0, -1), FEW = 5, MANY = 48, UNDERWAY = 8e6, TRIES = 6, STALL = 25000;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -141,7 +141,7 @@ export function dayNeeds(day, from = 0) { const out = []; for (let k = 0; k < 96
 
 const high = n => n.slice(0, -5) + 'h' + n.slice(-4);      // the picture of heights that goes with colours
 // How many unpack beside the page: all the cores but one, three at most; on a computer (many) that has eight cores and more, half of them, five at most. A telephone has eight cores as well, but neither the memory nor the cooling
-export function helpersFor(many, cores = navigator.hardwareConcurrency || 2, memory = navigator.deviceMemory ?? 8) { return many && cores >= 8 && memory > 4 ? Math.min(5, cores >> 1) : Math.max(1, Math.min(3, cores - 1)); }
+export function helpersFor(many, cores = navigator.hardwareConcurrency || 2, memory = memoryOf()) { return many && cores >= 8 && memory > 4 ? Math.min(5, cores >> 1) : Math.max(1, Math.min(3, cores - 1)); }
 // Files by name. They lie here as they came; when the engine will want one it is unpacked by a worker, and let go of once it has been read.
 class Files {
   constructor() { this.raw = new Map(); this.open = new Map(); this.asked = new Set(); this.jobs = new Map(); this.ids = 0; this.workers = []; this.fault = null; this.bells = []; this.waiting = [] /* what no helper has begun with */; this.recipes = null; this.module = null; this.coming = new Set(); this.half = new Map() /* large files come in several parts: those of which some are here */; this.users = new Map() /* how many files lie in what was downloaded together */; }

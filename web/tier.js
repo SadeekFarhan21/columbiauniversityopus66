@@ -9,9 +9,10 @@ const LITTLE = /GTX\s*(9[0-6]0|10[0-5]0|16[35]0)|Quadro (P\d{3}|T\d{3})\b|Radeon
 const WEAK = /SwiftShader|llvmpipe|Basic Render|Software|HD Graphics (?!7)|GMA|Mali-(4|T|G[35]\d\b)|Adreno \(TM\) [3-6]\d{2}|PowerVR|Radeon (HD|R[2-7])|GeForce (GT |[2-8]\d{2}M?\b|9[1-4]0MX?\b)/i;
 const SOFT = /SwiftShader|llvmpipe|Basic Render|Software/i;      // the processor draws: nothing to measure
 export const NAMES = ['Light', 'Standard', 'High'];
-export function deviceTier(renderer, { phone = false, tablet = false, memory = 8, float = true } = {}) {
+// sure: the browser told the memory. Where it did not, a tablet begins with the least: no real one has been weighed yet, and the trial still lifts a quick one to Standard
+export function deviceTier(renderer, { phone = false, tablet = false, memory = 8, float = true, sure = true } = {}) {
   if (phone || !float || memory <= 2 || WEAK.test(renderer)) return 0;
-  if (tablet) return /Apple|Adreno \(TM\) [78]|Mali-G7[1-9]\d|Immortalis/i.test(renderer) ? 1 : 0;
+  if (tablet) return sure && /Apple|Adreno \(TM\) [78]|Mali-G7[1-9]\d|Immortalis/i.test(renderer) ? 1 : 0;
   return STRONG.test(renderer) && !LITTLE.test(renderer) && memory > 4 ? 2 : 1;
 }
 const context = () => document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance', antialias: false, alpha: false, depth: false });
@@ -22,14 +23,15 @@ export function device() {
   const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1, phone = navigator.userAgentData?.mobile ?? /iPhone|iPod|Android.*Mobile/.test(ua);
   return { phone, tablet: !phone && (/iPad|Android/.test(ua) || touch && (/Macintosh/.test(ua) || /X11; Linux/.test(ua) && matchMedia('(pointer:coarse)').matches)) };
 }
+export const memoryOf = (d = device()) => navigator.deviceMemory ?? (d.phone || d.tablet ? 4 : 8);      // GB. Safari and Firefox never tell: a telephone or a tablet is then taken for four, a computer for eight as before
 export function guessTier(gl) {
   const mine = !gl; gl ||= context(); if (!gl) return null; // no WebGL 2: nothing can be done here
   const info = gl.getExtension('WEBGL_debug_renderer_info'), renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), float = !!gl.getExtension('EXT_color_buffer_float'), half = !!gl.getExtension('EXT_color_buffer_half_float');
-  const { phone, tablet } = device(), memory = navigator.deviceMemory ?? 8;
+  const { phone, tablet } = device(), memory = memoryOf({ phone, tablet }), sure = navigator.deviceMemory != null;
   if (mine) letGo(gl);
   // the most a quick card may be given: what a telephone or a small memory cannot hold does not get better by drawing it quickly
   const most = phone || !float || memory <= 2 ? 0 : tablet || memory <= 4 ? 1 : 2;
-  return !float && !half ? null : { tier: deviceTier(renderer, { phone, tablet, memory, float }), most, renderer, phone, tablet, soft: SOFT.test(renderer) };
+  return !float && !half ? null : { tier: deviceTier(renderer, { phone, tablet, memory, float, sure }), most, renderer, phone, tablet, soft: SOFT.test(renderer) };
 }
 
 // ---- the trial: what the engine asks of a card, in three small loads. Everything is blended onto what is there already, or a card that sees that it is covered later would not draw it at all.
