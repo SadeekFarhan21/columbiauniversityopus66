@@ -49,7 +49,7 @@ struct WalkSet {
     bool flipY = false;
 };
 struct Steps { float foot = .63f /* where the ankles go, ahead of the hips */, drop = .31f /* how far below the seat the soles stand */, back = .2f /* where the next step begins behind the hips */, rise = .155f /* and how much higher it is; 0: nothing behind to lean on */; };      // of a flight one sits on
-struct Perch { vec3 p /* top of the seat, under the hips */, front /* the ground before it */; float yaw = 0; bool step = false; Steps on; bool chair = false /* one that is drawn out from a table (inside::Chair) */; vec3 out /* the hips, as it stands when it is out */, by /* the ground beside its back */; };
+struct Perch { vec3 p /* top of the seat, under the hips */, front /* the ground before it */; float yaw = 0; bool tight = false /* a row: one gets up to where one came from */, step = false; Steps on; bool chair = false /* one that is drawn out from a table (inside::Chair) */; vec3 out /* the hips, as it stands when it is out */, by /* the ground beside its back */; };
 bool stepsAt(const Bvh& c, vec3 seat, float yaw, Steps& s);      // is that seat a step of a flight that goes down that way? sit.cpp
 struct Player {
     World* w = nullptr; Bvh col; bool whole = true; /* false: of `col` only what stands round the gate has come (cook.cpp) */ bool waits = false; /* where one stands nothing of it has come yet */ bool held = false; /* something stands here that cannot be drawn yet */ Walker s; WalkSet set; float tall = 1 /* height of the eyes against those of 1.75 m; what one bumps into stays the same for everybody */; vec3 eyeAt;      // col: what one bumps into; the id of a triangle is its Mat, 255 for unseen ones
