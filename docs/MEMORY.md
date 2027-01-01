@@ -65,7 +65,7 @@ Campus without the city, software card (all of it in main memory there; on a PC 
 | Textures | 880 at `--tex 512`, 1960 at 1024 | Choose 512 by itself where memory is short; it is seen, so it has to be said |
 | Still world: corners, indices, corner numbers | 900 | |
 | Indices sorted by class of material, coarse copies | 270 and 130 | 16-bit numbers inside a piece would halve them |
-| * Lists of the still world and the card's copy side by side while it is sent | 1100, for a moment | **Written, not measured yet**: slices of 8 MB, each given back at once (`stillAway`, `src/gl.cpp`); freed pieces of the models handed back after every fourth group. `NOSLICES=1` turns both off |
+| * Lists of the still world and the card's copy side by side while it is sent | 1100, for a moment | **In the program; not compared with and without yet.** In a world cut to 150 m round Low the peak (7.4 GB) is now reached while building, not while sending (4.3 GB once it is with the card): slices of 8 MB, each given back at once (`stillAway`, `src/gl.cpp`); freed pieces of the models handed back after every fourth group. `NOSLICES=1` turns both off |
 | Grass, edges, ground cover | 990 | |
 | From "ready" to the first picture | 2500 | Not taken apart yet: shadow maps, picture buffers and compiled programs of the software card. Look here first in a container; it says little about a real card |
 
