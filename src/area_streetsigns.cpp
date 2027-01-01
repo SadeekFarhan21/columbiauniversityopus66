@@ -97,6 +97,13 @@ void oneWay(MeshBuilder& b, int l) {                                     // 36 b
         if (b.ink && !l) { const float o = gInkFar; gInkFar = 1700; Coat c; c.t = WHITE; c.gloss = .34f; c.wear = 90; coat(b, std::min(-d * x1, d * xh), std::max(-d * x1, d * xh), -sh, sh, q, c); mark(b, ahead(d * (xh + hh), q, 0), S_HEAD, 2 * hh, WHITE, f ? PI : 0, .34f); gInkFar = o; } if (!l) { Type t = T(T_ROAD, .092f, K, 1, 0, 0, .06f); t.fit = .56f; type(b, ahead(-d * .085f, q - .0004f, -.046f), "ONE WAY", t); type(b, ahead(0, q, -.139f), "DEPT OF TRANSPORTATION", T(T_HELV, .0075f, WHITE, 1, 0)); for (float x : {-.05f, .05f}) screw(b, x, q, .128f, .006f, {150, 152, 154}); } if (f) b.frame(o, a, sc); }
     b.tint = {};
 }
+void noUTurn(MeshBuilder& b, int l) {                                    // 24 inches square on the posts at the noses of Broadway's median, towards the traffic that could turn round there (tour 16)
+    const float H = .305f, g = l ? .0035f : .0012f; b.tint = {150, 153, 155}; for (float z : {-.17f, .17f}) b.box({-.10f, .004f, z - .016f}, {.10f, .022f, z + .016f}, M_ALU, 0); plate(b, -H, H, -H, H, -.0015f, .0015f, M_PAINT, SHEET, l ? 0 : .03f); if (!l) sheeting(b, ahead(0, -.0018f, 0), 2 * H, 2 * H, SHEET, .03f);
+    auto ring = [&](float x, float z, float r0, float r1, float a0, float a1, int n, float y, Tint t) { b.tint = t; for (int k = 0; k < n; k++) { const float u = mixf(a0, a1, float(k) / n), v = mixf(a0, a1, float(k + 1) / n); auto P = [&](float r, float a) { return vec3{x + r * std::cos(a), y, z + r * std::sin(a)}; }; b.quad(P(r0, u), P(r1, u), P(r1, v), P(r0, v), M_PAINT); } };
+    const float y0 = -.0018f - g, xr = .078f, xl = -.066f, zt = .050f, h = .024f, R = (xr - xl) / 2, xc = (xr + xl) / 2; rect(b, xr - h, -.150f, xr + h, zt, y0, INKD); ring(xc, zt, R - h, R + h, 0, PI, l > 1 ? 6 : 16, y0, INKD); rect(b, xl - h, -.030f, xl + h, zt, y0, INKD); b.tint = INKD; b.tri({xl - .064f, y0, -.030f}, {xl, y0, -.128f}, {xl + .064f, y0, -.030f}, M_PAINT);
+    ring(0, 0, .218f, .262f, 0, 2 * PI, l > 1 ? 14 : 40, y0 - 2 * g, RED); const float q = .2245f * .7071f, e = .0205f * .7071f, y1 = y0 - g; b.tint = RED; b.quad({-q - e, y1, q - e}, {q - e, y1, -q - e}, {q + e, y1, -q + e}, {-q + e, y1, q + e}, M_PAINT); b.tint = {};
+    if (!l) for (float z : {-.17f, .17f}) screw(b, 0, -.0020f, z, .006f, {150, 152, 154});
+}
 void standing(MeshBuilder& b, int l) {                                   // the flag on the corner mast under the street name: two lines and an arrow (2202)
     plate(b, 0, .46f, 0, .305f, -.0025f, .0025f, M_PAINT, SHEET, l ? 0 : .02f); for (int f = 0; f < 2; f++) { Spot o; float e = f ? 1.f : -1.f; o.r = {-e, 0, 0}; o.n = {0, e, 0}; o.o = {.23f, e * .0033f, .1525f}; sheeting(b, o, .46f, .305f, SHEET, .02f); o.o = {.23f, e * .0036f, .205f}; Type t = T(T_ROAD, .056f, RED, .80f, l); type(b, o, "NO STANDING", t); o.o.z = .122f; type(b, o, "ANYTIME", t); }
     arrow(b, .23f, .062f, .17f, .022f, -.0036f, RED, 1); b.tint = {};
@@ -201,6 +208,7 @@ void banner(MeshBuilder& b, int l) {                                     // blue
 }
 void streets(World& w) {
     for (size_t k = 0, e = w.protos.size(); k < e; k++) { std::string n = w.protos[k].name; if (n.compare(0, 6, "blade_") == 0) { Name q = nameOf(n.substr(6)); signProto(w, n, {22, 55, 260}, [&](MeshBuilder& b, int l) { blade(b, q, l, false); }); signProto(w, "arm" + n, {40, 100, 420}, [&](MeshBuilder& b, int l) { armBlade(b, q, l); }); } }
+    signProto(w, "no_uturn", {28, 90, 320}, noUTurn);
     signProto(w, "sign_speed", {45, 100, 320}, speed); signProto(w, "sign_standing", {14, 40, 200}, standing); signProto(w, "bw_banner", {30, 70, 420}, banner);
     { Name q{"", "Broadway", ""}, r{"W", "117", "St"}; signProto(w, "bladecaps_broadway", {22, 55, 260}, [&](MeshBuilder& b, int l) { blade(b, q, l, true); }); signProto(w, "bladecaps_117", {22, 55, 260}, [&](MeshBuilder& b, int l) { blade(b, r, l, true); }); }
     signProto(w, "one_way", {30, 80, 260}, oneWay); furniture(w); subwayPanel(w, true); subwayPanel(w, false);
