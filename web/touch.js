@@ -1,7 +1,7 @@
 // Thumbs: a stick wherever the left one lands, the view follows the right one, two fingers bring the camera nearer or farther, and buttons: camera, run, jump, and using what is there. The gestures are in the wheel (ring.js).
 const $ = i => document.getElementById(i);
 
-export function createTouch(net, { before = () => 0 } = {}) {
+export function createTouch(net) {
   const layer = $('touch'), stick = $('stick'), knob = stick.firstElementChild, run = document.querySelector('[data-pad=run]'), sit = document.querySelector('[data-pad=sit]'), R = 52; let engine = null, on = false;
   let walk = null, ahead = 0, aside = 0, rim = false, turn = 0, tilt = 0, jump = 0, leap = 0, down = 0, bench = -1, said = '', sprint = false, busy = false, spread = 0; const look = new Map();
   const place = (x, y) => stick.style.transform = `translate3d(${x}px,${y}px,0)`, knobTo = (x, y) => knob.style.transform = `translate3d(${x}px,${y}px,0)`;
@@ -30,14 +30,6 @@ export function createTouch(net, { before = () => 0 } = {}) {
     const what = b.dataset.pad, press = e => { e.preventDefault(); if (what === 'jump') { jump = leap = 4; b.classList.add('held'); try { b.setPointerCapture(e.pointerId); } catch { /* already lifted */ } } else if (what === 'run') { sprint = !sprint; run.setAttribute('aria-pressed', sprint); } else if (what === 'sit') down = 16; else engine?._on_camera(); };
     b.addEventListener('pointerdown', press); b.addEventListener('click', e => { if (!e.detail && what !== 'jump') press(e); }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (what === 'jump') jump = 0; b.classList.remove('held'); }); b.addEventListener('contextmenu', e => e.preventDefault());
   }
-  // The map is the engine's, and the key M is the only way to it: the button strikes that key, for some pictures, as the engine looks once a picture or less. It comes when the map has been loaded
-  const map = $('mapopen'), strike = how => dispatchEvent(new KeyboardEvent(how, { key: 'm', code: 'KeyM', keyCode: 77 })); map.onclick = () => { before(); strike('keydown'); let n = 6; const lift = () => { if (--n) requestAnimationFrame(lift); else strike('keyup'); }; requestAnimationFrame(lift); };
-  // Two fingers on the map: their middle and how far it went, in parts of the picture, and how much farther apart they are. A single finger is the engine's mouse
-  let pair = null; const sheet = $('canvas'), pinch = e => {
-    if (e.type !== 'touchmove') pair = null; const [a, b] = e.targetTouches; if (!b || !document.body.classList.contains('map') || !engine?._on_pinch) return; const r = sheet.getBoundingClientRect(), now = { x: ((a.clientX + b.clientX) / 2 - r.left) / r.width, y: ((a.clientY + b.clientY) / 2 - r.top) / r.height, d: Math.max(24, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)) };
-    engine._on_pinch(now.x, now.y, pair ? now.x - pair.x : 0, pair ? now.y - pair.y : 0, pair ? now.d / pair.d : 1); pair = now;
-  }; for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) sheet.addEventListener(t, pinch, { passive: true });
-  const come = () => { if (!engine.has || engine.has('assets/world/map.bin')) map.hidden = false; else setTimeout(come, 1000); };
   function frame() {
     if (!on || !engine) return; const seat = net.here?.seat || 0; const words = seat && engine._use_words ? engine.UTF8ToString(engine._use_words()) : ''; if (seat !== bench || words !== said) { bench = seat; said = words; sit.hidden = !seat; sit.setAttribute('aria-pressed', seat > 1); sit.setAttribute('aria-label', words || 'Sit down'); sit.lastElementChild.textContent = words; sit.classList.toggle('other', seat === 1 && !!words && words !== 'sit down'); } const buttons = (sprint && walk ? 2 : rim ? 1 : 0) | jump | leap | down /* a tap may be over before the next picture */, now = !!(walk || turn || tilt || buttons);
     if (now || busy) engine._on_input(ahead, aside, turn, tilt, buttons); busy = now; turn = tilt = leap = down = 0; requestAnimationFrame(frame);
@@ -45,5 +37,5 @@ export function createTouch(net, { before = () => 0 } = {}) {
   function use(yes) { if (on === yes) return; on = yes; engine?._on_thumbs(yes ? 1 : 0); if (yes && document.pointerLockElement) document.exitPointerLock(); /* on a computer that has both: while the mouse is caught every finger is reported there where it was caught */ layer.hidden = !yes; $('pads').hidden = !yes; document.body.classList.toggle('thumbs', yes); if (yes) { rest(); requestAnimationFrame(frame); } else { letGo(); engine?._on_input(0, 0, 0, 0, 0); } }
   addEventListener('resize', () => { if (on && !walk) rest(); }); addEventListener('blur', letGo);
   addEventListener('pointerdown', e => { if (engine && !on && e.pointerType === 'touch') use(true); }, true);
-  return { start(eng) { engine = eng; come(); if (matchMedia('(pointer:coarse)').matches) use(true); }, letGo, get on() { return on; } };
+  return { start(eng) { engine = eng; if (matchMedia('(pointer:coarse)').matches) use(true); }, letGo, get on() { return on; } };
 }

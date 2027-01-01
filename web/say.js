@@ -23,8 +23,8 @@ export const begins = (start, people) => { const f = fold(start); return people.
 // muted: has(id) says whether I have muted them.
 // -> {do: 'nothing' | 'all' | 'dm' | 'choose' | 'stay' | 'mute' | 'unmute' | 'report' | 'help', to, text, who, all, words}; to choose between people of several names: also names, and rests, the text for each id
 export function understand(line, { people = [], me = 0, slash = false, from = 0, bound = null, muted = new Set() } = {}) {
-  const others = people.filter(p => p.id !== me), stay = words => ({ do: 'stay', words }), one = id => people.find(p => p.id === id), left = p => stay(`${p.name} has left the campus. The character walks on by itself and cannot read messages.`);
-  const send = (p, text) => !p ? stay('This person is no longer there.') : !p.online ? left(p) : text.trim() ? { do: 'dm', to: p.id, text: text.trim() } : { ...stay(`What do you want to say to ${p.name}?`), to: p.id };
+  const others = people.filter(p => p.id !== me), stay = words => ({ do: 'stay', words }), one = id => people.find(p => p.id === id), left = p => stay(`${p.name} is offline and cannot read messages.`);
+  const send = (p, text) => !p ? stay('This person is no longer on campus.') : !p.online ? left(p) : text.trim() ? { do: 'dm', to: p.id, text: text.trim() } : { ...stay(`What do you want to say to ${p.name}?`), to: p.id };
   if (bound && line.startsWith(bound.prefix)) return send(one(bound.id), line.slice(bound.prefix.length));
   const raw = line.trim(); if (!raw) return { do: 'nothing' };
   const [, lead, tail] = /^([\s\p{P}\p{S}\p{Cf}]*)(.*)$/su.exec(raw), command = /^[\p{Cf}]*[/\\\uff0f\u2044\u2215\u29f8]/u.test(raw), body = tail.replace(/^7(?=\s?dm\b)/i, '').replace(/^([dp])\s+m(?=\s)/i, '$1m').replace(/^7$/, ''), [, first, gap, rest] = /^([\p{L}\p{M}]*)([\s:,.]*)(.*)$/su.exec(body), word = first.toLowerCase();

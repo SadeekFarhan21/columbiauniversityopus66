@@ -153,6 +153,11 @@ struct ThingIn {
         if (step == 2) { if (!Slabs::thingsBit(v.data(), v.size(), mesh, q, MANY)) step = 3; return GOING; } return DONE; }
 }; static ThingIn gOne; void squaresNew() { gIn.done(); gOne.done(); }      // the slabs are made anew (cook.cpp)
 // How many of the things within so many metres stand there in the version made for that distance, and how many there are: for the test of a device (check.cpp)
+// As the door opens: what the first picture needs of the still world and has not got, counted here on its own and not by what stepNearby says. From 28 December to 1 January the light squares were left out of its "all is there", and streets
+// without ground or walls went unnoticed wherever no far square stood in for them. Should say 0; tools/cook/launch.sh stops its visit at anything else
+void Renderer::atDoor() const {
+    const auto& N = nearby; if (N.none() || N.have[0].size() != N.square.size() || N.away[0].size() != N.square.size()) return; size_t all[2] = {}, out[2] = {}; for (size_t k = 0; k < N.square.size(); k++) { const bool l = N.square[k].light; if (l ? !N.square[k].gate : N.away[0][k] + N.reach >= 22) continue; all[l]++; out[l] += !N.have[0][k]; }
+    fprintf(stderr, "at the door: %zu needed squares missing (%zu of %zu full, %zu of %zu light)\n", out[0] + out[1], out[0], all[0], out[1], all[1]); }
 void Renderer::inOwnForm(vec3 eye, float within, int& own, int& all) const {
     const auto& N = nearby; own = all = 0; if (N.away[1].size() != N.thing.size()) return; const float by = instRange * gQ.detail, fine = std::max(1.f, lodPx); for (size_t k = 0; k < pg.size(); k++) {
         const Proto& P = world->protos[k]; if (N.serves[k * 3] < 0 && N.serves[k * 3 + 1] < 0 && N.serves[k * 3 + 2] < 0) continue; for (auto& r : pg[k].r) { if (!r.on || boxDist(eye, r.lo, r.hi) > within) continue; for (uint32_t j = r.first; j < r.first + r.on; j++) {

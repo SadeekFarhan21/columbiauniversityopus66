@@ -58,6 +58,7 @@ bool Player::perchStep(float yaw, Perch& best, const std::function<bool(const Pe
 void Player::sitDown(const Perch& p) { if (sat.on || s.flying) return; sat.on = true; sat.rise = sat.off = false; sat.lean = sat.owed = 0; sat.turns = s.first; sat.t = 0; sat.p = p; sat.from = s.feet; sat.yaw = s.view; sat.gone = 0; v = {0, 0, 0}; vz = 0; }
 void Player::stepBack() { if (!sat.on || sat.rise) return; if (sat.t > .5f) return getUp(); sat.rise = sat.off = true; }
 void Player::face(float yaw, float dt) { if (!sat.on && s.onGround() && s.speed < .3f) tilt += clampf(wrapped(yaw - tilt) * std::min(1.f, dt * 7), -3.4f * dt, 3.4f * dt); }
+void Player::upAtOnce() { if (!sat.on) return; const vec3 f = sat.p.chair ? sat.p.by : sat.p.front; const float w = s.view, p = s.pitch; teleport(f.x, f.y, w * 180 / PI, f.z); s.pitch = p; }
 void Player::getUp() {
     if (!sat.on || sat.rise) return; sat.rise = true; if (sat.p.chair) { sat.from = sat.p.by; return; }
     if (under(col, sat.p.front, sat.p.yaw) || !openAt(sat.p.front)) sat.off = true; else sat.from = sat.p.front;      // with a table over his feet he cannot stand up there and walk off: back to where he came from

@@ -45,8 +45,8 @@ export function createHud(net, turned = () => 0) {      // turned: the engine's 
     }
     for (const [id, t] of live) if (!t.on) { t.root.style.opacity = t.o = 0; t.show = 0; live.delete(id); pool.push(t); }
   }
-  // The engine's own menu has its cross where the button of the list is, and its map lies over everything. Of the map it says nothing, but under it the world is not drawn: a picture without a single draw (web_numbers, 10)
-  let sheet = false, map = false; const covered = () => { const h = engine.HEAPF32, n = engine._web_numbers?.() >>> 2, chart = h[n] > 0 && h[n + 10] < 1, on = chart || h[(engine._on_state() >>> 2) + 10] > .5; if (on === sheet && chart === map) return; document.body.classList.toggle('sheet', sheet = on); document.body.classList.toggle('map', map = chart); turned(); };
+  // The engine's own menu has its cross where the button of the list is, and its map lies over everything
+  let sheet = false; const covered = () => { const on = engine._map_open?.() === 2 || engine.HEAPF32[(engine._on_state() >>> 2) + 10] > .5; if (on === sheet) return; document.body.classList.toggle('sheet', sheet = on); turned(); };
   const frame = () => { if (engine) { const t = performance.now(); try { tags(); covered(); cost += (performance.now() - t - cost) * .1; } catch (e) { console.error(e); engine = null; return; } requestAnimationFrame(frame); } };
 
   // ---- the list
@@ -62,7 +62,7 @@ export function createHud(net, turned = () => 0) {      // turned: the engine's 
   const count = n => n.toLocaleString('en-US');
   function draw() {
     stale = false; drawn = performance.now(); const [on, off] = others(), me = net.me, alone = net.state !== 'on';
-    $('count').textContent = alone ? (!me ? '' : on.length ? 'Connection lost. Who is here will show again soon' : 'You are the only one here right now') : on.length ? `${count(on.length + 1)} people are here` : 'You are the only one here';
+    $('count').textContent = alone ? (me && on.length ? 'Connection lost. Who is here will show again soon' : 'Not connected to other people') : on.length ? `${count(on.length + 1)} people are here` : 'You are the only one here';
     here.replaceChildren(...(me ? [row(me, true)] : []), ...(alone ? [] : on.slice(0, 1000).map(p => row(p))));
     $('awayrow').hidden = !off.length || alone; $('awaycount').textContent = off.length === 1 ? '1 offline character (NPC)' : `${count(off.length)} offline characters (NPCs)`;
     if (away.parentElement.open) away.replaceChildren(...off.slice(0, 1000).map(p => row(p)));
@@ -79,7 +79,7 @@ export function createHud(net, turned = () => 0) {      // turned: the engine's 
   function note(words, action, act) { const key = words + action; if (key === noteKey) return; noteKey = key; $('note').hidden = !words; $('notetext').textContent = words || ''; const b = $('noteact'); b.hidden = !action; b.textContent = action || ''; b.onclick = act || null; }
 
   return {
-    actions(a) { acts = a; }, get sheet() { return sheet; }, get map() { return map; }, redraw: refresh, speaks,
+    actions(a) { acts = a; }, get sheet() { return sheet; }, redraw: refresh, speaks,
     start(eng) { engine = eng; size(); pill(); requestAnimationFrame(frame); },
     note, size, get cost() { return cost; }, widths: () => [...live.values()].map(t => t.w),
     get open() { return open; },
