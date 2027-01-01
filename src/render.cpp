@@ -1,3 +1,4 @@
+#include <future>
 #ifdef __linux__
 #include <malloc.h>
 #elif defined(__APPLE__)
@@ -290,6 +291,18 @@ static void grain(int which, int size, bool slopes, std::vector<uint8_t>& im) {
     auto& L = gSlopes[which]; if (slopes && L.size == size) im.swap(L.px); else { L.px.clear(); detailSheet(which, size, slopes ? L.px : im, slopes ? im : L.px); }
     if (slopes) L = {}; else L.size = size;      // colours are asked for first, always
 }
+// One layer with all its levels, out of the memory of an earlier start or made now and kept. On any thread
+static std::vector<uint8_t>* gLayer = nullptr;      // made already, beside the walk (layerBeside)
+static void layerMade(const std::string& name, int k, int size, bool bc, int kind, const std::vector<size_t>& at, std::vector<uint8_t>& file, std::vector<uint8_t>& out) {
+        const int levels = int(at.size()) - 1; int w = 0, h = 0, c = 0; const int gen = name.compare(0, 4, "gen:") ? -1 : atoi(name.c_str() + 4); const Press P{size, bc, kind, keepGloss(kind, k)};
+        if (gen >= 0) { const std::string id = "detail 4 " + std::to_string(gen); file.assign(id.begin(), id.end()); } else if (file.empty()) readFile(name, file); std::vector<uint8_t> hd; if (kind == 0 && gen < 0) maskOf(name, hd);
+        std::string cache; if (!cacheDir().empty() && !file.empty()) { char nm[64]; snprintf(nm, sizeof nm, "/%016llx_%d%d%d.tex", (unsigned long long)hashBytes(hashBytes(14695981039346656037ull, file), hd), size, P.gloss ? 3 : kind, int(bc)); cache = cacheDir() + nm;
+            if (getFile(cache, out, at[levels]) && out.size() == at[levels]) { if (gen >= 0 && kind) gSlopes[gen] = {}; return; } }
+        std::vector<uint8_t> im; uint8_t* px = nullptr; if (gen >= 0) grain(gen, w = h = size, kind != 0, im); else if (!file.empty()) px = stbi_load_from_memory(file.data(), int(file.size()), &w, &h, &c, 4); if (gen >= 0) {} else if (!px) { fprintf(stderr, "texture missing: %s\n", name.c_str()); im.assign(size_t(size) * size * 4, 200); w = h = size; } else { im.assign(px, px + size_t(w) * h * 4); stbi_image_free(px); }
+        if (gen < 0) dress(im, w, hd, kind);
+        int wide = w; while (wide > size) wide /= 2; pressLayer(im, w, P, out);
+        if (!cache.empty() && wide == size) putFile(cache, out);
+}
 void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind /*0 albedo 1 normal 2 leaf*/, int first, int last) {
     // A dozen layers are held at a time: read, sent, and let go of.
     const int n = int(files.size()); const std::vector<size_t> at = pressLevels(size, bc); const int levels = int(at.size()) - 1; GLenum fmt = bc ? packedForm(kind == 0, true) : kind == 0 ? 0x8C43 /* sRGB8_A8 */ : GL_RGBA8; std::vector<std::vector<uint8_t>> out(n) /* all levels of a layer, one after the other */; std::vector<size_t> skip(size_t(n), 0) /* what stands before them */; const int bs0 = 16; GLuint pbo;
@@ -300,17 +313,12 @@ void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bo
     for (int l = 0; l < levels && !first; l++) { load::pump(); const int s = std::max(1, size >> l), b = std::max(1, s / 4); if (!bc) glTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); else { void* zero = calloc(size_t(b) * b * n, bs0); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, bs0 * b * b * n, zero); free(zero); } }
 #endif
     const int BATCH = 12; for (int from = first; from < last; from += BATCH) { const int many = std::min(BATCH, last - from); load::away([&] { parallelFor(many, [&](int q) {
-        const int k = from + q; int w = 0, h = 0, c = 0; std::vector<uint8_t> file; const int gen = files[k].compare(0, 4, "gen:") ? -1 : atoi(files[k].c_str() + 4); const Press P{size, bc, kind, keepGloss(kind, k)};
+        const int k = from + q; std::vector<uint8_t> file;
 #ifdef __EMSCRIPTEN__
+        const int gen = files[k].compare(0, 4, "gen:") ? -1 : atoi(files[k].c_str() + 4); const Press P{size, bc, kind, keepGloss(kind, k)};
         readFile(gen < 0 ? files[k] : grainFile(gen, kind), file); if (pressed(file, P, at.back())) { out[k].swap(file); skip[k] = sizeof(PressHead); return; }      // finished beside the page
 #endif
-        if (gen >= 0) { const std::string id = "detail 4 " + std::to_string(gen); file.assign(id.begin(), id.end()); } else if (file.empty()) readFile(files[k], file); std::vector<uint8_t> hd; if (kind == 0 && gen < 0) maskOf(files[k], hd);
-        std::string cache; if (!cacheDir().empty() && !file.empty()) { char nm[64]; snprintf(nm, sizeof nm, "/%016llx_%d%d%d.tex", (unsigned long long)hashBytes(hashBytes(14695981039346656037ull, file), hd), size, P.gloss ? 3 : kind, int(bc)); cache = cacheDir() + nm;
-            if (getFile(cache, out[k], at[levels]) && out[k].size() == at[levels]) { if (gen >= 0 && kind) gSlopes[gen] = {}; return; } }
-        std::vector<uint8_t> im; uint8_t* px = nullptr; if (gen >= 0) grain(gen, w = h = size, kind != 0, im); else if (!file.empty()) px = stbi_load_from_memory(file.data(), int(file.size()), &w, &h, &c, 4); if (gen >= 0) {} else if (!px) { fprintf(stderr, "texture missing: %s\n", files[k].c_str()); im.assign(size_t(size) * size * 4, 200); w = h = size; } else { im.assign(px, px + size_t(w) * h * 4); stbi_image_free(px); }
-        if (gen < 0) dress(im, w, hd, kind);
-        int wide = w; while (wide > size) wide /= 2; pressLayer(im, w, P, out[k]);
-        if (!cache.empty() && wide == size) putFile(cache, out[k]);
+        if (gLayer) out[k].swap(*gLayer); else layerMade(files[k], k, size, bc, kind, at, file, out[k]);
     }); });
     for (int k = from; k < from + many; k++) {
         glGenBuffers(1, &pbo); glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo); glBufferData(GL_PIXEL_UNPACK_BUFFER, GLsizeiptr(at[levels]), out[k].data() + skip[k], GL_STREAM_DRAW);      // by way of a buffer: a driver may keep a second copy of what it takes from ordinary memory
@@ -321,6 +329,15 @@ void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bo
     if (last < n) return; glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); 
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, levels - 1); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(gQ.aniso, gCan.aniso)); glWell("programs and textures");
 }
+#ifndef __EMSCRIPTEN__
+// The same with a processor's whole work on another thread: a layer is sent in the picture after it is finished. True: there is more to do. wait: now, whatever it takes
+bool layerBeside(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int& k, bool wait) {
+    static std::future<std::vector<uint8_t>> made; const int n = int(files.size()); if (k >= n) return false;
+    if (!made.valid()) { made = std::async(std::launch::async, [name = files[size_t(k)], k, size, bc, kind] { std::vector<uint8_t> file, out; layerMade(name, k, size, bc, kind, pressLevels(size, bc), file, out); return out; }); if (!wait) return true; }
+    if (!wait && made.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return true;
+    std::vector<uint8_t> out = made.get(); gLayer = &out; loadLayers(tex, files, size, bc, kind, k, k + 1); gLayer = nullptr; return ++k < n;
+}
+#endif
 // Layer k of them for somebody who walks meanwhile: the same as loadLayers, some rows of blocks at a time. True: this layer is not finished
 bool loadLayerBit(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int k) {
     static struct { int l = -1, s = 0, row = 0; std::vector<uint8_t> im, o; } W; const int n = int(files.size()); const double until = nowSeconds() + .004;
@@ -757,7 +774,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
     fallNumbers(F, accum >= 0 || still); F.year = yearAt(dayShown); F.moon = day.moon(); F.disc = day.on ? vec4{day.disc.x, day.disc.y, day.disc.z, 1} : vec4{P.sun.x * 900 * P.disc, P.sun.y * 900 * P.disc, P.sun.z * 900 * P.disc, 0}; F.disc.w = world ? clampf((100 - (cam.p.z - world->groundZ(cam.p.x, cam.p.y))) / 20, 0, 1) : 0;      /* light.frag: dark earth instead of sky below the horizon, up to 80 m above the ground */ F.bounce = day.on ? vec4{day.bounce.x, day.bounce.y, day.bounce.z, 0} : vec4{1, 1, 1, 0}; F.hour = {day.on ? P.lamps > 0 ? inside::rests(day.m.hour, look.el, day.m.day) ? 2.f : day.runs() ? std::min(1.f, .001f + .04f * day.burn()) /* while the clock runs they do not all go on at once: Light::from */ : 1.f : 0.f : P.lamps, day.on ? day.rooms : 1 + P.lamps * 1100, 0, day.on ? 1.f : 0.f}; F.v0a = {volOrg[0].x, volOrg[0].y, volOrg[0].z, volOn[0] ? 1.f : 0.f}; F.v0b = {volInv[0].x, volInv[0].y, volInv[0].z, 0}; F.v1a = {volOrg[1].x, volOrg[1].y, volOrg[1].z, volOn[1] ? 1.f : 0.f}; F.v1b = {volInv[1].x, volInv[1].y, volInv[1].z, 0}; static const float hazeBy = getenv("HAZE") ? float(atof(getenv("HAZE"))) : 1.f; F.fog = {P.fog * hazeBy, .008f, 20.f, chapel::within(cam.p) || inside::within(cam.p) ? -1.f : day.on ? day.mist : 0.f}; vec3 vertE = sky.sh[0] + P.sun * (.25f / PI); F.fogCol = {vertE.x, vertE.y, vertE.z, !day.on && !strcmp(P.id, "overcast") ? smoothstep(75.f, 110.f, cam.p.z) : 0.f}; F.misc = {float(frameNo % 4096), day.on ? weatherNow().wet : P.wet /* the light is worked out anew only while the sky changes; the ground dries after that */, P.lamps, P.lit}; F.misc2.x = (day.on ? P.lit > .37f && day.m.run < 0 /* in the day that all share they would change places before one's eyes twice in half an hour */ : P.lamps > .0135f) ? 1.f : 0.f; /* evening: which cars are about (gbuffer.vert) */ F.misc2.y = overcast() ? 1.f : 0.f; F.misc2.w = dot(vertE, vec3{.3f, .55f, .15f}) * P.interior; F.jit = {j.x, j.y, float(hh), float(rh) / hh}; F.hour.z = std::log2(float(rh) / hh) + (up ? tune[5] : 0);
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glCullFace(GL_BACK); nCast = 0; keptDue = false; if (P.sun.x > 0) { static mat4 keepSh[KEPT]; static vec4 keepC; static float keepZ = 1500; if (skip & SKIP_SHADOWS) F.misc2.z = keepZ; else if (accum <= 0) { placeShadows(cam); memcpy(keepSh, F.shadow, sizeof keepSh); keepC = F.cascade; keepZ = F.misc2.z; } else { memcpy(F.shadow, keepSh, sizeof keepSh); F.cascade = keepC; F.misc2.z = keepZ; } }
     if (P.sun.x > 0 || P.lamps <= 0 || !day.on) freeLamps(); else if (accum <= 0 && !(skip & SKIP_SHADOWS)) placeLamps(cam); sendLamps();
-    lighten(); vec4 pl[6], plAll[6]; frustum(cur, pl); memcpy(plAll, pl, sizeof pl); chapel::narrow(cam, pl); if (!gMeter.on) tick("before"); Sight::look(cam.p); Distant::look(*this, cam); Plants::look(*this, cam); inside::begin(*this, cam, pl); makeLists(cam, pl); if (!gMeter.on) tick("lists"); /* the processor's work, not the shadows' */ if (gMeter.count) return inside::end(*this); Waters::step(*this, cam, pl, dt); sendPeople(cam); birdsSend(*this, cam); dogsSend(*this, cam); if (keptDue) { glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo); } /* a map that is kept must not hold the season and the wind of the frame before */ gear::send(*this); shadows(); if (!(skip & SKIP_MIRROR) && gQ.pictures) { const bool had = front.on; front.on = false; pictures(); front.on = had; }
+    lighten(); vec4 pl[6], plAll[6]; frustum(cur, pl); memcpy(plAll, pl, sizeof pl); chapel::narrow(cam, pl); if (!gMeter.on) tick("before"); Sight::look(cam.p); Distant::look(*this, cam); Plants::look(*this, cam); if (pace::on) pace::mark("looked"); inside::begin(*this, cam, pl); if (pace::on) pace::mark("houses"); makeLists(cam, pl); if (!gMeter.on) tick("lists"); /* the processor's work, not the shadows' */ if (gMeter.count) return inside::end(*this); Waters::step(*this, cam, pl, dt); sendPeople(cam); birdsSend(*this, cam); dogsSend(*this, cam); if (keptDue) { glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo); } /* a map that is kept must not hold the season and the wind of the frame before */ gear::send(*this); shadows(); if (!(skip & SKIP_MIRROR) && gQ.pictures) { const bool had = front.on; front.on = false; pictures(); front.on = had; }
     stepRooms(day.on, day.m.hour, P.lit);
     glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
     overhead(cam); tick("shadows");
