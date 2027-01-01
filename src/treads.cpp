@@ -52,7 +52,7 @@ Shell shell(const PersonDraw& d, const Sits& s, float much) {
 }
 float between(const PersonDraw& a, const Sits& A, const PersonDraw& b, const Sits& B) {
     const Shell s[2][2] = {{shell(a, A, 0), shell(a, A, 1)}, {shell(b, B, 0), shell(b, B, 1)}}; const auto room = [&](float w) { float l = 9; for (int i = 0; i < s[0][0].n; i++) for (int j = 0; j < s[1][0].n; j++) l = std::min(l, length(mix(s[0][0].p[i], s[0][1].p[i], w) - mix(s[1][0].p[j], s[1][1].p[j], w)) - s[0][0].r[i] - s[1][0].r[j] - (i == 1 && j == 1 ? .03f : 0.f) /* faces keep more */); return l; };
-    if (room(0) >= REACH) return 0; float lo = 0, hi = 1; if (room(1) < REACH) return 1; for (int k = 0; k < 6; k++) { const float w = (lo + hi) / 2; (room(w) < REACH ? lo : hi) = w; } return hi;
+    if (room(0) >= REACH) return 0; float lo = 0, hi = 1.6f /* in a crowded row */; if (room(hi) < REACH) return hi; for (int k = 0; k < 6; k++) { const float w = (lo + hi) / 2; (room(w) < REACH ? lo : hi) = w; } return hi;
 }
 void stay(Planted& s, Bones& b, vec3 p, float yaw, const PersonDraw& who, bool stands, float dt, bool fresh) {
     if (!stands && s.on <= 0) { s.any = false; return; } dt = std::min(dt, .1f); const vec3 F{std::cos(yaw), std::sin(yaw), 0}, N{-F.y, F.x, 0}; vec3 want[2]; float to[2], up[2], far[2];

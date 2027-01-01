@@ -14,8 +14,8 @@ struct Planted { struct Foot { vec3 at, from; float yaw = 0, was = 0 /* it had w
 void stay(Planted& s, Bones& b, vec3 p, float yaw, const PersonDraw& who, bool stands, float dt, bool fresh);
 void sit(Bones& b, const PersonDraw& who, vec3 p, float yaw, vec3 seat, float seatYaw);      // who sits on steps, sits down or gets up: the feet stay two steps down, before the edge of the one between, however small the body
 void lay(Bones& b, const PersonDraw& who, bool held, bool both);      // who sits: a hand that was recorded for other legs and came out in or under a thigh lies on it instead. held: the right one has something in it and stays turned as it is; both: they hold it together
-// Two who sit side by side and turn to each other: how much room there is between their heads, with hair, the peak of a cap and headphones, less than none where they meet. So much of it may be given up (0 to 1: the chest turned less, the back straighter, the head away) that they keep REACH
-constexpr float REACH = .225f; struct Sits { PersonIn in; vec3 p; float yaw = 0, side = 0 /* the friend is at their left 1 or right -1 */; }; PersonIn gives(PersonIn in, float side, float much); float between(const PersonDraw& a, const Sits& A, const PersonDraw& b, const Sits& B) /* how much both have to give */;
+// Two who sit side by side and turn to each other: how much room there is between their heads, with hair, the peak of a cap and headphones, less than none where they meet. So much of it may be given up (0 to 1, in a crowded row up to 1.6: the chest turned less, the back straighter, the head away) that they keep REACH
+constexpr float REACH = .25f; struct Sits { PersonIn in; vec3 p; float yaw = 0, side = 0 /* the friend is at their left 1 or right -1 */; }; PersonIn gives(PersonIn in, float side, float much); float between(const PersonDraw& a, const Sits& A, const PersonDraw& b, const Sits& B) /* how much both have to give */;
 float share(float v);      // of a stride, for which a foot is down at that speed
 int asked();      // rays since the last call
 }
