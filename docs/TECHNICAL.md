@@ -141,7 +141,7 @@ Of the 3.8 ms for the still world on Low Plaza 3.2 are the surface shader, and o
 | + and - (with `--dev`) | Render scale: how many of the pixels are drawn in each frame |
 | L (with `--dev`) | Holds 30, 40 or 60 frames a second by drawing fewer pixels, or lets the rate run |
 | [ and ], hold | Move the clock back and forward, about an hour a second; with Shift the date. A bar at the foot of the picture shows the hour, the sun's day and the place in the year |
-| V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain, mist, fog, light rain, heavy rain, thunderstorm, light snow, heavy snow, sunshine on lying snow |
+| V | Next weather: clear, thin high clouds, partly cloudy, mostly cloudy, overcast, after rain, mist, fog, light rain, heavy rain, thunderstorm, light snow, heavy snow, sunshine on lying snow |
 | N | Sound off and on |
 | , and . (with `--dev`) | Exposure |
 | J (with `--dev`; the menu has a switch too) | HDR: highlights brighter than white, on Macs whose screen can show them ([docs/HDR.md](HDR.md)); off at the start. `--hdr-info` prints what the screen offers |
