@@ -60,6 +60,8 @@ Free to take. Coordinates in the metres of the world.
 | N9 | Dividers that end open | (-118.6, -113) and (-118.6, -96.9) |
 | N10 | Pictures of 20 to 29 ms now and then while one walks or jumps, 27 ms when the season changes; cause not proved | campus |
 | N11 | Revson Plaza, the bridge, East Campus and Wien from the ground: no pictures this night | around (150, -25) |
+| N12 | "Thin high clouds" draws thick white banks | sky, preset of the menu |
+| N13 | Snow: the edges of the kerbs stay dark (part of S20) | College Walk, from (-60, -104.7) looking east |
 
 ## W. Seen on every walk
 
