@@ -44,7 +44,7 @@ Measured in the night of 1 January on four processors without a graphics card, w
 
 | stage | what it does | time | memory | writes |
 |---|---|---|---|---|
-| native | the program for this computer, shader check | not measured here | | |
+| native | the program for this computer, shader check | 4 min when a file that all others read has changed (two compilers beside other work), seconds otherwise | not measured | |
 | engine | the program for the browser | 74 s when only the last step is new; a full one some minutes more. Tried with 3.1.6 and stand-ins only | 0.4 GB | 5 MB |
 | cook | the whole world as it is (tier 3) | 3.5 min | 8.6 GB | 1.7 GB |
 | far | light versions of 552 squares for the distance | **the long one**: about 16 processor seconds a square near the campus, so up to 40 minutes with the machine to itself, 90 beside other work (reckoned from 23 squares). `FARTIME=1800` gives it half an hour and goes on with what is finished. 23 finished squares put in: 23 s | 2.2 GB | about 1.5 MB a square |
@@ -54,10 +54,10 @@ Measured in the night of 1 January on four processors without a graphics card, w
 | second | the same again if the list of the first picture is new | 7 min; after that the list stood | 4.7 GB | |
 | bundle | the pieces as they are fetched | tier 1 from nothing, packed the quick way (`QUICK=1`): some 25 min with one to two cores beside other work; what has not changed is taken again. Packed in full about ten times as long, by its description, for some percent fewer bytes | 3.4 GB for a moment at the start, then 1.5 GB | 0.9 GB, and as much again in `build-web/tmp` |
 | page | the page's own files, the maker of heads | 45 s | 0.4 GB | |
-| visit | Chromium walks through it (`VISIT=`) | | | |
+| visit | Chromium walks through it (`VISIT=`). Stops when the page says "at the door: N needed squares missing" with another number than 0 | 14 min without a graphics card, half a picture a second: 5 min until one is in | about 4.5 GB | pictures |
 | publish | the two folders | not tried: `web/vision` is missing | | |
 
-**Far squares that are missing leave no hole:** the cook makes the older light version for them, coarser and about twice as large on the card. What is finished is kept in `build-web/farkeep` and taken again as long as the square itself has not changed: a changed house costs its square, shaders and the page cost none. `FARNOW=1 ONLY=1 tools/cook/launch.sh far` says in half a minute how many still hold.
+**All far squares or as good as none.** Where one is missing the cook makes the older light version, coarser and about twice as large on the card. A trial with 23 of 552 showed streets without ground and houses without walls in the browser, though every piece was there: a pair of brackets was missing in `src/nearby.cpp` since 28 December, so the door did not wait for the light versions, and the unimportant ones came first. With 8ea4e539d all 92 that the first picture needs are in when one enters (seen at the gate and at Broadway and 116th Street), but 437 more go in bit by bit while one walks. So the world that goes online gets the full set. An engine from before that commit must not be given a partial set. What is finished is kept in `build-web/farkeep` and taken again as long as the square itself has not changed: a changed house costs its square, shaders and the page cost none. `FARNOW=1 ONLY=1 tools/cook/launch.sh far` says in half a minute how many still hold.
 
 **What a visitor fetches at Standard** (packed the quick way): 77.6 MB before one enters, 136.5 MB after that, 498 MB in 3,045 pieces for those who walk everywhere, 155 MB for all rooms together.
 
