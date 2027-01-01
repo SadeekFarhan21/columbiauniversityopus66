@@ -9,7 +9,7 @@ expo .4
 name a_alma
 dolly 4.5 .3 7.5 -61 1.5 128 12 42 | 4 -61.5 1.5 114 15 42
 # up from the South Lawn, over Low's dome, past Uris and down onto the north plaza
-light at:1105-1500:clear
+light at:1105-1200:clear
 expo 0
 name b_rise
 dolly 9 .6 0 -165 44 90 2 62 0 | 0 -108 52 90 -2 62 0 | 0 -50 92 90 -12 62 0 | -4 5 112 91 -20 64 0 | -22 62 104 97 -20 64 -7 | -42 108 74 100 -12 66 -5 | -46 132 50.2 92 0 66 0
