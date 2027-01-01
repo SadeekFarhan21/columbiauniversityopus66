@@ -295,7 +295,7 @@ static bool chairIs(const Bvh& col, size_t k, uint32_t n, Chair& c) {
     for (float r : {.06f, .16f}) if (!col.trace(q.p + f * (edge + r) + vec3{0, 0, 1.05f}, {0, 0, -1}, .40f, h)) return false; return true;      // a table, not a rail
 }
 static bool hungOn(const decltype(Site::pk)& pk, uint32_t chair) {      // a coat over its back: another thing in the same place
-    const auto& c = pk.put[chair]; for (auto& q : pk.put) if (std::fabs(q.p.x - c.p.x) < .06f && std::hypot(q.p.x - c.p.x, q.p.y - c.p.y) < .06f && std::fabs(q.p.z - c.p.z) < 1.2f && pk.thing[size_t(q.thing)].name.rfind("chair", 0)) return true; return false;
+    const auto& c = pk.put[chair]; for (auto& q : pk.put) if (&q != &c /* those of dining halls are not called chair_ */ && std::fabs(q.p.x - c.p.x) < .06f && std::hypot(q.p.x - c.p.x, q.p.y - c.p.y) < .06f && std::fabs(q.p.z - c.p.z) < 1.2f && pk.thing[size_t(q.thing)].name.rfind("chair", 0)) return true; return false;
 }
 static bool chairFree(size_t k, const Chair& c) {
     if (hungOn(gSites[k]->pk, c.put)) return false;
