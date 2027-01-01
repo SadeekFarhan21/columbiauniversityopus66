@@ -289,6 +289,7 @@ static void grain(int which, int size, bool slopes, std::vector<uint8_t>& im) {
     auto& L = gSlopes[which]; if (slopes && L.size == size) im.swap(L.px); else { L.px.clear(); detailSheet(which, size, slopes ? L.px : im, slopes ? im : L.px); }
     if (slopes) L = {}; else L.size = size;      // colours are asked for first, always
 }
+bool gNoSheets = false;      // a cook draws nothing: it reads every sheet for its mean colour (gMean, which the map of mirror images wants), but none goes to the card, which without a graphics card is two gigabytes of the computer's own memory
 void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind /*0 albedo 1 normal 2 leaf*/, int first, int last) {
     // A dozen layers are held at a time: read, sent, and let go of.
     const int n = int(files.size()); const std::vector<size_t> at = pressLevels(size, bc); const int levels = int(at.size()) - 1; GLenum fmt = bc ? packedForm(kind == 0, true) : kind == 0 ? 0x8C43 /* sRGB8_A8 */ : GL_RGBA8; std::vector<std::vector<uint8_t>> out(n) /* all levels of a layer, one after the other */; std::vector<size_t> skip(size_t(n), 0) /* what stands before them */; const int bs0 = 16; GLuint pbo;
@@ -296,7 +297,8 @@ void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bo
 #ifdef __EMSCRIPTEN__
     if (!first) glTexStorage3D(GL_TEXTURE_2D_ARRAY, levels, fmt, size, size, n);      // the other way wants the page to hand over a hundred megabytes of nothing, and what its memory has grown to it keeps
 #else
-    for (int l = 0; l < levels && !first; l++) { load::pump(); const int s = std::max(1, size >> l), b = std::max(1, s / 4); if (!bc) glTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); else { void* zero = calloc(size_t(b) * b * n, bs0); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, bs0 * b * b * n, zero); free(zero); } }
+    if (gNoSheets && !first) glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 1, 1, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    for (int l = 0; l < levels && !first && !gNoSheets; l++) { load::pump(); const int s = std::max(1, size >> l), b = std::max(1, s / 4); if (!bc) glTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); else { void* zero = calloc(size_t(b) * b * n, bs0); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, bs0 * b * b * n, zero); free(zero); } }
 #endif
     const int BATCH = 12; for (int from = first; from < last; from += BATCH) { const int many = std::min(BATCH, last - from); load::away([&] { parallelFor(many, [&](int q) {
         const int k = from + q; int w = 0, h = 0, c = 0; std::vector<uint8_t> file; const int gen = files[k].compare(0, 4, "gen:") ? -1 : atoi(files[k].c_str() + 4); const Press P{size, bc, kind, keepGloss(kind, k)};
@@ -312,13 +314,13 @@ void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bo
         if (!cache.empty() && wide == size) putFile(cache, out[k]);
     }); });
     for (int k = from; k < from + many; k++) {
-        glGenBuffers(1, &pbo); glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo); glBufferData(GL_PIXEL_UNPACK_BUFFER, GLsizeiptr(at[levels]), out[k].data() + skip[k], GL_STREAM_DRAW);      // by way of a buffer: a driver may keep a second copy of what it takes from ordinary memory
+        if (!gNoSheets) { glGenBuffers(1, &pbo); glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo); glBufferData(GL_PIXEL_UNPACK_BUFFER, GLsizeiptr(at[levels]), out[k].data() + skip[k], GL_STREAM_DRAW);      // by way of a buffer: a driver may keep a second copy of what it takes from ordinary memory
         for (int l = 0; l < levels; l++) { const int s = std::max(1, size >> l); if (bc) glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, k, s, s, 1, fmt, GLsizei(at[l + 1] - at[l]), (void*)at[l]); else glTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, k, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, (void*)at[l]); }
-        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0); glDeleteBuffers(1, &pbo);
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0); glDeleteBuffers(1, &pbo); }
         if (kind == 0) meanOf(&out[k][skip[k] + at[levels - 1]], n, k, bc); if (getenv("LAYERHASH")) fprintf(stderr, "layer %d %d %d %d %016llx\n", n, k, kind, size, (unsigned long long)hashBytes(14695981039346656037ull, out[k]));      // LAYERHASH=1: to compare what is sent to the card before and after a change
         std::vector<uint8_t>().swap(out[k]); load::pump(); } }
     if (last < n) return; glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); 
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, levels - 1); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(gQ.aniso, gCan.aniso)); glWell("programs and textures");
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, gNoSheets ? 0 : levels - 1); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(gQ.aniso, gCan.aniso)); glWell("programs and textures");
 }
 // Layer k of them for somebody who walks meanwhile: the same as loadLayers, some rows of blocks at a time. True: this layer is not finished
 bool loadLayerBit(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int k) {
@@ -466,13 +468,13 @@ void Renderer::programs(bool mine) {
     if (mine) { glGenBuffers(1, &ubo); glGenVertexArrays(1, &vaoE); progFile(""); return; }
     for (int k = 0, n = programs(-1); k < n; k++) programs(k);
 }
-void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); birdsLoad(*this); dogsLoad(*this); gear::load(*this); Soles::load(*this); aloftLoad(*this); load::pump(); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
+void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); rss("people"); birdsLoad(*this); dogsLoad(*this); gear::load(*this); Soles::load(*this); aloftLoad(*this); load::pump(); rss("birds, things in hand"); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
 bool Renderer::init(World& w) {
     world = &w; double t0 = nowSeconds(), t1 = 0; auto clampOf = [](GLenum kind, GLenum how) { for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(kind, p, GLint(how)); };
     { load::Step now("Counting the leaves"); load::away([&] { canopy.build(w); }); } if (!programsOn) { programs(true); programsOn = true; }
     if (sw(SW_BLOCKERS) || weldOn) kept::part("blockers", [&] { front.build(w); }, front.face, front.cell); /* else for tests only */ gCost[SW_BLOCKERS] = double(front.face.capacity() * sizeof(Blockers::Face) + front.cell.capacity() * sizeof(Blockers::Cell)) * 1e-6; rss("blockers"); { load::Step now("Preparing the light"); warmWait(); programs(false); /* never two at once who send and draw: a driver crashed at that, once in some thirty starts */ } { load::Step now("Carrying in statues and trees"); sendModels(w); } rss("models sent"); { load::Step now("Rounding the corners of the stones"); sendCorners(w); } rss("corners");
-    stuffs(); loadSprigs(); { load::Step now("Laying the paving"); loadGroundMap(w); loadOpenMap(); loadPaving(w); }
-    mapsAndLetters();
+    stuffs(); if (gNoSheets) giveBack(); rss("sheets"); loadSprigs(); { load::Step now("Laying the paving"); loadGroundMap(w); rss("ground map"); loadOpenMap(); loadPaving(w); } rss("paving");
+    mapsAndLetters(); if (gNoSheets) giveBack();
     rss("materials"); t1 = nowSeconds(); { load::Step now("Sowing the lawns"); markPanes(w); loadGrass(w); } rss("grass"); { load::Step now("Drawing the edges of the paths"); loadEdges(w); } rss("edges"); { load::Step now("Spreading dust and dry leaves"); loadSilt(w); load::pump(); loadMarks(w); loadPrint(w); load::pump(); loadCover(w); } rss("ground cover");
     { load::Step now("Looking round corners"); occOn = !getenv("NOOCCLUDE"); double t2 = nowSeconds(); if (occOn) kept::part("occluder", [&] { occ.build(w); }, occ.h, occ.out, occ.land, occ.hz), Cores::load(occ); fprintf(stderr, "occluder %.2fs\n", nowSeconds() - t2); }
     { load::Step now("Polishing the windows"); double t3 = nowSeconds(); MirrorMap M; kept::part(("mirror " + std::to_string(texSize) + (bc ? "" : " plain")).c_str(), [&] { M.build(w, gMean); }, M.hgt, M.wall, M.roof); mirR = M.rect(); auto mk = [&](GLuint& t, GLenum in, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, in, M.nx(), M.ny(), 0, GL_RGBA, ty, d); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); clampOf(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE); }; mk(texHgt, GL_RGBA16F, GL_FLOAT, M.hgt.data()); mk(texWallC, GL_RGBA8, GL_UNSIGNED_BYTE, M.wall.data()); mk(texRoofC, GL_RGBA8, GL_UNSIGNED_BYTE, M.roof.data()); fprintf(stderr, "mirror map %.2fs\n", nowSeconds() - t3); }
