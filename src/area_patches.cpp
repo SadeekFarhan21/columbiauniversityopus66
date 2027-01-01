@@ -93,6 +93,15 @@ void pitFloors(MeshBuilder& b) {
     b.tint = {};
 }
 
+// A few patches of mend.bin took a height off a triangle without breadth, far beyond its corners: hair-thin pieces four metres long rose to 75 cm over the pavement (Morningside Drive at 117th Street), and groundRims hung a face under them
+// down to the ground. A corner that is higher than all the ground round it, two to twenty centimetres away, comes down to what lies next to it. MENDLEVEL=0 leaves them, =1 names them.
+void mendLevel(World& w, std::vector<SurfTri>& T) {
+    bool groundAt(const World&, float, float, float&); const char* say = getenv("MENDLEVEL"); if (say && !std::atoi(say)) return; w.buildGroundIndex(); std::vector<uint8_t> low(T.size()); std::vector<float> by(T.size());
+    parallelFor(int(T.size()), [&](int i) { for (vec3* p : {&T[size_t(i)].a, &T[size_t(i)].b, &T[size_t(i)].c}) { float top = -1e9f, next = -1e9f; for (float r : {.02f, .05f, .10f, .20f}) { for (int k = 0; k < 8 && top < p->z - .04f; k++) { const float a = .2f + k * PI / 4; float z; if (groundAt(w, p->x + r * std::cos(a), p->y + r * std::sin(a), z)) top = std::max(top, z); } if (next < -1e8f) next = top; }
+        if (top < -1e8f || top >= p->z - .04f) continue; by[size_t(i)] = std::max(by[size_t(i)], p->z - next); low[size_t(i)] = 1; p->z = next; } }, 512);
+    int n = 0; float most = 0; for (size_t i = 0; i < T.size(); i++) { n += low[i]; most = std::max(most, by[i]); if (low[i] && say) printf("mend lowered: %.2f %.2f %.2f by %.3f\n", T[i].a.x, T[i].a.y, T[i].a.z, by[i]); } fprintf(stderr, "mends: %d of %zu stood over the ground, by %.0f cm at most\n", n, T.size(), most * 100);
+}
+
 // Where two pieces of ground meet that were cooked apart (the park and the street, a walk and a yard) they seldom end on the same corners or at the same height, and one looks through the step between them.
 // Every edge that no second triangle shares gets a face down to the ground beside it, as far as that lies lower, or across a joint of up to two hands' width; one of 4 to 15 mm in a road shows as a bright line.
 bool kerbJoined(vec2 p);      // area_kerbjoins.cpp
