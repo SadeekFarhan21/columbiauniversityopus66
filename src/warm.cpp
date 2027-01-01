@@ -17,8 +17,10 @@
 #include <mutex>
 #include <thread>
 struct Attr { GLint on, size, type, norm, stride, buf; void* at; };
-struct Ask { std::string vs, fs, def; }; struct Warmer { std::vector<GLFWwindow*> win; std::vector<std::thread> first, th; std::mutex m; std::vector<Ask> ask; std::map<std::string, Renderer::Prog> made; std::atomic<int> next{0}, ready{0}, at{0}, busy{0}; std::vector<std::pair<int, Renderer::Prog>> done; std::atomic<bool> stop{false}; std::vector<int> want; Attr attr[8]; GLuint index = 0; int left = 0, wait = 0; double t0 = 0; };
+struct Ask { std::string vs, fs, def; }; struct Warmer { std::vector<GLFWwindow*> win; std::vector<std::thread> first, th; std::mutex m; std::vector<Ask> ask; std::map<std::string, Renderer::Prog> made; std::atomic<int> next{0}, ready{0}, at{0}, busy{0}; std::vector<std::pair<int, Renderer::Prog>> done; std::atomic<bool> stop{false}; std::vector<int> want; Attr attr[8]; GLuint index = 0; int left = 0, wait = 0; double t0 = 0; inline static std::mutex restM; inline static std::map<std::string, Renderer::Prog> rest; /* made and not asked for yet: outlives the thread */ };
 static const int LIGHT0 = NCLASS * NBAND;      // numbers from here on: the programs of lightFor()
+// Rain, snow, lamps in fog and lightning have programs of their own, which used to be made in the picture in which the first drop fell: it stood still meanwhile. Now they come last of all from the thread beside the walk; who asks sooner makes them as before.
+static const struct { const char *vs, *fs, *def; int to /* draws into: 0 the three pictures of the surfaces, 1 the light, 2 the first two */; } WEATHER[] = {{"fs.vert", "soak.frag", "", 2}, {"fall.vert", "fall.frag", "", 1}, {"lying.vert", "lying.frag", "", 0}, {"lying.vert", "lying.frag", "#define PRINTS\n", 0}, {"glow.vert", "glow.frag", "", 1}};
 static Warmer* job = nullptr; static std::vector<Ask>* list = nullptr; void vtxLayout(); void progDrawn(GLuint id, double s); void progTable(const char* when);      // render.cpp
 // Each kind of texture gets a unit of its own, with a small empty picture of that kind on it: a Mac draws in software, and says so in the terminal, when whole numbers are read from a unit that has none.
 struct Blank { GLuint t[4] = {0, 0, 0, 0};
@@ -36,7 +38,7 @@ void warmBegin(Renderer& r, GLFWwindow* win) {
 }
 // build() asks here first. While the list is being made: put on it, nothing is compiled. Later: is it there already?
 bool warmMade(const char* vs, const char* fs, const std::string& def, Renderer::Prog& p) {
-    if (list) { list->push_back({vs, fs, def}); return true; } if (!job) return false; std::lock_guard<std::mutex> l(job->m); auto i = job->made.find(std::string(vs) + " " + fs + " " + def); if (i == job->made.end()) return false; p = i->second; job->made.erase(i); return true;
+    if (list) { list->push_back({vs, fs, def}); return true; } { auto& R = Warmer::rest; std::lock_guard<std::mutex> l(Warmer::restM); auto i = R.find(std::string(vs) + " " + fs + " " + def); if (i != R.end()) { p = i->second; R.erase(i); return true; } } if (!job) return false; std::lock_guard<std::mutex> l(job->m); auto i = job->made.find(std::string(vs) + " " + fs + " " + def); if (i == job->made.end()) return false; p = i->second; job->made.erase(i); return true;
 }
 void insidePrograms(Renderer& r);      // inside.cpp
 // What the first picture needs. There is no world yet: a triangle at the origin, laid out like the still world's or a placed model's, stands in for it. For the still world this is one program, the one that knows every material and every
@@ -71,6 +73,9 @@ void Renderer::warmLater() {      // called once the general programs stand: the
         for (int k; !job->stop && (k = job->at++) < int(job->want.size());) { const int id = job->want[size_t(k)]; const bool light = id >= LIGHT0; Prog p = light ? lightAt(id - LIGHT0) : compileStill(id / NBAND, id % NBAND); const double was = nowSeconds(); glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, light ? one : fb); glBindVertexArray(light ? bare : va);
             spread(p.id, &blank);
             if (light) glDrawArrays(GL_TRIANGLES, 0, 3); else glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); glWell("programs"); spread(p.id, nullptr); glFinish(); progDrawn(p.id, nowSeconds() - was); p.loc.clear(); std::lock_guard<std::mutex> l(job->m); job->done.push_back({id, p}); }
+        if (w == job->win[0]) { GLuint two = 0, some = 0; const std::vector<uint8_t> none(4096, 0); glGenBuffers(1, &some); glBindVertexArray(bare); glBindBuffer(GL_ARRAY_BUFFER, some); glBufferData(GL_ARRAY_BUFFER, 4096, none.data(), GL_STATIC_DRAW); glGenFramebuffers(1, &two); glBindFramebuffer(GL_FRAMEBUFFER, two); for (int k = 0; k < 2; k++) glFramebufferTexture2D(GL_FRAMEBUFFER, out[k], GL_TEXTURE_2D, t[k], 0); glDrawBuffers(2, out);
+            for (auto& a : WEATHER) { if (job->stop) break; Prog p = make(a.vs, a.fs, a.def); const double was = nowSeconds(); glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, a.to == 0 ? fb : a.to == 1 ? one : two); spread(p.id, &blank); feed(p.id); glDrawArraysInstanced(GL_TRIANGLES, 0, 3, 1); while (glGetError()) {} spread(p.id, nullptr); glFinish(); progDrawn(p.id, nowSeconds() - was); p.loc.clear(); std::lock_guard<std::mutex> l(job->restM); job->rest[std::string(a.vs) + " " + a.fs + " " + a.def] = p; }
+            glDeleteFramebuffers(1, &two); glDeleteBuffers(1, &some); }
         glUseProgram(0); glBindFramebuffer(GL_FRAMEBUFFER, 0); glDeleteFramebuffers(1, &fb); glDeleteFramebuffers(1, &one); glDeleteTextures(4, t); blank.drop(); glDeleteVertexArrays(1, &va); glDeleteVertexArrays(1, &bare); glFinish(); glfwMakeContextCurrent(nullptr); job->busy--; });
 }
 void Renderer::warmTake() {      // once a frame
