@@ -94,7 +94,7 @@ bool headLine(const std::string& l, struct Renderer& r);      // ownhead.cpp
 const int kReady = W_COUNT;      // weathers that can be chosen
 int shimmer(Renderer& R, const World& world, const std::string& list, const std::string& dir, int W, int H); void shimmerKeep(const World& w);
 struct App {
-    World w; Renderer r; Camera cam /* where the mouse points and one walks */, shown /* what the picture shows */; Player me; CamFeel feel; Figure body; GLFWwindow* win = nullptr; double last = 0, mx = 0, my = 0; bool grabbed = false, hud = true, help = true, shared = false /* the day, hour and weather of the campus, which everybody online sees */; float fps = 60; int keyPrev[512] = {0}; float place = 0; std::string placeName; int lookNo = 0; int limit = 0 /* at most 30, 60, 120 pictures a second; 0: no limit */; bool vsync = true; bool night = false; float clock = 0 /* seconds for which the clock bar is still shown */, held = 0; float zoom = 1 /* how many times nearer the picture is drawn */, zoomTo = 3 /* what G brings; the wheel changes it */; int want = 0; Moment wantAt;      // the light a web page is still downloading: a preset, or with -1 a moment
+    World w; Renderer r; Camera cam /* where the mouse points and one walks */, shown /* what the picture shows */; Player me; CamFeel feel; Figure body; GLFWwindow* win = nullptr; double last = 0, mx = 0, my = 0; bool grabbed = false, hud = true, help = true, shared = false /* the day, hour and weather of the campus, which everybody online sees */; float fps = 60; int keyPrev[512] = {0}; float place = 0; std::string placeName; int lookNo = 0; int limit = 0 /* at most 30, 60, 120 pictures a second; 0: no limit */; bool vsync = true; bool night = false; float clock = 0 /* seconds for which the clock bar is still shown */, held = 0; float zoom = 1 /* how many times nearer the picture is drawn */, zoomTo = 3 /* what G brings; the wheel changes it */; int want = 0; Moment wantAt; bool coming = false;      // the light a web page is still downloading: a preset, or with -1 a moment; whether it is still on its way
 };
 // The course that all share (campusday.cpp) goes by the clock of the server. gCampus is that clock as the picture has it: it runs with the pictures and is drawn towards the true one, so that nothing twitches when a message corrects it.
 static double gCampus = 0, gAt = 0 /* ?at=SECONDS: another beginning, for tests and pictures */, gPace = 0 /* ?pace=1: from there on as always, 60 times as fast with 60, 0: it stands */; static bool gByHand = false;
@@ -155,9 +155,9 @@ static bool pressed(App& a, int k) { int s = down(a, k); bool e = s && !a.keyPre
 static void choosePreset(App& a, int k) {
     a.shared = false;
 #ifdef __EMSCRIPTEN__
-    a.want = k; if (Moment m; kPresets[k].moment && parseMoment(kPresets[k].moment, m)) { if (EM_ASM_INT({ return Module.needHour($0, $1, 0) ? 1 : 0; }, m.day, m.hour)) return; } else if (EM_ASM_INT({ return Module.needLight() ? 1 : 0; })) return;      // the page downloads the light of the grey looks, or of that hour, and calls web_light when it is here
+    a.want = k; a.coming = true; if (Moment m; kPresets[k].moment && parseMoment(kPresets[k].moment, m)) { if (EM_ASM_INT({ return Module.needHour($0, $1, 0) ? 1 : 0; }, m.day, m.hour)) return; } else if (EM_ASM_INT({ return Module.needLight() ? 1 : 0; })) return;      // the page downloads the light of the grey looks, or of that hour, and calls web_light when it is here
 #endif
-    a.r.dayForced = gDay; a.r.setPreset(k); a.lookNo = k;
+    a.coming = false; a.r.dayForced = gDay; a.r.setPreset(k); a.lookNo = k;
 }
 // The clock, the calendar and the weather by hand: [ ] move the hour, with Shift the date, V the weather. The first touch starts from the hour that the present look shows.
 static Moment startMoment(App& a) { return a.r.day.on ? a.r.day.m : Moment{361, a.r.look.base ? 16.7f : 15.25f, W_OVERCAST}; }
@@ -172,7 +172,7 @@ static void hourAhead(Moment (*at)(double)) {      // the page brings the bounce
 }
 static bool giveMoment(App& a, const Moment& m, bool slowly = false) {
 #ifdef __EMSCRIPTEN__
-    a.want = -1; a.wantAt = m; if (EM_ASM_INT({ return Module.needHour($0, $1, $2) ? 1 : 0; }, m.day, m.hour, int(a.shared))) return false;      // the page brings the light of that hour; the old one stands until it is here, and then the page calls web_light
+    a.want = -1; a.wantAt = m; if ((a.coming = EM_ASM_INT({ return Module.needHour($0, $1, $2) ? 1 : 0; }, m.day, m.hour, int(a.shared)))) return false;      // the page brings the light of that hour; the old one stands until it is here, and then the page calls web_light
 #endif
     a.r.setMoment(m, false, slowly); a.lookNo = -1; return true;
 }
@@ -188,6 +188,11 @@ static bool gShort = true;      // the shared day goes round in half an hour; fa
 static Moment campusNow() { return gShort ? campusMoment(gCampus) : slowMoment(gCampus); }
 static Moment campusAhead(double s) { return campusMoment(gCampus + s * campusPace()); }
 static void share(App& a, bool on) { if (on == a.shared) return; a.shared = on; a.r.day.future = nullptr; if (!on) return; letWeatherRun(false); askWind(-1); gCampus = campusClock(); giveMoment(a, campusNow()); if (gShort) fallBefore(gCampus); }
+// What a hand changes one part of, the hour or the weather: what was asked for last, though its light may still be on its way. Else whoever chose 1 pm and at once rain got the rain in the night that was still shown.
+static Moment askedMoment(App& a) {
+    if (Moment m; a.coming) { if (a.shared) return campusNow(); if (a.want < 0) return a.wantAt; if (kPresets[a.want].moment && parseMoment(kPresets[a.want].moment, m)) return m; }
+    return startMoment(a);
+}
 static void campusTime(App& a, float dt) {
     if (!a.shared) { a.r.day.future = nullptr; return; }
     train::sync(gByHand ? gCampus : campusClock()); /* the trains go by the clock that all share */ if (!gShort) {      // by itself every three minutes, every minute while the sun is low and every quarter of a minute while it goes down; the renderer blends from one to the next
@@ -207,17 +212,17 @@ static constexpr bool kAlone = true;
 [[maybe_unused]] static Moment peopleSky(double utc) { const double now = campusClock(), t = gAt > 0 || gByHand ? now + (utc - peopleClock()) * campusPace() : utc; return gShort ? campusMoment(t) : slowMoment(t); }
 static void clockKeys(App& a, float dt) {
     const bool sh = down(a, GLFW_KEY_LEFT_SHIFT) || down(a, GLFW_KEY_RIGHT_SHIFT); const float d = float(down(a, GLFW_KEY_RIGHT_BRACKET)) - float(down(a, GLFW_KEY_LEFT_BRACKET)); a.clock = std::max(0.f, a.clock - dt); a.held = d != 0 ? std::min(1.f, a.held + dt * 1.6f) : 0;      // starts slowly, so that a tap moves a few minutes
-    if (d != 0) { Moment m = startMoment(a); if (sh) m.day += d * dt * mixf(2, 24, a.held); else { m.hour += d * dt * mixf(.12f, 1.1f, a.held); if (m.hour >= 24) { m.hour -= 24; m.day += 1; } if (m.hour < 0) { m.hour += 24; m.day -= 1; } } setMoment(a, m); }
-    if (!online::on() /* there the weather is everybody's, and V speaks (web/voice.js) */ && pressed(a, GLFW_KEY_V)) { Moment m = startMoment(a); if (a.r.day.on) do m.weather = (m.weather + 1) % kReady; while (m.day > 105 && m.day < 310 && (m.weather == W_FLURRY || m.weather == W_SNOW || m.weather == W_WHITE)); setMoment(a, m); }
+    if (d != 0) { Moment m = askedMoment(a); if (sh) m.day += d * dt * mixf(2, 24, a.held); else { m.hour += d * dt * mixf(.12f, 1.1f, a.held); if (m.hour >= 24) { m.hour -= 24; m.day += 1; } if (m.hour < 0) { m.hour += 24; m.day -= 1; } } setMoment(a, m); }
+    if (!online::on() /* there the weather is everybody's, and V speaks (web/voice.js) */ && pressed(a, GLFW_KEY_V)) { Moment m = askedMoment(a); if (a.r.day.on) do m.weather = (m.weather + 1) % kReady; while (m.day > 105 && m.day < 310 && (m.weather == W_FLURRY || m.weather == W_SNOW || m.weather == W_WHITE)); setMoment(a, m); }
 }
 // The rows of the settings panel (panel.h) that belong to nobody else.
 static void settings(App& a) {
     panel::title([&a] { const std::string n = momentName(startMoment(a)); return n.substr(0, n.rfind(',')); }, [&a] { std::string n = weatherName(startMoment(a).weather); n[0] = char(toupper(n[0])); return n + ", wind " + windWords(weatherNow().mean); });
     panel::style("Date", panel::MONTHS); panel::style("Time of day", panel::HOURS); panel::style("Weather", panel::SKIES);
     panel::toggle("Weather", kAlone ? "Time passes" : "Sync with everyone", [&a] { return a.shared; }, [&a](bool on) { share(a, on); }); panel::note("Weather", [&a] { return std::string(a.shared ? gShort ? "A full day passes every 30 minutes" : "Live New York time, with the same weather for everyone" : kAlone ? "Time is paused" : "Only you see this time and weather"); }); if (kAlone) panel::dontKeep("Time passes");
-    panel::slider("Weather", "Date", [&a] { return startMoment(a).day; }, [&a](float v) { Moment m = startMoment(a); m.day = v; setMoment(a, m); }, 1, 365.9f, 1, [](float v) { const std::string n = momentName({v, 0, 0}); return n.substr(0, n.find(',')); }, "Shift [ ]");
-    panel::slider("Weather", "Time of day", [&a] { return startMoment(a).hour; }, [&a](float v) { Moment m = startMoment(a); m.hour = std::min(v, 23.99f); setMoment(a, m); }, 0, 24, .25f, [](float v) { const std::string n = momentName({1, v, 0}); return n.substr(n.find(',') + 2, n.rfind(',') - n.find(',') - 2); }, "[ ]");
-    std::vector<std::string> sky; for (int k = 0; k < kReady; k++) { sky.push_back(weatherName(k)); sky[k][0] = char(toupper(sky[k][0])); } panel::choice("Weather", "Weather", sky, [&a] { return startMoment(a).weather; }, [&a](int k) { Moment m = startMoment(a); m.weather = k; setMoment(a, m); }, "V");
+    panel::slider("Weather", "Date", [&a] { return startMoment(a).day; }, [&a](float v) { Moment m = askedMoment(a); m.day = v; setMoment(a, m); }, 1, 365.9f, 1, [](float v) { const std::string n = momentName({v, 0, 0}); return n.substr(0, n.find(',')); }, "Shift [ ]");
+    panel::slider("Weather", "Time of day", [&a] { return startMoment(a).hour; }, [&a](float v) { Moment m = askedMoment(a); m.hour = std::min(v, 23.99f); setMoment(a, m); }, 0, 24, .25f, [](float v) { const std::string n = momentName({1, v, 0}); return n.substr(n.find(',') + 2, n.rfind(',') - n.find(',') - 2); }, "[ ]");
+    std::vector<std::string> sky; for (int k = 0; k < kReady; k++) { sky.push_back(weatherName(k)); sky[k][0] = char(toupper(sky[k][0])); } panel::choice("Weather", "Weather", sky, [&a] { return startMoment(a).weather; }, [&a](int k) { Moment m = askedMoment(a); m.weather = k; setMoment(a, m); }, "V");
     panel::slider("Weather", "Wind", [] { return weatherNow().mean; }, [](float v) { askWind(v); }, 0, 16, .5f, windWords); panel::toggle("Weather", "Weather changes over time", weatherRuns, [&a](bool on) { if (on) a.shared = false; letWeatherRun(on); }); panel::toggle("Developer", "Birds and squirrels", birdsOn, birdsSet); panel::toggle("Developer", "Drifting clouds", cloudsDrift, letCloudsDrift);
     std::vector<std::string> looks; for (int k = 0; k < kPresetCount; k++) looks.push_back(std::to_string(k + 1) + "  " + kPresets[k].name); panel::choice("Weather", "Presets", looks, [&a] { return a.lookNo; }, [&a](int k) { choosePreset(a, k); }, "1 to 6");
     grade::rows(a.r); panel::beside("Quality", [&a] { char b[24]; snprintf(b, sizeof b, "%.0f fps", a.fps); return std::string(b); });
@@ -830,7 +835,7 @@ static int paceTest(App& a, const char* file) {
     while (std::getline(f, l)) { std::istringstream q(l); std::string c, s; if (!(q >> c) || c[0] == '#') continue; float x = 0, y = 0, z = 0, p = 0; if (c == "wet") { dry = false; continue; } if (dry) pace::dry(), dry = false;
         if (c == "section") { q >> s; pace::section(s.c_str()); fprintf(stderr, "pace: %s\n", s.c_str()); } else if (c == "at") { q >> x >> y >> z >> p; teleport(a, x, y, z); if (p != 0) a.me.teleport(x, y, z, p), a.me.look(a.cam, 0), a.cam.yaw = z * PI / 180; go(0, 0, 0, 0); } else if (c == "walk") { q >> x; const vec3 b = a.me.s.feet; go(x, GLFW_KEY_W, 0, 0); fprintf(stderr, "pace: walked %.1f m to %.1f %.1f %.1f\n", length(a.me.s.feet - b), a.me.s.feet.x, a.me.s.feet.y, a.me.s.feet.z); }
         else if (c == "run") { q >> x; const vec3 b = a.me.s.feet; go(x, GLFW_KEY_W, GLFW_KEY_LEFT_SHIFT, 0); fprintf(stderr, "pace: ran %.1f m to %.1f %.1f %.1f\n", length(a.me.s.feet - b), a.me.s.feet.x, a.me.s.feet.y, a.me.s.feet.z); } else if (c == "spin") { q >> x >> y; go(y, 0, 0, x * PI / 180); } else if (c == "wait") { q >> x; go(x, 0, 0, 0); } else if (c == "key") { int k = 0; q >> k; go(0, k, 0, 0); go(0, 0, 0, 0); }
-        else if (c == "moment") { Moment m = startMoment(a); q >> m.day >> m.hour >> m.weather; setMoment(a, m); go(0, 0, 0, 0); } else if (c == "people") { int k = 0; q >> k; gPeople.set(k); } else if (c == "memory") { giveBack(); long most = 0; const long now = heldMB(&most); fprintf(stderr, "pace: %ld MB (most %ld)\n", now, most); } else if (c == "doors") inside::automatic(true); else fprintf(stderr, "pace: what is \"%s\"?\n", l.c_str()); }
+        else if (c == "moment") { Moment m = askedMoment(a); q >> m.day >> m.hour >> m.weather; setMoment(a, m); go(0, 0, 0, 0); } else if (c == "people") { int k = 0; q >> k; gPeople.set(k); } else if (c == "memory") { giveBack(); long most = 0; const long now = heldMB(&most); fprintf(stderr, "pace: %ld MB (most %ld)\n", now, most); } else if (c == "doors") inside::automatic(true); else fprintf(stderr, "pace: what is \"%s\"?\n", l.c_str()); }
     pace::table(); return 0;
 }
 int main(int argc, char** argv) { if (argc > 1 && getenv("HEADTEST")) return headSay(argv[1], assetPath("assets/ownhead/shared/face.bin").c_str()); crashReports(); setvbuf(stdout, nullptr, _IOLBF, 1 << 16); /* also into a file or a pipe line by line: a crash must not take the last ones with it */
