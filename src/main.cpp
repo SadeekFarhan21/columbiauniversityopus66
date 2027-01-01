@@ -376,10 +376,13 @@ static void beforePeople(App& a) {
 }
 // A place chosen on the map: the nearest spot to it under the open sky where one can stand and walk off, outside every house, with the place itself in view.
 // In a browser its file comes with the last ones, beside the game: whoever asks for the map before that gets it as soon as it is there
+#ifdef __EMSCRIPTEN__
+static bool gMapAsked = false;      // by the key before the file was there, or by the button of the page
+#endif
 static bool mapThere(GLFWwindow* w) {
 #ifdef __EMSCRIPTEN__
-    static bool there = false, asked = false; if (there) return true; asked |= glfwGetKey(w, GLFW_KEY_M) == GLFW_PRESS; if (!asked || !EM_ASM_INT({ return Module.has("assets/world/map.bin") ? 1 : 0; })) return false;
-    there = true; if (glfwGetKey(w, GLFW_KEY_M) != GLFW_PRESS) mapview::show(true);
+    static bool there = false; bool& asked = gMapAsked; if (there) { if (asked) { asked = false; if (!ring::busy() && !panel::open()) mapview::show(true); } return true; } const bool key = glfwGetKey(w, GLFW_KEY_M) == GLFW_PRESS; asked |= key; if (!asked || !EM_ASM_INT({ return Module.has("assets/world/map.bin") ? 1 : 0; })) return false;
+    there = true; asked = false; if (!key) mapview::show(true);
 #endif
     return true;
 }
@@ -787,6 +790,11 @@ static int moreBit(Cook& c, bool only, bool programs) {      // only: is there a
 EMSCRIPTEN_KEEPALIVE int web_room() { static int out = 0; if (A && A->r.owed > 0 && out < 12) { out++; A->r.yields = true; return 0; } out = 0; return 1; }
 EMSCRIPTEN_KEEPALIVE int web_more() { if (!gMore) return 1000; const double t = nowSeconds(); const int m = moreBit(*gMore); const float ms = float((nowSeconds() - t) * 1000); A->r.webWork += ms; if (m >= 0) A->r.owed = std::min(40.f, A->r.owed + ms); A->r.purseLeast = gLate == Cook::HORIZON || (gLate >= Cook::COPIES && gLate < Cook::OWN) ? 8.f : 4.f; if (m == 1000) gMore = nullptr, hold::anew(); return m; }
 // The rows of the menu for a page with controls of its own (web/day.js): panel.h says what is in them. No page and no name: what was changed is kept for the next visit.
+// the map for fingers (web/map.js): 1 opens it, 0 closes it, 2 goes back to where one stands; 2: it is open, 1: its file is on its way; the height of the picture and what is hidden at its top; fingers, in heights of the picture from its middle: how they moved, how much farther apart, or a tap
+EMSCRIPTEN_KEEPALIVE void on_map(int what) { if (what == 2) return mapview::home(); gMapAsked = what == 1 && !mapview::open(); if (!what) mapview::show(false); }
+EMSCRIPTEN_KEEPALIVE int map_open() { return mapview::shown() ? 2 : gMapAsked; }
+EMSCRIPTEN_KEEPALIVE void on_map_size(float tall, float top) { if (isNumber(tall) && isNumber(top) && tall >= 0 && tall < 9000 && top >= 0 && top < 900) mapview::hand(tall, top); }
+EMSCRIPTEN_KEEPALIVE void on_map_at(float x, float y, float dx, float dy, float f, int tap) { for (float v : {x, y, dx, dy, f}) if (!isNumber(v) || std::fabs(v) > 99) return; if (tap) mapview::tap({x, y}); else if (f > .01f) mapview::drag({x, y}, {dx, dy}, f); }
 EMSCRIPTEN_KEEPALIVE const char* web_panel() { static std::string s; s = panel::rows(); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, float v) { if (*page) panel::press(page, name, v); else panel::save(); }
 extern bool oneHour; EMSCRIPTEN_KEEPALIVE void web_onehour(int on) { oneHour = on != 0; }      // for comparing: the one light program that knows every hour, always
