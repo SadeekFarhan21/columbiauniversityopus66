@@ -42,7 +42,7 @@ static void corners(World& w) {
     for (auto& j : J) {
         const char* far_ = j.go ? "sig_green" : "sig_red"; const char* across = j.go ? "sig_red" : "sig_green"; bool gate = j.s0 == -118.3f; const char* bin = gate ? "bw_drum" : "trash_nyc"; float ys = j.s0 + .9f, yn = j.n1 + 1.3f, xe = kerbE(ys) + .85f, xe2 = kerbE(yn) + .85f, xw = kerbW(ys) - .85f, xw2 = kerbW(yn) - .85f;
         // a post does not stand in a tree's pit: it moves on towards the crossing (the elm at 114th Street, the ginkgo at 121st)
-        for (int k = 0; k < 2; k++) for (float x : {k ? xe2 : xe, k ? xw2 : xw}) for (auto& t : w.trees) if (std::fabs(t.p.x - x) < 1.05f && std::fabs(t.p.y - (k ? yn : ys)) < 1.55f) (k ? yn : ys) = t.p.y + (k ? -1.75f : 1.75f);
+        for (int k = 0; k < 2; k++) for (float x : {k ? xe2 : xe, k ? xw2 : xw}) for (auto& t : w.trees) if (std::fabs(t.p.x - x) < 1.05f && std::fabs(t.p.y - (k ? yn : ys)) < 1.55f) (k ? yn : ys) = t.p.y + (k ? -1.f : 1.f) * (t.p.y < -62 ? 2.08f /* a guard round the pit */ : 1.57f);
         // north-east: the tall mast over the northbound lanes, with the lights that face the traffic coming from the south
         lamp(CORNER_LAMP, xe2, yn, TOW); put(far_, xe2, yn, TOS); put("sig_ped", xe2, yn, TOW); put("sig_ped", xe2, yn, TOS); names(j.side, xe2, yn, -1, 1, 4.25f);
         // south-east: post with the long curved arm (measured at 10 s by the gate)
