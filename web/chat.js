@@ -27,7 +27,7 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
     for (const l of lines) l.e.classList.remove('off'); if (open || !lines.length) return; const high = lines.map(l => l.e.offsetHeight); let k = lines.length - 1, room = parseFloat(getComputedStyle(log).maxHeight) - high[k] - 3;
     while (k > 0 && (room -= high[k - 1] && high[k - 1] + 3) >= 0) k--; for (const l of lines.slice(0, k)) l.e.classList.add('off');
   }
-  addEventListener('resize', () => { if (!open) down(); });      // a turned telephone breaks them anew
+  addEventListener('resize', () => down());      // a turned telephone breaks them anew, and its keys leave room for the newest alone
   function add(l, old) {
     if (l.kind !== 'note' && l.kind !== 'to' && muted.has(l.who)) return; if (l.id && lines.some(q => q.id === l.id)) return; const low = bottom(); l.at = old ? -Infinity : performance.now(); lines.push(l); log.append(draw(l)); if (old) l.e.classList.add('gone');
     while (lines.length > KEEPS) lines.shift().e.remove(); if (low || !open || l.kind === 'to' || l.who === net.me?.id) down();
