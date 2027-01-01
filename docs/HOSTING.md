@@ -50,6 +50,8 @@ mkdir -p build-web/parts && tar cf - -C build-web/publish/data . | split -b 1900
 (cd build-web/parts && sha256sum data.tar.* > sums.txt)
 ```
 
+**An account that has nothing yet.** `tools/one_place.sh https://campus.ACCOUNT.workers.dev/` lays the page beside the big files, so that one address is enough and no website is needed; the action takes that address as `own`. The database of such a place begins empty.
+
 *Out of a key-value store.* The same server hands the big files out of a store if it has one:
 
 ```bash

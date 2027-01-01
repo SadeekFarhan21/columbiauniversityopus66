@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag: { description: "Release with the big files", required: true }
+      own: { description: "Only for an account of its own (tools/one_place.sh): https://campus.ACCOUNT.workers.dev", default: "" }
       check_only: { description: "Only look whether everything is there, upload nothing", type: boolean, default: true }
 permissions: { contents: read }
 concurrency: { group: deploy-web, cancel-in-progress: false }
@@ -27,7 +28,8 @@ jobs:
           test -s build-web/publish/data/versions.txt && test -s build-web/publish/data/_headers
           echo "$(find build-web/publish/data -type f | wc -l) files, $(du -sm build-web/publish/data | cut -f1) MB"
       - name: Server
-        env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ vars.CLOUDFLARE_ACCOUNT_ID }}", CHECK: "${{ inputs.check_only }}" }
+        env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ vars.CLOUDFLARE_ACCOUNT_ID }}", CHECK: "${{ inputs.check_only }}", OWN: "${{ inputs.own }}" }
         run: |
           cd server && npm ci --no-audit --no-fund
-          if [ "$CHECK" = true ]; then npx wrangler deploy --dry-run; else npx wrangler deploy; fi
+          set --; [ -z "$OWN" ] || { test -s ../build-web/publish/data/walk/index.html; set -- --var "PAGE:${OWN%/}/walk/index.html" --var "ORIGINS:${OWN%/}"; }
+          if [ "$CHECK" = true ]; then npx wrangler deploy --dry-run "$@"; else npx wrangler deploy "$@"; fi
