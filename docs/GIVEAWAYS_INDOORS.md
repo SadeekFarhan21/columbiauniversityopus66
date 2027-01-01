@@ -64,7 +64,9 @@ Looked at again and right: the glasses of Faculty House and the bottles of Havem
 - **Floors of every house:** the lowest quarter of a picture was darker from one level line on (the contact shade took a level floor for its own neighbour: `shaders/gtao.frag`), and the gleam of polished floors lay in hard-edged puddles (`envAt` in `shaders/inside.frag`). Both gone.
 - **Low's show cases** burnt out over blank sheets: old pages with captions now, and lamps of a third of the light.
 - **White letters on white walls** (Lerner, Uris, the Law School): dark metal.
-- **Lifts of Kent and Philosophy** lay in the plane of the marble, and its rail ran across their doors: they stand before it.
+- **Kent's lift** lay in the plane of the marble, and its rail ran across the doors: it stands before it. Not mended in Philosophy: the rail still crosses the lift there, and the lift (109.5, -44.6) is behind a pilaster (109.6); it has to move along the wall.
+- **Pupin's hall 301:** scribbles on the boards and a wrong formula of the pendulum: real lines.
+- **British words** on signs (centre, organisations, colour, lifts): American ones. Still in the packs of Broadway Residence and Dodge's gymnasium, whose sources are right.
 - **Gates of the library in Uris:** thick white frames; slim ones of steel round a clear pane now.
 
 ## The pictures
