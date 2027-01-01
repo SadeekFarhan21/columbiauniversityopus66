@@ -37,3 +37,17 @@ Known flaws of A: gaps in Low's steps for some seconds after a jump; the Law Sch
 8. The visit of A.6.
 
 **Way back**: the same as in A, with the version that was online before.
+
+## B: what is missing (state of 1 January, 07:15 UTC)
+
+| | what | who |
+|---|---|---|
+| 1 | The world is not cooked. Two tries ended for want of memory (9.8 GB and no end); the cook has been made smaller since, a whole one has still to go through. Then an hour or two for the far squares, the tiers, the lists and the bundle | ours |
+| 2 | `assets/world/seen.blk` is older than the campus of today: what now shows where a house hid it before may be missing in the picture. Looking again (`--see`) takes a quarter of an hour on four processors | ours |
+| 3 | emscripten 3.1.60. Here is 3.1.6, with stand-ins for what it does not know; such an engine is for trying, not for visitors | owner's yes, or the partner builds the engine |
+| 4 | `web/vision` (17 MB, `tools/fetch_vision.sh`): without it `tools/publish.sh` refuses, and no face could be made from a photograph | owner's yes |
+| 5 | **Windows.** 56 shader files with 1,106 new lines have come since the fourth update, and none has been through Microsoft's compiler. Once one program took more than five minutes there and the browser gave up. Whoever has a Windows computer has to open the page before everybody does | somebody with Windows |
+| 6 | No real graphics card, Mac, telephone or line has seen this page | everybody |
+| 7 | The files have to reach the partner: some 2 GB | both |
+
+Recommended as long as 1 to 5 stand: **A at noon; B later the same way, first as a version for trying (docs/HOSTING.md, "Trying a version").** That trial needs the partner as well. It does not touch the live page: a folder of its own, a server of its own with an empty database.
