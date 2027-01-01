@@ -4,6 +4,7 @@
 // frames of the walking tour (1886 to 2016 s). The Broadway side is not in the footage, but its bays and sills show in the lidar.
 #include "campus.h"
 #include "doorkit.h"
+#include "halls_kit.h"
 #include "metaldoor.h"
 #include "railkit.h"
 #include "masonry.h"
@@ -254,8 +255,8 @@ void pavilion(World& w) {
         const float yg = rv - .026f; b.tint = {166, 104, 40}; for (float u : {-.76f, -.38f, 0.f, .38f, .76f}) b.quad({x + u - .13f, yg, zd + .22f}, {x + u + .13f, yg, zd + .22f}, {x + u + .13f, yg, zd + .27f}, {x + u - .13f, yg, zd + .27f}, M_SIGN); }
 
     b.tint = {232, 228, 218}; for (float a : {-5.72f, -1.94f, 1.94f, 5.72f}) { float x = c + a, z = 44.99f; b.cyl({x, .01f, z}, {x, -.045f, z}, .27f, .25f, 24, M_LIMESTONE); std::vector<vec3> r; for (int q = 0; q <= 28; q++) { float t = 2 * PI * q / 28; r.push_back({x + .315f * std::cos(t), -.02f, z + .315f * std::sin(t)}); } b.tube(r, .024f, 6, M_LIMESTONE); }
-    // wall lamps: a black cap on a short arm over a glowing glass, a small yellow pool on the stone below
-    for (float a : {-1.95f, 1.98f, 5.86f}) { float x = c + a, z = 42.30f; b.tint = BLK; b.box({x - .055f, -.02f, z + .02f}, {x + .055f, .01f, z + .24f}, M_IRON); b.box({x - .035f, -.10f, z + .12f}, {x + .035f, .0f, z + .17f}, M_IRON); b.lathe({{.104f, 0}, {.112f, .012f}, {.110f, .10f}, {.097f, .175f}, {.064f, .225f}, {.022f, .245f}, {0, .247f}}, 16, {x, -.125f, z}, M_IRON); b.tint = {255, 214, 130}; b.lathe({{0, -.050f}, {.050f, -.045f}, {.082f, -.012f}, {.084f, .02f}}, 12, {x, -.125f, z}, M_LAMPGLOW); b.tint = {}; light(w, fp(f, x, -.17f, z - .20f), {1.f, .62f, .15f}, 330, 1.9f); light(w, fp(f, x, -.50f, z - .80f), {1.f, .66f, .20f}, 270, 3.4f); }
+    // the black crowned lanterns on the axes of the four roundels, as in the snow of February, in summer and in the September film; for some weeks of one December small lamps hung in their place. And the name in bronze letters beside the southern one
+    for (float a : {-5.72f, -1.94f, 1.94f, 5.72f}) halls::lantern(w, f, c + a, 42.47f, 3, 300, 0, 3.8f, 1.05f); text3d(w, "txt_furnald", fp(f, c - 6.0f, -.012f, 41.45f), f.yaw, {}); L();
     b.tint = STN; b.box({c - 5.02f, -.03f, 41.72f}, {c - 4.62f, 0, 41.87f}, M_BRONZE, 8);                    // small plaque south of the arches
     {   // tablet over the door, measured at 1954 s: the name between two roundels, a low swept pediment with a dark carved shell of leaves round a pale shield, knobs at its ends, scrolls that drop steeply and run out flat into a volute
         const float z = ZC1 - .03f, y0 = -.12f, y1 = .34f, A = 1.54f, T = .565f, P = T + .115f; const Tint ST{198, 193, 186}, DK{146, 138, 132}, BK{128, 116, 108}, STAIN{128, 132, 138};
