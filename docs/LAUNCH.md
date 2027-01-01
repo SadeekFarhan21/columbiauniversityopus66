@@ -58,7 +58,7 @@ Measured in the night of 1 January on four processors without a graphics card, w
 
 **Far squares that are missing leave no hole:** the cook makes the older light version for them, coarser and about twice as large on the card. What is finished is kept in `build-web/farkeep` and taken again as long as the square itself has not changed: a changed house costs its square, shaders and the page cost none. `FARNOW=1 ONLY=1 tools/cook/launch.sh far` says in half a minute how many still hold.
 
-**Only tier 1 ready at noon?** Tier 1 is Standard. Telephones (Low) and strong cards (High) ask for worlds of their own, tiers 0 and 2. By the page's code (`web/loader.js`), not tried: where a tier is missing it takes the next lower one, and a telephone, for which there is none, takes tier 1. So a strong card would only see Standard: coarser pictures, and the full buildings in a smaller ring. **A telephone would have to carry a world that is too large for it** and may be thrown out while loading. The order is therefore 1, 0, 2; without tier 0 telephones should be told to wait.
+**Only tier 1 ready at noon?** Tier 1 is Standard. Telephones (Low) and strong cards (High) ask for worlds of their own, tiers 0 and 2. By the page's code (`web/loader.js`), not tried: where a tier is missing it takes the next lower one, and a telephone, for which there is none, takes tier 1. So a strong card would only see Standard: coarser pictures, and the full buildings in a smaller ring. **A telephone would have to carry a world that is too large for it** and may be thrown out while loading. So version B needs tier 0 as well: `launch.sh` makes 1 and 0, and 2 only when it is asked (`TIERS="1 0 2"`).
 
 ## B: what is missing (state of 1 January, 10:30 UTC)
 

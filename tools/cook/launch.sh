@@ -4,11 +4,11 @@
 #   stages: native engine cook far plants see tiers second bundle page visit publish
 #   The tree has to be clean and its `assets` its own: see and second write to assets/world, and what they write has to be committed
 #   FARTIME=S    the far squares get so many seconds (nearest first); then it goes on with those that are finished, the others stay as the older light version
-#   ONLY=1       this stage and no other           TIERS="1 0 2"           QUICK=1 packs in a tenth of the time, some percent more bytes           KEEP3=1 the world of tier 3 is not deleted before the bundle
+#   ONLY=1       this stage and no other           TIERS="1 0 2" (without it 1 and 0)           QUICK=1 packs in a tenth of the time, some percent more bytes           KEEP3=1 the world of tier 3 is not deleted before the bundle
 #   PREV=DIR     build-web of an earlier run: its far squares and packed pieces are taken, so that only what has changed is made again
 #   ENGINE=CMD   builds build-web/engine.js, engine.wasm and press.wasm in another way than tools/web_build.sh (emscripten 3.1.60 or newer)           VISIT=CMD   is called with the folder of the page, a folder for pictures and the tier
 #   SERVER= DATA= PAGE=   the real addresses, by hand; without them the last stage makes a trial for this computer
-cd "$(dirname "$0")/../.." || exit 1; T=$PWD; P=${PREV:-build-web}; TIERS=${TIERS:-1 0 2}; B=build-web; M=$B/cooked3; LOG=$T/$B/all.txt; mkdir -p $B/{farkeep,tmp,site,done}
+cd "$(dirname "$0")/../.." || exit 1; T=$PWD; P=${PREV:-build-web}; TIERS=${TIERS:-1 0}; B=build-web; M=$B/cooked3; LOG=$T/$B/all.txt; mkdir -p $B/{farkeep,tmp,site,done}
 say() { echo "$(date -u +%T) $*" | tee -a $LOG; }; die() { kill $W 2>/dev/null; say "STOPPED in $ST: $*"; exit 1; }; X="build/morningside"; [ -n "$DISPLAY" ] || X="xvfb-run -a $X"; T0=0; export T
 A() { if [ -n "$AVAIL" ]; then $AVAIL; else awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; fi; }      # AVAIL=CMD says in another way how many MB are free
 all="native engine cook far plants see tiers second bundle page visit publish"; [[ " $all " == *" ${1:-native} "* ]] || { echo "stages: $all"; exit 2; }; run=${all#*${1:-native}}; run="${1:-native}$run"; [ -n "$ONLY" ] && run=${1:-native}
