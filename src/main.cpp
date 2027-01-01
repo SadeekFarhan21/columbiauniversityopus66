@@ -422,7 +422,7 @@ static void tick() {
 #ifdef __EMSCRIPTEN__
     const double worked = (emscripten_get_now() - began) * .001; lastWork = worked * 1000; if (!sheet) hold::after(a.r, real, worked); check::note(a.r, worked);
 #else
-    if (!sheet) hold::after(a.r, real); check::note(a.r, 0);
+    if (!sheet) hold::after(a.r, real); check::note(a.r, 0); grade::watch(a.r, real, !sheet && !a.r.paused && !warmOn() && !a.limit && !panel::open() && !mapview::open() && !check::on() && !check::busy() && !flags::writing() && glfwGetWindowAttrib(a.win, GLFW_FOCUSED) && !glfwGetWindowAttrib(a.win, GLFW_ICONIFIED));
 #endif
     load::over(w, h, real, out);
 #ifdef __EMSCRIPTEN__
