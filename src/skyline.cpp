@@ -164,6 +164,7 @@ void land(Maker& M, const std::vector<uint8_t>& vb, const std::vector<uint8_t>& 
 }
 }
 // Streets: strips from house to house laid over the ground wherever no detailed ground lies, painted by the shader; along the avenues near by the parked cars are bodies.
+bool groundAt(const World& w, float x, float y, float& z);      // world.cpp
 namespace {
 struct Road { float ax, ay, bx, by; uint8_t half, kind, c0, c1, left, right, lanes, seed; uint8_t pad[4]; }; static_assert(sizeof(Road) == 28, "skyroad record");
 struct Relief {      // height of the land mesh, or of the plain ground between the near blocks
@@ -172,7 +173,8 @@ struct Relief {      // height of the land mesh, or of the plain ground between 
         const vec3 lo = vmin(t[0], vmin(t[1], t[2])), hi = vmax(t[0], vmax(t[1], t[2])); if (lo.x > 4200 || hi.x < -4200 || lo.y > 4200 || hi.y < -4200) continue; for (float x = std::max(-4200.f, std::floor(lo.x / 100) * 100); x <= std::min(hi.x, 4200.f); x += 100) for (float y = std::max(-4200.f, std::floor(lo.y / 100) * 100); y <= std::min(hi.y, 4200.f); y += 100) T[key(x + 1, y + 1)].push_back(t); } }
     bool at(vec2 p, float& z) const { const auto i = T.find(key(p.x, p.y)); if (i != T.end()) for (auto& t : i->second) { const vec2 a{t[0].x, t[0].y}, b{t[1].x, t[1].y}, c{t[2].x, t[2].y}; const float A = cross(b - a, c - a); if (std::fabs(A) < 1e-3f) continue; const float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u > -1e-3f && v > -1e-3f && q > -1e-3f) { z = u * t[0].z + v * t[1].z + q * t[2].z + .4f; return true; } }
         if (Skyline::mine(p)) return false; z = std::max(1.6f, w.terrain.at(clampf(p.x, -2990, 2990), clampf(p.y, -3290, 3690))) - .22f + .3f; return true; }
-    bool detailed(vec2 p) const { return !Skyline::mine(p) && std::fabs(w.groundZ(p.x, p.y) - w.terrain.at(p.x, p.y)) > 1e-5f; }
+    // Whether there is ground, not whether its height is another than the relief's: many roads lie exactly on the relief, and a far strip, without grain or cracks, lay over the island of Broadway at 110th Street
+    bool detailed(vec2 p) const { float z; return !Skyline::mine(p) && (groundAt(w, p.x, p.y, z) || std::fabs(w.groundZ(p.x, p.y) - w.terrain.at(p.x, p.y)) > 1e-5f); }
 };
 void parked(Maker& M, vec3 p, vec2 d, uint32_t h) {      // a car at the kerb: body and cabin
     static const uint8_t C[8][3] = {{40, 41, 44}, {58, 60, 64}, {196, 198, 200}, {150, 153, 156}, {214, 214, 210}, {46, 58, 92}, {118, 34, 32}, {92, 96, 100}}; const uint8_t* c = C[h & 7]; static const uint8_t glass[3] = {30, 34, 38}; const vec2 n{-d.y, d.x}; const float L = 2.2f + float(h >> 3 & 7) * .04f, W = .92f, H = .92f, T = 1.45f + float(h >> 6 & 3) * .12f;
