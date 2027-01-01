@@ -59,6 +59,14 @@ Windows seen from outside, from the list of the day-cycle session: [before and a
 
 Looked at again and right: the glasses of Faculty House and the bottles of Havemeyer (4), lampshades (5). Left: pieces that do not meet (8), EXIT (10), hovering furniture (16), the emblem (18).
 
+1 January, morning, the halls one enters first:
+
+- **Floors of every house:** the lowest quarter of a picture was darker from one level line on (the contact shade took a level floor for its own neighbour: `shaders/gtao.frag`), and the gleam of polished floors lay in hard-edged puddles (`envAt` in `shaders/inside.frag`). Both gone.
+- **Low's show cases** burnt out over blank sheets: old pages with captions now, and lamps of a third of the light.
+- **White letters on white walls** (Lerner, Uris, the Law School): dark metal.
+- **Lifts of Kent and Philosophy** lay in the plane of the marble, and its rail ran across their doors: they stand before it.
+- **Gates of the library in Uris:** thick white frames; slim ones of steel round a clear pane now.
+
 ## The pictures
 
 | | Where | Light | Tier | What was named, most first |
