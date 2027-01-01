@@ -9,7 +9,7 @@ import { createHud } from './hud.js';
 import { createChat } from './chat.js';
 import { createMic } from './mic.js';
 import { createDay } from './day.js';
-import { createTouch } from './touch.js'; import { createRing } from './ring.js'; import { createPhoto } from './photo.js';
+import { createTouch } from './touch.js'; import { createRing } from './ring.js'; import { createPhoto } from './photo.js'; import { createMap } from './map.js';
 import * as again from './again.js';
 import { choose, less, pick, plan, report, send, spent, start } from './start.js';
 
@@ -52,7 +52,7 @@ function reportable(on) { on = on && again.faults().length > 0; $('report').hidd
 $('reportsend').onclick = async () => { $('reportsend').disabled = true; $('reportsay').textContent = 'Sending.'; try { await send(report()); again.sent(); $('reportsend').hidden = $('reportall').hidden = true; $('reportsay').textContent = 'Report sent. Thank you.'; } catch (e) { $('reportsend').disabled = false; $('reportsay').textContent = e.message; } };
 
 function helpKeys() {
-  const rows = COARSE ? [['Left thumb', 'Move'], ['Right thumb', 'Look around'], ['Pinch', 'Change camera distance'], ['Hand button', 'Gestures'], ['Phone button', 'Take a photo']] : [['W A S D', 'Move'], ['Mouse', 'Look around'], ['Shift', 'Run'], ['Space', 'Jump'], ['E', 'Interact, sit down'], ['Hold G', 'Gestures'], ['I', 'Wave'], ['0', 'Phone camera'], ['/', 'Chat'], ['V', 'Talk, once voice is on'], ['C or wheel', 'Camera distance'], ['Right mouse', 'Zoom'], ['M', 'Map and fast travel'], ['T', 'Time and weather'], ['Tab', 'People'], ['Esc', 'Menu and settings']];
+  const rows = COARSE ? [['Left thumb', 'Move'], ['Right thumb', 'Look around'], ['Pinch', 'Change camera distance'], ['Hand button', 'Gestures'], ['Phone button', 'Take a photo'], ['Map button', 'Map and fast travel']] : [['W A S D', 'Move'], ['Mouse', 'Look around'], ['Shift', 'Run'], ['Space', 'Jump'], ['E', 'Interact, sit down'], ['Hold G', 'Gestures'], ['I', 'Wave'], ['0', 'Phone camera'], ['/', 'Chat'], ['V', 'Talk, once voice is on'], ['C or wheel', 'Camera distance'], ['Right mouse', 'Zoom'], ['M', 'Map and fast travel'], ['T', 'Time and weather'], ['Tab', 'People'], ['Esc', 'Menu and settings']];
   $('keys').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); return d; }));
 }
 
@@ -64,15 +64,15 @@ async function enter() {
   if (!engine) {
     if (spent()) return again.go({ enter: true, fresh, waiting: packed() }, true); /* something else went wrong after the card had been given some of the world: that needs the page anew */ fetchWorld(); letIn();
     try { engine = await world; chat.start(); } catch (e) { if (less(e)) return afresh(e); reportable(true); door(net.token && net.me && !waiting ? 'back' : menu.mode) /* whoever has just been registered is not registered again by the next try */; menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
-    crowdFor(engine.tier ?? plan.tier); if (HEADS) headCook(engine); else console.info('Heads made from photographs are switched off in this page (heads=0 in the address, or built with --no-heads): their owners are shown by their look.'); hud.start(engine); mic.start(engine); day.start(engine); touch.start(engine); ring.start(engine); photo.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
+    crowdFor(engine.tier ?? plan.tier); if (HEADS) headCook(engine); else console.info('Heads made from photographs are switched off in this page (heads=0 in the address, or built with --no-heads): their owners are shown by their look.'); hud.start(engine); mic.start(engine); day.start(engine); touch.start(engine); ring.start(engine); photo.start(engine); map.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
   } else { if (away && net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); dress(); if (away || waiting || !net.here) spawn(); }
   away = false;
   stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; must = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); notes(); if (!COARSE) look(); if (!history.state?.campus) history.pushState({ campus: true }, '');
 }
 // The browser's Back: it closes what lies over the campus, and then leads to the door, from which one is back at once. Without this a slip of the thumb would throw the whole campus away
 addEventListener('popstate', () => {
-  if (backing) { backing = false; if (stage === 'campus') history.pushState({ campus: true }, ''); return; } if (stage !== 'campus' && stage !== 'edit' || history.state?.campus) return; const over = stage === 'edit' || $('ask1').open || hud.open || day.open || chat.open; if (!over) return $('logout').click();
-  history.pushState({ campus: true }, ''); if (stage === 'edit') return menuCancel(); if ($('ask1').open) return $('ask1').close(); people(false); settings(false); chat.show(false);
+  if (backing) { backing = false; if (stage === 'campus') history.pushState({ campus: true }, ''); return; } if (stage !== 'campus' && stage !== 'edit' || history.state?.campus) return; const over = stage === 'edit' || $('ask1').open || hud.open || day.open || chat.open || map.on; if (!over) return $('logout').click();
+  history.pushState({ campus: true }, ''); if (stage === 'edit') return menuCancel(); if ($('ask1').open) return $('ask1').close(); map.close(); people(false); settings(false); chat.show(false);
 });
 const crowdFor = tier => { engine._on_crowd?.(...[[24, 3], [60, 6], [100, 8]][tier]); net.keep = [30, 60, 90][tier]; };      // how many of the others are drawn, how many of them with the full gait, how many faces are kept
 function spawn() {      // where the character has walked to by itself since it was left; somebody new at the start; and where one stood when the page began again by itself
@@ -80,6 +80,7 @@ function spawn() {      // where the character has walked to by itself since it 
   if (!fresh && !p.online && p.since && engine._on_wake) engine._on_wake(p.id, p.since, p.x, p.y, p.z, p.h || 0); else engine._on_spawn(p.x, p.y, (p.h || 0) * 180 / Math.PI); fresh = false;
 }
 let fresh = false, lookHint = false; function look() { if (lookHint || document.pointerLockElement) return; lookHint = true; notes(); addEventListener('mousedown', () => { lookHint = false; notes(); }, { once: true }); }      // the browser gives the mouse away only on a click
+const map = createMap({ thumbs: () => touch.on, before() { ring.close(); people(false); chat.show(false); if (day.open) settings(false); touch.letGo(); }, after() { if (stage === 'campus') canvas.focus(); } });
 const lookSoon = () => setTimeout(() => { if (stage === 'campus' && !hud.open && !day.open && !chat.open && !touch.on && !ring.on && !COARSE) look(); }, 500);      // the engine takes the mouse back by itself after a list or a question; where the browser refuses that, a click is needed again
 document.addEventListener('pointerlockerror', lookSoon); document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && lookHint) { lookHint = false; notes(); } });
 

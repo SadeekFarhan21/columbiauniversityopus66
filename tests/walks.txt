@@ -627,3 +627,8 @@ route uris_stair_down  19.2 123.6 51.35  19.75 114.6 47.77  270:9.0
 route uris_floor2_down  13.4 84.0 51.55  8.2 84.0 47.77  90:5.4 180:2.6 270:5.4 180:2.6
 route noco_down  -104.7 196.6 39.90  -109.8 201 36.2  270:10.6 180:5.1 90:15
 route noco_upper_down  -106.7 150.0 53.75  -109.3 149.0 47.05  270:8.8 180:2.6 90:4.8 0:2.6 270:4.8 180:2.6 90:7.8
+# on the skateboard (4) and the pogo stick (8): down the stairs of the subway, where a room has its floor, and along College Walk
+board_to_subway      -123.85 -86.0 90 10 4 13
+pogo_to_subway       -123.85 -86.0 90 18 8
+board_college_walk   -100 -104.7 0 20 4
+board_low_plaza      12 -80 180 12 4
