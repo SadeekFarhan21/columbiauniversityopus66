@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Morningside: walk Columbia together</title>
+<html lang="en"><head><meta charset="utf-8"><title>Columbia Morningside Campus</title>
 <meta name="description" content="Columbia University's Morningside Heights campus, to walk through with everybody else who is there: drawn in the browser, on laptops and desktop computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="still.jpg">
@@ -7,9 +7,9 @@
 <link rel="preload" href="fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.dataset.season = 'winter winter winter spring spring summer summer summer summer autumn autumn winter'.split(' ')[new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric' }).format() - 1];</script>
 <link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="gate.js"><link rel="modulepreload" href="app.js"><link rel="modulepreload" href="config.js"><link rel="modulepreload" href="schools.js"><link rel="modulepreload" href="net.js"><link rel="modulepreload" href="turn.js"><link rel="modulepreload" href="looks.js"><link rel="modulepreload" href="menu.js"><link rel="modulepreload" href="hud.js"><link rel="modulepreload" href="chat.js"><link rel="modulepreload" href="say.js"><link rel="modulepreload" href="mic.js"><link rel="modulepreload" href="ring.js"><link rel="modulepreload" href="photo.js"><link rel="modulepreload" href="headcook.js"><link rel="modulepreload" href="day.js"><link rel="modulepreload" href="touch.js"><link rel="modulepreload" href="start.js"><link rel="modulepreload" href="tries.js"><link rel="modulepreload" href="again.js"><link rel="modulepreload" href="tier.js"><link rel="modulepreload" href="loader.js"></head>
+<link rel="modulepreload" href="gate.js"><link rel="modulepreload" href="app.js"><link rel="modulepreload" href="config.js"><link rel="modulepreload" href="schools.js"><link rel="modulepreload" href="net.js"><link rel="modulepreload" href="turn.js"><link rel="modulepreload" href="looks.js"><link rel="modulepreload" href="menu.js"><link rel="modulepreload" href="hud.js"><link rel="modulepreload" href="chat.js"><link rel="modulepreload" href="say.js"><link rel="modulepreload" href="mic.js"><link rel="modulepreload" href="ring.js"><link rel="modulepreload" href="photo.js"><link rel="modulepreload" href="sideways.js"><link rel="modulepreload" href="headcook.js"><link rel="modulepreload" href="day.js"><link rel="modulepreload" href="touch.js"><link rel="modulepreload" href="start.js"><link rel="modulepreload" href="tries.js"><link rel="modulepreload" href="again.js"><link rel="modulepreload" href="tier.js"><link rel="modulepreload" href="loader.js"></head>
 <body class="at-door">
-<canvas id="canvas" tabindex="0" aria-label="The campus"></canvas>
+<canvas id="canvas" tabindex="-1" aria-label="The campus"></canvas>
 <div id="touch" hidden><div id="stick"><i></i></div></div>
 <div id="tags" aria-hidden="true"></div>
 
@@ -21,6 +21,7 @@
   <button id="ringopen" type="button" aria-label="Gestures"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.8a1.4 1.4 0 0 1 2.8 0V11V4.4a1.4 1.4 0 0 1 2.8 0V11V5.6a1.4 1.4 0 0 1 2.8 0V12.5V9a1.4 1.4 0 0 1 2.8 0v6.2c0 3.6-2.3 6-5.8 6-2.6 0-4.1-1-5.4-3.2l-3-5.2a1.4 1.4 0 0 1 2.4-1.4z"/></svg><kbd>G</kbd></button>
   <div id="ringlay" hidden></div>
   <button id="photoopen" type="button" aria-label="Phone camera" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><circle cx="12" cy="8.6" r="2.7"/><path d="M10.4 18.6h3.2"/></svg><kbd>0</kbd></button>
+  <button id="mapopen" type="button" aria-label="Map" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is" d="M3.5 6.2 9 4l6 2.2L20.5 4v13.8L15 20l-6-2.2L3.5 20zM9 4v13.8M15 6.2V20"/><path class="no" d="M5 5l14 14M19 5 5 19"/></svg></button>
   <div id="photopads" hidden>
     <button type="button" data-photo="0" aria-label="Put the phone away"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
     <button type="button" data-photo="2" aria-label="Take photo"><i></i></button>
@@ -76,7 +77,7 @@
   </section>
 
   <form id="form" novalidate hidden>
-    <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="next" aria-describedby="nameerr"><p id="nameerr" class="err"></p></div>
+    <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" maxlength="24" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="next" aria-describedby="nameerr"><p id="nameerr" class="err"></p></div>
     <div class="field"><label for="school">School</label><select id="school" name="school" aria-describedby="schoolerr"><option value="">Choose your school</option></select><p id="schoolerr" class="err"></p></div>
     <fieldset id="who" aria-describedby="whoerr"><legend>Character</legend>
       <div id="tiles" role="none">
@@ -139,6 +140,7 @@
 </div>
 
 <dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><div id="askpick" role="radiogroup" hidden></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
+<dialog id="turn" aria-labelledby="turnhead" aria-describedby="turnsay"><svg viewBox="0 0 120 120" aria-hidden="true"><rect class="goal" x="12" y="37" width="96" height="46" rx="8"/><g><rect x="37" y="12" width="46" height="96" rx="8"/><path d="M54 99h12"/></g><path d="M91 14a54 54 0 0 1 16 15M107.5 19.5V29.5H97.5"/></svg><h2 id="turnhead">Turn your <span id="turnwhat">phone</span> sideways</h2><p id="turnsay">If the screen does not turn, switch off rotation lock.</p></dialog>
 <noscript><p id="noscript">Morningside needs JavaScript. Please turn it on and reload the page.</p></noscript>
 <script type="module">import('./gate.js');</script>
 </body></html>

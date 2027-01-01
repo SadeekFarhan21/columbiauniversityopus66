@@ -3,7 +3,7 @@ import { list as schools } from './schools.js';
 
 const $ = i => document.getElementById(i), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };      // names come from strangers: they only ever become text
 
-export function createHud(net) {
+export function createHud(net, turned = () => 0) {      // turned: the engine's menu or map has come or gone
   const box = $('tags'), pool = [], live = new Map(); let engine = null, W = 0, H = 0, dpr = 1, cost = 0;
   const size = () => { const r = $('canvas').getBoundingClientRect(); W = r.width; H = r.height; dpr = devicePixelRatio || 1; }; addEventListener('resize', size); size();
 
@@ -45,7 +45,8 @@ export function createHud(net) {
     }
     for (const [id, t] of live) if (!t.on) { t.root.style.opacity = t.o = 0; t.show = 0; live.delete(id); pool.push(t); }
   }
-  let sheet = false; const covered = () => { const on = engine.HEAPF32[(engine._on_state() >>> 2) + 10] > .5; if (on !== sheet) document.body.classList.toggle('sheet', sheet = on); };      // the engine's own menu has its cross where the button of the list is
+  // The engine's own menu has its cross where the button of the list is, and its map lies over everything. Of the map it says nothing, but under it the world is not drawn: a picture without a single draw (web_numbers, 10)
+  let sheet = false, map = false; const covered = () => { const h = engine.HEAPF32, n = engine._web_numbers?.() >>> 2, chart = h[n] > 0 && h[n + 10] < 1, on = chart || h[(engine._on_state() >>> 2) + 10] > .5; if (on === sheet && chart === map) return; document.body.classList.toggle('sheet', sheet = on); document.body.classList.toggle('map', map = chart); turned(); };
   const frame = () => { if (engine) { const t = performance.now(); try { tags(); covered(); cost += (performance.now() - t - cost) * .1; } catch (e) { console.error(e); engine = null; return; } requestAnimationFrame(frame); } };
 
   // ---- the list
@@ -61,12 +62,12 @@ export function createHud(net) {
   const count = n => n.toLocaleString('en-US');
   function draw() {
     stale = false; drawn = performance.now(); const [on, off] = others(), me = net.me, alone = net.state !== 'on';
-    $('count').textContent = alone ? (me ? 'You are the only one here right now' : '') : on.length ? `${count(on.length + 1)} people are here` : 'You are the only one here';
+    $('count').textContent = alone ? (!me ? '' : on.length ? 'Connection lost. Who is here will show again soon' : 'You are the only one here right now') : on.length ? `${count(on.length + 1)} people are here` : 'You are the only one here';
     here.replaceChildren(...(me ? [row(me, true)] : []), ...(alone ? [] : on.slice(0, 1000).map(p => row(p))));
     $('awayrow').hidden = !off.length || alone; $('awaycount').textContent = off.length === 1 ? '1 offline character (NPC)' : `${count(off.length)} offline characters (NPCs)`;
     if (away.parentElement.open) away.replaceChildren(...off.slice(0, 1000).map(p => row(p)));
   }
-  function pill() { const [on] = others(); $('pillcount').textContent = net.state === 'on' ? count(on.length + 1) : '1'; $('pill').setAttribute('aria-label', `People: ${$('pillcount').textContent} here. Open the list`); }
+  function pill() { const [on] = others(); const lost = net.state !== 'on' && on.length; $('pillcount').textContent = lost ? '?' : net.state === 'on' ? count(on.length + 1) : '1'; $('pill').setAttribute('aria-label', lost ? 'People: connection lost. Open the list' : `People: ${$('pillcount').textContent} here. Open the list`); }
   $('awayrow').addEventListener('toggle', () => draw()); let pressed = false; list.addEventListener('pointerdown', () => pressed = true); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => setTimeout(() => pressed = false)); const held = () => pressed || !!document.activeElement?.closest?.('#people li');      // nothing is drawn anew under a finger, or where the keys are
   setInterval(() => { if (open && !held() && !document.hidden) { const top = list.querySelector('.scroll').scrollTop; draw(); list.querySelector('.scroll').scrollTop = top; } }, 3000);      // they walk on while one looks
   $('findable').checked = net.findable; $('findable').onchange = () => net.setFindable($('findable').checked);
@@ -78,7 +79,7 @@ export function createHud(net) {
   function note(words, action, act) { const key = words + action; if (key === noteKey) return; noteKey = key; $('note').hidden = !words; $('notetext').textContent = words || ''; const b = $('noteact'); b.hidden = !action; b.textContent = action || ''; b.onclick = act || null; }
 
   return {
-    actions(a) { acts = a; }, get sheet() { return sheet; }, redraw: refresh, speaks,
+    actions(a) { acts = a; }, get sheet() { return sheet; }, get map() { return map; }, redraw: refresh, speaks,
     start(eng) { engine = eng; size(); pill(); requestAnimationFrame(frame); },
     note, size, get cost() { return cost; }, widths: () => [...live.values()].map(t => t.w),
     get open() { return open; },
