@@ -179,7 +179,7 @@ void Player::teleport(float x, float y, float yawDeg, float at) {
     walkNear(col, {x, y, 0}, 1e9f);
 #endif
     sat.on = false; s.sit = 0;
-    const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = stood = 0; ground = true; leapt = dash = any = tilt = yaw;
+    const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = stood = 0; ground = true; leapt = dash = any = false; tilt = yaw;
     s.feet = now.p; s.vel = {0, 0, 0}; s.heading = s.view = yaw; s.pitch = s.speed = s.slope = s.jumpIn = s.air = 0; s.ground = z; s.stand = Walker::GROUND; s.phase = s.climb = 0; s.stride = 1.6f; begun = 0; /* nothing of the last walk */ eyeAt = {x, y, z + EYE * tall};
 }
 void Player::shift(vec3 d) { for (vec3* p : {&now.p, &last.p, &good, &mark, &edge0, &edge1, &stepped, &sat.from, &sat.p.p, &sat.p.front, &s.feet, &s.seat, &s.fell.at, &s.hold[0], &s.hold[1], &eyeAt}) *p = *p + d; for (float* z : {&from, &stay, &s.ground}) *z += d.z; }

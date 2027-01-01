@@ -270,6 +270,8 @@ int test() {
     no[4] = SEAT << 4; heard(no.data(), int(no.size())); go({}, .5f); ok(found.kind == SEAT, "free again when they get up");
     // steps
     me.teleport(11, 6.6f, 270, me.floorAt({11, 6.6f, 42}, 0, 4)); c.yaw = -PI / 2; go({}, .6f); ok(found.kind == SEAT && found.seat.step, "a step is a seat", found.seat.on.drop); sent.clear(); go(e, .02f); go({}, 1.7f); ok(me.seated() && can() == CAN_LEAN && hands() == gesture::STEPS && sent.size() == 2, "the others are told that it is a step", double(sent.size())); const float up = me.s.eye; go(e, .02f); go({}, 1.4f); ok(me.seated() && hands() == gesture::BACK && me.s.eye < up - .05f, "the key again: leaning back", up - me.s.eye); in.ahead = 1; go({}, 1.6f); in.ahead = 0; ok(!me.seated() && hands() == 0, "any step gets up"); go({}, .8f);
+    // a jump from where one has been put, whichever way one looks: until 1 January the angle was taken for "has leapt already"
+    { const vec3 was = me.s.feet; me.teleport(5, -5, 90, 40); go({}, .2f); in.jump = true; go({}, .25f); in.jump = false; ok(me.s.air > 0 && me.s.feet.z > 40.1f, "one can jump at the start", me.s.feet.z - 40); go({}, 1.f); me.teleport(was.x, was.y, 270, was.z); go({}, .2f); }
     // hands
     sent.clear(); Keys i; i.wave = true; go(i, .05f); ok(sent.size() == 1 && sent[0] == std::vector<uint8_t>({3, gesture::WAVE}), "a wave is two bytes"); go({}, 2.5f); ok(sent.size() == 2 && sent[1][1] == 0 && hands() == 0, "and is over by itself"); Keys p; p.point = true; go(p, 4); ok(hands() == gesture::POINT, "held down one goes on pointing"); go({}, 1.f); ok(hands() == 0, "let go it ends");
     // a high five
