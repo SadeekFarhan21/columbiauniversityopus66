@@ -1,4 +1,4 @@
-// Telephones are held sideways on campus (web/sideways.js): the cover at every turn, with the keys on the screen, on tablets and computers. In Chromium without the engine, as ui.mjs; half a minute.
+// Telephones are held sideways on campus (web/sideways.js): the cover at every turn, with the keys on the screen; tablets and computers never see it. In Chromium without the engine, as ui.mjs; half a minute.
 //   NODE_PATH=$(npm root -g) node web/test/sideways.mjs [folder for pictures]      CHANNEL=chrome takes the Chrome that is installed
 import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs'; import { start } from '../dev/serve.mjs';
 const { chromium } = createRequire(path.join(process.env.NODE_PATH || '/usr/lib/node_modules', 'x.js'))('playwright'), OUT = process.argv[2]; if (OUT) fs.mkdirSync(OUT, { recursive: true });
@@ -59,7 +59,7 @@ try {
     await p.context().close();
   }
   { // ---- a tablet
-    const p = await visitor(820, 1180, { ua: IPAD, load: 3000 }); await enter(p, 'Cy'); await p.stage('loading'); await until(() => p.open(), 'a tablet upright is asked as well'); ok(/tablet/.test(await p.textContent('#turnhead')), 'and called a tablet'); await shot(p, 'loading-tablet'); await p.stage('campus'); await until(() => p.covered(), 'covered'); await p.hold(1180, 820); await until(async () => !await p.open(), 'turned: gone'); await shot(p, 'play-1180'); await p.tap('#dayopen'); await shot(p, 'day-1180'); await p.tap('#closeday'); await p.tap('#pill'); await shot(p, 'people-1180'); await p.context().close();
+    const p = await visitor(820, 1180, { ua: IPAD, load: 3000 }); await enter(p, 'Cy'); await p.stage('loading'); await sleep(300); ok(!await p.open(), 'a tablet upright is not asked'); await p.stage('campus'); await sleep(300); ok(!await p.open() && !await p.covered(), 'and plays on upright'); await shot(p, 'play-820'); await p.tap('#dayopen'); await shot(p, 'day-820'); await p.tap('#closeday'); await p.hold(1180, 820); await sleep(300); ok(!await p.open(), 'sideways too'); await shot(p, 'play-1180'); await p.tap('#dayopen'); await shot(p, 'day-1180'); await p.tap('#closeday'); await p.tap('#pill'); await shot(p, 'people-1180'); await p.context().close();
   }
   { // ---- the smallest, and where it has to stop
     const p = await visitor(320, 568, { load: 3000 }); await enter(p, 'Gil'); await until(() => p.open(), '320 x 568: asked'); await sleep(200); ok(await p.evaluate(() => document.getElementById('turnsay').getBoundingClientRect().bottom < document.getElementById('loadhead').getBoundingClientRect().top && document.querySelector('#turn svg').getBoundingClientRect().top >= 0), 'and there is room for both'); await shot(p, 'loading-320'); await p.context().close();
