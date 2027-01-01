@@ -34,7 +34,7 @@ for k,dur in DUR.items():
     for i in range(m):
         t=n/fps; im=Image.open(fs[min(len(fs)-1,int(i*len(fs)/m))]).convert('RGB').resize((W,H),Image.LANCZOS) if fs else Image.new('RGB',(W,H),(20,20,24))
         if bar>0: im.paste((0,0,0),(0,0,W,bar)); im.paste((0,0,0),(0,H-bar,W,H))
-        if k==TI: im=over(im,title,soft((i/fps-1.2)/1.0))
+        if k==TI: q=soft((i/fps-1.2)/1.4); im=over(Image.eval(im,lambda v:int(v*(1-.5*q))) if q>0 else im,title,q)      # the city goes down behind the letters
         g=soft(t/.9)*(1-soft((t-(total-.8))/.8))
         if g<1: im=Image.eval(im,lambda v:int(v*g))
         p.stdin.write(im.tobytes()); n+=1
