@@ -17,6 +17,9 @@ async function visitor(w, h, { ua = IPHONE, more = {}, load = 300, ask = '', bef
 const shot = async (p, n) => { if (OUT) { await sleep(350); fs.writeFileSync(`${OUT}/${n}.png`, Buffer.from((await p.cdp.send('Page.captureScreenshot')).data, 'base64')); } };      // page.screenshot would turn it back
 async function enter(p, name) { await p.fill('#name', name); await p.selectOption('#school', 'cc'); await p.check('input[name=who][value=man]', { force: true }); await p.click('#enter'); }
 try {
+  { // ---- Safari held sideways with its rows of tabs and address: a low window
+    const p = await visitor(874, 260); ok(await p.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(); return r('#enter').top >= r('#school').bottom && r('#mast h1').right <= r('#lead').left; }), 'a low window at the door: Enter campus lies over no field, the name of the game over no word'); await p.context().close();
+  }
   { // ---- a telephone, upright from the door on
     const p = await visitor(390, 844, { load: 6000 }); ok(!await p.open() && await p.isVisible('#name'), 'upright at the door: the form, no cover'); await enter(p, 'Ada'); await p.stage('loading'); await until(() => p.open(), 'after Enter it asks to be turned'); ok(/^Turn your phone sideways$/.test(await p.textContent('#turnhead')), 'in words');
     await sleep(900); ok(await p.evaluate(() => { const t = document.getElementById('turn').getBoundingClientRect(), l = document.getElementById('loadhead').getBoundingClientRect(), b = document.getElementById('loadbar').getBoundingClientRect(), s = document.getElementById('turnsay').getBoundingClientRect(); return s.bottom < l.top && b.bottom <= innerHeight && document.getElementById('loadsay').textContent.length > 5 && document.elementFromPoint(b.x + 9, b.y + 1).closest('#loading') && t.top === 0; }), 'the loading goes on below it, in sight'); await shot(p, 'loading-upright');
