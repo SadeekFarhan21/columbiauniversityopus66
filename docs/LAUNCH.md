@@ -47,9 +47,9 @@ Measured in the night of 1 January on four processors without a graphics card, w
 | native | the program for this computer, shader check | 4 min when a file that all others read has changed (two compilers beside other work), seconds otherwise | not measured | |
 | engine | the program for the browser | 74 s when only the last step is new; a full one some minutes more. Tried with 3.1.6 and stand-ins only | 0.4 GB | 5 MB |
 | cook | the whole world as it is (tier 3) | 3.5 min | 8.6 GB | 1.7 GB |
-| far | light versions of 552 squares for the distance | **the long one**: about 16 processor seconds a square near the campus, so up to 40 minutes with the machine to itself, 90 beside other work (reckoned from 23 squares). `FARTIME=1800` gives it half an hour and goes on with what is finished. 23 finished squares put in: 23 s | 2.2 GB | about 1.5 MB a square |
+| far | light versions of 552 squares for the distance | **10 min** with four workers (`FARJOBS=4`) and hardly anything beside them: 544 made, 8 taken from before. Only those round the campus take long. `FARTIME=1800` would go on after half an hour with what is finished: not for visitors, see below | 2.9 GB | 0.2 GB |
 | plants | trees far off | 3 s | 0.5 GB | 4 MB |
-| see | what houses hide, for the changed campus | not tried; some 15 min by its description | | `assets/world/seen.blk` |
+| see | what houses hide, for the changed campus. Only needed when `build/morningside --see build-web/cooked3 test 200` finds more than crumbs | not tried; some 15 min by its description. The test: 1 min | | `assets/world/seen.blk` |
 | tiers | the world for one tier, then what the first picture shows | tier 1: 3 min and 6 min. Tier 2 takes longer for the second part (13 min by its description) | 5.4 GB | 1.1 GB, nearly all of it new |
 | second | the same again if the list of the first picture is new | 7 min; after that the list stood | 4.7 GB | |
 | bundle | the pieces as they are fetched | tier 1 from nothing, packed the quick way (`QUICK=1`): some 25 min with one to two cores beside other work; what has not changed is taken again. Packed in full about ten times as long, by its description, for some percent fewer bytes | 3.4 GB for a moment at the start, then 1.5 GB | 0.9 GB, and as much again in `build-web/tmp` |
@@ -68,7 +68,7 @@ Measured in the night of 1 January on four processors without a graphics card, w
 | | what | who |
 |---|---|---|
 | 1 | The world of the finished `main` is not cooked. A whole trial went through this night up to tier 1 (table above); the guard of the far crowns let all 447 kinds pass after three mends. After the merge it all has to be done once more: about 25 minutes for tier 1, the two others about as long each, and what time the far squares are given | ours |
-| 2 | `assets/world/seen.blk` is older than the campus of today: what now shows where a house hid it before may be missing in the picture. Looking again (`--see`) takes a quarter of an hour on four processors | ours |
+| 2 | `assets/world/seen.blk` is older than the campus of today, and was measured on 1 January at 200 places drawn by lot (`--see DIR3 test 200`, one minute): at worst 12 of 3.5 million pixels round an eye belong to something that is left out, with the horizon 31, all of it at 23 m and farther. It stays as it is; the stage `see` was not run | nobody |
 | 3 | emscripten 3.1.60. Here is 3.1.6, with stand-ins for what it does not know; such an engine is for trying, not for visitors | owner's yes, or the partner builds the engine |
 | 4 | `web/vision` (17 MB, `tools/fetch_vision.sh`): without it `tools/publish.sh` refuses, and no face could be made from a photograph | owner's yes |
 | 5 | **Windows.** 56 shader files with 1,106 new lines have come since the fourth update, and none has been through Microsoft's compiler. Once one program took more than five minutes there and the browser gave up. Whoever has a Windows computer has to open the page before everybody does | somebody with Windows |
