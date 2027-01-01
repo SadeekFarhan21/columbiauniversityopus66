@@ -20,7 +20,7 @@ Tint paintOf(Rng& g) { int k = g.i(100); return k < 26 ? BLACK : k < 40 ? WHITE 
 // firms paint their vans and trucks alike: most are white, some dark blue, dark brown, green or cream. h: 0 .. 1, drawn apart from the row's own numbers so that nobody parks elsewhere for it
 Tint fleet(int k, Tint t, float h) {
     if ((k != VAN && k != VANLOW && k != TRUCK) || t.r != WHITE.r || t.g != WHITE.g || t.b != WHITE.b) return t;
-    return h < .70f ? WHITE : h < .79f ? Tint{27, 37, 70} : h < .87f ? Tint{64, 44, 31} : h < .93f ? Tint{34, 62, 48} : Tint{204, 198, 180};
+    return h < .70f ? WHITE : h < .79f ? Tint{20, 28, 56} : h < .87f ? Tint{50, 34, 25} : h < .93f ? Tint{26, 48, 37} : Tint{204, 198, 180};
 }
 int fallback(int k) { return W->proto(K[k].n) >= 0 ? k : k == SUVL || k == SUVB || k == MINIVAN || k == PICKUP ? SUV : k == SEDANB ? SEDAN : k == KITCHEN ? FOOD : k == REFUSE ? TRUCK : k == COACH || k == SCHOOL ? BUS : VAN; }
 bool freeAt(vec2 p, vec2 d, float hl, float gap = .45f) { for (auto& t : taken) { if (std::fabs(t.p.x - p.x) > 16 || std::fabs(t.p.y - p.y) > 16) continue; for (float a = -1; a < 1.1f; a += .5f) for (float b = -1; b < 1.1f; b += .5f) { vec2 q = p + d * (a * (hl - .9f)) - (t.p + t.d * (b * (t.hl - .9f))); float al = std::fabs(dot(q, t.d)), ac = std::fabs(cross(q, t.d)); if (al < 1.8f + gap && ac < 2.0f) return false; } } return true; }

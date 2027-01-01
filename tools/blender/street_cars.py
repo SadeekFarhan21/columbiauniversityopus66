@@ -202,7 +202,10 @@ class Car:
             # mirrors
             for sg in (1, -1):
                 c = sf(s.mir[0], 0, s.mir[1], "x")[0]; x = c[1]; y = -s.mir[0]; z = s.mir[1]
-                with b.at(sg * (x + .125), y, z + .045 * s.mirs, sc=(sg, 1, s.mirs)):
+                far = .07 if s.mirs > 1.5 else 0.
+                for h in (.02, .19) if far else ():      # a tall mirror stands on two arms
+                    b.tube([(sg * (x - .03), y + .03, z + h - .01), (sg * (x + .04), y + .015, z + h), (sg * (x + .16), y, z + h)], .013, 8 if q == 0 else 4, TRM, tol=0)
+                with b.at(sg * (x + .125 + far), y, z + .045 * s.mirs, sc=(sg, 1, s.mirs)):
                     n = 20 if q == 0 else 7; m = 8 if q == 0 else 3; v = []; f = []
                     for i in range(m + 1):          # housing: rounded box closing toward the front
                         u = i / m; k = (1 - (1 - u) ** 3.2) ** .42 if i else 0
@@ -406,7 +409,7 @@ pickup = Pickup(**PICKUP)
 
 class Van(Car):
     """high-roof cargo van: one cab window each side, load doors, unpainted bumpers"""
-    sheets = (); roofribs = (); backs = (); fine = 1.5; thin = ((.0040, 5.0, .003), (.03, 25, .03, 1.2))
+    sheets = (); roofribs = (); backs = (); fine = 1.2; thin = ((.0040, 5.0, .003), (.03, 25, .03, 1.2))
     def field(s, P):        # the load doors are pressed in as well: middle, half size, corner, depth
         f = Car.field(s, P); X, Z = np.abs(P[:, 1]), P[:, 2]
         for q in s.backs: f = np.maximum(f, np.where(P[:, 0] < 0, -P[:, 0] - (s.RR(Z) - s.rsweep * (X / s.W2) ** s.rpow) + q[5] * step(-sdround(X, Z, *q[:5]), 0, .026), -9)) if q[5] else f
@@ -421,7 +424,9 @@ class Van(Car):
         for x in s.roofribs: z = z - .011 * step(.075 - np.abs(np.abs(X) - x), 0, .022) * step(-S, .25, .40) * step(S, -s.L2 + .22, -s.L2 + .36)
         return z
     def cuts(s, sh):
-        Q = L.Q; X = lambda P: np.abs(P[:, 1]); S = lambda P: P[:, 0]; Z = lambda P: P[:, 2]; sh.refine(.11, it=4) if s.sheets else None; Car.cuts(s, sh); low = lambda P: s.top(S(P), X(P)) - Z(P)
+        Q = L.Q; X = lambda P: np.abs(P[:, 1]); S = lambda P: P[:, 0]; Z = lambda P: P[:, 2]; sh.refine(.11, it=4) if s.sheets else None
+        if Q == 0 and not s.cutaway: sh.refine(.045, where=lambda c, n: (c[:, 0] < -s.L2 + .16) & (n[:, 0] < -.08) & (n[:, 0] > -.985), it=3); sh.refine(.06, where=lambda c, n: (c[:, 0] < .6) & (n[:, 2] > .12) & (n[:, 2] < .97) & (n[:, 1] > .12), it=2)      # the rounded edges behind and along the roof: in wide triangles the light on them ran in scallops
+        Car.cuts(s, sh); low = lambda P: s.top(S(P), X(P)) - Z(P)
         if Q == 0:
             sd = lambda c, n: (n[:, 1] > .3)
             sh.cut(lambda P: smax(smax(s.ZB(S(P)) + s.sill + .04 - Z(P), smax(Z(P) - s.zup[0], .035 - low(P), .04), .04), smax(smax(S(P) - s.dr[0], s.dr[1] - S(P), .05), s.arch + .05 - np.hypot(S(P) - s.wf, Z(P) - s.R), .04), .05), "door", where=sd)
@@ -455,7 +460,7 @@ def van_extra(s, b):
         c = s.sh.surf(-1., .09, 1.12, "s-")[0]; b.box((.05, -c[0] - .005, 1.02), (.10, -c[0] + .03, 1.22), K, .008)
         u = s.zup[2] + .04; c = s.sh.surf(-1., 0, u, "s-")[0]; b.box((-.16, -c[0] - .03, u - .015), (.16, -c[0] + .008, u + .02), "TAIL")
         c = s.sh.surf(-1., 0, .40, "s-")[0]; b.box((-.72, -c[0] - .06, .43), (.72, -c[0] + .11, .475), K, .012)     # step bumper
-VAN = dict(SEDAN, zup=(2.02, 2.20, 2.36), dr=(1.62, .52, .42, -.80), hinge=(.80, 1.72, 2.2), L2=2.74, W2=1.0, R=.345, arch=.405, wf=1.78, wr=-1.52, track=1.72, tw=.225, rim=.215, wstyle=3, rimc=("SASH", (150, 152, 156)), belt=1.24, hatch=True, qpost=False, crz=1.06, crt=0., crease=.003, hcrease=.006, scallop=.012, flare=.012, taper_r=0., taper_f=.035, tilt=0., pinch=.018, kh=.06, kg=.10, kf=.06, kr=.045, fsweep=.27, fpow=3.4, rsweep=.03, rpow=4., gcrown=.05, wbow=.16, rbow=0., sill=.12, apron=0., wellx=.62,
+VAN = dict(SEDAN, lines=[], zup=(2.02, 2.20, 2.36), dr=(1.62, .52, .42, -.80), hinge=(.80, 1.72, 2.2), L2=2.74, W2=1.0, R=.345, arch=.405, wf=1.78, wr=-1.52, track=1.72, tw=.225, rim=.215, wstyle=3, rimc=("SASH", (150, 152, 156)), belt=1.24, hatch=True, qpost=False, crz=1.06, crt=0., crease=0., hcrease=.006, scallop=.012, flare=.012, taper_r=0., taper_f=.035, tilt=0., pinch=.018, kh=.06, kg=.10, kf=.06, kr=.045, fsweep=.27, fpow=3.4, rsweep=.03, rpow=4., gcrown=.05, wbow=.16, rbow=0., sill=.12, apron=0., wellx=.62,
     hood=[(2.9, .97), (2.74, 1.05), (2.6, 1.095), (2.4, 1.135), (2.15, 1.19), (1.9, 1.24), (1.6, 1.28), (0, 1.3), (-2.9, 1.3)], green=[(2.3, .93), (2.05, 1.18), (1.80, 1.43), (1.55, 1.68), (1.30, 1.93), (1.12, 2.10), (.95, 2.25), (.72, 2.39), (.42, 2.485), (.1, 2.52), (-.5, 2.535), (-1.5, 2.54), (-2.9, 2.53)],
     side=[(.2, .925), (.3, .965), (.42, .985), (.6, .996), (1.0, .999), (1.3, .996), (1.6, .986), (2.0, .964), (2.3, .945), (2.6, .925)], front=[(.2, 2.60), (.3, 2.69), (.40, 2.735), (.52, 2.74), (.60, 2.728), (.75, 2.712), (.9, 2.69), (1.0, 2.665), (1.08, 2.61), (1.2, 2.45)], rear=[(.2, 2.62), (.35, 2.71), (.5, 2.735), (.8, 2.735), (1.5, 2.725), (2.2, 2.705), (2.6, 2.69)], under=[(-2.9, .36), (-2.2, .28), (-1, .25), (1, .25), (2.3, .24), (2.9, .27)],
     # flat sheets set back between the ribs of the load room: from, to, lower and upper edge, how deep
