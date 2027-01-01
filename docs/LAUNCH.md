@@ -27,22 +27,44 @@ Known flaws of A: gaps in Low's steps for some seconds after a jump; the Law Sch
 
 ## B, step by step
 
-1. *Ours.* All helpers have landed, `main` stands still. Its native build: as always.
-2. *Ours.* The engine for the browser with emscripten 3.1.60 or newer: `tools/web_build.sh` from its first line to `press.wasm`.
-3. *Ours.* The world: `tools/cook/world.sh`, twice if the lists of the first picture changed.
-4. *Ours.* `python3 tools/web_bundle.py`, the rest of `tools/web_build.sh`, `tools/publish.sh`.
-5. *Ours.* The page with the real engine in Chromium: `web/test/draws.mjs`, `two.mjs`, `rooms.mjs`, `jump.mjs`, and looking at the pictures.
+1. *Ours.* All helpers have landed, `main` stands still. A clean tree of it with an `assets` folder of its own.
+2. *Ours.* `setsid nohup tools/cook/launch.sh > /dev/null 2>&1 &` and `tail -f build-web/all.txt`. One script from the native build to the two folders, in the stages of the table below. It stops at the first thing that is wrong and says which; `tools/cook/launch.sh STAGE` goes on from there. It needs emscripten 3.1.60 or newer; with an older engine it makes folders for this computer only.
+3. *Ours.* Commit what it says: `assets/world/seen.blk`, `assets/world/gate*.txt`.
+4. *Ours.* Look at the pictures of its visit, then `web/test/draws.mjs`, `two.mjs`, `rooms.mjs`, `jump.mjs` with the real engine.
+5. *Ours.* The last stage again with the real addresses, given by hand (`SERVER= DATA= PAGE=`).
 6. *Partner.* Gets `build-web/publish/site` and `data`. **The files of the versions before have to be in `data` too** (`--keep 2` only knows what was built in the same folder): the partner lays ours into the folder of their last upload, or whoever is walking loses the world.
 7. *Partner.* `npx wrangler versions upload`, then `versions deploy` with the number it prints. The world first, the page after, as in A.
 8. The visit of A.6.
 
 **Way back**: the same as in A, with the version that was online before.
 
-## B: what is missing (state of 1 January, 08:00 UTC)
+### The stages, and what they take
+
+Measured in the night of 1 January on four processors without a graphics card, with the world as it was when the night began and other work beside it. Only tier 1 (Standard) was tried. Memory is the largest single program; least free was never under 850 MB.
+
+| stage | what it does | time | memory | writes |
+|---|---|---|---|---|
+| native | the program for this computer, shader check | not measured here | | |
+| engine | the program for the browser | 74 s when only the last step is new; a full one some minutes more. Tried with 3.1.6 and stand-ins only | 0.4 GB | 5 MB |
+| cook | the whole world as it is (tier 3) | 3.5 min | 8.6 GB | 1.7 GB |
+| far | light versions of 552 squares for the distance | **the long one**: about 16 processor seconds a square near the campus, so up to 40 minutes with the machine to itself, 90 beside other work (reckoned from 23 squares). `FARTIME=1800` gives it half an hour and goes on with what is finished. 23 finished squares put in: 23 s | 2.2 GB | about 1.5 MB a square |
+| plants | trees far off | 3 s | 0.5 GB | 4 MB |
+| see | what houses hide, for the changed campus | not tried; some 15 min by its description | | `assets/world/seen.blk` |
+| tiers | the world for one tier, then what the first picture shows | tier 1: 3 min and 6 min. Tier 2 takes longer for the second part (13 min by its description) | 5.4 GB | 1.1 GB, nearly all of it new |
+| second | the same again if the list of the first picture is new | 7 min; after that the list stood | 4.7 GB | |
+| bundle | the pieces as they are fetched | running as this is written | | |
+| page, visit | the page; Chromium walks through it | | | |
+| publish | the two folders | not tried: `web/vision` is missing | | |
+
+**Far squares that are missing leave no hole:** the cook makes the older light version for them, coarser and about twice as large on the card. What is finished is kept in `build-web/farkeep` and taken again as long as the square itself has not changed: a changed house costs its square, shaders and the page cost none. `FARNOW=1 ONLY=1 tools/cook/launch.sh far` says in half a minute how many still hold.
+
+**Only tier 1 ready at noon?** Tier 1 is Standard. Telephones (Low) and strong cards (High) ask for worlds of their own, tiers 0 and 2. By the page's code (`web/loader.js`), not tried: where a tier is missing it takes the next lower one, and a telephone, for which there is none, takes tier 1. So a strong card would only see Standard: coarser pictures, and the full buildings in a smaller ring. **A telephone would have to carry a world that is too large for it** and may be thrown out while loading. The order is therefore 1, 0, 2; without tier 0 telephones should be told to wait.
+
+## B: what is missing (state of 1 January, 10:30 UTC)
 
 | | what | who |
 |---|---|---|
-| 1 | The world is not cooked. The third try went through with its memory (8.5 GB at most, three minutes until the writing; 9.8 GB and no end before the cook was made smaller), but the guard of the far crowns refused it: it measured the wrong model of the trees. That is mended, the cook has still to be finished. Then an hour or two for the far squares, the tiers, the lists and the bundle | ours |
+| 1 | The world of the finished `main` is not cooked. A whole trial went through this night up to tier 1 (table above); the guard of the far crowns let all 447 kinds pass after three mends. After the merge it all has to be done once more: about 25 minutes for tier 1, the two others about as long each, and what time the far squares are given | ours |
 | 2 | `assets/world/seen.blk` is older than the campus of today: what now shows where a house hid it before may be missing in the picture. Looking again (`--see`) takes a quarter of an hour on four processors | ours |
 | 3 | emscripten 3.1.60. Here is 3.1.6, with stand-ins for what it does not know; such an engine is for trying, not for visitors | owner's yes, or the partner builds the engine |
 | 4 | `web/vision` (17 MB, `tools/fetch_vision.sh`): without it `tools/publish.sh` refuses, and no face could be made from a photograph | owner's yes |
