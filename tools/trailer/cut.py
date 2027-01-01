@@ -2,7 +2,7 @@
 import sys,glob,os,subprocess,re
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 D,fps,W,H,out=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]; T=os.path.dirname(os.path.abspath(__file__))
-PRE=3.0; DUR=dict(a=4.5,b=9,c1=6,c2=6,d=7.5,e=4.5,f=4.5,g=4.5,h=4.5,i=4.5,j=15,k=6,l=7.5); END=6.0      # all cuts on a half bar of the music (1.5 s)
+PRE=3.0; DUR=dict(a=4.5,b=9,c1=4.5,c2=7.5,d=7.5,e=4.5,f=4.5,g=4.5,h=4.5,i=4.5,j=15,k=6,l=7.5); END=6.0      # all cuts on a half bar of the music (1.5 s)
 if os.environ.get('SKIP'): DUR={k:v for k,v in DUR.items() if glob.glob(f'{D}/{k}_*_*.jpg')}      # only the shots that are there, the title over the last of them
 TI=list(DUR)[-1]
 def face(w,px):      # Inter where it is installed, else a plain font of the system
