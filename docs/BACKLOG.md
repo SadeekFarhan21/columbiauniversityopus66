@@ -66,6 +66,8 @@ Free to take. Coordinates in the metres of the world.
 | N15 | Three parking posts stand close together on the median | 113th Street |
 | N16 | 15 lamp entries of `assets/world/moves.txt` no longer match, for the lamps have moved; they were small pushes | `assets/world/moves.txt` |
 | N17 | Not looked at this night: 115th and 119th Street, Barnard's west side, both parks | |
+| N18 | Tote bag on a broad figure: its straps sink into the shirt and two tips stick out (`person ... summer6:322`, `face walker:322`) | `personTote` |
+| N19 | Round glasses: the temples stand off the ears (`face walker:100`) | people |
 
 ## W. Seen on every walk
 
