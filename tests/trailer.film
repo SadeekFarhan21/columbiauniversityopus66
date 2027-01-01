@@ -13,15 +13,24 @@ light at:1105-1500:clear
 expo 0
 name b_rise
 dolly 9 .6 0 -165 44 90 2 62 0 | 0 -108 52 90 -2 62 0 | 0 -50 92 90 -12 62 0 | -4 5 112 91 -20 64 0 | -22 62 104 97 -20 64 -7 | -42 108 74 100 -12 66 -5 | -46 132 50.2 92 0 66 0
-# on foot from there to Pupin and in by its door
-name c_plaza
+# on foot up the ramp to the plaza, people come along; then in by Pupin's door
+name c1_ramp
 afoot 1
-dolly 12 .3 -46 128 1.66 96 1 60 | -47 140 1.66 84 4 60 | -52 150 1.66 108 2 60 | -62.6 160 1.66 94 2 60 | -63.1 168 1.66 90 0 62 | -63.1 176 1.66 90 2 64
+dolly 6 0 -46 107 1.66 91 2 62 | -46.3 112 1.66 86 3 62 | -45.8 116.5 1.66 92 3 62
 afoot 0
+name c2_door
+people off
+at -63.88 169.5 90 1
+go 2.4 w 0 0
+go .1 we 0 0
+go 1 w 0 0
+go .1 we 0 0
+go 2.4 w 0 0
+people filmed
 # round Mudd, Pupin and the Northwest Corner, seen from 120th Street
 light at:1002-0900:fair
 name d_north
-dolly 7.5 .3 150 120 92 165 -20 60 6 | 110 235 105 215 -22 60 8 | 0 290 112 262 -22 60 8 | -130 265 105 312 -20 60 8 | -185 190 95 365 -16 60 5
+dolly 7.5 .3 150 120 95 165 -19 60 6 | 105 235 110 215 -22 60 8 | 0 288 116 258 -22 60 8 | -115 265 118 308 -21 60 8 | -190 200 108 352 -14 60 8 | -172 118 78 378 -6 62 2
 light at:0925-1000:clear
 name e_chapel
 dolly 4.5 .5 79.6 -.3 48.2 0 8 70 | 82.5 -.2 48.4 0 30 74 | 85 -.1 48.6 0 54 78
@@ -77,9 +86,8 @@ light at:1030-1745:clear
 expo .2
 name k_river
 dolly 6 .4 -560 330 130 10 -12 56 | -480 180 95 60 -6 56
-# the whole campus while the day goes out, with the title
-light at:1105-1600:clear
-pass at:1105-1735:clear
-expo 0
-name l_campus
-dolly 7.5 .3 170 -200 150 135 -22 54 | 215 -250 195 135 -23 54
+# up and away over Butler into the night, with the title
+light at:1105-1735:clear
+expo .5
+name l_night
+dolly 7.5 .3 0 -330 110 90 -16 58 | 24 -430 180 93 -20 54 | 60 -560 260 97 -24 50
