@@ -62,6 +62,10 @@ Free to take. Coordinates in the metres of the world.
 | N11 | Revson Plaza, the bridge, East Campus and Wien from the ground: no pictures this night | around (150, -25) |
 | N12 | "Thin high clouds" draws thick white banks | sky, preset of the menu |
 | N13 | Snow: the edges of the kerbs stay dark (part of S20) | College Walk, from (-60, -104.7) looking east |
+| N14 | Three street lamps still stand in tree pits, no free place near | (-144.6, -634.1), (-326.1, -437.7), (-342.9, -126.9); list: [flags/LAMPS.md](flags/LAMPS.md) |
+| N15 | Three parking posts stand close together on the median | 113th Street |
+| N16 | 15 lamp entries of `assets/world/moves.txt` no longer match, for the lamps have moved; they were small pushes | `assets/world/moves.txt` |
+| N17 | Not looked at this night: 115th and 119th Street, Barnard's west side, both parks | |
 
 ## W. Seen on every walk
 
