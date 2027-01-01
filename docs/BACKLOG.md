@@ -43,6 +43,24 @@ Each stands behind a switch that is off, or in a branch of its own.
 - **Y8** Teeth at the edge of the shade on cars: the wide shade of the rooms used outdoors cures them for .6 to .8 ms at 3840 x 2160 (branch `car-light`, `48e9bc674`, local; `sunShadow` returns `sunSoft` always, least width `mix(c == 0 ? 1.7 : .9, 1.9,`). To be measured on a Mac first.
 - **Y9** Tones of paving and steps are about half of what brick and granite have in life (Low Plaza's brick .078 .030 .026, granite steps .17 .11 .08), so the ground throws back too little light. First compare sun and shade on one material in films of a clear day; the paving of 2026 (`f0e5e272d`) came after these numbers.
 
+## N. Left over from the night before the launch (1 January 2027)
+
+Free to take. Coordinates in the metres of the world.
+
+| | What | Where |
+|---|---|---|
+| N1 | Philosophy: the elevator stands behind a pilaster and the rail still crosses its door (commit 558432056 says it is mended: it is not) | inside, (109.5, -44.6) |
+| N2 | Uris library: the ceiling is darker than in the photographs | inside |
+| N3 | Avery and Mathematics: rooms not looked at from close by | inside |
+| N4 | Hamilton's hall: still brighter than meant, and not seen through the open door | inside |
+| N5 | Posters changed in the source ("Fall", "7:30 pm") show with the next bake of Lerner, Lewisohn, Broadway Residence and Dodge's gymnasium | inside |
+| N6 | The elm with striped bark and a seam | (47.2, -19) |
+| N7 | Three Way Piece: its surface is too even | on the Law School terrace |
+| N8 | Carman's brown brick is darker than in the films | Carman Hall |
+| N9 | Dividers that end open | (-118.6, -113) and (-118.6, -96.9) |
+| N10 | Pictures of 20 to 29 ms now and then while one walks or jumps, 27 ms when the season changes; cause not proved | campus |
+| N11 | Revson Plaza, the bridge, East Campus and Wien from the ground: no pictures this night | around (150, -25) |
+
 ## W. Seen on every walk
 
 - **W1** Heights round Low Library: steps and plaza 0.15 to 0.46 m too high (no. 51). Table below; needs a new cook and a new bake.
